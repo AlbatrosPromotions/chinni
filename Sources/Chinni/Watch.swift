@@ -216,6 +216,7 @@ extension Watch {
         guard let items = try? await WorktreeScanner(workspace, git: git).scan(known, progress: { _ in }) else { return }
         Store.looked = .now
         let pile = PileWatch.Pile(items)
+        UserDefaults.standard.set(Int(pile.bytes), forKey: "watch.pile") // for the menu bar
         say("looked in \(ContinuousClock.now - began): \(items.count) rows, \(pile), needs \(PileWatch.enough(disk))")
         guard PileWatch.shouldTell(pile, disk: disk, told: Store.told) else { return say("nothing to say") }
         guard isBundled, await mayNotify() else { return say("may not notify") }

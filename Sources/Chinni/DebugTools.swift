@@ -7,6 +7,7 @@ import MetalKit
 @MainActor enum DebugTools {
     static func runIfAsked() {
         let args = CommandLine.arguments
+        if let i = args.firstIndex(of: "--bar-art"), args.count > i + 1 { BarDebug.paint(to: URL(filePath: args[i + 1])); exit(0) }
         guard let i = args.firstIndex(of: "--icon"), args.count > i + 1 else { return }
         drawIcon(to: URL(filePath: args[i + 1]))
         exit(0)

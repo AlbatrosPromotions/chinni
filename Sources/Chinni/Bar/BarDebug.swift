@@ -1,0 +1,137 @@
+#if DEBUG
+import AppKit
+import ChinniCore
+import SwiftUI
+
+enum BarDebug {
+    // MARK: Pictures
+
+    /// `--bar CHINNI_BAR=home|disk|…` shows only the panel, behind other windows and without a menu bar item.
+    /// `CHINNI_BAR_DEMO=calm|busy|full` fills it with a made-up Mac instead of this one.
+    static var isPosing: Bool { ProcessInfo.processInfo.environment["CHINNI_BAR"] != nil }
+
+    @MainActor private static var stage: NSWindow?
+    @MainActor static func pose(_ app: BarApp) {
+        let env = ProcessInfo.processInfo.environment, model = app.model
+        if let look = env["CHINNI_LOOK"] { NSApp.appearance = NSAppearance(named: look == "dark" ? .darkAqua : .aqua) }
+        let panel = BarPanel(model: model)
+        panel.level = .normal
+        panel.setFrameOrigin(NSPoint(x: 200, y: 200))
+        panel.orderBack(nil)
+        stage = panel
+        if let demo = env["CHINNI_BAR_DEMO"] { model.pretend(demo) } else { model.open(); model.rest() }
+        Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            model.page = env["CHINNI_BAR"].flatMap(BarModel.Page.init)
+        }
+    }
+
+    /// `--bar-art <folder>` paints the panel's background with the plate of the main window.
+    @MainActor static func paint(to folder: URL) {
+        guard let device = MTLCreateSystemDefaultDevice(), let r = PlateRenderer(device: device, format: .bgra8Unorm) else { return }
+        for dark in [false, true] {
+            r.dark = dark
+            for (i, dust) in BarRoom.dusts.enumerated() {
+                let size = BarFrame.size
+                let t = PlateTarget(center: CGPoint(x: 330 / size.width, y: 52 / size.height), radius: 100, dust: dust)
+                guard let art = r.still(t, size: size, scale: 2),
+                      let out = CGImageDestinationCreateWithURL(folder.appending(path: BarRoom.file(i, dark: dark)) as CFURL, "public.heic" as CFString, 1, nil) else { continue }
+                CGImageDestinationAddImage(out, art, [kCGImageDestinationLossyCompressionQuality: 0.82] as CFDictionary)
+                CGImageDestinationFinalize(out)
+            }
+        }
+    }
+
+    // MARK: Figures
+
+    /// `--vitals` prints what the menu bar would know, and what knowing it costs.
+    static func print() async {
+        func say(_ s: String) { Swift.print(s) }
+        func cpu() -> Double { var r = rusage(); getrusage(RUSAGE_SELF, &r); func t(_ v: timeval) -> Double { Double(v.tv_sec) + Double(v.tv_usec) / 1e6 }; return t(r.ru_utime) + t(r.ru_stime) }
+        let m = Monitor()
+        m.begin()
+        var v = await m.look()
+        for i in 0..<8 {
+            try? await Task.sleep(for: .seconds(1))
+            let c = cpu(), t = ContinuousClock.now
+            v = await m.look()
+            say("look \(i): \(ContinuousClock.now - t), cpu \(((cpu() - c) * 1000).rounded()) ms")
+        }
+        say("load \(v.load.total) \(v.load.cores.map { Int($0 * 100) })")
+        say("memory \(v.memory)")
+        say("sensors \(v.sensors)")
+        say("battery \(v.battery.map { "\($0)" } ?? "-")")
+        say("network \(v.network)")
+        say("disk \(v.disk.map { "\($0)" } ?? "-") thermal \(v.thermal.rawValue)")
+        for p in v.programs.prefix(10) { say("  mem \(Format.size(p.memory)) cpu \(Int(p.cpu * 100)) W \(p.power) n \(p.processes) sys \(p.isSystem) \(p.name)") }
+        for p in v.programs.sorted(by: { $0.cpu > $1.cpu }).prefix(10) { say("  cpu \(Int(p.cpu * 100)) mem \(Format.size(p.memory)) n \(p.processes) sys \(p.isSystem) \(p.name)") }
+        for b in v.benches { say("bench \(b.name) \(Format.size(b.memory)) cpu \(Int(b.cpu * 100)) sessions \(b.sessions) wt \(b.worktrees) \(b.tools.map { "\($0.tool.rawValue)×\($0.count)" })") }
+        for l in v.listeners { say("port \(l.port) \(l.tool.rawValue) \(l.name) \(l.project ?? "-") used \(l.isUsed) local \(l.isLocal) \(Int(-l.started.timeIntervalSinceNow / 3600)) h \(Format.size(l.memory))") }
+        for w in v.wakers { say("waker \(w)") }
+        say("diagnosis \(v.diagnosis)")
+        let t = ContinuousClock.now
+        let s = await m.slow()
+        say("slow in \(ContinuousClock.now - t): \(s.health as Any) \(s.drive as Any) \(s.firewall as Any) gadgets \(s.gadgets.map { "\($0.kind) \($0.charge as Any) \($0.caseCharge as Any)" })")
+    }
+}
+
+extension BarModel {
+    /// A Mac that does not exist, for pictures that may be shown to others.
+    func pretend(_ mood: String) {
+        var v = Vitals()
+        let gb: Int64 = 1_000_000_000
+        func program(_ pid: pid_t, _ name: String, _ bundle: String, _ cpu: Double, _ memory: Double, _ power: Double, tool: Tool? = nil, project: String? = nil, isSystem: Bool = false) -> Program {
+            Program(id: .init(pid: pid, start: 1), name: name, bundle: bundle, cpu: cpu, memory: Int64(memory * 1e9), power: power, isSystem: isSystem, tool: tool, project: project)
+        }
+        let busy = mood == "busy"
+        v.load = ProcessorLoad(user: busy ? 0.78 : 0.09, system: busy ? 0.14 : 0.04, cores: busy ? [0.99, 0.96, 0.93, 0.9, 0.99, 0.96, 0.93, 0.9, 0.99, 0.96] : [0.3, 0.26, 0.12, 0.2, 0.08, 0.05, 0.16, 0.03, 0.02, 0.06])
+        v.memory = MemoryState(total: 17_179_869_184, apps: (busy ? 8 : 5) * gb, wired: 26 * gb / 10, compressed: (busy ? 4 : 1) * gb, cached: (busy ? 2 : 5) * gb, swap: busy ? 93 * gb / 10 : 0, pressure: busy ? .tight : .calm)
+        v.sensors = SensorReading(chip: busy ? 78 : 44, battery: 33, drive: 37, fans: busy ? [3120, 3340] : [0, 0], watts: busy ? 41 : 9.4)
+        v.battery = BatteryState(charge: 73, isPluggedIn: false, isCharging: false, minutes: 312, cycles: 184, watts: -9.4)
+        v.network = NetworkState(link: .wifi, security: .good, securityName: "WPA3", signal: 0.8, rate: 866, address: "192.168.1.24", down: 2.4e6, up: 1.8e5)
+        v.disk = DiskSpace(total: 994 * gb, free: mood == "full" ? 3 * gb : busy ? 78 * gb : 412 * gb)
+        v.booted = Date(timeIntervalSinceNow: -4 * 86_400)
+        v.programs = [
+            program(11, "claude", "", busy ? 4.1 : 0.2, 4.2, busy ? 12 : 0.6, tool: .claude), program(12, "Safari", "/Applications/Safari.app", 0.3, 2.6, 0.9),
+            program(13, "node", "", 0.2, 1.9, 0.2, tool: .next, project: "dokon-sayti"), program(14, "Xcode", "/Applications/Xcode.app", 0.1, 1.4, 0.3),
+            program(15, "Music", "/System/Applications/Music.app", 0.05, 0.4, 0.2), program(16, "WindowServer", "", 0.25, 0.3, 0, isSystem: true),
+        ]
+        v.benches = [
+            Bench(folder: "/p/dokon-sayti", name: "dokon-sayti", cpu: busy ? 3.6 : 0.2, memory: 31 * gb / 10, sessions: 2, worktrees: 2, tools: [.init(tool: .next, count: 2, memory: 19 * gb / 10, cpu: 0.2), .init(tool: .claude, count: 2, memory: gb, cpu: 3)]),
+            Bench(folder: "/p/mobil-ilova", name: "mobil-ilova", cpu: 0.4, memory: 22 * gb / 10, sessions: 1, worktrees: 0, tools: [.init(tool: .swift, count: 3, memory: gb, cpu: 0.4)]),
+            Bench(folder: Bench.containers, name: "containers", cpu: 0.1, memory: 18 * gb / 10, sessions: 0, worktrees: 0, tools: []),
+        ]
+        func listener(_ port: Int, _ tool: Tool, _ project: String?, hours: Double, _ memory: Int64, isUsed: Bool) -> Listener {
+            Listener(port: port, process: .init(pid: pid_t(port), start: 1), tool: tool, name: tool.title, project: project, started: Date(timeIntervalSinceNow: -hours * 3600), memory: memory, isUsed: isUsed, isLocal: true)
+        }
+        v.listeners = [listener(3000, .next, "dokon-sayti", hours: 3, 19 * gb / 10, isUsed: true), listener(3306, .database, nil, hours: 98, gb / 2, isUsed: false),
+                       listener(5173, .vite, "eski-loyiha", hours: 74, gb / 4, isUsed: false)]
+        v.wakers = [Waker(pid: 15, name: "Music", since: Date(timeIntervalSinceNow: -5400), keepsScreen: false)]
+        var s = Diagnosis.Signs()
+        s.load = v.load.total; s.cores = 10; s.memory = v.memory; s.disk = v.disk; s.programs = v.programs; s.benches = v.benches
+        if busy { s.memory.pressure = .calm }
+        v.diagnosis = .of(s)
+        var slow = Slow()
+        slow.health = BatteryHealth(capacity: 91, needsService: false)
+        slow.drive = DriveHealth(worn: 4, written: 38_400 * gb, warns: false)
+        slow.gadgets = [Gadget(id: "1", name: "AirPods Pro", kind: .headphones, charge: 64, caseCharge: 80), Gadget(id: "2", name: "Magic Mouse", kind: .mouse, charge: 41),
+                        Gadget(id: "3", name: "Zaxira disk", kind: .disk, space: DiskSpace(total: 2000 * gb, free: 640 * gb), volume: URL(filePath: "/Volumes/zaxira"))]
+        slow.firewall = true
+        let today = DiskHistory.day(), free = v.disk?.free ?? 0
+        let days = (0..<24).map { (i: Int) -> DiskHistory.Day in
+            let before = Int64(23 - i) * 41 * gb / 10, wobble = Int64(i * 7 % 5) * gb
+            return DiskHistory.Day(day: today - 23 + i, free: free + before + wobble)
+        }
+        let base = busy ? 0.62 : 0.10
+        let wave = (0..<180).map { (i: Int) -> Double in
+            let x = Double(i), slowly = 0.14 * sin(x / 9), quickly = 0.08 * sin(x / 2.3), late = busy && i > 120 ? 0.2 : 0
+            return min(1, max(0.02, base + slowly + quickly + late))
+        }
+        let flow = (0..<90).map { (i: Int) -> Double in
+            let x = Double(i), slowly = 1.7e6 * sin(x / 6), quickly = 9e5 * sin(x / 1.9)
+            return max(0, 2e6 + slowly + quickly)
+        }
+        pose(v, slow: slow, history: DiskHistory(days), trash: 12 * gb, loads: wave, downs: flow)
+    }
+}
+#endif

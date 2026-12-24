@@ -362,6 +362,15 @@ final class AppModel {
         if [.intro, .results].contains(self[.worktrees].phase) { scan(.worktrees) }
     }
 
+    /// `chinni://check`, sent by the menu bar. Anyone can send such an address, so it only ever looks and never removes.
+    func follow(_ url: URL) {
+        guard url.scheme == BarControl.scheme else { return }
+        let section: Section? = switch url.host() { case "check": .home; case "map": .map; default: nil }
+        guard let section else { return }
+        current = section
+        if [.intro, .results].contains(self[section].phase) { scan(section) }
+    }
+
     func cancel(_ section: Section) {
         let model = self[section]
         model.task?.cancel()
