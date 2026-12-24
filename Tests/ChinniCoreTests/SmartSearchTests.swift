@@ -81,8 +81,10 @@ import Testing
     @Test(arguments: [
         // The examples offered in the window, word for word.
         ("старые видео больше 1 ГБ", ["sayohat-2024.mov"]),
+        ("worktree, не открытые месяц", ["savat-sahifasi"]),
         ("worktree, которые не открывали месяц", ["savat-sahifasi"]),
         ("10 самых больших файлов", ["Xcode_18.xip", "sayohat-2024.mov", "toʻy.mp4", "eski-loyiha.zip", "dars.mkv", "hisobot.pdf"]),
+        ("приложения, не открытые полгода", ["Eskiz"]),
         ("приложения, которыми не пользовались полгода", ["Eskiz"]),
         ("old videos over 1 GB", ["sayohat-2024.mov"]),
         ("worktrees not opened for a month", ["savat-sahifasi"]),

@@ -137,6 +137,7 @@ struct SidebarRow: View {
                 Text(section.title)
                     .font(.ui(13, isCurrent ? .semibold : .regular))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.88)
                 Spacer(minLength: 4)
                 if section == .search {
                     Text("⌘F").font(.ui(11)).foregroundStyle(.tertiary).accessibilityHidden(true)

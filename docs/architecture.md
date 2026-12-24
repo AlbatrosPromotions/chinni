@@ -16,8 +16,20 @@ Worktree qolishi kerak boʻlsa, ichidagi qayta yigʻiladigan papkalar alohida ta
 ## Shriftlar
 Red Hat Display (sarlavha, katta raqam) va Red Hat Text (matn), ikkalasi Google Fonts, OFL litsenziyasi `Resources/Fonts` da. Harf oraligʻi, qalinlik va qator oraligʻi `Fonts.swift` dagi `DisplayType` da. Almashtirilsa, yangisida Ö Ğ Ş Ç ʼ harflari va bir xil kenglikdagi raqamlar (`tnum`) boʻlishi shart, aks holda sanayotgan raqam titraydi. Fayllar asl nusxadan bir joyda farq qiladi: aslida `tnum` 9 raqami qalinlik oʻzgarganda kengayib ketardi, shu tuzatilgan (9 ning kengligi hamma qalinlikda 600, `HVAR` olib tashlangan). Buni `FontTests` tekshiradi, Google Fonts'dan qayta yuklansa, xato qaytadi. Sanaydigan va ustundagi raqamga `digits: true`, qolganiga tabiiy kenglik. DEBUG yigʻma shriftni repodan oʻqiydi, tayyor ilova oʻz ichidan. Fayl topilmasa tizim shrifti ishlaydi.
 
+Red Hatʼda kirill yoʻq. Ruscha oynada butun matn yaqin shriftlarga oʻtadi: sarlavha Montserrat (0,95 kattalikda), matn Google Sans, "Çinni" nomi oʻz holicha. Oʻzbekcha va inglizcha oynada ular faqat kirillcha fayl nomlari uchun ishlaydi. Ikkalasi lotin va kirillga qisqartirilgan nusxa.
+
+## Tillar (`Language`, `Phrase`, `Translations`)
+- Koddagi matn oʻzbekcha va tarjimaning kaliti ham shu. Yangi matn: `tr("…")`, keyin `Translations.swift` ga uch qator (oʻzbekcha, ruscha, inglizcha). Atamalar lugʻati shu fayl boshida. Unutilgan matnni `LanguageTests` topadi.
+- Saqlanadigan matn (`CleanItem.note`, `group`, `notice`) `String` emas, `Phrase`: u koʻrsatilganda tarjima boʻladi, til almashsa roʻyxat ham almashadi. Fayl va papka nomi `.plain(nom)`.
+- `%1` birinchi qiymat, `{1:файл|файла|файлов}` va `{1:file|files}` songa mos shakl. Songa mos shakl uchun son `Int` holida berilsin.
+- Yangi oʻrnatilgan ilova Macʼning tiliga ergashadi (`language` = `auto`), notanish tilda inglizcha. 0.5.0 gacha oʻrnatilgan nusxa oʻzbekcha qoladi. Tanlangan til `AppleLanguages` ga ham yoziladi, macOS menyusi va ruxsat soʻrovi keyingi ochilishda shu tilda boʻladi.
+- Tanlagich ilova nomi yonida va menyuda. `--watch` ham shu tilda yozadi.
+- Yon panel tor: ruscha boʻlim nomi 14 harfdan oshmasin, sarlavha qatori ham 14 harf atrofida.
+- Yangilik matni: `docs/releases/<versiya>.ru.txt` va `.en.txt` (ixtiyoriy) `appcast.xml` ga `notes-ru`, `notes-en` boʻlib tushadi, eski versiyalar ularni koʻrmaydi.
+- Sinash: `CHINNI_LANG=ru|en|uz` (hech narsa saqlamaydi), `CHINNI_SPEAK=en` yurish oxirida tilni almashtiradi.
+
 ## Nomi
-Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `uz.lproj/InfoPlist.strings`. `CFBundleDisplayName` fayl nomi bilan bir xil qolishi kerak, boʻlmasa Finder tarjimani koʻrsatmaydi.
+Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `uz`, `ru`, `en` `.lproj/InfoPlist.strings`. `CFBundleDisplayName` fayl nomi bilan bir xil qolishi kerak, boʻlmasa Finder tarjimani koʻrsatmaydi.
 
 ## Yangilanish
 - Sparkle har ochilganda GitHubʼdagi eng soʻnggi relizning `appcast.xml` faylini oʻqiydi. Yangisi boʻlsa yon panelda xabar chiqadi, rozilik berilmaguncha hech narsa yuklanmaydi.

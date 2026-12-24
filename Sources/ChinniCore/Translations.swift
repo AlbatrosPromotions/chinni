@@ -36,11 +36,11 @@ Worktree от Claude
 Claude worktrees
 
 Dasturçi axlati
-Для разработчика
+Разработка
 Developer junk
 
 Keraksiz fayllar
-Ненужные файлы
+Лишние файлы
 Junk files
 
 Katta fayllar
@@ -64,7 +64,7 @@ Nimani qidiramiz?
 What to find?
 
 Çangni artamiz,\nçinni qoladi
-Пыль уйдёт,\nфарфор останется
+Пыль сметём,\nфарфор цел
 The dust goes,\nthe china stays
 
 Claude qoldirgan\niş nusxalari
@@ -300,7 +300,7 @@ Clear and write again
 old videos over 1 GB
 
 bir oydan beri oçilmagan worktreeʼlar
-worktree, которые не открывали месяц
+worktree, не открытые месяц
 worktrees not opened for a month
 
 eng katta 10 ta fayl
@@ -308,7 +308,7 @@ eng katta 10 ta fayl
 10 largest files
 
 yarim yildan beri işlatilmagan ilovalar
-приложения, которыми не пользовались полгода
+приложения, не открытые полгода
 apps not used for half a year
 
 Yozganingiz va fayl nomlari şu Macʼdan taşqariga çiqmaydi.
@@ -564,8 +564,8 @@ Ha, ogohlantir
 Yes, warn me
 
 Ogohlantiriş
-Уведомление
-Warning
+Уведомления
+Alerts
 
 Hozir oçiq, avval yoping
 Сейчас открыто, сначала закройте

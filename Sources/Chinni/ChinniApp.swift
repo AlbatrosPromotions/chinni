@@ -44,6 +44,7 @@ struct ChinniApp: App {
                 .task {
                     if let stage = ProcessInfo.processInfo.environment["CHINNI_UPDATE"] { updates.pretend(stage) }
                     await DebugTools.drive(model)
+                    if let word = ProcessInfo.processInfo.environment["CHINNI_SPEAK"].flatMap(Language.init) { model.speak(word) }
                 }
                 #endif
         }
