@@ -1,6 +1,6 @@
 # Tarix
 
-## 0.5.0 (hali chiqmagan)
+## 0.5.0 (2026-12-25)
 - Worktreeʼlar koʻpayib, disk toʻla boshlasa ogohlantiradi. Foydalanuvchi yoqmaguncha oʻchiq.
 - Yangi shriftlar: sarlavha va raqamlarga Red Hat Display, matnga Red Hat Text. Harf va qator oraligʻi qayta sozlandi.
 
