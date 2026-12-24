@@ -1,0 +1,79 @@
+import Foundation
+
+public enum SafetyError: Error, Equatable, LocalizedError {
+    case outsideAllowedArea, protectedPlace, missing, notAWorktree, changedSinceScan(String), appIsRunning, noPermission
+
+    public var errorDescription: String? {
+        switch self {
+        case .outsideAllowedArea: "Ruxsat etilgan joydan tashqarida"
+        case .protectedPlace: "Himoyalangan joy"
+        case .missing: "Topilmadi, allaqachon oʻchirilgan"
+        case .notAWorktree: "Bu worktree emas"
+        case .changedSinceScan(let why): "Tekshiruvdan keyin oʻzgargan: \(why)"
+        case .appIsRunning: "Ilova ochiq. Avval uni yoping"
+        case .noPermission: "macOS ruxsat bermadi"
+        }
+    }
+}
+
+/// The single gate every removal passes, checked again at the moment of removal.
+public struct SafetyGuard: Sendable {
+    let workspace: Workspace
+    public init(_ workspace: Workspace) { self.workspace = workspace }
+
+    /// Real location of the item itself: links in parent folders are resolved, the last component is not.
+    static func canonical(_ url: URL) -> URL {
+        Workspace.real(url.deletingLastPathComponent()).appending(path: url.lastPathComponent)
+    }
+
+    static func isInside(_ url: URL, _ folder: URL) -> Bool {
+        let base = Workspace.real(folder).path
+        return url.path.hasPrefix(base.hasSuffix("/") ? base : base + "/")
+    }
+
+    public func check(_ item: CleanItem) throws {
+        let name = item.url.lastPathComponent
+        guard !name.isEmpty, name != ".", name != "..", name != "/" else { throw SafetyError.protectedPlace }
+        let url = Self.canonical(item.url)
+        var st = stat()
+        guard lstat(url.path, &st) == 0 else { throw SafetyError.missing }
+        guard item.verdict != .blocked else { throw SafetyError.protectedPlace }
+
+        let home = workspace.home
+        switch item.kind {
+        case .junk:
+            guard JunkScanner.roots(in: workspace).contains(where: { Self.isInside(url, $0.url) })
+            else { throw SafetyError.outsideAllowedArea }
+        case .largeFile:
+            guard Self.isInside(url, home) else { throw SafetyError.outsideAllowedArea }
+            let relative = url.path.dropFirst(home.path.count + 1).split(separator: "/")
+            guard relative.first != "Library", !relative.contains(where: { $0.hasPrefix(".") })
+            else { throw SafetyError.protectedPlace }
+            // A single file, or a bundle that Finder shows as one file. Never a plain folder.
+            if (st.st_mode & S_IFMT) == S_IFDIR, !LargeFileScanner.isBundle(url) { throw SafetyError.protectedPlace }
+        case .application(let id):
+            guard workspace.applicationFolders.contains(where: { Self.isInside(url, $0) }), url.pathExtension == "app"
+            else { throw SafetyError.outsideAllowedArea }
+            guard !id.hasPrefix("com.apple.") else { throw SafetyError.protectedPlace }
+        case .leftover(let id):
+            guard !id.hasPrefix("com.apple."),
+                  AppScanner.leftoverFolders(in: workspace).contains(where: {
+                      Self.canonical(url.deletingLastPathComponent()).path == Self.canonical($0).path
+                  })
+            else { throw SafetyError.outsideAllowedArea }
+        case .worktree:
+            guard Self.isInside(url, home) else { throw SafetyError.outsideAllowedArea }
+            guard Self.isLinkedWorktree(url) else { throw SafetyError.notAWorktree }
+        case .buildCache(let worktree):
+            guard Self.isInside(url, home), Self.isInside(url, worktree) else { throw SafetyError.outsideAllowedArea }
+            guard Self.isLinkedWorktree(worktree) else { throw SafetyError.notAWorktree }
+            guard (st.st_mode & S_IFMT) == S_IFDIR, WorktreeScanner.isCacheFolder(url, listed: true) else { throw SafetyError.protectedPlace }
+        }
+    }
+
+    /// A linked worktree has a `.git` *file*. A main repository has a folder and is never touched.
+    private static func isLinkedWorktree(_ url: URL) -> Bool {
+        var g = stat()
+        return lstat(url.appending(path: ".git").path, &g) == 0 && (g.st_mode & S_IFMT) == S_IFREG
+    }
+}

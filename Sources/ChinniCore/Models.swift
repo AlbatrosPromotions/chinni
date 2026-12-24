@@ -1,0 +1,120 @@
+import Foundation
+
+public enum ModuleKind: String, CaseIterable, Sendable, Identifiable {
+    case worktrees, junk, large, apps
+    public var id: String { rawValue }
+}
+
+/// How sure we are that removing an item loses nothing.
+public enum Verdict: Int, Sendable, Comparable {
+    /// Can be rebuilt or already lives elsewhere. May be preselected.
+    case safe
+    /// The person has to look first. Never preselected.
+    case review
+    /// Cannot be selected at all.
+    case blocked
+    public static func < (a: Verdict, b: Verdict) -> Bool { a.rawValue < b.rawValue }
+}
+
+public struct CleanItem: Identifiable, Sendable, Equatable {
+    public enum Kind: Sendable, Equatable {
+        case junk
+        case largeFile
+        case application(bundleID: String)
+        case leftover(bundleID: String)
+        case worktree(repository: URL)
+        /// A rebuildable folder inside a worktree that itself has to stay.
+        case buildCache(worktree: URL)
+    }
+
+    public var id: String { url.path }
+    public let url: URL
+    public let kind: Kind
+    public var name: String
+    /// Section the item is listed under.
+    public var group: String
+    /// Short plain-language explanation of the verdict.
+    public var note: String
+    public var size: Int64
+    public var lastUsed: Date?
+    public var verdict: Verdict
+    public var preselected: Bool
+
+    /// The worktree a build cache sits in, so its space is not counted twice.
+    public var parentID: String? { if case .buildCache(let w) = kind { w.path } else { nil } }
+
+    public init(url: URL, kind: Kind, name: String, group: String, note: String = "",
+                size: Int64, lastUsed: Date? = nil, verdict: Verdict, preselected: Bool = false) {
+        self.url = url
+        self.kind = kind
+        self.name = name
+        self.group = group
+        self.note = note
+        self.size = size
+        self.lastUsed = lastUsed
+        self.verdict = verdict
+        self.preselected = preselected && verdict == .safe
+    }
+}
+
+public struct ScanProgress: Sendable, Equatable {
+    public var path: String
+    public var bytesFound: Int64
+    public var itemsFound: Int
+    public init(path: String = "", bytesFound: Int64 = 0, itemsFound: Int = 0) {
+        self.path = path
+        self.bytesFound = bytesFound
+        self.itemsFound = itemsFound
+    }
+}
+
+public typealias ProgressHandler = @Sendable (ScanProgress) -> Void
+
+/// Everything that points at the Mac being cleaned. Tests swap it for a scratch folder.
+public struct Workspace: Sendable {
+    public var home: URL
+    public var applicationFolders: [URL]
+    /// nil means the system Trash.
+    public var trashOverride: URL?
+
+    public init(home: URL, applicationFolders: [URL], trashOverride: URL? = nil) {
+        self.home = Self.real(home)
+        self.applicationFolders = applicationFolders.map(Self.real)
+        self.trashOverride = trashOverride.map(Self.real)
+    }
+
+    /// `resolvingSymlinksInPath` hides `/private`, which breaks path comparisons with realpath results.
+    static func real(_ url: URL) -> URL {
+        guard let p = realpath(url.path, nil) else { return url }
+        defer { free(p) }
+        return URL(filePath: String(cString: p))
+    }
+
+    public static var live: Workspace {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        return Workspace(home: home, applicationFolders: [
+            URL(filePath: "/Applications"), home.appending(path: "Applications"),
+        ])
+    }
+
+    /// A pretend Mac rooted at `root`, used by tests and by `CHINNI_SANDBOX`.
+    public static func sandbox(_ root: URL) -> Workspace {
+        Workspace(home: root.appending(path: "home"),
+                  applicationFolders: [root.appending(path: "Applications")],
+                  trashOverride: root.appending(path: "Trash"))
+    }
+
+    public var library: URL { home.appending(path: "Library") }
+}
+
+public struct DiskSpace: Sendable, Equatable {
+    public var total: Int64
+    public var free: Int64
+    public var used: Int64 { max(0, total - free) }
+
+    public static func current(at url: URL) -> DiskSpace? {
+        guard let a = try? FileManager.default.attributesOfFileSystem(forPath: url.path),
+              let total = a[.systemSize] as? Int64, let free = a[.systemFreeSize] as? Int64 else { return nil }
+        return DiskSpace(total: total, free: free)
+    }
+}

@@ -1,0 +1,365 @@
+import AppKit
+import ChinniCore
+import Observation
+
+enum Section: String, CaseIterable, Identifiable {
+    case home, worktrees, junk, large, apps
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .home: "Umumiy"
+        case .worktrees: "Worktreeʼlar"
+        case .junk: "Keraksiz fayllar"
+        case .large: "Katta fayllar"
+        case .apps: "Ilovalar"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .home: "circle.circle"
+        case .worktrees: "arrow.triangle.branch"
+        case .junk: "wind"
+        case .large: "square.stack.3d.up"
+        case .apps: "square.grid.2x2"
+        }
+    }
+    var headline: String {
+        switch self {
+        case .home: "Changni artamiz,\nchinni qoladi"
+        case .worktrees: "Claude qoldirgan\nish nusxalari"
+        case .junk: "Yigʻilib qolgan\nkesh va jurnallar"
+        case .large: "Joyni yeb yotgan\nkatta fayllar"
+        case .apps: "Ilovani izi bilan\noʻchirish"
+        }
+    }
+    var intro: String {
+        switch self {
+        case .home: "Worktreeʼlar, kesh, katta fayllar va ilovalarni bir yoʻla koʻrib chiqadi. Siz tasdiqlamaguncha hech narsa oʻchmaydi."
+        case .worktrees: "Har bir worktree ichida saqlanmagan yoki yuborilmagan ish bor-yoʻqligi tekshiriladi. Faqat bexatarlari belgilanadi."
+        case .junk: "Ilovalar va dasturlash vositalari oʻzi qayta yaratadigan fayllar. Ochiq turgan ilovalarnikiga tegilmaydi."
+        case .large: "100 MB dan katta fayllar, uzoq vaqt ochilmaganlari alohida. Qaysi biri kerakligini oʻzingiz hal qilasiz."
+        case .apps: "Ilova bilan birga uning kesh, sozlama va boshqa qoldiqlarini ham topadi."
+        }
+    }
+    var style: PlateStyle {
+        switch self {
+        case .home: .home
+        case .worktrees: .worktrees
+        case .junk: .junk
+        case .large: .large
+        case .apps: .apps
+        }
+    }
+}
+
+enum Phase: Equatable { case intro, scanning, results, cleaning, done }
+
+struct Outcome: Equatable {
+    var removed: [Removed] = []
+    var failures: [RemovalFailure] = []
+    var erased = false
+    var bytes: Int64 { removed.reduce(0) { $0 + $1.item.size } }
+}
+
+/// One group of rows, already sorted, so views never sort while drawing.
+struct RowGroup: Identifiable, Equatable {
+    var id: String { title }
+    var title: String
+    var items: [CleanItem]
+    var size: Int64
+}
+
+@MainActor @Observable
+final class SectionModel: Identifiable {
+    let section: Section
+    var phase = Phase.intro
+    var progress = ScanProgress()
+    var sweep = 0.0
+    private(set) var groups: [RowGroup] = []
+    private(set) var apps: [InstalledApp] = []
+    private(set) var found: Int64 = 0
+    private(set) var selectedSize: Int64 = 0
+    private(set) var items: [CleanItem] = []
+    var selection: Set<String> = [] { didSet { recount() } }
+    var outcome = Outcome()
+    var notice: String?
+    @ObservationIgnored var task: Task<Void, Never>?
+
+    init(_ section: Section) { self.section = section }
+
+    func show(_ items: [CleanItem], apps: [InstalledApp] = []) {
+        self.items = items
+        self.apps = apps
+        found = Self.total(items)
+        groups = Dictionary(grouping: items, by: \.group)
+            .map { RowGroup(title: $0, items: $1, size: Self.total($1)) }
+            .sorted { $0.size > $1.size }
+        selection = Set(items.lazy.filter(\.preselected).map(\.id))
+    }
+
+    /// A cache is already part of its worktree's size.
+    private static func total(_ items: [CleanItem]) -> Int64 { items.reduce(0) { $1.parentID == nil ? $0 + $1.size : $0 } }
+
+    var selected: [CleanItem] { items.filter { selection.contains($0.id) } }
+
+    func toggle(_ item: CleanItem) {
+        guard item.verdict != .blocked else { return }
+        var next = selection
+        if next.remove(item.id) == nil {
+            next.insert(item.id)
+            // Either the whole worktree goes or only its caches, never both.
+            if let parent = item.parentID { next.remove(parent) } else {
+                next.subtract(items.lazy.filter { $0.parentID == item.id }.map(\.id))
+            }
+        }
+        selection = next
+    }
+    func toggle(_ app: InstalledApp) {
+        guard app.app.verdict != .blocked else { return }
+        let ids = [app.app.id] + app.leftovers.map(\.id)
+        if selection.contains(app.app.id) { selection.subtract(ids) } else { selection.formUnion(ids) }
+    }
+    /// The group tick only ever touches rows known to be safe.
+    func toggleSafe(in group: RowGroup) {
+        let ids = group.items.filter { $0.verdict == .safe }.map(\.id)
+        if ids.allSatisfy(selection.contains) { selection.subtract(ids) } else {
+            selection = selection.union(ids).subtracting(group.items.compactMap(\.parentID))
+        }
+    }
+    func drop(_ ids: Set<String>) {
+        let kept = selection.subtracting(ids)
+        show(items.filter { !ids.contains($0.id) && !($0.parentID.map(ids.contains) ?? false) }, apps: apps.compactMap { app in
+            guard !ids.contains(app.app.id) else { return nil }
+            var app = app
+            app.leftovers.removeAll { ids.contains($0.id) }
+            return app
+        })
+        selection = kept
+    }
+    private func recount() { selectedSize = items.reduce(0) { selection.contains($1.id) ? $0 + $1.size : $0 } }
+}
+
+@MainActor @Observable
+final class AppModel {
+    let workspace: Workspace
+    @ObservationIgnored let git = Git.locate()
+    let sections: [Section: SectionModel]
+    var current: Section = .home
+    var disk: DiskSpace?
+    var fullAccess = true
+    var gleam = 0
+
+    init() {
+        #if DEBUG
+        // A pretend Mac for trying the app without touching real files.
+        if let path = ProcessInfo.processInfo.environment["CHINNI_SANDBOX"] {
+            workspace = .sandbox(URL(filePath: path))
+        } else { workspace = .live }
+        #else
+        workspace = .live
+        #endif
+        sections = Dictionary(uniqueKeysWithValues: Section.allCases.map { ($0, SectionModel($0)) })
+        refresh()
+    }
+
+    subscript(_ s: Section) -> SectionModel { sections[s]! }
+    static let parts: [Section] = [.worktrees, .junk, .large, .apps]
+
+    func refresh() {
+        disk = DiskSpace.current(at: workspace.home)
+        // Readable only with Full Disk Access; opening it never prompts.
+        let probe = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Application Support/com.apple.TCC/TCC.db")
+        let fd = open(probe.path, O_RDONLY)
+        fullAccess = fd >= 0
+        if fd >= 0 { close(fd) }
+    }
+
+    nonisolated static func runningApps() -> Set<String> {
+        Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
+    }
+
+    // MARK: Scanning
+
+    func scan(_ section: Section) {
+        let model = self[section]
+        model.task?.cancel()
+        model.notice = nil
+        model.outcome = Outcome()
+        model.sweep = 0
+        model.progress = ScanProgress()
+        model.phase = .scanning
+        model.task = Task {
+            let began = ContinuousClock.now
+            do {
+                if section == .home {
+                    try await withThrowingTaskGroup(of: Void.self) { group in
+                        for part in Self.parts { group.addTask { try await self.fill(part, reportingTo: model) } }
+                        try await group.waitForAll()
+                    }
+                } else {
+                    try await fill(section, reportingTo: model)
+                }
+                // Long enough for the eye to follow the plate even when there is little to read.
+                try await Task.sleep(until: began + .seconds(1.6))
+                if section == .home { for part in Self.parts { self[part].phase = .results } }
+                model.phase = .results
+            } catch is CancellationError {
+                // Whoever cancelled already chose the next phase.
+            } catch {
+                model.notice = error.localizedDescription
+                model.phase = .intro
+            }
+        }
+    }
+
+    private func fill(_ section: Section, reportingTo model: SectionModel) async throws {
+        let target = self[section], workspace = workspace, running = Self.runningApps()
+        let share = Share()
+        let report: ProgressHandler = { p in
+            Task { @MainActor in
+                guard model.phase == .scanning else { return }
+                let step = share.advance(to: p)
+                model.progress = ScanProgress(path: p.path, bytesFound: model.progress.bytesFound + step.0, itemsFound: model.progress.itemsFound + step.1)
+            }
+        }
+        switch section {
+        case .home: break
+        case .worktrees:
+            guard let git else {
+                target.show([])
+                target.notice = "Bu Macʼda git oʻrnatilmagan, shuning uchun worktreeʼlar tekshirilmadi."
+                return
+            }
+            target.show(try await WorktreeScanner(workspace, git: git).scan(progress: report))
+        case .junk: target.show(try await JunkScanner(workspace, runningApps: running).scan(progress: report))
+        case .large: target.show(try await LargeFileScanner(workspace).scan(progress: report))
+        case .apps:
+            let apps = try await AppScanner(workspace, runningApps: running, ownBundleID: Bundle.main.bundleIdentifier).scan(progress: report)
+            target.show(apps.flatMap { [$0.app] + $0.leftovers }, apps: apps)
+        }
+    }
+
+    /// Turns one scanner's running totals into steps, so several can add up in one counter.
+    @MainActor private final class Share {
+        private var bytes: Int64 = 0, items = 0
+        nonisolated init() {}
+        func advance(to p: ScanProgress) -> (Int64, Int) {
+            guard p.itemsFound >= items, p.bytesFound >= bytes else { return (0, 0) }
+            defer { bytes = p.bytesFound; items = p.itemsFound }
+            return (p.bytesFound - bytes, p.itemsFound - items)
+        }
+    }
+
+    func cancel(_ section: Section) {
+        let model = self[section]
+        model.task?.cancel()
+        model.phase = model.items.isEmpty ? .intro : .results
+    }
+
+    // MARK: Cleaning
+
+    /// Home cleans only the parts that can hold safe, preselected items.
+    func pending(_ section: Section) -> [CleanItem] {
+        section == .home ? self[.worktrees].selected + self[.junk].selected : self[section].selected
+    }
+
+    func clean(_ section: Section) {
+        let model = self[section], items = pending(section)
+        guard !items.isEmpty, model.phase == .results else { return }
+        let remover = Remover(workspace, git: git, runningApps: { Self.runningApps() })
+        model.sweep = 0.02
+        model.phase = .cleaning
+        model.task = Task {
+            var outcome = Outcome()
+            let began = Date()
+            for (i, item) in items.enumerated() {
+                do {
+                    let r = try await Task.detached(priority: .userInitiated) { try await remover.moveToTrash(item) }.value
+                    outcome.removed.append(r)
+                } catch SafetyError.missing {
+                    continue
+                } catch {
+                    outcome.failures.append(RemovalFailure(item: item, reason: error.localizedDescription))
+                }
+                // The broom never outruns the work, and never jumps ahead of the eye.
+                model.sweep = min(Double(i + 1) / Double(items.count), max(0.02, Date().timeIntervalSince(began) / 2.8))
+            }
+            while model.sweep < 1 {
+                try? await Task.sleep(for: .milliseconds(16))
+                model.sweep = min(1, Date().timeIntervalSince(began) / 2.8)
+            }
+            try? await Task.sleep(for: .milliseconds(650))
+            let gone = Set(items.map(\.id)).subtracting(outcome.failures.map(\.item.id))
+            for part in Self.parts { self[part].drop(gone) }
+            model.outcome = outcome
+            model.phase = .done
+            gleam += 1
+            refresh()
+        }
+    }
+
+    /// Erases from the Trash only what this app just put there.
+    func eraseTrashed(_ section: Section) {
+        let model = self[section], removed = model.outcome.removed
+        let remover = Remover(workspace, git: git, runningApps: { Self.runningApps() })
+        Task {
+            let failed = await Task.detached(priority: .userInitiated) {
+                removed.filter { r in (try? remover.erase(r)) == nil }
+            }.value
+            if failed.isEmpty {
+                model.outcome.erased = true
+                gleam += 1
+            } else {
+                model.notice = "\(failed.count) tasini Savatdan oʻchirib boʻlmadi. Savatni Finderʼda boʻshating yoki Chinniga toʻliq disk ruxsatini bering."
+            }
+            refresh()
+        }
+    }
+
+    func finish(_ section: Section) {
+        let model = self[section]
+        model.outcome = Outcome()
+        model.notice = nil
+        model.sweep = 0
+        let left = section == .home ? Self.parts.contains { !self[$0].items.isEmpty } : !model.items.isEmpty
+        model.phase = left ? .results : .intro
+    }
+
+    // MARK: The plate
+
+    func plate(for size: CGSize) -> PlateTarget {
+        let m = self[current]
+        var t = PlateTarget()
+        t.style = current.style
+        t.gleam = gleam
+        t.sweep = m.phase == .cleaning || m.phase == .done ? m.sweep : 0
+        t.scanning = m.phase == .scanning
+        t.spinning = m.phase == .scanning || m.phase == .cleaning
+        t.dust = m.phase == .intro ? 0.62 : 0.80
+        let side = Metrics.sidebar, w = max(1, size.width), h = max(1, size.height)
+        let space = w - side
+        func at(_ x: CGFloat, _ y: CGFloat) { t.center = CGPoint(x: x / w, y: y / h) }
+        switch m.phase {
+        case .intro:
+            t.radius = min(h * 0.36, space * 0.255)
+            at(side + space * 0.70, h * 0.5)
+        case .scanning, .cleaning:
+            t.radius = min(h * 0.265, space * 0.24)
+            at(side + space * 0.5, h * 0.36)
+        case .done:
+            t.radius = min(h * 0.25, space * 0.21)
+            at(side + space * 0.5, h * 0.35)
+        case .results:
+            // Tucked behind the top edge of the panel.
+            t.radius = 104
+            at(w - 156, 84)
+        }
+        return t
+    }
+}
+
+enum Metrics {
+    static let sidebar: CGFloat = 244
+    static let gutter: CGFloat = 44
+}

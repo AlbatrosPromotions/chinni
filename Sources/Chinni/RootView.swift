@@ -1,0 +1,164 @@
+import ChinniCore
+import SwiftUI
+
+struct RootView: View {
+    @Environment(AppModel.self) private var model
+    @State private var pointer: CGPoint?
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .topLeading) {
+                PlateView(target: model.plate(for: geo.size), pointer: pointer)
+                    .accessibilityHidden(true)
+                HStack(spacing: 0) {
+                    Sidebar()
+                        .frame(width: Metrics.sidebar)
+                    SectionScreen(model: model[model.current])
+                        .id(model.current)
+                        .transition(.asymmetric(
+                            insertion: .opacity.combined(with: .offset(y: 14)).animation(.easeOut(duration: 0.45).delay(0.16)),
+                            removal: .opacity.animation(.easeIn(duration: 0.12))))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            .onContinuousHover { phase in
+                if case .active(let p) = phase {
+                    pointer = CGPoint(x: p.x / max(1, geo.size.width), y: p.y / max(1, geo.size.height))
+                } else { pointer = nil }
+            }
+        }
+        .ignoresSafeArea()
+        .environment(\.palette, Palette(model.current.style))
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in model.refresh() }
+    }
+}
+
+struct Sidebar: View {
+    @Environment(AppModel.self) private var model
+    @Namespace private var marker
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text("Chinni")
+                .font(.display(25))
+                .padding(.leading, 12)
+                .padding(.bottom, 20)
+            ForEach(Section.allCases) { section in
+                SidebarRow(section: section, isCurrent: model.current == section, size: size(of: section), marker: marker) {
+                    withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.current = section }
+                }
+            }
+            Spacer(minLength: 20)
+            if !model.fullAccess { AccessNote() }
+            if let disk = model.disk { DiskMeter(disk: disk) }
+        }
+        .padding(.top, 58)
+        .padding(.horizontal, 14)
+        .padding(.bottom, 20)
+    }
+
+    private func size(of section: Section) -> Int64? {
+        let m = model[section]
+        return section != .home && !m.items.isEmpty ? m.found : nil
+    }
+}
+
+struct SidebarRow: View {
+    let section: Section
+    let isCurrent: Bool
+    let size: Int64?
+    let marker: Namespace.ID
+    let action: () -> Void
+    @Environment(\.palette) private var palette
+    @Environment(\.colorScheme) private var scheme
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: section.symbol)
+                    .font(.system(size: 13, weight: .medium))
+                    .frame(width: 20)
+                    .foregroundStyle(isCurrent ? AnyShapeStyle(palette.mark(scheme)) : AnyShapeStyle(.secondary))
+                Text(section.title)
+                    .font(.system(size: 13, weight: isCurrent ? .semibold : .regular))
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                if let size {
+                    Text(Format.size(size))
+                        .font(.system(size: 11).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
+                        .transition(.opacity)
+                }
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 36)
+            .background {
+                if isCurrent {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(scheme == .dark ? .white.opacity(0.10) : .white.opacity(0.80))
+                        .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.07), radius: 6, y: 2)
+                        .matchedGeometryEffect(id: "marker", in: marker)
+                } else if hovering {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous).fill(.primary.opacity(0.05))
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .accessibilityAddTraits(isCurrent ? .isSelected : [])
+    }
+}
+
+struct DiskMeter: View {
+    let disk: DiskSpace
+    @Environment(\.palette) private var palette
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text("\(Format.size(disk.free)) boʻsh")
+                .font(.system(size: 12, weight: .medium).monospacedDigit())
+                .contentTransition(.numericText())
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.primary.opacity(0.10))
+                    Capsule().fill(palette.mark(scheme))
+                        .frame(width: geo.size.width * CGFloat(disk.used) / CGFloat(max(1, disk.total)))
+                }
+            }
+            .frame(height: 4)
+            Text("Disk hajmi \(Format.size(disk.total))")
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 12)
+        .animation(.spring(duration: 0.9), value: disk)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct AccessNote: View {
+    var body: some View {
+        Button {
+            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!)
+        } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Toʻliq disk ruxsati yoʻq").font(.system(size: 12, weight: .semibold))
+                Text("Berilsa, macOS har papka uchun alohida soʻramaydi. Sozlamani ochish")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .multilineTextAlignment(.leading)
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.bottom, 14)
+    }
+}

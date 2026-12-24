@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>uz.chinni.app</string>
+    <key>CFBundleName</key><string>Chinni</string>
+    <key>CFBundleDisplayName</key><string>Chinni</string>
+    <key>CFBundleExecutable</key><string>Chinni</string>
+    <key>CFBundleIconFile</key><string>Chinni</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>@VERSION@</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleDevelopmentRegion</key><string>uz</string>
+    <key>LSMinimumSystemVersion</key><string>15.0</string>
+    <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSDesktopFolderUsageDescription</key><string>Katta fayllar va worktreeʼlarni topish uchun.</string>
+    <key>NSDocumentsFolderUsageDescription</key><string>Katta fayllar va worktreeʼlarni topish uchun.</string>
+    <key>NSDownloadsFolderUsageDescription</key><string>Katta fayllarni topish uchun.</string>
+    <key>NSRemovableVolumesUsageDescription</key><string>Katta fayllarni topish uchun.</string>
+</dict>
+</plist>

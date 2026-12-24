@@ -1,0 +1,129 @@
+import Darwin
+import Foundation
+import Synchronization
+
+/// Adds up a folder with several threads sharing one list of pending subfolders.
+/// `getattrlistbulk` returns many entries per system call, which is what makes millions of files bearable.
+final class BulkMeasure: Sendable {
+    private struct Shared {
+        var pending: [String]
+        var active = 0
+        var cancelled = false
+        var total = TreeWalker.Measure()
+        var links = Set<UInt64>()
+    }
+    private let shared: Mutex<Shared>
+    private let root: String
+    private let device: dev_t
+
+    init(root: String, device: dev_t) {
+        self.root = root
+        self.device = device
+        shared = Mutex(Shared(pending: [root]))
+    }
+
+    func run() throws -> TreeWalker.Measure {
+        // Most folders are small and finish right here. Only big trees are worth helpers.
+        // Helpers are plain threads: blocking a Swift task on a dispatch queue can starve both pools.
+        work(limit: 200, ownsTask: true)
+        let helpers = DispatchGroup()
+        if shared.withLock({ !$0.pending.isEmpty && !$0.cancelled }) {
+            for _ in 0..<3 {
+                helpers.enter()
+                let thread = Thread { self.work(limit: .max, ownsTask: false); helpers.leave() }
+                thread.qualityOfService = .utility
+                thread.start()
+            }
+            work(limit: .max, ownsTask: true)
+        }
+        helpers.wait()
+        try Task.checkCancellation()
+        return shared.withLock { $0.total }
+    }
+
+    private func work(limit: Int, ownsTask: Bool) {
+        let capacity = 128 * 1024
+        let buffer = UnsafeMutableRawPointer.allocate(byteCount: capacity, alignment: 16)
+        defer { buffer.deallocate() }
+        enum Next { case folder(String), wait, stop }
+        var done = 0
+        while done < limit {
+            if ownsTask, Task.isCancelled { shared.withLock { $0.cancelled = true } }
+            let next: Next = shared.withLock { s in
+                if s.cancelled { return .stop }
+                if let f = s.pending.popLast() { s.active += 1; return .folder(f) }
+                return s.active == 0 ? .stop : .wait
+            }
+            switch next {
+            case .stop: return
+            case .wait: usleep(300)
+            case .folder(let path): read(path, buffer, capacity); done += 1
+            }
+        }
+    }
+
+    private func read(_ path: String, _ buffer: UnsafeMutableRawPointer, _ capacity: Int) {
+        var folders: [String] = [], nested: [String] = [], linked: [(UInt64, Int64)] = []
+        var size: Int64 = 0, newest = 0
+        defer {
+            shared.withLock { s in
+                s.pending += folders
+                s.active -= 1
+                s.total.size += size
+                s.total.nestedRepositories += nested
+                s.total.newest = max(s.total.newest, Date(timeIntervalSince1970: Double(newest)))
+                for (inode, bytes) in linked where s.links.insert(inode).inserted { s.total.size += bytes }
+            }
+        }
+        let fd = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
+        guard fd >= 0 else { return }
+        defer { close(fd) }
+
+        var list = attrlist()
+        list.bitmapcount = u_short(ATTR_BIT_MAP_COUNT)
+        list.commonattr = attrgroup_t(truncatingIfNeeded: ATTR_CMN_RETURNED_ATTRS) | attrgroup_t(ATTR_CMN_NAME) | attrgroup_t(ATTR_CMN_DEVID)
+            | attrgroup_t(ATTR_CMN_OBJTYPE) | attrgroup_t(ATTR_CMN_MODTIME) | attrgroup_t(ATTR_CMN_FILEID)
+        list.fileattr = attrgroup_t(ATTR_FILE_LINKCOUNT) | attrgroup_t(ATTR_FILE_ALLOCSIZE)
+        list.forkattr = attrgroup_t(ATTR_CMNEXT_PRIVATESIZE)
+
+        while true {
+            let count = getattrlistbulk(fd, &list, buffer, capacity, UInt64(FSOPT_ATTR_CMN_EXTENDED))
+            guard count > 0 else { return }
+            var entry = UnsafeRawPointer(buffer)
+            for _ in 0..<count {
+                let length = Int(entry.loadUnaligned(as: UInt32.self))
+                defer { entry += length }
+                // Attributes follow in the fixed order of their bits; absent ones take no space.
+                let returned = entry.loadUnaligned(fromByteOffset: 4, as: attribute_set_t.self)
+                var cursor = entry + 4 + MemoryLayout<attribute_set_t>.size
+                func take<T>(_ type: T.Type) -> T {
+                    defer { cursor += MemoryLayout<T>.size }
+                    return cursor.loadUnaligned(as: type)
+                }
+                func has(_ bit: some BinaryInteger) -> Bool { returned.commonattr & attrgroup_t(truncatingIfNeeded: bit) != 0 }
+                var name = "", dev = device, type: fsobj_type_t = 0, modified = timespec(), inode: UInt64 = 0
+                if has(ATTR_CMN_NAME) {
+                    let at = cursor, ref = take(attrreference_t.self)
+                    name = String(cString: (at + Int(ref.attr_dataoffset)).assumingMemoryBound(to: CChar.self))
+                }
+                if has(ATTR_CMN_DEVID) { dev = take(dev_t.self) }
+                if has(ATTR_CMN_OBJTYPE) { type = take(fsobj_type_t.self) }
+                if has(ATTR_CMN_MODTIME) { modified = take(timespec.self) }
+                if has(ATTR_CMN_FILEID) { inode = take(UInt64.self) }
+                guard !name.isEmpty, dev == device else { continue }
+                if name == ".git", path != root { nested.append(path) }
+                if type == VDIR.rawValue {
+                    folders.append(path + "/" + name)
+                    continue
+                }
+                var links: UInt32 = 1, bytes: Int64 = 0
+                if returned.fileattr & attrgroup_t(ATTR_FILE_LINKCOUNT) != 0 { links = take(UInt32.self) }
+                if returned.fileattr & attrgroup_t(ATTR_FILE_ALLOCSIZE) != 0 { bytes = take(Int64.self) }
+                // Blocks shared with a clone stay on disk, so only private ones count as reclaimable.
+                if returned.forkattr & attrgroup_t(ATTR_CMNEXT_PRIVATESIZE) != 0 { bytes = min(bytes, take(Int64.self)) }
+                if type == VREG.rawValue { newest = max(newest, modified.tv_sec) }
+                if links > 1 { linked.append((inode, bytes)) } else { size += bytes }
+            }
+        }
+    }
+}

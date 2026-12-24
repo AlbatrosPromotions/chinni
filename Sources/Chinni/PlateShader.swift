@@ -1,0 +1,260 @@
+/// Compiled at launch, so the package builds without Xcode's Metal toolchain.
+/// Everything on screen is drawn procedurally: a glazed plate, its painted ornament and the dust on it.
+let plateShaderSource = #"""
+#include <metal_stdlib>
+using namespace metal;
+
+struct Uniforms {
+    float2 size;      // points
+    float2 center;    // points, y down
+    float2 tilt;
+    float radius;
+    float scale;      // pixels per point
+    float time;
+    float dust;
+    float sweep;
+    float scan;
+    float spin;
+    float flip;
+    float gleam;
+    float motif;
+    float dark;
+    float fade;
+    float4 glaze;
+    float4 accent;
+};
+
+static float hash(float2 p) {
+    p = fract(p * float2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+}
+static float noise(float2 p) {
+    float2 i = floor(p), f = fract(p);
+    f = f * f * (3 - 2 * f);
+    return mix(mix(hash(i), hash(i + float2(1, 0)), f.x),
+               mix(hash(i + float2(0, 1)), hash(i + float2(1, 1)), f.x), f.y);
+}
+static float fbm(float2 p) {
+    float v = 0, a = 0.5;
+    for (int i = 0; i < 5; i++) { v += a * noise(p); p = float2x2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= 0.5; }
+    return v;
+}
+// Folds an angle into one of n equal wedges, centred on zero.
+static float wedge(float a, float n) {
+    float s = 2 * M_PI_F / n;
+    return a - s * round(a / s);
+}
+static float ink(float d, float aa) { return smoothstep(aa, -aa, d); }
+static float ringLine(float r, float at, float w, float aa) { return ink(abs(r - at) - w, aa); }
+// A leaf lying along the radius, centred at rc.
+static float leaf(float r, float a, float n, float rc, float len, float wid) {
+    float y = r * wedge(a, n), x = (r - rc) / len;
+    return abs(y) - wid * (1 - x * x) * (1 + 0.45 * clamp(x, -1.0, 1.0));
+}
+
+// Returns main paint in x and accent paint in y.
+static float2 ornament(float r, float a, int motif, float aa) {
+    float n = motif == 0 ? 8 : motif == 1 ? 12 : motif == 2 ? 10 : motif == 3 ? 9 : 16;
+    float main = 0, second = 0;
+
+    // Girih star in the well: chords of one circle, each tangent to an inner one.
+    if (r < 0.48) {
+        float2 p = r * float2(cos(a), sin(a));
+        float skip = motif == 0 ? 2 : motif == 4 ? 5 : motif == 1 ? 4 : 3;
+        float c = 0.476 * cos(M_PI_F * skip / n), strands = 1e3;
+        for (float j = 0; j < n; j++) {
+            float b = 2 * M_PI_F * j / n + M_PI_F * skip / n;
+            strands = min(strands, abs(dot(p, float2(cos(b), sin(b))) - c));
+        }
+        main = max(main, ink(strands - 0.0034, aa));
+    }
+    // Solid star in the middle with a light heart.
+    float inner = max(leaf(r, a, n, 0.108, 0.095, min(0.029, 0.255 / n)), -(r - 0.02));
+    main = max(main, ink(inner, aa));
+    second = max(second, ink(leaf(r, a + M_PI_F / n, n, 0.178, 0.040, min(0.012, 0.13 / n)), aa));
+    second = max(second, ink(r - 0.017, aa));
+    // Leaves closing the well.
+    main = max(main, ink(leaf(r, a + M_PI_F / n, n, 0.432, 0.030, 0.015), aa));
+
+    // Bands.
+    main = max(main, ringLine(r, 0.487, 0.0060, aa));
+    main = max(main, ringLine(r, 0.503, 0.0018, aa));
+    main = max(main, ringLine(r, 0.700, 0.0018, aa));
+    main = max(main, ringLine(r, 0.715, 0.0055, aa));
+
+    // A vine climbing the wall of the plate.
+    float m = n * 1.5;
+    if (fract(m) > 0.1) m = n * 2;
+    float vine = 0.602 + 0.036 * sin(m * a);
+    main = max(main, ink(abs(r - vine) - 0.0030, aa * 1.2));
+    float side = 0.584;
+    main = max(main, ink(leaf(r, a - M_PI_F / (2 * m) * 3, m, side + 0.030, 0.034, 0.013), aa));
+    second = max(second, ink(leaf(r, a - M_PI_F / (2 * m), m, side + 0.008, 0.030, 0.012), aa));
+
+    // Rim: almonds between solid tiles, the way Rishton plates carry them.
+    float rn = n >= 12 ? n : n * 2;
+    float almond = leaf(r, a, rn, 0.835, 0.092, 0.050);
+    main = max(main, ink(abs(almond) - 0.0034, aa));
+    // Inside: a smaller leaf with a bare midrib, an accent bud above it.
+    float heart = leaf(r, a, rn, 0.822, 0.060, 0.028);
+    float midrib = abs(r * wedge(a, rn)) - 0.0022;
+    main = max(main, ink(max(heart, -midrib), aa));
+    second = max(second, ink(leaf(r, a, rn, 0.904, 0.013, 0.008), aa));
+    float between = wedge(a + M_PI_F / rn, rn);
+    main = max(main, ink(leaf(r, a + M_PI_F / rn, rn, 0.893, 0.034, 0.018), aa));
+    second = max(second, ink(length(float2(r - 0.775, r * between)) - 0.0085, aa));
+    main = max(main, ringLine(r, 0.950, 0.0022, aa));
+    main = max(main, smoothstep(0.968 - aa, 0.968 + aa, r));
+    return float2(main, second);
+}
+
+struct Full { float4 position [[position]]; };
+vertex Full plateVertex(uint id [[vertex_id]]) {
+    float2 p = float2((id << 1) & 2, id & 2);
+    return { float4(p * 2 - 1, 0, 1) };
+}
+
+// Clockwise position from the top, 0...1.
+static float turn(float2 q) { return fract(atan2(q.x, q.y) / (2 * M_PI_F) + 1); }
+
+fragment float4 plateFragment(Full in [[stage_in]], constant Uniforms &u [[buffer(0)]]) {
+    float2 pt = in.position.xy / u.scale;
+    float2 uv = pt / u.size;
+    float2 q = (pt - u.center) / u.radius;
+    q.y = -q.y;
+
+    // Room: calm, tinted by the plate's own glaze.
+    float3 lightRoom = mix(float3(0.972, 0.970, 0.962), float3(0.880, 0.902, 0.930), smoothstep(0.0, 1.15, uv.y * 0.75 + uv.x * 0.4));
+    float3 darkRoom = mix(float3(0.066, 0.085, 0.150), float3(0.022, 0.030, 0.062), smoothstep(0.0, 1.1, uv.y * 0.8 + uv.x * 0.25));
+    float halo = exp(-dot(q, q) * 0.33);
+    lightRoom = mix(lightRoom, mix(float3(1), u.glaze.rgb, 0.10), halo * 0.55);
+    darkRoom += u.glaze.rgb * halo * 0.30;
+    float3 color = mix(lightRoom, darkRoom, u.dark);
+
+    float cosf_ = cos(u.flip), sinf_ = sin(u.flip);
+    float squeeze = max(abs(cosf_), 0.015);
+
+    // Contact and cast shadow.
+    float2 sh = (q - float2(0.03, -0.16)) / float2(mix(0.35, 1.0, squeeze), 1);
+    float sd = max(0.0, length(sh) - 0.72);
+    float shadow = exp(-sd * sd * 16) * mix(0.30, 0.62, u.dark) * u.fade;
+    color *= 1 - shadow * mix(float3(0.95, 0.80, 0.62), float3(1), u.dark);
+
+    float2 s = q;
+    s.x /= squeeze;
+    s *= 1 + 0.10 * dot(q, u.tilt);
+    s /= max(0.6, cos(length(u.tilt) * 0.8));
+    float ang = atan2(s.y, s.x);
+    float lobes = 1 - 0.010 * (0.5 - 0.5 * cos((ang + u.spin) * 32));
+    float r = length(s) / mix(1.0, lobes, smoothstep(0.80, 0.99, length(s)));
+    float aa = 1.1 / (u.radius * u.scale) / max(squeeze, 0.12);
+
+    if (r < 1 + 2 * aa && u.fade > 0.001) {
+        float a = ang + u.spin;
+        // Slope of the thrown profile: shallow well, wall, broad rim, rolled lip.
+        float slope = 0.13 * r
+            + 0.62 * smoothstep(0.49, 0.58, r) * (1 - smoothstep(0.64, 0.73, r))
+            + 0.10 * smoothstep(0.70, 0.80, r)
+            - 1.35 * smoothstep(0.962, 1.0, r);
+        float2 dir = s / max(length(s), 1e-4);
+        float2 hand = float2(noise(s * 5 + 3), noise(s * 5 + 19)) - 0.5; // not machine-perfect
+        float3 N = normalize(float3(-dir * slope + hand * 0.045 + u.tilt * 0.9 + float2(sinf_ * 0.9, 0), 1));
+
+        // Under-glaze paint, slightly uneven like a brush.
+        float2 local = r * float2(cos(a), sin(a));
+        float2 o = ornament(r, a, int(u.motif + 0.5), aa);
+        float wash = 0.80 + 0.34 * fbm(local * 7) - 0.10 * noise(local * 60);
+        float3 body = float3(0.968, 0.958, 0.932) * (0.985 + 0.03 * noise(local * 9));
+        float3 paint = mix(u.glaze.rgb * 1.35 + 0.05, u.glaze.rgb * 0.62, saturate(wash));
+        float3 albedo = mix(body, paint, o.x * 0.96);
+        albedo = mix(albedo, u.accent.rgb * (0.85 + 0.25 * wash), o.y * 0.94);
+        // Colour bleeds faintly into the glaze.
+        albedo = mix(albedo, albedo * mix(float3(1), u.glaze.rgb, 0.22), smoothstep(0.48, 0.60, r) * (1 - smoothstep(0.62, 0.72, r)) * 0.55);
+
+        float drift = u.time * 0.25;
+        float3 L = normalize(float3(-0.52 + 0.08 * sin(drift), 0.70 + 0.05 * cos(drift * 0.8), 0.78));
+        float diffuse = saturate(dot(N, L));
+        float occlusion = 1 - 0.20 * smoothstep(0.44, 0.53, r) * (1 - smoothstep(0.55, 0.70, r));
+        float3 lit = albedo * (mix(0.42, 0.40, u.dark) + 0.74 * diffuse) * occlusion;
+
+        // Dust.
+        float t01 = turn(q);
+        float grain = fbm(local * 2.6 + 11);
+        float speck = noise(local * 190) * 0.55 + noise(local * 85) * 0.45;
+        float cover = smoothstep(0.86 - u.dust * 0.84, 1.18 - u.dust * 0.72, grain + 0.20 * speck + 0.12 * smoothstep(0.4, 0.7, r));
+        cover = saturate(cover) * smoothstep(0.0, 0.08, u.dust);
+        float edge = t01 + 0.035 * (fbm(local * 9) - 0.5);
+        float front = u.sweep * 1.10 - 0.04;
+        float swept = smoothstep(edge - 0.012, edge + 0.022, front) * step(0.0001, u.sweep);
+        // The first stroke starts softly instead of along a ruled line.
+        swept = max(swept, smoothstep(0.965, 1.0, t01 + 0.03 * (grain - 0.5)) * smoothstep(0.0, 0.08, u.sweep));
+        cover *= 1 - swept;
+        // While scanning, a beam lets you see the ornament under the dust.
+        float behind = fract(u.time * 0.36 - t01);
+        float beam = exp(-behind * 5.0) * smoothstep(0.0, 0.012, behind) * u.scan;
+        cover *= 1 - 0.72 * beam;
+        float3 dustColor = mix(float3(0.70, 0.655, 0.585), float3(0.56, 0.515, 0.455), grain) * (0.84 + 0.30 * speck);
+        lit = mix(lit, dustColor * (0.46 + 0.62 * diffuse), cover * 0.90);
+
+        // Glaze: soft window reflections and one tight highlight.
+        float shine = 1 - 0.95 * cover;
+        float3 V = float3(0, 0, 1), R = reflect(-V, N), H = normalize(L + V);
+        float2 e = R.xy - float2(-0.40 + 0.05 * sin(drift), 0.50);
+        float pane = smoothstep(0.17, 0.12, abs(e.x)) * smoothstep(0.23, 0.17, abs(e.y));
+        pane *= 0.35 + 0.65 * smoothstep(0.006, 0.020, abs(e.x + 0.01)) * smoothstep(0.006, 0.020, abs(e.y));
+        float fresnel = 0.045 + 0.60 * pow(1 - saturate(N.z), 3.0);
+        lit += pane * 0.40 * shine;
+        lit += pow(saturate(dot(N, H)), 420) * 0.55 * shine;
+        lit += fresnel * mix(float3(0.80, 0.88, 1.0), u.glaze.rgb * 0.5 + 0.28, u.dark) * 0.45 * shine;
+
+        // Leading edge of the broom, scan beam, and the final gleam.
+        float lip = exp(-pow((edge - front) * 34, 2)) * step(0.0001, u.sweep) * (1 - smoothstep(0.93, 1.0, u.sweep));
+        lit += lip * float3(1.0, 0.93, 0.78) * 0.34;
+        lit += beam * mix(u.glaze.rgb, float3(1), 0.55) * 0.24;
+        float g = (s.x + s.y) * 0.7071 - mix(-1.7, 1.7, u.gleam);
+        lit += (exp(-g * g * 26) * 0.50 + exp(-pow(g - 0.26, 2.0) * 240) * 0.26) * step(0.001, u.gleam) * step(u.gleam, 0.999);
+
+        float cover2 = smoothstep(1 + aa, 1 - aa, r) * u.fade;
+        color = mix(color, lit, cover2);
+    }
+    // Dither against banding on the long gradients.
+    color += (hash(in.position.xy + fract(u.time)) - 0.5) / 255.0 * 1.6;
+    return float4(saturate(color), 1);
+}
+
+struct Grain { float4 position [[position]]; float2 uv; float alpha; float shade; };
+
+// Dust leaving the plate. Position depends only on sweep progress, so nothing is stored per grain.
+vertex Grain grainVertex(uint vid [[vertex_id]], uint id [[instance_id]], constant Uniforms &u [[buffer(0)]]) {
+    float2 corner = float2(vid & 1, vid >> 1) * 2 - 1;
+    float h1 = hash(float2(id, 1.7)), h2 = hash(float2(id, 9.1)), h3 = hash(float2(id, 23.5)), h4 = hash(float2(id, 41.9));
+    float born = h1 * 0.92;
+    float age = (u.sweep * 1.10 - 0.04 - born) / min(0.10 + 0.22 * h3, 1.055 - born); // all gone by the end
+    float alpha = 0;
+    float2 pos = float2(-10);
+    float grow = 1;
+    if (age > 0 && age < 1 && u.sweep > 0.0001) {
+        float a = h1 * 0.92 * 2 * M_PI_F;
+        float r = sqrt(h2) * 0.97;
+        float2 q = r * float2(sin(a), cos(a));
+        float2 tangent = float2(cos(a), -sin(a)), outward = float2(sin(a), cos(a));
+        float ease = 1 - pow(1 - age, 2.2);
+        q += (tangent * (0.40 + 0.75 * h3) + outward * (0.12 + 0.70 * h4)) * ease;
+        q += 0.06 * float2(sin(age * 9 + h2 * 40), cos(age * 7 + h4 * 40)) * age;
+        q.y += 0.16 * age * age;
+        pos = u.center + float2(q.x, -q.y) * u.radius;
+        alpha = smoothstep(0.0, 0.10, age) * pow(1 - age, 1.6) * (0.35 + 0.5 * h4);
+        grow = 1 + age * 1.5;
+    }
+    float px = (0.7 + 2.3 * h3 * h3) * grow * clamp(u.radius / 200, 0.5, 1.5);
+    float2 p = (pos + corner * px) / u.size * 2 - 1;
+    return { float4(p.x, -p.y, 0, 1), corner, alpha * u.fade, h2 };
+}
+fragment float4 grainFragment(Grain in [[stage_in]], constant Uniforms &u [[buffer(0)]]) {
+    float a = smoothstep(1.0, 0.1, length(in.uv)) * in.alpha;
+    float3 c = mix(float3(0.60, 0.54, 0.46), float3(0.80, 0.74, 0.65), in.shade);
+    c = mix(c * 0.82, c * 1.1, u.dark);
+    return float4(c * a, a);
+}
+"""#
