@@ -2,6 +2,7 @@
 
 ## 0.5.0 (hali chiqmagan)
 - Worktreeʼlar koʻpayib, disk toʻla boshlasa ogohlantiradi. Foydalanuvchi yoqmaguncha oʻchiq.
+- Yangi shriftlar: sarlavha va raqamlarga Red Hat Display, matnga Red Hat Text. Harf va qator oraligʻi qayta sozlandi.
 
 ## 0.4.0 (2026-12-25)
 - GitHubʼdagi birinchi ochiq versiya. Eski nusxa (0.3.9 sinov yigʻmasi) GitHub orqali 0.4.0 ga yangilanib, qayta ochilgani tekshirildi.

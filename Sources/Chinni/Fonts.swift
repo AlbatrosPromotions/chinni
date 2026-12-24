@@ -35,7 +35,7 @@ import SwiftUI
 
 /// How headings and big figures are set. Large letters need less space between them than small ones, and less weight.
 @MainActor enum DisplayType {
-    private static let scale = 1.03, tracking = -0.026, lineHeight = 1.1
+    private static let scale = 1.03, lineHeight = 1.1
 
     static func font(_ size: CGFloat, digits: Bool) -> CTFont {
         let weight: Double = size < 30 ? 540 : 440
@@ -45,7 +45,7 @@ import SwiftUI
         }
         return Typeface.font(base, size: size * scale, weight: weight, digits: digits)
     }
-    static func tracking(_ size: CGFloat) -> CGFloat { size * scale * tracking }
+    static func tracking(_ size: CGFloat) -> CGFloat { size * scale * (size < 30 ? -0.016 : -0.026) }
 
     /// Spacing for a stack of single lines, so that they sit `lineHeight` apart whatever leading the font carries.
     static func lineGap(_ size: CGFloat) -> CGFloat {
