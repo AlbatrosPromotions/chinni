@@ -23,7 +23,9 @@ public struct Diagnosis: Sendable, Equatable {
         case clean
         /// Close this program, or look into it when closing is not simple.
         case close(Program)
-        /// The load is a developer's: these projects weigh most.
+        /// End these servers, forgotten for days.
+        case stop([Listener])
+        /// The load is a developer's: this project weighs most.
         case look(Bench)
     }
     public var cause: Cause
@@ -45,7 +47,31 @@ extension Diagnosis {
         public var lowPower = false
         public var programs: [Program] = []
         public var benches: [Bench] = []
+        public var listeners: [Listener] = []
         public init() {}
+    }
+
+    /// What frees most memory for the least trouble: servers nobody uses, then the heaviest app.
+    public static func relief(_ s: Signs) -> Step {
+        let idle = forgotten(s.listeners)
+        if idle.reduce(0, { $0 + $1.memory }) >= 500_000_000 { return .stop(idle) }
+        let top = s.programs.filter { !$0.isSystem }.max { $0.memory < $1.memory }
+        return step(top, s.benches.max { $0.memory < $1.memory })
+    }
+    /// The same for the processor.
+    public static func calm(_ s: Signs) -> Step { step(s.programs.max { $0.cpu < $1.cpu }, s.benches.max { $0.cpu < $1.cpu }) }
+
+    /// One entry for each process, whatever number of ports it holds.
+    public static func forgotten(_ all: [Listener], now: Date = .now) -> [Listener] {
+        var seen: Set<Running.ID> = []
+        return all.filter { $0.isForgotten(now: now) && seen.insert($0.process).inserted }
+    }
+
+    // Closing a tool could throw work away, and a project stands for several tools at once, so there the project is named.
+    private static func step(_ top: Program?, _ bench: Bench?) -> Step {
+        guard let top else { return .none }
+        if top.tool != nil { return bench.map { .look($0) } ?? .none }
+        return top.isSystem ? .wait : .close(top)
     }
 
     /// Checked from what hurts most to what hurts least.
@@ -53,26 +79,17 @@ extension Diagnosis {
         let byMemory = s.programs.filter { !$0.isSystem }.max { $0.memory < $1.memory }
         let byLoad = s.programs.max { $0.cpu < $1.cpu }
 
-        // Closing a tool could throw work away, and a project stands for several tools at once, so there the project is named.
-        func step(_ top: Program?, _ bench: Bench?) -> Step {
-            guard let top else { return .none }
-            if top.tool != nil { return bench.map { .look($0) } ?? .none }
-            return top.isSystem ? .wait : .close(top)
-        }
-        func memoryStep() -> Step { step(byMemory, s.benches.max { $0.memory < $1.memory }) }
-        func loadStep() -> Step { step(byLoad, s.benches.max { $0.cpu < $1.cpu }) }
-
-        if s.memory.pressure == .critical { return Diagnosis(cause: .memory, step: memoryStep(), culprit: byMemory) }
+        if s.memory.pressure == .critical { return Diagnosis(cause: .memory, step: relief(s), culprit: byMemory) }
         if let d = s.disk, d.free < max(5_000_000_000, d.total / 50) { return Diagnosis(cause: .disk, step: .clean) }
-        if s.thermal == .serious || s.thermal == .critical { return Diagnosis(cause: .heat, step: loadStep(), culprit: byLoad) }
+        if s.thermal == .serious || s.thermal == .critical { return Diagnosis(cause: .heat, step: calm(s), culprit: byLoad) }
         // Pressure alone comes and goes. Together with much memory already on the disk it is felt.
-        if s.memory.pressure == .tight, s.memory.swap > s.memory.total / 8 { return Diagnosis(cause: .memory, step: memoryStep(), culprit: byMemory) }
+        if s.memory.pressure == .tight, s.memory.swap > s.memory.total / 8 { return Diagnosis(cause: .memory, step: relief(s), culprit: byMemory) }
         if s.load > 0.75 {
             if let p = byLoad, let chore = chore(p.name), p.cpu > 1 { return Diagnosis(cause: .housekeeping(chore), step: .wait, culprit: p) }
-            return Diagnosis(cause: .processor, step: loadStep(), culprit: byLoad)
+            return Diagnosis(cause: .processor, step: calm(s), culprit: byLoad)
         }
         // Room was short a while ago, and what was moved out has to come back piece by piece.
-        if s.memory.swap > s.memory.total / 2, s.memory.total > 0 { return Diagnosis(cause: .memory, step: memoryStep(), culprit: byMemory) }
+        if s.memory.swap > s.memory.total / 2, s.memory.total > 0 { return Diagnosis(cause: .memory, step: relief(s), culprit: byMemory) }
         if s.lowPower { return Diagnosis(cause: .lowPower) }
         return Diagnosis(cause: .fine)
     }

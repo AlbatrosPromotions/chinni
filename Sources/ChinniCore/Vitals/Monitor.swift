@@ -1,4 +1,5 @@
 import Foundation
+import IOKit.pwr_mgt
 
 /// Everything the menu bar can show, read at one moment.
 public struct Vitals: Sendable {
@@ -17,6 +18,7 @@ public struct Vitals: Sendable {
     public var benches: [Bench] = []
     public var listeners: [Listener] = []
     public var wakers: [Waker] = []
+    public var signs = Diagnosis.Signs()
     public var diagnosis = Diagnosis(cause: .fine)
     public init() {}
 }
@@ -36,6 +38,8 @@ public struct Glance: Sendable {
     public var chip: Double?
     public var memory = MemoryState()
     public var disk: DiskSpace?
+    /// Whoever used the processor most since the last glance, among this person's programs.
+    public var busiest: Program?
     public init() {}
 }
 
@@ -46,6 +50,7 @@ public final class Monitor: @unchecked Sendable {
     private lazy var sensors = Sensors()
     private var meter = ProcessorMeter(), idle = ProcessorMeter()
     private var last: (at: TimeInterval, all: [Running.ID: Running])?
+    private var glanced: (at: TimeInterval, cpu: [Running.ID: Double])?
     private var othersAt: (now: TimeInterval, before: TimeInterval)?
     private var othersBefore: [Running.ID: Double] = [:], othersRate: [Running.ID: Double] = [:]
     /// Smoothed over about ten seconds.
@@ -65,6 +70,14 @@ public final class Monitor: @unchecked Sendable {
             g.chip = withChip ? sensors.read().chip : nil
             g.memory = Kernel.memory()
             g.disk = DiskSpace.current(at: home)
+            // A few milliseconds, so that a peak in the chart can later say who caused it.
+            let now = ProcessInfo.processInfo.systemUptime, mine = table.read(withOthers: false).filter(\.isMine)
+            if let before = glanced, now - before.at > 1 {
+                var rate: [Running.ID: Double] = [:]
+                for p in mine { if let old = before.cpu[p.id] { rate[p.id] = max(0, p.cpuTime - old) / (now - before.at) } }
+                g.busiest = Program.gather(mine, rate: rate, power: [:], roles: workshop.roles(mine)).max { $0.cpu < $1.cpu }.flatMap { $0.cpu > 0.1 ? $0 : nil }
+            }
+            glanced = (now, Dictionary(mine.map { ($0.id, $0.cpuTime) }, uniquingKeysWith: { $1 }))
             return g
         }
     }
@@ -126,6 +139,8 @@ public final class Monitor: @unchecked Sendable {
         s.lowPower = v.lowPower
         s.programs = v.programs
         s.benches = v.benches
+        s.listeners = v.listeners
+        v.signs = s
         v.diagnosis = .of(s)
         return v
     }
@@ -149,9 +164,68 @@ public enum Stopper {
     public enum Answer: Sendable { case asked, gone, refused }
     /// Asks one of this person's programs to finish, the way Terminal's ^C does. Nothing is ever forced.
     /// The pid is checked together with its start, so a newcomer that got the same number is safe.
-    public static func ask(_ id: Running.ID) -> Answer {
-        guard let now = ProcessTable().read(withOthers: false).first(where: { $0.pid == id.pid }), now.id == id else { return .gone }
-        guard now.isMine, !Program.isSystem(now), id.pid != getpid() else { return .refused }
-        return kill(id.pid, SIGTERM) == 0 ? .asked : .refused
+    public static func ask(_ id: Running.ID) -> Answer { ask([id])[0] }
+
+    public static func ask(_ ids: [Running.ID]) -> [Answer] {
+        let all = Dictionary(ProcessTable().read(withOthers: false).map { ($0.pid, $0) }, uniquingKeysWith: { $1 })
+        return ids.map { id in
+            guard let now = all[id.pid], now.id == id else { return .gone }
+            guard now.isMine, !Program.isSystem(now), id.pid != getpid() else { return .refused }
+            return kill(id.pid, SIGTERM) == 0 ? .asked : .refused
+        }
     }
+
+    /// Those still running.
+    public static func left(_ ids: [Running.ID]) -> [Running.ID] {
+        let all = Set(ProcessTable().read(withOthers: false).map(\.id))
+        return ids.filter(all.contains)
+    }
+}
+
+/// How fast the internet is right now, measured by macOS's own tool. It takes about fifteen seconds and uses real traffic.
+public struct SpeedTest: Sendable, Equatable {
+    /// Bits a second.
+    public var down: Double, up: Double
+    /// Milliseconds there and back.
+    public var delay: Double?
+    public init(down: Double, up: Double, delay: Double? = nil) { self.down = down; self.up = up; self.delay = delay }
+
+    public static func run() async -> SpeedTest? {
+        await withCheckedContinuation { c in
+            DispatchQueue.global(qos: .userInitiated).async {
+                c.resume(returning: Shell.run("/usr/bin/networkQuality", ["-c", "-M", "20"], limit: 40).flatMap { parse(Data($0.utf8)) })
+            }
+        }
+    }
+    static func parse(_ json: Data) -> SpeedTest? {
+        guard let d = try? JSONSerialization.jsonObject(with: json) as? [String: Any],
+              let down = (d["dl_throughput"] as? NSNumber)?.doubleValue, let up = (d["ul_throughput"] as? NSNumber)?.doubleValue, down > 0 else { return nil }
+        return SpeedTest(down: down, up: up, delay: (d["base_rtt"] as? NSNumber)?.doubleValue)
+    }
+}
+
+/// Keeps the Mac awake for a while because the person asked for it.
+@MainActor public final class StayAwake {
+    private var claim: IOPMAssertionID?
+    /// nil while nothing is held; `.distantFuture` until told otherwise.
+    public private(set) var until: Date?
+    public init() {}
+
+    public func hold(_ seconds: TimeInterval?, reason: String) {
+        release()
+        var id = IOPMAssertionID(0)
+        guard IOPMAssertionCreateWithName(kIOPMAssertPreventUserIdleSystemSleep as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn), reason as CFString, &id) == kIOReturnSuccess else { return }
+        if let seconds { IOPMAssertionSetProperty(id, kIOPMAssertionTimeoutKey as CFString, seconds as CFNumber) }
+        claim = id
+        until = seconds.map { Date(timeIntervalSinceNow: $0) } ?? .distantFuture
+    }
+    public func release() {
+        if let claim { IOPMAssertionRelease(claim) }
+        claim = nil
+        until = nil
+    }
+    /// macOS lets go by itself when the time is over.
+    public var isHolding: Bool { until.map { $0 > .now } ?? false }
+
+    public static func sleepNow() { _ = Shell.run("/usr/bin/pmset", ["sleepnow"], limit: 5) }
 }

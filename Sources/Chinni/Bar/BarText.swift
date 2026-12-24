@@ -78,6 +78,7 @@ enum BarText {
     static func reason(_ d: Diagnosis?, _ v: Vitals?) -> String {
         guard let d, let v else { return "Bir soniya." }
         let who: String? = switch d.step {
+        case .stop(let l): "unutilgan \(l.count == 1 ? "server" : "\(l.count) ta server")"
         case .look(let b): b.folder.hasPrefix("/") ? "\(b.name) loyihasi" : name(b)
         default: d.culprit.map(name)
         }
@@ -109,6 +110,7 @@ enum BarText {
         case .none, .wait: nil
         case .clean: "Joy böşatiş"
         case .close(let p): "\(name(p))ni yopiş"
+        case .stop(let l): l.count == 1 ? "\(l[0].port)-portni töxtatiş" : "\(l.count) ta serverni töxtatiş"
         case .look: "Loyihalarni köriş"
         }
     }
@@ -186,8 +188,50 @@ enum BarText {
     // MARK: Questions before something is stopped
 
     static func ask(_ p: Program) -> String { "\(name(p)) yopilsinmi? Saqlanmagan iş bölsa, ilova özi söraydi." }
-    static func ask(_ l: Listener) -> String {
-        l.tool == .database ? "Baza töxtatilsinmi? Unga ulangan saytlar işlamay qoladi." : "\(l.port)-port töxtatilsinmi? Undagi sayt oçilmay qoladi, kodga tegilmaydi."
+    static func ask(_ l: [Listener]) -> String {
+        guard l.count == 1, let one = l.first else {
+            return "\(l.count) ta unutilgan server töxtatilsinmi? \(Format.memory(l.reduce(0) { $0 + $1.memory })) böşaydi, kodga tegilmaydi."
+        }
+        return one.tool == .database ? "Baza töxtatilsinmi? Unga ulangan saytlar işlamay qoladi."
+            : "\([name(one), one.project].compactMap(\.self).joined(separator: ", ")) töxtatilsinmi? Sayti oçilmay turadi, kodga tegilmaydi."
     }
-    static let yes = "Ha", no = "Yöq"
+    static func ask(_ part: Bench.Part, _ b: Bench) -> String {
+        switch part.tool {
+        case .claude: "\(b.name) loyihasidagi \(part.count > 1 ? "Claude suhbatlari" : "Claude") töxtatilsinmi? Bajarayotgan işi yarmida qoladi, suhbat özi saqlanadi."
+        case .database: "Baza töxtatilsinmi? Unga ulangan saytlar işlamay qoladi."
+        default: "\(name(b)) loyihasidagi \(part.tool.title) töxtatilsinmi? Bajarayotgan işi yarmida qoladi."
+        }
+    }
+    static func askSleep(_ v: Vitals?) -> String {
+        let s = v?.benches.reduce(0) { $0 + $1.sessions } ?? 0
+        return s > 0 ? "Mac hozir uxlasinmi? \(s) ta Claude işlayapti, uyğonguniça töxtab turadi." : "Mac hozir uxlasinmi?"
+    }
+    static func freed(_ memory: Int64) -> String { memory > 50_000_000 ? "Tayyor, \(Format.memory(memory)) böşadi" : "Tayyor" }
+    static let no = "Yöq"
+
+    // MARK: Charts under the pointer
+
+    static func moment(_ m: BarModel.Moment) -> String {
+        let when = -m.at.timeIntervalSinceNow < 60 ? "Hozir" : "\(span(-m.at.timeIntervalSinceNow)) oldin"
+        return ["\(when) \(percent(m.load))", m.busiest.map { "eng köp \(name($0))" }].compactMap(\.self).joined(separator: ", ")
+    }
+    static func moment(_ d: DiskHistory.Day, today: Int) -> String {
+        let ago = today - d.day
+        return "\(ago == 0 ? "Bugun" : ago == 1 ? "Keça" : "\(ago) kun oldin") \(Format.size(d.free)) böş edi"
+    }
+    static func bits(_ b: Double) -> (number: String, unit: String) {
+        (b / 1e6).formatted(.number.precision(.fractionLength(b < 10e6 ? 1 : 0)).locale(Format.locale)).pair("Mbit/s")
+    }
+    static func title(_ l: BarModel.Line) -> String {
+        switch l {
+        case .awake: "Uxlatmayotganlar"
+        case .ports: "Oçiq portlar"
+        case .gadgets: "Ulangan qurilmalar"
+        case .trash: "Savat"
+        }
+    }
+}
+
+private extension String {
+    func pair(_ unit: String) -> (number: String, unit: String) { (self, unit) }
 }

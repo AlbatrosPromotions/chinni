@@ -81,6 +81,8 @@ public struct Listener: Sendable, Equatable, Identifiable {
     public var isLocal: Bool
     /// Started long ago and nobody is connected.
     public func isIdle(now: Date = .now) -> Bool { !isUsed && now.timeIntervalSince(started) > 86_400 }
+    /// Idle, and nothing is lost by ending it. A database may be what several sites wait for.
+    public func isForgotten(now: Date = .now) -> Bool { isIdle(now: now) && tool != .database && tool != .docker }
     public init(port: Int, process: Running.ID, tool: Tool, name: String, project: String?, started: Date, memory: Int64, isUsed: Bool, isLocal: Bool) {
         self.port = port; self.process = process; self.tool = tool; self.name = name; self.project = project
         self.started = started; self.memory = memory; self.isUsed = isUsed; self.isLocal = isLocal
@@ -103,7 +105,11 @@ public struct Bench: Sendable, Equatable, Identifiable {
     public var tools: [Part]
     public struct Part: Sendable, Equatable {
         public var tool: Tool, count: Int, memory: Int64, cpu: Double
-        public init(tool: Tool, count: Int, memory: Int64, cpu: Double) { self.tool = tool; self.count = count; self.memory = memory; self.cpu = cpu }
+        /// The outermost ones; their helpers go with them.
+        public var heads: [Running.ID]
+        public init(tool: Tool, count: Int, memory: Int64, cpu: Double, heads: [Running.ID] = []) {
+            self.tool = tool; self.count = count; self.memory = memory; self.cpu = cpu; self.heads = heads
+        }
     }
     public init(folder: String, name: String, cpu: Double, memory: Int64, sessions: Int, worktrees: Int, tools: [Part]) {
         self.folder = folder; self.name = name; self.cpu = cpu; self.memory = memory; self.sessions = sessions; self.worktrees = worktrees; self.tools = tools
@@ -161,6 +167,7 @@ final class Workshop {
                 parts[tool, default: .init(tool: tool, count: 0, memory: 0, cpu: 0)].count += 1
                 parts[tool]!.memory += p.memory
                 parts[tool]!.cpu += rate[p.id] ?? 0
+                if byPid[p.parent].flatMap({ freshTools[$0.id] }) != tool { parts[tool]!.heads.append(p.id) }
             }
             return Bench(folder: folder, name: (folder as NSString).lastPathComponent,
                          cpu: list.reduce(0) { $0 + (rate[$1.0.id] ?? 0) }, memory: list.reduce(0) { $0 + $1.0.memory },
@@ -182,12 +189,21 @@ final class Workshop {
             return Listener(port: found.port, process: p.id, tool: tool, name: p.name, project: place.map { ($0.repository as NSString).lastPathComponent },
                             started: p.started, memory: p.memory, isUsed: found.isUsed, isLocal: found.isLocal)
         }
-        var roles: [pid_t: Role] = [:]
-        for p in mine {
-            let tool = freshTools[p.id] ?? .other
-            if tool != .other, tool != .shell { roles[p.pid] = Role(tool: tool, project: inherited(p).map { ($0.repository as NSString).lastPathComponent }) }
-        }
+        var roles = self.roles(mine)
+        for p in mine where roles[p.pid] != nil { roles[p.pid]!.project = inherited(p).map { ($0.repository as NSString).lastPathComponent } }
         return (benches, listeners.sorted { ($0.port, $0.process.pid) < ($1.port, $1.process.pid) }, roles)
+    }
+
+    /// Which programs are a developer's tools.
+    func roles(_ mine: [Running]) -> [pid_t: Role] {
+        var out: [pid_t: Role] = [:]
+        if tools.count > mine.count * 2 { let alive = Set(mine.map(\.id)); tools = tools.filter { alive.contains($0.key) } }
+        for p in mine {
+            let tool = tools[p.id] ?? Tool.of(name: p.name, path: p.path, words: ProcessTable.words(of: p.pid))
+            tools[p.id] = tool
+            if tool != .other, tool != .shell { out[p.pid] = Role(tool: tool) }
+        }
+        return out
     }
 
     // MARK: Projects

@@ -6,24 +6,47 @@ import Observation
 @MainActor @Observable
 final class BarModel {
     enum Page: String, CaseIterable { case disk, memory, processor, battery, network, work, awake, gadgets, settings }
+    /// The thin rows under the tiles.
+    enum Line: String, CaseIterable { case awake, ports, gadgets, trash }
     /// What stands next to the plate in the menu bar.
     enum Beside: String, CaseIterable { case space, load, heat, none }
-    /// Something the person is about to stop, waiting for a yes.
-    enum Question: Equatable { case program(Program), listener(Listener) }
+
+    /// Something is about to be stopped, and waits for a yes.
+    struct Question: Equatable {
+        enum Work: Equatable { case quit(Program), end([Running.ID], memory: Int64), sleep }
+        var id: String, text: String, yes: String, work: Work
+    }
+    /// One line about what has just been done.
+    struct Word: Equatable { var text: String, isDone = true }
+    /// The processor twenty seconds long, and who used it most.
+    struct Moment: Equatable { var at: Date, load: Double, busiest: Program? }
+    enum Speed: Equatable { case unknown, measuring(since: Date), known(SpeedTest), failed }
 
     private(set) var vitals: Vitals?
     private(set) var slow: Slow?
     private(set) var glance = Glance()
-    /// One figure for every twenty seconds of the last hour.
-    private(set) var loads: [Double] = []
+    /// The last hour.
+    private(set) var moments: [Moment] = []
     private(set) var downs: [Double] = []
-    private(set) var ups: [Double] = []
     private(set) var history: DiskHistory
     private(set) var trash: Int64?
+    private(set) var speed = Speed.unknown
+    private(set) var awakeUntil: Date?
+    /// Set when the first full look of an opening has come in.
+    private(set) var isWhole = false
+
     var page: Page?
     var question: Question?
-    /// One line about what was just done.
-    var word: String?
+    var word: Word?
+    /// The plate in the panel was wiped by hand. It is dusty again the next time, unless the disk really was cleaned.
+    var isWiped = false
+    /// The place the keyboard is at.
+    var cursor: String?
+    private(set) var pressed = 0
+
+    private(set) var tiles: [Page]
+    private(set) var lines: [Line]
+    private(set) var hidden: Set<String>
     var beside: Beside { didSet { store.beside = beside; changed?() } }
     private(set) var startsAtLogin: Bool
     var asksAboutLogin: Bool
@@ -31,11 +54,23 @@ final class BarModel {
     /// The icon has to be drawn anew.
     @ObservationIgnored var changed: (() -> Void)?
     @ObservationIgnored let store: BarStore
+    /// Where each tile and row stands, so that its page can unfold from there.
+    @ObservationIgnored var frames: [String: CGRect] = [:]
+    @ObservationIgnored private(set) var origin: CGRect?
+    /// Rows of the open page the keyboard can reach, top to bottom.
+    @ObservationIgnored var rows: [String] = []
     @ObservationIgnored private let monitor = Monitor()
+    @ObservationIgnored private let stay = StayAwake()
     @ObservationIgnored private var watching: Task<Void, Never>?
     @ObservationIgnored private var resting: Task<Void, Never>?
+    @ObservationIgnored private var fading: Task<Void, Never>?
     @ObservationIgnored private var notedAt = Date.distantPast
     @ObservationIgnored private var slowAt = Date.distantPast
+    #if DEBUG
+    @ObservationIgnored var isPretending = false
+    #endif
+
+    static let allTiles: [Page] = [.disk, .memory, .processor, .battery, .network, .work]
 
     init(store: BarStore = BarStore()) {
         self.store = store
@@ -43,10 +78,24 @@ final class BarModel {
         history = store.history
         startsAtLogin = store.startsAtLogin
         asksAboutLogin = !store.askedAboutLogin
+        tiles = Self.arrange(Self.allTiles, by: store.tiles)
+        lines = Self.arrange(Line.allCases, by: store.lines)
+        hidden = Set(store.hidden)
+    }
+
+    /// The person's order, with anything new at the end.
+    private static func arrange<T: RawRepresentable & Equatable>(_ all: [T], by names: [String]) -> [T] where T.RawValue == String {
+        let known = names.compactMap { n in all.first { $0.rawValue == n } }
+        return known + all.filter { !known.contains($0) }
     }
 
     var disk: DiskSpace? { vitals?.disk ?? glance.disk }
+    var used: Double { disk.map { Double($0.used) / Double(max(1, $0.total)) } ?? 0 }
     var forecast: DiskHistory.Forecast { history.forecast(total: disk?.total ?? 0) }
+    var load: Double { (isWhole ? vitals?.load.total : nil) ?? glance.load }
+    var forgotten: [Listener] { Diagnosis.forgotten(vitals?.listeners ?? []) }
+    var shownTiles: [Page] { tiles.filter { !hidden.contains($0.rawValue) && !($0 == .battery && vitals != nil && vitals?.battery == nil) } }
+    var shownLines: [Line] { lines.filter { !hidden.contains("line-" + $0.rawValue) && !($0 == .trash && trash == nil) } }
 
     // MARK: Looking
 
@@ -61,8 +110,8 @@ final class BarModel {
 
     private func lookBriefly() async {
         glance = await monitor.glance(withChip: beside == .heat)
-        loads.append(glance.load)
-        if loads.count > 180 { loads.removeFirst(loads.count - 180) }
+        moments.append(Moment(at: .now, load: glance.load, busiest: glance.busiest))
+        if moments.count > 180 { moments.removeFirst(moments.count - 180) }
         if let free = glance.disk?.free, -notedAt.timeIntervalSinceNow > 1800 {
             notedAt = .now
             history = store.history
@@ -73,7 +122,8 @@ final class BarModel {
     }
 
     func open() {
-        page = nil; question = nil; word = nil
+        page = nil; question = nil; word = nil; cursor = nil; isWiped = false
+        awakeUntil = stay.isHolding ? stay.until : nil
         watching?.cancel()
         watching = Task { [weak self, monitor] in
             monitor.begin()
@@ -98,68 +148,155 @@ final class BarModel {
     func close() {
         watching?.cancel()
         watching = nil
-        downs = []; ups = []
+        isWhole = false
+        downs = []
+        frames = [:]
     }
 
-    private(set) var isWhole = false
     func show(_ v: Vitals, isWhole: Bool) {
         vitals = v
         self.isWhole = isWhole
         guard isWhole else { return }
         downs = (downs + [v.network.down]).suffix(90)
-        ups = (ups + [v.network.up]).suffix(90)
+        if let until = awakeUntil, until < .now { awakeUntil = nil }
         changed?()
     }
 
     #if DEBUG
-    func pose(_ v: Vitals, slow: Slow, history: DiskHistory, trash: Int64, loads: [Double], downs: [Double]) {
+    func pose(_ v: Vitals, slow: Slow, history: DiskHistory, trash: Int64, moments: [Moment], downs: [Double]) {
+        isPretending = true
         show(v, isWhole: true)
-        self.slow = slow; self.history = history; self.trash = trash; self.loads = loads; self.downs = downs
+        self.slow = slow; self.history = history; self.trash = trash; self.moments = moments; self.downs = downs
     }
     #endif
 
-    // MARK: Doing
+    // MARK: Going around
 
+    func go(_ page: Page, from spot: String? = nil) {
+        origin = frames[spot ?? page.rawValue]
+        question = nil
+        cursor = nil
+        rows = []
+        self.page = page
+    }
+    func back() {
+        question = nil
+        cursor = nil
+        page = nil
+    }
+
+    // MARK: Asking first
+
+    func ask(quit p: Program) {
+        question = Question(id: "program-\(p.id.pid)", text: BarText.ask(p), yes: "Ha, yopilsin", work: .quit(p))
+    }
+    func ask(stop l: [Listener], id: String? = nil) {
+        guard let first = l.first else { return }
+        question = Question(id: id ?? "port-\(first.id)", text: BarText.ask(l), yes: "Ha, töxtatilsin", work: .end(l.map(\.process), memory: l.reduce(0) { $0 + $1.memory }))
+    }
+    func ask(end part: Bench.Part, of bench: Bench) {
+        question = Question(id: "part-\(bench.id)-\(part.tool.rawValue)", text: BarText.ask(part, bench), yes: "Ha, töxtatilsin", work: .end(part.heads, memory: part.memory))
+    }
+    func askSleep() {
+        question = Question(id: "sleep", text: BarText.askSleep(vitals), yes: "Ha, uxlasin", work: .sleep)
+    }
+
+    /// The step the sentence proposes. It asks first and then does it, without a detour.
     func take(_ step: Diagnosis.Step) {
         switch step {
         case .none, .wait: break
         case .clean: BarControl.openMain("check")
-        case .close(let p): question = .program(p)
-        case .look: page = .work
+        case .close(let p): ask(quit: p)
+        case .stop(let l): ask(stop: l, id: "forgotten")
+        case .look: go(.work)
         }
     }
 
     func answer(_ yes: Bool) {
-        defer { question = nil }
-        guard yes, let question else { return }
-        switch question {
-        case .program(let p): Task { await close(p) }
-        case .listener(let l):
-            word = switch Stopper.ask(l.process) {
-            case .asked: "\(l.port)-port töxtatildi."
-            case .gone: "U allaqaçon yopilgan ekan."
-            case .refused: "macOS buni töxtatişga ruxsat bermadi."
+        guard let q = question else { return }
+        question = nil
+        cursor = nil
+        guard yes else { return }
+        #if DEBUG
+        if isPretending { pretend(toDo: q.work); return }
+        #endif
+        Task {
+            switch q.work {
+            case .quit(let p): await quit(p)
+            case .end(let ids, let memory): await end(ids, memory)
+            case .sleep: await Task.detached { StayAwake.sleepNow() }.value
             }
         }
     }
 
-    private func close(_ p: Program) async {
+    // MARK: Doing
+
+    func say(_ text: String, isDone: Bool = true) {
+        word = Word(text: text, isDone: isDone)
+        fading?.cancel()
+        fading = Task { try? await Task.sleep(for: .seconds(5)); if !Task.isCancelled { word = nil } }
+    }
+
+    private func quit(_ p: Program) async {
         let name = BarText.name(p)
         // An app is asked the way ⌘Q asks it, so it can still offer to save.
         guard let app = NSRunningApplication(processIdentifier: p.id.pid), app.bundleURL?.path == p.bundle, app.terminate() else {
-            word = Stopper.ask(p.id) == .asked ? "\(name) yopildi." : "\(name) yopilmadi."
+            await end([p.id], p.memory)
             return
         }
-        word = "\(name) yopilyapti."
-        try? await Task.sleep(for: .seconds(4))
-        word = app.isTerminated ? "\(name) yopildi." : "\(name) hali oçiq. Balki saqlaş haqida sörayotgandir."
+        say("\(name) yopilyapti")
+        for _ in 0..<20 where !app.isTerminated { try? await Task.sleep(for: .milliseconds(250)) }
+        app.isTerminated ? say(BarText.freed(p.memory)) : say("\(name) hali oçiq. Balki saqlaş haqida sörayotgandir.", isDone: false)
+    }
+
+    private func end(_ ids: [Running.ID], _ memory: Int64) async {
+        let answers = await Task.detached { Stopper.ask(ids) }.value
+        guard answers.contains(where: { $0 == .asked }) else {
+            say(answers.allSatisfy { $0 == .gone } ? "Allaqaçon yopilgan ekan" : "macOS buni töxtatişga ruxsat bermadi", isDone: false)
+            return
+        }
+        for _ in 0..<12 {
+            try? await Task.sleep(for: .milliseconds(250))
+            if await Task.detached(operation: { Stopper.left(ids).isEmpty }).value { say(BarText.freed(memory)); return }
+        }
+        say("Töxtaşi söraldi, hali tugamadi", isDone: false)
     }
 
     func eject(_ g: Gadget) {
         guard let volume = g.volume else { return }
-        do { try NSWorkspace.shared.unmountAndEjectDevice(at: volume); word = "\(g.name) uzildi, endi sugursangiz böladi." }
-        catch { word = "\(g.name) band, uzilmadi. Undagi oçiq fayllarni yoping." }
+        #if DEBUG
+        if isPretending { say("\(g.name) uzildi"); slow?.gadgets.removeAll { $0.id == g.id }; return }
+        #endif
+        do { try NSWorkspace.shared.unmountAndEjectDevice(at: volume); say("\(g.name) uzildi, endi sugursangiz böladi") }
+        catch { say("\(g.name) band. Undagi oçiq fayllarni yoping.", isDone: false) }
         Task { slow = await monitor.slow() }
+    }
+
+    func measureSpeed() {
+        if case .measuring = speed { return }
+        speed = .measuring(since: .now)
+        Task {
+            #if DEBUG
+            if isPretending { try? await Task.sleep(for: .seconds(3)); speed = .known(SpeedTest(down: 214e6, up: 96e6, delay: 28)); return }
+            #endif
+            speed = await SpeedTest.run().map(Speed.known) ?? .failed
+        }
+    }
+
+    /// `hours` nil means until told otherwise.
+    func stayAwake(_ hours: Double?) {
+        stay.hold(hours.map { $0 * 3600 }, reason: "Çinni")
+        awakeUntil = stay.until
+    }
+    func letSleep() {
+        stay.release()
+        awakeUntil = nil
+    }
+
+    func copy(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        say("Nusxa olindi: \(text)")
     }
 
     func setLogin(_ on: Bool) {
@@ -167,8 +304,65 @@ final class BarModel {
         asksAboutLogin = false
         store.askedAboutLogin = true
         store.startsAtLogin = on
-        Task { if await !BarControl.setLogin(on) { startsAtLogin = !on; store.startsAtLogin = !on; word = "macOS ruxsat bermadi. Sozlamalar, Umumiy, Kiriş obyektlaridan yoqiş mumkin." } }
+        Task {
+            guard await !BarControl.setLogin(on) else { return }
+            startsAtLogin = !on
+            store.startsAtLogin = !on
+            say("macOS ruxsat bermadi. Sozlamalar, Umumiy, Kiriş obyektlariga qarang.", isDone: false)
+        }
     }
+
+    // MARK: Arranging
+
+    func move(_ p: Page, to i: Int) {
+        let shown = shownTiles
+        guard shown.indices.contains(i), shown[i] != p, let from = tiles.firstIndex(of: p), let to = tiles.firstIndex(of: shown[i]) else { return }
+        tiles.remove(at: from)
+        tiles.insert(p, at: to)
+        store.tiles = tiles.map(\.rawValue)
+    }
+    func move(_ l: Line, to i: Int) {
+        guard lines.indices.contains(i), let from = lines.firstIndex(of: l), from != i else { return }
+        lines.remove(at: from)
+        lines.insert(l, at: i)
+        store.lines = lines.map(\.rawValue)
+    }
+    func setShown(_ id: String, _ on: Bool) {
+        if on { hidden.remove(id) } else { hidden.insert(id) }
+        store.hidden = hidden.sorted()
+    }
+
+    // MARK: Keys
+
+    enum Key { case up, down, left, right, enter, space }
+
+    /// Everything on the first page in the order the keyboard walks through it.
+    private var spots: [String] { shownTiles.map(\.rawValue) + shownLines.map { "line-" + $0.rawValue } }
+
+    func key(_ k: Key) {
+        if question != nil {
+            switch k {
+            case .left, .right, .up, .down: cursor = cursor == "yes" ? "no" : "yes"
+            case .enter, .space: if cursor == "yes" || cursor == "no" { answer(cursor == "yes") } else { cursor = "no" }
+            }
+            return
+        }
+        let all = page == nil ? spots : rows, tileCount = page == nil ? shownTiles.count : 0
+        guard let at = cursor.flatMap({ all.firstIndex(of: $0) }) else {
+            if k == .left, page != nil { back() } else { cursor = all.first }
+            return
+        }
+        switch k {
+        case .left where page != nil: back()
+        case .left: if at < tileCount, at % 2 == 1 { cursor = all[at - 1] }
+        case .right: if at + 1 < tileCount, at % 2 == 0 { cursor = all[at + 1] }
+        case .up: if at >= tileCount + 1 || tileCount == 0 { cursor = all[max(0, at - 1)] } else if at >= 2 { cursor = all[at - 2] }
+        case .down: cursor = at + 2 < tileCount ? all[at + 2] : at < tileCount ? all[min(all.count - 1, tileCount)] : all[min(all.count - 1, at + 1)]
+        case .enter, .space: isDeed = k == .space; pressed += 1
+        }
+    }
+    /// Space takes the action beside the spot, Return opens the spot.
+    @ObservationIgnored private(set) var isDeed = false
 }
 
 /// Kept with the main app's own settings, so both see the same.
@@ -192,6 +386,18 @@ final class BarModel {
     var beside: BarModel.Beside {
         get { d.string(forKey: "bar.beside").flatMap(BarModel.Beside.init) ?? .space }
         nonmutating set { d.set(newValue.rawValue, forKey: "bar.beside") }
+    }
+    var tiles: [String] {
+        get { d.stringArray(forKey: "bar.tiles") ?? [] }
+        nonmutating set { d.set(newValue, forKey: "bar.tiles") }
+    }
+    var lines: [String] {
+        get { d.stringArray(forKey: "bar.lines") ?? [] }
+        nonmutating set { d.set(newValue, forKey: "bar.lines") }
+    }
+    var hidden: [String] {
+        get { d.stringArray(forKey: "bar.hidden") ?? [] }
+        nonmutating set { d.set(newValue, forKey: "bar.hidden") }
     }
     /// The version of the running menu bar, so that an updated app knows to start it again.
     var version: String? {
