@@ -76,7 +76,7 @@ struct EmptyResult: View {
     let notice: String?
     var body: some View {
         VStack(spacing: 8) {
-            Text(notice == nil ? "Bu yer allaqaçon toza" : "Tekşirib bölmadi").font(.display(26))
+            Text(notice == nil ? "Bu yer allaqaçon toza" : "Tekşirib bölmadi").display(26)
             if let notice { Text(notice).font(.ui(13)).foregroundStyle(.secondary) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -139,7 +139,7 @@ struct ConfirmSheet: View {
     var body: some View {
         let risky = items.filter { $0.verdict == .review }.count
         VStack(alignment: .leading, spacing: 0) {
-            Text("\(Format.size(items.reduce(0) { $0 + $1.size })) Savatga köçirilsinmi?").font(.display(24))
+            Text("\(Format.size(items.reduce(0) { $0 + $1.size })) Savatga köçirilsinmi?").display(24)
             Text(risky == 0 ? "Hammasi qayta yaratiladi yoki serverda saqlangan."
                  : "\(risky) tasini özingiz tanladingiz. Ularni yana bir körib çiqing.")
                 .font(.ui(13)).foregroundStyle(.secondary).padding(.top, 6)

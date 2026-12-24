@@ -14,7 +14,7 @@ Worktree qolishi kerak boʻlsa, ichidagi qayta yigʻiladigan papkalar alohida ta
 `BulkMeasure` `ATTR_CMNEXT_PRIVATESIZE` ni oʻqiydi: APFS klonlari bilan umumiy bloklar sanalmaydi. Koʻrsatilgan son kafolatlangan eng kam miqdor. `du` koʻproq koʻrsatadi.
 
 ## Shriftlar
-Noto Serif Display (sarlavha, raqam) va Geist (matn), ikkalasi Google Fonts, OFL litsenziyasi `Resources/Fonts` da. Almashtirilsa, yangisida Ö Ğ Ş Ç ʼ harflari va bir xil kenglikdagi raqamlar (`tnum`) boʻlishi shart, aks holda sanayotgan raqam titraydi. DEBUG yigʻma shriftni repodan oʻqiydi, tayyor ilova oʻz ichidan. Fayl topilmasa tizim shrifti ishlaydi.
+Red Hat Display (sarlavha, katta raqam) va Red Hat Text (matn), ikkalasi Google Fonts, OFL litsenziyasi `Resources/Fonts` da. Harf oraligʻi, qalinlik va qator oraligʻi `Fonts.swift` dagi `DisplayType` da. Almashtirilsa, yangisida Ö Ğ Ş Ç ʼ harflari va bir xil kenglikdagi raqamlar (`tnum`) boʻlishi shart, aks holda sanayotgan raqam titraydi. Fayllar asl nusxadan bir joyda farq qiladi: aslida `tnum` 9 raqami qalinlik oʻzgarganda kengayib ketardi, shu tuzatilgan (9 ning `gvar` kengligi nolga keltirilgan, `HVAR` olib tashlangan). Google Fonts'dan qayta yuklansa, xato qaytadi. Sanaydigan va ustundagi raqamga `digits: true`, qolganiga tabiiy kenglik. DEBUG yigʻma shriftni repodan oʻqiydi, tayyor ilova oʻz ichidan. Fayl topilmasa tizim shrifti ishlaydi.
 
 ## Nomi
 Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `uz.lproj/InfoPlist.strings`. `CFBundleDisplayName` fayl nomi bilan bir xil qolishi kerak, boʻlmasa Finder tarjimani koʻrsatmaydi.

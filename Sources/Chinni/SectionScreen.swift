@@ -64,15 +64,15 @@ struct IntroView: View {
     }
 }
 
-/// The display face has tall built-in leading, so the lines are stacked closer than `Text` allows.
+/// Lines are stacked by hand, because `Text` cannot set them closer than the font asks.
 private struct Headline: View {
     let text: String
     let size: CGFloat
     var body: some View {
-        VStack(alignment: .leading, spacing: size * -0.2) {
+        VStack(alignment: .leading, spacing: DisplayType.lineGap(size)) {
             ForEach(text.components(separatedBy: "\n"), id: \.self) { Text($0).fixedSize() }
         }
-        .font(.display(size))
+        .display(size)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
@@ -82,11 +82,13 @@ private struct Headline: View {
 struct BigSize: View {
     let bytes: Int64
     var size: CGFloat = 60
+    /// Equal-width digits, so a growing number does not shake.
+    var counting = false
     var body: some View {
         let p = Format.parts(bytes)
         HStack(alignment: .firstTextBaseline, spacing: size * 0.12) {
-            Text(p.number).font(.display(size)).contentTransition(.numericText(value: Double(bytes)))
-            Text(p.unit).font(.display(max(14, size * 0.46))).foregroundStyle(.secondary)
+            Text(p.number).display(size, digits: counting).contentTransition(.numericText(value: Double(bytes)))
+            Text(p.unit).display(max(14, size * 0.46)).foregroundStyle(.secondary)
         }
         .animation(.snappy(duration: 0.3), value: bytes)
         .accessibilityElement(children: .combine)
@@ -112,7 +114,7 @@ struct ScanningView: View {
 
     var body: some View {
         UnderPlate {
-            BigSize(bytes: model.progress.bytesFound)
+            BigSize(bytes: model.progress.bytesFound, counting: true)
             Text(short(model.progress.path))
                 .font(.ui(12))
                 .foregroundStyle(.secondary)
@@ -135,7 +137,7 @@ struct CleaningView: View {
     let model: SectionModel
     var body: some View {
         UnderPlate {
-            Text("Supurilmoqda").font(.display(34))
+            Text("Supurilmoqda").display(34)
             Text("Fayllar Savatga köçirilmoqda")
                 .font(.ui(13)).foregroundStyle(.secondary).padding(.top, 8)
         }
@@ -151,7 +153,7 @@ struct DoneView: View {
         let o = model.outcome
         GeometryReader { geo in
             VStack(spacing: 0) {
-                Text(o.removed.isEmpty ? "Heç narsa köçirilmadi" : "Çinnidek toza").font(.display(38))
+                Text(o.removed.isEmpty ? "Heç narsa köçirilmadi" : "Çinnidek toza").display(38)
                 if !o.removed.isEmpty {
                     Text(o.erased ? "\(Format.size(o.bytes)) butunlay öçirildi." : "\(Format.size(o.bytes)) Savatga köçirildi. Joy Savatdan öçirilgaç böşaydi.")
                         .font(.ui(14))

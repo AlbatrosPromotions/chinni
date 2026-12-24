@@ -210,7 +210,7 @@ struct UpdateSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).font(.display(24))
+            Text(title).display(24)
             Text(detail).font(.ui(13)).foregroundStyle(.secondary).padding(.top, 6)
                 .fixedSize(horizontal: false, vertical: true)
             switch updates.stage {

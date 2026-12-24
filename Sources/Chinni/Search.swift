@@ -142,7 +142,7 @@ private struct SearchField: View {
             HStack(spacing: 10) {
                 TextField("Qidiruv", text: Binding(get: { search.text }, set: { app.ask($0) }), prompt: Text(Section.search.headline))
                     .textFieldStyle(.plain)
-                    .font(.display(size))
+                    .display(size)
                     .focused(focused)
                     .tint(palette.mark(scheme))
                     .autocorrectionDisabled()
@@ -312,14 +312,14 @@ private struct NothingFound: View {
         let unread = !app.unread.isEmpty
         VStack(spacing: 8) {
             if app.isReading {
-                Text("Qidirilmoqda").font(.display(26))
+                Text("Qidirilmoqda").display(26)
                 Text("Topilgani şu yerda körinadi.").font(.ui(13)).foregroundStyle(.secondary)
             } else if unread {
-                Text("Avval Macʼni körib çiqay").font(.display(26))
+                Text("Avval Macʼni körib çiqay").display(26)
                 Text("Bir marta tekşirilgaç, qidiruv darrov javob beradi. Heç narsa öçmaydi.").font(.ui(13)).foregroundStyle(.secondary)
                 Button("Tekşiriş") { app.readForSearch() }.buttonStyle(GlazeButtonStyle()).padding(.top, 16)
             } else if app.search.isSettled {
-                Text("Bunday narsa topilmadi").font(.display(26))
+                Text("Bunday narsa topilmadi").display(26)
                 Text("Qidiruv Çinni topgan narsalar içida yuradi, 100 MB dan kiçik oddiy fayllar unga kirmaydi.")
                     .font(.ui(13)).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }

@@ -45,7 +45,7 @@ struct Sidebar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text("Çinni")
-                .font(.display(25))
+                .display(25)
                 .padding(.leading, 12)
                 .padding(.bottom, 20)
             ForEach(Section.allCases) { section in
