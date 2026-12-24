@@ -7,7 +7,7 @@ enum Section: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     /// Not built yet, so the sidebar leaves them out. Take a section out of here once it works.
-    static let unfinished: Set<Section> = [.copies, .map]
+    static let unfinished: Set<Section> = [.copies]
     static var shown: [Section] { allCases.filter { !unfinished.contains($0) } }
     /// A little air after this row: the list reads as "everything", "what to clean", "where it all is".
     var endsBlock: Bool { self == .search || self == .home || self == .apps }
@@ -61,7 +61,7 @@ enum Section: String, CaseIterable, Identifiable {
         case .large: "100 MB dan katta fayllar, uzoq vaqt oçilmaganlari alohida. Qaysi biri kerakligini özingiz hal qilasiz."
         case .copies: "Nomi har xil bölsa ham, içi aynan bir xil fayllar topiladi. Bittasi har doim joyida qoladi."
         case .apps: "Ilova bilan birga uning keş, sozlama va boşqa qoldiqlarini ham topadi."
-        case .map: "Papkani bosib içiga kiring: eng katta bölak eng köp joyni olgan."
+        case .map: "Har bir papka lagandagi bir bölak: qança katta bölsa, şunça köp joy olgan. Bosib içiga kirasiz, heç narsa öçmaydi."
         }
     }
     var style: PlateStyle {
@@ -191,6 +191,7 @@ final class AppModel {
     var fullAccess = true
     var gleam = 0
     let search = SearchModel()
+    let map = MapModel()
     /// Parts read at least once since the app opened.
     private(set) var read: Set<Section> = []
     /// Clean-ups and erasures under way. The app must not restart for an update until this is zero.
@@ -278,8 +279,11 @@ final class AppModel {
             }
         }
         switch section {
-        // The map keeps its own model; the others get their scanner here when they are built.
-        case .home, .search, .copies, .map: return
+        // Copies get their scanner here when they are built.
+        case .home, .search, .copies: return
+        case .map:
+            map.show(try await DiskMapScanner(workspace, fullAccess: Self.hasFullAccess()).scan(disk: DiskSpace.current(at: workspace.home), progress: report))
+            return
         case .worktrees:
             guard let git else {
                 target.show([])
@@ -362,7 +366,7 @@ final class AppModel {
         let model = self[section]
         model.task?.cancel()
         if section == .search { return }
-        model.phase = model.items.isEmpty ? .intro : .results
+        model.phase = (section == .map ? map.isEmpty : model.items.isEmpty) ? .intro : .results
     }
 
     // MARK: Cleaning
@@ -405,6 +409,7 @@ final class AppModel {
             for (section, list) in sections where section != .search && !list.items.isEmpty { list.drop(gone) }
             self[.search].selection.subtract(gone)
             refreshSearch()
+            if !outcome.removed.isEmpty { map.isStale = true }
             model.outcome = outcome
             model.phase = .done
             gleam += 1
@@ -460,6 +465,11 @@ final class AppModel {
         t.dust = place == .intro ? 0.62 : 0.80
         // Lighter here, or the inscription could not be read.
         if current == .search { t.dust = place == .intro ? 0.40 : 0.55 }
+        if current == .map {
+            t.scene = place == .results ? map.scene : .ornament
+            t.lit = map.lit
+            if place == .results { t.dust = 0 }
+        }
         let side = Metrics.sidebar, w = max(1, size.width), h = max(1, size.height)
         let space = w - side
         func at(_ x: CGFloat, _ y: CGFloat) { t.center = CGPoint(x: x / w, y: y / h) }
@@ -473,6 +483,10 @@ final class AppModel {
         case .done:
             t.radius = min(h * 0.25, space * 0.21)
             at(side + space * 0.5, h * 0.35)
+        case .results where current == .map:
+            let f = MapFrame(CGSize(width: space, height: h))
+            t.radius = f.radius
+            at(side + f.center.x, f.center.y)
         case .results:
             // Tucked behind the top edge of the panel.
             t.radius = 104

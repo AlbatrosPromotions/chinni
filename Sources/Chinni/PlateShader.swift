@@ -20,6 +20,8 @@ struct Uniforms {
     float motif;
     float dark;
     float fade;
+    float turn;       // how far the disk map is turned
+    float heart;      // the star in the middle of the map, gone once there is text
     float4 glaze;
     float4 accent;
 };
@@ -135,7 +137,7 @@ vertex Full plateVertex(uint id [[vertex_id]]) {
 // Clockwise position from the top, 0...1.
 static float turn(float2 q) { return fract(atan2(q.x, q.y) / (2 * M_PI_F) + 1); }
 
-fragment float4 plateFragment(Full in [[stage_in]], constant Uniforms &u [[buffer(0)]]) {
+fragment float4 plateFragment(Full in [[stage_in]], constant Uniforms &u [[buffer(0)]], texture2d<float> painting [[texture(0)]]) {
     float2 pt = in.position.xy / u.scale;
     float2 uv = pt / u.size;
     float2 q = (pt - u.center) / u.radius;
@@ -169,9 +171,12 @@ fragment float4 plateFragment(Full in [[stage_in]], constant Uniforms &u [[buffe
 
     if (r < 1 + 2 * aa && u.fade > 0.001) {
         float a = ang + u.spin;
+        int motif = int(u.motif + 0.5);
+        // The map lies flatter and shines less, so that its tiles and lettering read evenly.
+        float calm = motif == 8 ? mix(0.34, 1.0, u.heart) : 1;
         // Slope of the thrown profile: shallow well, wall, broad rim, rolled lip.
         float slope = 0.13 * r
-            + 0.62 * smoothstep(0.49, 0.58, r) * (1 - smoothstep(0.64, 0.73, r))
+            + 0.62 * calm * smoothstep(0.49, 0.58, r) * (1 - smoothstep(0.64, 0.73, r))
             + 0.10 * smoothstep(0.70, 0.80, r)
             - 1.35 * smoothstep(0.962, 1.0, r);
         float2 dir = s / max(length(s), 1e-4);
@@ -180,19 +185,29 @@ fragment float4 plateFragment(Full in [[stage_in]], constant Uniforms &u [[buffe
 
         // Under-glaze paint, slightly uneven like a brush.
         float2 local = r * float2(cos(a), sin(a));
-        float2 o = ornament(r, a, int(u.motif + 0.5), aa);
+        // The disk map leaves its rings to the folders: only a small star, a fine line and the lip are fixed.
+        float2 o = motif != 8 ? ornament(r, a, motif, aa)
+            : r < 0.288 ? ornament(r / 0.60, a, motif, aa / 0.60) * u.heart
+            : float2(max(ringLine(r, 0.302, 0.0016, aa), max(ringLine(r, 0.950, 0.0022, aa), smoothstep(0.968 - aa, 0.968 + aa, r))), 0);
         float wash = 0.80 + 0.34 * fbm(local * 7) - 0.10 * noise(local * 60);
         float3 body = float3(0.968, 0.958, 0.932) * (0.985 + 0.03 * noise(local * 9));
         float3 paint = mix(u.glaze.rgb * 1.35 + 0.05, u.glaze.rgb * 0.62, saturate(wash));
         float3 albedo = mix(body, paint, o.x * 0.96);
         albedo = mix(albedo, u.accent.rgb * (0.85 + 0.25 * wash), o.y * 0.94);
+        if (motif == 8) {
+            constexpr sampler smooth(filter::linear, address::clamp_to_edge);
+            // Not `r`: the waves of the lip would bend the outer tiles.
+            float2 m = length(s) * float2(cos(ang + u.turn), sin(ang + u.turn));
+            float4 tile = painting.sample(smooth, float2(m.x, -m.y) * 0.5 + 0.5);
+            albedo = mix(albedo, tile.rgb / max(tile.a, 0.001) * mix(1.12, 0.86, saturate(wash)), tile.a * 0.97);
+        }
         // Colour bleeds faintly into the glaze.
         albedo = mix(albedo, albedo * mix(float3(1), u.glaze.rgb, 0.22), smoothstep(0.48, 0.60, r) * (1 - smoothstep(0.62, 0.72, r)) * 0.55);
 
         float drift = u.time * 0.25;
         float3 L = normalize(float3(-0.52 + 0.08 * sin(drift), 0.70 + 0.05 * cos(drift * 0.8), 0.78));
         float diffuse = saturate(dot(N, L));
-        float occlusion = 1 - 0.20 * smoothstep(0.44, 0.53, r) * (1 - smoothstep(0.55, 0.70, r));
+        float occlusion = 1 - 0.20 * calm * smoothstep(0.44, 0.53, r) * (1 - smoothstep(0.55, 0.70, r));
         float3 lit = albedo * (mix(0.42, 0.40, u.dark) + 0.74 * diffuse) * occlusion;
 
         // Dust.
@@ -221,7 +236,7 @@ fragment float4 plateFragment(Full in [[stage_in]], constant Uniforms &u [[buffe
         float pane = smoothstep(0.17, 0.12, abs(e.x)) * smoothstep(0.23, 0.17, abs(e.y));
         pane *= 0.35 + 0.65 * smoothstep(0.006, 0.020, abs(e.x + 0.01)) * smoothstep(0.006, 0.020, abs(e.y));
         float fresnel = 0.045 + 0.60 * pow(1 - saturate(N.z), 3.0);
-        lit += pane * 0.40 * shine;
+        lit += pane * 0.40 * calm * calm * shine;
         lit += pow(saturate(dot(N, H)), 420) * 0.55 * shine;
         lit += fresnel * mix(float3(0.80, 0.88, 1.0), u.glaze.rgb * 0.5 + 0.28, u.dark) * 0.45 * shine;
 

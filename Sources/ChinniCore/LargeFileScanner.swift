@@ -14,6 +14,9 @@ public struct LargeFileScanner: Sendable {
         return bundles.contains(ext) || (try? url.resourceValues(forKeys: [.isPackageKey]).isPackage) == true
     }
 
+    /// True for anything Finder shows as a single file, libraries included.
+    static func isOneFile(_ url: URL) -> Bool { hiddenBundles.contains(url.pathExtension.lowercased()) || isBundle(url) }
+
     let workspace: Workspace
     public init(_ workspace: Workspace) { self.workspace = workspace }
 
