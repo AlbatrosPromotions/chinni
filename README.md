@@ -2,6 +2,8 @@
 
 Mac uchun bepul tozalash ilovasi. Changni artadi, chinni qoladi.
 
+**[Yuklab olish](https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Chinni.zip)** (macOS 15 va undan yangi, Apple Silicon va Intel). Zipʼni oching va `Chinni.app` ni Applications papkasiga olib oʻting. Yangi versiya chiqsa, ilova oʻzi xabar beradi.
+
 ![Bosh oyna](docs/img/bosh.jpg)
 
 - **Claude worktreeʼlari**: saqlanmagan yoki serverga yuborilmagan ishi borlari alohida koʻrsatiladi va oldindan belgilanmaydi.

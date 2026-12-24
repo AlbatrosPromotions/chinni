@@ -1,6 +1,7 @@
 # Tarix
 
 ## 0.4.0 (2026-12-25)
+- GitHubʼdagi birinchi ochiq versiya. Eski nusxa (0.3.9 sinov yigʻmasi) GitHub orqali 0.4.0 ga yangilanib, qayta ochilgani tekshirildi.
 - Aqlli qidiruv (⌘F): oddiy gapni hajm, muddat, tur, joy va nomga ajratadi. Hammasi Macʼning oʻzida, tarmoqsiz.
 - Qidiruvning oʻz lagani: Afrosiyobdan topilgan yozuvli kosalar uslubida, qora va qizil.
 - Ilova Developer ID bilan imzolanadi, Apple tekshiruvidan oʻtkaziladi (`scripts/notarize.sh`). Yangilanish kaliti yaratildi.
