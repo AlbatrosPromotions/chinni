@@ -4,6 +4,7 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(Updates.self) private var updates
+    @Environment(Watch.self) private var watch
     @State private var pointer: CGPoint?
 
     var body: some View {
@@ -33,7 +34,10 @@ struct RootView: View {
         .font(.ui(13))
         .sheet(isPresented: $updates.isShown) { UpdateSheet().environment(\.palette, Palette(model.current.style)) }
         .environment(\.palette, Palette(model.current.style))
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in model.refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            model.refresh()
+            watch.refresh()
+        }
     }
 }
 

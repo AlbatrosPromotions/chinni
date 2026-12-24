@@ -3,7 +3,7 @@
 # OUT=folder, INFO=plist and CONFIG=debug let the update test build throwaway copies.
 set -euo pipefail
 cd "${0:A:h}/.."
-VERSION="${VERSION:-0.4.0}"
+VERSION="${VERSION:-0.5.0}"
 flags=(-c "${CONFIG:-release}")
 [[ "${1:-}" == "--universal" ]] && flags+=(--arch arm64 --arch x86_64)
 swift build "${flags[@]}" --product Chinni
@@ -16,6 +16,11 @@ cp "$products/Chinni" "$app/Contents/MacOS/Chinni"
 cp -R Resources/Chinni.icns Resources/Fonts Resources/uz.lproj "$app/Contents/Resources/"
 cp .build/artifacts/sparkle/Sparkle/LICENSE "$app/Contents/Resources/Sparkle-LICENSE.txt"
 sed "s/@VERSION@/$VERSION/" "${INFO:-Resources/Info.plist}" > "$app/Contents/Info.plist"
+# The daily look at the disk. launchd learns of it only when the person turns it on.
+id="$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")"
+mkdir -p "$app/Contents/Library/LaunchAgents"
+sed "s/@ID@/$id/" Resources/watch.plist > "$app/Contents/Library/LaunchAgents/$id.watch.plist"
+plutil -lint -s "$app/Contents/Library/LaunchAgents/$id.watch.plist"
 
 # The app is not sandboxed, so Sparkle needs neither its XPC services nor its headers.
 sparkle="$app/Contents/Frameworks/Sparkle.framework"

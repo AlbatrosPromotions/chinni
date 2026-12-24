@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Registered only when the person asks for it. Runs `Chinni -watch`, which looks once and quits. -->
+<plist version="1.0">
+<dict>
+    <key>Label</key><string>@ID@.watch</string>
+    <key>BundleProgram</key><string>Contents/MacOS/Chinni</string>
+    <key>ProgramArguments</key><array><string>Chinni</string><string>--watch</string></array>
+    <key>AssociatedBundleIdentifiers</key><string>@ID@</string>
+    <!-- Two chances a day, because the Mac may be off at one of them. The second does nothing if the first ran. -->
+    <key>StartCalendarInterval</key>
+    <array>
+        <dict><key>Hour</key><integer>11</integer><key>Minute</key><integer>20</integer></dict>
+        <dict><key>Hour</key><integer>17</integer><key>Minute</key><integer>20</integer></dict>
+    </array>
+    <key>ProcessType</key><string>Background</string>
+    <key>LowPriorityIO</key><true/>
+    <key>Nice</key><integer>10</integer>
+</dict>
+</plist>

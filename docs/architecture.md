@@ -37,6 +37,15 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - Yangi soʻz qoʻshilsa, `SmartSearchTests` ga shu soʻzli gap ham qoʻshilsin.
 - Hech narsa oldindan belgilanmaydi. Gap oʻzgarib roʻyxatdan chiqqan narsaning belgisi ham olinadi. Oʻchirish odatdagi tasdiq va `Remover` orqali.
 
+## Ogohlantirish (`PileWatch`, `Watch`)
+- Doimiy jarayon yoʻq. Foydalanuvchi yoqsa, `SMAppService` launchd agentini roʻyxatdan oʻtkazadi (`Resources/watch.plist`). launchd 11:20 va 17:20 da `Chinni --watch` ni ochadi, u bir marta qarab yopiladi. Kunlik ish bitta: ikkinchi vaqt Mac oʻchiq boʻlgan holat uchun.
+- Avval disk qaraladi. Boʻsh joy 20% dan koʻp boʻlsa, worktreeʼlarga tegilmaydi ham. Chegaralar `PileWatch` da va testlarda.
+- Haftasiga koʻpi bilan bitta xabar, keyingisi faqat uyum chorakka oʻssa yoki bir oy oʻtsa.
+- Kam quvvat rejimida ishlamaydi, batareyada uch kungacha kutadi. 14 repo va 115 qatorda fon ustuvorligida 68 soniya ketdi.
+- Toʻliq disk ruxsati boʻlmasa uy papkasi kezilmaydi, aks holda macOS kutilmaganda ruxsat soʻrar edi. Faqat ilovadagi oxirgi tekshiruvda koʻrilgan repozitoriylar qaraladi.
+- Faqat xabar beradi. Bu yoʻldan `Remover` chaqirilmasin.
+- Sinash: boshqa id bilan DEBUG yigʻma, `CHINNI_SANDBOX` va `CHINNI_TRIAL=9,1000` (boʻsh, jami GB), `--watch`. `CHINNI_WATCH=on|off|status` launchd bilan gaplashadi. Ilova `/private/tmp` da tursa, macOS xabarga ruxsat bermaydi.
+
 ## Tuzoqlar
 - Bloklovchi ishni `DispatchQueue` ga berib Swift task ichida kutma: testlar qotib qolgan. `BulkMeasure` oddiy `Thread` ishlatadi.
 - `resolvingSymlinksInPath` `/private` ni yashiradi, yoʻl solishtirish buziladi. `Workspace.real` ishlat.

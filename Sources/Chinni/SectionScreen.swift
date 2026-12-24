@@ -56,6 +56,7 @@ struct IntroView: View {
                     .buttonStyle(GlazeButtonStyle())
                     .keyboardShortcut(.defaultAction)
                     .padding(.top, 28)
+                if model.section == .worktrees { WatchSwitch().padding(.top, 34) }
             }
             .frame(width: max(250, geo.size.width * 0.37), alignment: .leading)
             .padding(.leading, Metrics.gutter)
@@ -170,6 +171,7 @@ struct DoneView: View {
                     }
                 }
                 .padding(.top, 24)
+                if o.removed.contains(where: { if case .worktree = $0.item.kind { true } else { false } }) { WatchOffer().padding(.top, 20) }
                 if let notice = model.notice {
                     Text(notice).font(.ui(12)).multilineTextAlignment(.center).padding(.top, 14)
                 }
