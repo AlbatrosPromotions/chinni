@@ -42,7 +42,12 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - Sinash: `Info.plist` nusxasida boshqa id, sinov kaliti, `http://127.0.0.1` manzili va `NSAllowsLocalNetworking`; keyin `CONFIG=debug KEY_FILE=… INFO=… BASE_URL=… RELEASE_DIR=… scripts/release.sh` va `CHINNI_UPDATE=install`.
 
 ## Qidiruv (`SmartQuery`, `SearchIndex`)
-- Qoidalar bilan ishlaydi: model ham, tarmoq ham yoʻq. Faqat skanerlar topgan narsalar ichidan qidiradi, shuning uchun 100 MB dan kichik oddiy fayl chiqmaydi.
+- Qoidalar bilan ishlaydi: model ham, tarmoq ham yoʻq. Skanerlar topgan narsalar va uy papkasidagi oddiy fayllar ichidan qidiradi.
+- Oddiy fayllarni (`EverydayFiles`) Macʼning Spotlight roʻyxati beradi: faqat nom, hajm, vaqt; ichidagi matn emas. Library, yashirin papkalar, `node_modules`, ilova va fototeka ichi, faqat iCloudʼda turgan fayllar chiqmaydi. Hammasi `.review`, oldindan belgilanmaydi. Sandboxʼda Spotlight oʻrniga papka oʻqiladi.
+- Spotlight keragidan koʻp soʻraladi, oxirgi saralashni `SearchIndex` qiladi. Koʻp qisqa bosh harfli naqsh sekin; tartib: soʻzning oʻzi, keyin boshqa tildagi maʼnosi, keyin imlo xatosi.
+- Oxirgi ishlatilgan vaqt (`LastUse`): `atime` yaramaydi, uni zaxira va indekslash ham yangilaydi. "Ochilgan" va "qoʻshilgan" vaqtlari olinadi.
+- Notanish soʻz qolgan shartlar yetarli boʻlsa tashlab ketiladi va chizib koʻrsatiladi. Boʻsh natijada `obstacles` (qaysi shart xalaqit berdi) va `nearest` (oʻxshash nom) chiqadi.
+- Iboralar toʻplami: `Tests/ChinniCoreTests/SearchPhrases.swift`. Yomon ishlagan gap topilsa, avval shu yerga qator qoʻsh.
 - Avval harflar bir koʻrinishga keltiriladi (`fold`): Böş, Boʻsh, бўш bir xil. Soʻng qoʻshimchalar kesiladi (`forms`) va gap boʻlaklarga (`Part`) ajratiladi: hajm, muddat, tur, joy, holat, tartib. Qolgan soʻz nom deb olinadi.
 - Mavhum soʻzning aniq qiymati boʻlakda yozib koʻrsatiladi: "eski" 6 oy (worktree uchun 1 oy), "katta" 500 MB.
 - Xato yozilgan soʻz faqat aynan mos narsa topilmasa taxmin qilinadi. Roʻyxatda bor nom hech qachon kalit soʻzning xatosi deb olinmaydi.

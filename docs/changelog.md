@@ -3,7 +3,8 @@
 ## Keyingi versiya
 - Rus va ingliz tillari: butun interfeys, songa mos shakllar, oʻlchov birliklari, qidiruv misollari. Til ilova nomi yonidan almashtiriladi.
 - Ruscha matn uchun Montserrat va Google Sans.
-- Qidiruv ruscha va inglizcha gaplarni ancha yaxshi tushunadi ("не открытые месяц", "not used for half a year").
+- Qidiruv qayta ishlandi: kundalik fayllar ham topiladi (100 MB dan kichiklari ham), uch tildagi oddiy gaplar, eski va yangi imlo, kirill va xatoli yozuv tushuniladi.
+- Hech narsa topilmasa, qaysi shart xalaqit bergani yoki oʻxshash nomlar koʻrsatiladi.
 
 ## 0.5.0 (2026-12-25)
 - Worktreeʼlar koʻpayib, disk toʻla boshlasa ogohlantiradi. Foydalanuvchi yoqmaguncha oʻchiq.
