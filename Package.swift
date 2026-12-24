@@ -5,9 +5,13 @@ let package = Package(
     name: "Chinni",
     platforms: [.macOS(.v15)],
     products: [.library(name: "ChinniCore", targets: ["ChinniCore"])],
+    dependencies: [.package(url: "https://github.com/sparkle-project/Sparkle", from: "2.11.1")],
     targets: [
         .target(name: "ChinniCore"),
-        .executableTarget(name: "Chinni", dependencies: ["ChinniCore"]),
+        .executableTarget(
+            name: "Chinni",
+            dependencies: ["ChinniCore", .product(name: "Sparkle", package: "Sparkle")],
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]),
         .testTarget(name: "ChinniCoreTests", dependencies: ["ChinniCore"]),
     ],
     swiftLanguageModes: [.v6]

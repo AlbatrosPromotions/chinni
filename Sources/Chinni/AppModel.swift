@@ -149,6 +149,8 @@ final class AppModel {
     var disk: DiskSpace?
     var fullAccess = true
     var gleam = 0
+    /// Clean-ups and erasures under way. The app must not restart for an update until this is zero.
+    private(set) var working = 0
 
     init() {
         #if DEBUG
@@ -270,7 +272,9 @@ final class AppModel {
         let remover = Remover(workspace, git: git, runningApps: { Self.runningApps() })
         model.sweep = 0.02
         model.phase = .cleaning
+        working += 1
         model.task = Task {
+            defer { working -= 1 }
             var outcome = Outcome()
             let began = Date()
             for (i, item) in items.enumerated() {
@@ -303,7 +307,9 @@ final class AppModel {
     func eraseTrashed(_ section: Section) {
         let model = self[section], removed = model.outcome.removed
         let remover = Remover(workspace, git: git, runningApps: { Self.runningApps() })
+        working += 1
         Task {
+            defer { working -= 1 }
             let failed = await Task.detached(priority: .userInitiated) {
                 removed.filter { r in (try? remover.erase(r)) == nil }
             }.value

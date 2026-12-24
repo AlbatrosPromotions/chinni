@@ -1,0 +1,52 @@
+#!/bin/zsh
+# Makes dist/release/<version>: the zip and the signed appcast.xml the app reads.
+#   scripts/release.sh 0.4.0            only prepares the files
+#   scripts/release.sh 0.4.0 --publish  also puts them on GitHub, so every copy of the app will offer the update
+# Write docs/releases/0.4.0.txt first: one line per change, in the new alphabet. The app shows it as is.
+# The signing key is in the login keychain under the account "chinni". KEY_FILE replaces it in tests.
+set -euo pipefail
+cd "${0:A:h}/.."
+version="${1:?version}"
+[[ "$version" =~ '^[0-9]+\.[0-9]+\.[0-9]+$' ]] || { echo "version must look like 0.4.0"; exit 1; }
+notes="${NOTES:-docs/releases/$version.txt}"
+[[ -s "$notes" ]] || { echo "missing $notes"; exit 1; }
+base="${BASE_URL:-https://github.com/AlbatrosPromotions/chinni/releases/download/v$version}"
+tools=.build/artifacts/sparkle/Sparkle/bin
+key=(--account chinni); [[ -n "${KEY_FILE:-}" ]] && key=(--ed-key-file "$KEY_FILE")
+
+out="${RELEASE_DIR:-dist/release/$version}"
+rm -rf "$out"; mkdir -p "$out"
+VERSION="$version" OUT="$out" scripts/build-app.sh ${UNIVERSAL---universal}
+[[ -n "$(plutil -extract SUPublicEDKey raw "$out/Chinni.app/Contents/Info.plist")" ]] || { echo "SUPublicEDKey is empty: this build could never update"; exit 1; }
+ditto -c -k --keepParent "$out/Chinni.app" "$out/Chinni.zip"
+
+signature="$("$tools/sign_update" "${key[@]}" "$out/Chinni.zip")"
+{
+  cat <<XML
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>Çinni</title>
+    <item>
+      <title>$version</title>
+      <pubDate>$(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S +0000')</pubDate>
+      <sparkle:version>$version</sparkle:version>
+      <sparkle:shortVersionString>$version</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <description sparkle:format="plain-text"><![CDATA[$(<"$notes")]]></description>
+      <enclosure url="$base/Chinni.zip" type="application/octet-stream" $signature />
+    </item>
+  </channel>
+</rss>
+XML
+} > "$out/appcast.xml"
+"$tools/sign_update" "${key[@]}" "$out/appcast.xml"
+"$tools/sign_update" "${key[@]}" --verify "$out/appcast.xml"
+ls -lh "$out"
+
+if [[ "${2:-}" == "--publish" ]]; then
+  [[ -z "$(git status --porcelain)" ]] || { echo "commit first"; exit 1; }
+  git push origin HEAD
+  gh release create "v$version" "$out/Chinni.zip" "$out/appcast.xml" --repo AlbatrosPromotions/chinni \
+    --target "$(git rev-parse HEAD)" --title "Çinni $version" --notes-file "$notes"
+fi

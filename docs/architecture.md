@@ -19,6 +19,15 @@ Noto Serif Display (sarlavha, raqam) va Geist (matn), ikkalasi Google Fonts, OFL
 ## Nomi
 Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `uz.lproj/InfoPlist.strings`. `CFBundleDisplayName` fayl nomi bilan bir xil qolishi kerak, boʻlmasa Finder tarjimani koʻrsatmaydi.
 
+## Yangilanish
+- Sparkle har ochilganda GitHubʼdagi eng soʻnggi relizning `appcast.xml` faylini oʻqiydi. Yangisi boʻlsa yon panelda xabar chiqadi, rozilik berilmaguncha hech narsa yuklanmaydi.
+- Zip ham, `appcast.xml` ham EdDSA bilan imzolanadi (`SURequireSignedFeed`). Maxfiy kalit login keychainʼda, `chinni` nomi bilan. Repoga hech qachon tushmasin. Yoʻqolsa, tarqatilgan nusxalar yangilana olmaydi.
+- Ochiq kalit `Info.plist` dagi `SUPublicEDKey`. Boʻsh boʻlsa yangilanish oʻchiq turadi va `release.sh` toʻxtaydi.
+- Sparkle versiyani `CFBundleVersion` boʻyicha solishtiradi, u `VERSION` bilan bir xil.
+- Tozalash yoki oʻchirish ketayotganda ilova qayta ochilmaydi (`AppModel.working`). Varaq (sheet) ochiq boʻlsa macOS ilovani yopmaydi, shuning uchun oʻrnatishdan oldin yopiladi.
+- Developer ID boʻlmasa hardened runtime oʻchiq: aks holda macOS Sparkleʼni yuklamaydi. Bunday imzoda har yangilanishdan keyin toʻliq disk ruxsatini qayta berish kerak boʻladi.
+- Sinash: `Info.plist` nusxasida boshqa id, sinov kaliti, `http://127.0.0.1` manzili va `NSAllowsLocalNetworking`; keyin `CONFIG=debug KEY_FILE=… INFO=… BASE_URL=… RELEASE_DIR=… scripts/release.sh` va `CHINNI_UPDATE=install`.
+
 ## Tuzoqlar
 - Bloklovchi ishni `DispatchQueue` ga berib Swift task ichida kutma: testlar qotib qolgan. `BulkMeasure` oddiy `Thread` ishlatadi.
 - `resolvingSymlinksInPath` `/private` ni yashiradi, yoʻl solishtirish buziladi. `Workspace.real` ishlat.

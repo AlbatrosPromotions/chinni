@@ -5,6 +5,7 @@ import SwiftUI
 @main
 struct ChinniApp: App {
     @State private var model = AppModel()
+    @State private var updates = Updates()
 
     init() {
         TreeWalker.forbidCloudDownloads()
@@ -17,15 +18,28 @@ struct ChinniApp: App {
         Window("Çinni", id: "main") {
             RootView()
                 .environment(model)
+                .environment(updates)
                 .environment(\.locale, Format.locale)
                 .frame(minWidth: 980, minHeight: 660)
+                .task {
+                    updates.isAppBusy = { model.working > 0 }
+                    updates.start()
+                }
                 #if DEBUG
-                .task { await DebugTools.drive(model) }
+                .task {
+                    if let stage = ProcessInfo.processInfo.environment["CHINNI_UPDATE"] { updates.pretend(stage) }
+                    await DebugTools.drive(model)
+                }
                 #endif
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1120, height: 740)
         .windowResizability(.contentMinSize)
-        .commands { CommandGroup(replacing: .newItem) {} }
+        .commands {
+            CommandGroup(replacing: .newItem) {}
+            CommandGroup(after: .appInfo) {
+                Button("Yangi versiyani tekşiriş…") { updates.check() }.disabled(!updates.canCheck || model.working > 0)
+            }
+        }
     }
 }

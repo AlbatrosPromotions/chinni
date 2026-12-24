@@ -8,6 +8,7 @@ Tanishlarga tekin tarqatiladi. Nomi "chinnidek toza" iborasidan; har boʻlimning
 - Test: `swift test` (faqat vaqtinchalik papkada ishlaydi)
 - Tayyor ilova: `scripts/build-app.sh` → `dist/Chinni.app` (`--universal`: Intel uchun ham)
 - Belgi: `scripts/make-icon.sh`
+- Yangi versiya: `docs/releases/<versiya>.txt` yoz, `scripts/release.sh <versiya>` (tayyorlaydi), `--publish` (hammaga chiqadi, avval foydalanuvchidan soʻra)
 - Xavfsiz sinash: `scripts/make-sandbox.sh /yoʻl`, keyin `CHINNI_SANDBOX=/yoʻl .build/debug/Chinni`
 
 ## Qoidalar
@@ -20,4 +21,5 @@ Tanishlarga tekin tarqatiladi. Nomi "chinnidek toza" iborasidan; har boʻlimning
 - `Sources/ChinniCore`: skanerlar, git, xavfsizlik, oʻchirish (UI yoʻq)
 - `Sources/Chinni`: oynalar, `PlateShader` (Metal, ishga tushganda yigʻiladi), `PlateRenderer` (animatsiya)
 - `Sources/Chinni/Fonts.swift`: shriftlar. Matnga `.font(.ui(…))`, sarlavha va katta raqamga `.display(…)`; `.system` faqat SF Symbol uchun
+- `Sources/Chinni/Updates.swift`: yangilanish xabari va oynasi (Sparkle)
 - `docs/architecture.md`: xavfsizlik qoidalari va tuzoqlar. `docs/changelog.md`: tarix

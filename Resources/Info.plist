@@ -10,11 +10,18 @@
     <key>CFBundleIconFile</key><string>Chinni</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>@VERSION@</string>
-    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleVersion</key><string>@VERSION@</string>
     <key>CFBundleDevelopmentRegion</key><string>uz</string>
     <key>LSMinimumSystemVersion</key><string>15.0</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
     <key>NSHighResolutionCapable</key><true/>
+    <key>SUFeedURL</key><string>https://github.com/AlbatrosPromotions/chinni/releases/latest/download/appcast.xml</string>
+    <key>SUPublicEDKey</key><string></string>
+    <key>SUEnableAutomaticChecks</key><true/>
+    <key>SUAllowsAutomaticUpdates</key><false/>
+    <key>SUAllowsPackageUpdates</key><false/>
+    <key>SUVerifyUpdateBeforeExtraction</key><true/>
+    <key>SURequireSignedFeed</key><true/>
     <key>NSDesktopFolderUsageDescription</key><string>Katta fayllar va worktreeʼlarni topiş uçun.</string>
     <key>NSDocumentsFolderUsageDescription</key><string>Katta fayllar va worktreeʼlarni topiş uçun.</string>
     <key>NSDownloadsFolderUsageDescription</key><string>Katta fayllarni topiş uçun.</string>

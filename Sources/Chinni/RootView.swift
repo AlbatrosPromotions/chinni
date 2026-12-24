@@ -3,9 +3,11 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(Updates.self) private var updates
     @State private var pointer: CGPoint?
 
     var body: some View {
+        @Bindable var updates = updates
         GeometryReader { geo in
             ZStack(alignment: .topLeading) {
                 PlateView(target: model.plate(for: geo.size), pointer: pointer)
@@ -29,6 +31,7 @@ struct RootView: View {
         }
         .ignoresSafeArea()
         .font(.ui(13))
+        .sheet(isPresented: $updates.isShown) { UpdateSheet().environment(\.palette, Palette(model.current.style)) }
         .environment(\.palette, Palette(model.current.style))
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in model.refresh() }
     }
@@ -36,6 +39,7 @@ struct RootView: View {
 
 struct Sidebar: View {
     @Environment(AppModel.self) private var model
+    @Environment(Updates.self) private var updates
     @Namespace private var marker
 
     var body: some View {
@@ -50,12 +54,18 @@ struct Sidebar: View {
                 }
             }
             Spacer(minLength: 20)
+            if updates.isWaiting {
+                UpdateNote(version: updates.version) { updates.isShown = true }
+                    .disabled(model.working > 0)
+                    .transition(.opacity.combined(with: .offset(y: 10)))
+            }
             if !model.fullAccess { AccessNote() }
             if let disk = model.disk { DiskMeter(disk: disk) }
         }
         .padding(.top, 58)
         .padding(.horizontal, 14)
         .padding(.bottom, 20)
+        .animation(.spring(duration: 0.5), value: updates.isWaiting)
     }
 
     private func size(of section: Section) -> Int64? {
