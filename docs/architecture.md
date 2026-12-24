@@ -44,7 +44,7 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - Kam quvvat rejimida ishlamaydi, batareyada uch kungacha kutadi. 14 repo va 115 qatorda fon ustuvorligida 68 soniya ketdi.
 - Toʻliq disk ruxsati boʻlmasa uy papkasi kezilmaydi, aks holda macOS kutilmaganda ruxsat soʻrar edi. Faqat ilovadagi oxirgi tekshiruvda koʻrilgan repozitoriylar qaraladi.
 - Faqat xabar beradi. Bu yoʻldan `Remover` chaqirilmasin.
-- Sinash: boshqa id bilan DEBUG yigʻma, `CHINNI_SANDBOX` va `CHINNI_TRIAL=9,1000` (boʻsh, jami GB), `--watch`. `CHINNI_WATCH=on|off|status` launchd bilan gaplashadi. Ilova `/private/tmp` da tursa, macOS xabarga ruxsat bermaydi. Sinov nusxasini `dist/sinov.noindex` ga qoʻy: nomi `.noindex` bilan tugagan papka Spotlightʼga tushmaydi. Sinovdan keyin agentni oʻchirib, nusxani olib tashla. Agent ishga tushayotganda ilova koʻchirilsa, oʻsha safar yiqiladi, keyingisi yangi joydan ishlaydi.
+- Sinash: boshqa id bilan DEBUG yigʻma, `CHINNI_SANDBOX` va `CHINNI_TRIAL=9,1000` (boʻsh, jami GB), `--watch`. `CHINNI_WATCH=on|off|status|opened` launchd bilan gaplashadi. Ilova `/private/tmp` da tursa, macOS xabarga ruxsat bermaydi. Sinov nusxasini `dist/sinov.noindex` ga qoʻy: nomi `.noindex` bilan tugagan papka Spotlightʼga tushmaydi. Sinovdan keyin agentni oʻchirib, nusxani olib tashla.
 
 ## Dasturchi axlati (`DeveloperScanner`, `DeveloperTools`)
 - Joylar `places(in:)` jadvalida. `SafetyGuard` faqat shu joyning oʻzini yoki bevosita ichidagisini oʻtkazadi, chuqurrogʻini va havolani yoʻq.
