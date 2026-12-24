@@ -7,8 +7,8 @@ import Foundation
 public struct DeveloperScanner: Sendable {
     struct Place: Sendable {
         let url: URL
-        let group: String
-        let note: String
+        let group: Phrase
+        let note: Phrase
         let verdict: Verdict
         /// The name of the row, or of what its folders are when each is listed apart.
         var label: String?
@@ -17,58 +17,58 @@ public struct DeveloperScanner: Sendable {
         /// Not touched while one of these apps is open.
         var owners: [String] = []
         /// Better explanations for folders known by name.
-        var notes: [String: String] = [:]
+        var notes: [String: Phrase] = [:]
     }
 
-    static let xcode = "Xcode", simulators = "Simulyatorlar", packages = "Paketlar keşi", editors = "Kod muharrirlari"
+    static let xcode: Phrase = "Xcode", simulators: Phrase = "Simulyatorlar", packages: Phrase = "Paketlar keşi", editors: Phrase = "Kod muharrirlari"
     /// Their system is gone, so nothing in them can be opened any more.
-    public static let deadSimulators = "Oçilmaydigan simulyatorlar"
-    static let android = "Android", docker = "Docker", other = "Boşqa keş va modellar"
+    public static let deadSimulators: Phrase = "Oçilmaydigan simulyatorlar"
+    static let android: Phrase = "Android", docker: Phrase = "Docker", other: Phrase = "Boşqa keş va modellar"
 
     static func places(in w: Workspace) -> [Place] {
         func h(_ p: String) -> URL { w.home.appending(path: p) }
-        let ide = ["com.apple.dt.Xcode"], again = "Kerak bölsa, özi qayta yuklaydi"
-        let models = "Yuklab olingan modellar, qayta yuklaş uzoq çöziladi"
-        let browsers = "Sinov brauzerlari, keyin qölda qayta yuklanadi"
-        func cache(_ path: String, _ label: String, _ note: String? = nil, _ verdict: Verdict = .safe) -> Place {
+        let ide = ["com.apple.dt.Xcode"], again: Phrase = "Kerak bölsa, özi qayta yuklaydi"
+        let models: Phrase = "Yuklab olingan modellar, qayta yuklaş uzoq çöziladi"
+        let browsers: Phrase = "Sinov brauzerlari, keyin qölda qayta yuklanadi"
+        func cache(_ path: String, _ label: String, _ note: Phrase? = nil, _ verdict: Verdict = .safe) -> Place {
             Place(url: h(path), group: packages, note: note ?? again, verdict: verdict, label: label)
         }
         func editor(_ app: String, _ name: String, _ id: String) -> [Place] {
-            [("CachedData", "yiğilgan kod"), ("Cache", "keş"), ("CachedExtensionVSIXs", "kengaytma fayllari")].map {
+            [("CachedData", tr("yiğilgan kod")), ("Cache", tr("keş")), ("CachedExtensionVSIXs", tr("kengaytma fayllari"))].map {
                 Place(url: h("Library/Application Support/\(app)/\($0.0)"), group: editors, note: "\(name) özi qayta yaratadi", verdict: .safe, label: "\(name): \($0.1)", owners: [id])
             }
         }
         return [
             Place(url: h("Library/Developer/Xcode/DerivedData"), group: xcode, note: "Yiğiş natijasi, Xcode qayta yiğadi", verdict: .safe, each: true, owners: ide),
             Place(url: h("Library/Developer/Xcode/UserData/Previews"), group: xcode, note: "Xcode qayta yaratadi", verdict: .safe, label: "SwiftUI Previews", owners: ide),
-            Place(url: h("Library/Developer/Xcode/DocumentationCache"), group: xcode, note: "Xcode qayta yuklaydi", verdict: .safe, label: "Hujjatlar keşi", owners: ide),
-            Place(url: h("Library/Developer/Xcode/Archives"), group: xcode, note: "Çiqarilgan ilova nusxalari, qayta tiklanmaydi", verdict: .review, label: "Arxiv", each: true, owners: ide),
-            Place(url: h("Library/Developer/Xcode/iOS DeviceSupport"), group: xcode, note: "Şu versiyali iPhone ulansa, qayta köçiriladi", verdict: .review, label: "iPhone fayllari", each: true, owners: ide),
-            Place(url: h("Library/Developer/Xcode/watchOS DeviceSupport"), group: xcode, note: "Şu versiyali soat ulansa, qayta köçiriladi", verdict: .review, label: "Apple Watch fayllari", each: true, owners: ide),
-            Place(url: h("Library/Developer/CoreSimulator/Caches"), group: simulators, note: "Simulyator oçilganda qayta yaratiladi", verdict: .safe, label: "Simulyator keşi", each: true, owners: ["com.apple.iphonesimulator"]),
-            Place(url: h("Library/Developer/XCTestDevices"), group: simulators, note: "Avtomatik sinovdan qolgan simulyator nusxasi", verdict: .review, label: "Sinov nusxasi", each: true, owners: ide),
+            Place(url: h("Library/Developer/Xcode/DocumentationCache"), group: xcode, note: "Xcode qayta yuklaydi", verdict: .safe, label: tr("Hujjatlar keşi"), owners: ide),
+            Place(url: h("Library/Developer/Xcode/Archives"), group: xcode, note: "Çiqarilgan ilova nusxalari, qayta tiklanmaydi", verdict: .review, label: tr("Arxiv"), each: true, owners: ide),
+            Place(url: h("Library/Developer/Xcode/iOS DeviceSupport"), group: xcode, note: "Şu versiyali iPhone ulansa, qayta köçiriladi", verdict: .review, label: tr("iPhone fayllari"), each: true, owners: ide),
+            Place(url: h("Library/Developer/Xcode/watchOS DeviceSupport"), group: xcode, note: "Şu versiyali soat ulansa, qayta köçiriladi", verdict: .review, label: tr("Apple Watch fayllari"), each: true, owners: ide),
+            Place(url: h("Library/Developer/CoreSimulator/Caches"), group: simulators, note: "Simulyator oçilganda qayta yaratiladi", verdict: .safe, label: tr("Simulyator keşi"), each: true, owners: ["com.apple.iphonesimulator"]),
+            Place(url: h("Library/Developer/XCTestDevices"), group: simulators, note: "Avtomatik sinovdan qolgan simulyator nusxasi", verdict: .review, label: tr("Sinov nusxasi"), each: true, owners: ide),
 
             cache(".npm/_cacache", "npm"),
-            cache(".npm/_npx", "npx vositalari", "Hozir işlayotgan vosita şu yerdan oçilgan bölişi mumkin", .review),
+            cache(".npm/_npx", tr("npx vositalari"), "Hozir işlayotgan vosita şu yerdan oçilgan bölişi mumkin", .review),
             cache("Library/Caches/Yarn", "Yarn"),
-            cache(".yarn/berry/cache", "Yarn (yangi)", "Loyihalar kutubxonani şu yerdan oçadi", .review),
+            cache(".yarn/berry/cache", tr("Yarn (yangi)"), "Loyihalar kutubxonani şu yerdan oçadi", .review),
             cache("Library/Caches/pnpm", "pnpm"),
-            cache("Library/pnpm/store", "pnpm ombori", "Loyihalar bilan umumiy, kamroq joy böşaşi mumkin", .review),
+            cache("Library/pnpm/store", tr("pnpm ombori"), "Loyihalar bilan umumiy, kamroq joy böşaşi mumkin", .review),
             cache(".bun/install/cache", "Bun"),
             cache("Library/Caches/Homebrew", "Homebrew"),
             cache("Library/Caches/pip", "pip"),
             cache("Library/Caches/composer", "Composer"),
-            cache(".composer/cache", "Composer (eski joyi)"),
-            cache("Library/Caches/org.swift.swiftpm", "Swift paketlari"),
+            cache(".composer/cache", tr("Composer (eski joyi)")),
+            cache("Library/Caches/org.swift.swiftpm", tr("Swift paketlari")),
             cache("Library/Caches/CocoaPods", "CocoaPods"),
             cache("Library/Caches/org.carthage.CarthageKit", "Carthage"),
-            cache("Library/Caches/go-build", "Go yiğiş keşi", "Go qayta yiğadi"),
+            cache("Library/Caches/go-build", tr("Go yiğiş keşi"), "Go qayta yiğadi"),
             cache(".cargo/registry", "Cargo"),
             cache(".cargo/git", "Cargo (git)"),
             cache(".gradle/caches", "Gradle"),
-            cache(".gradle/wrapper/dists", "Gradle versiyalari"),
+            cache(".gradle/wrapper/dists", tr("Gradle versiyalari")),
             cache(".m2/repository", "Maven", "Özingiz örnatgan kutubxonalar ham bölişi mumkin", .review),
-            cache(".pub-cache/hosted", "Dart va Flutter", "Loyihalarda qaytadan pub get kerak böladi", .review),
+            cache(".pub-cache/hosted", tr("Dart va Flutter"), "Loyihalarda qaytadan pub get kerak böladi", .review),
             cache(".nuget/packages", "NuGet"),
             cache("Library/Caches/node-gyp", "node-gyp"),
             cache("Library/Caches/typescript", "TypeScript"),
@@ -78,12 +78,12 @@ public struct DeveloperScanner: Sendable {
             cache("Library/Caches/ms-playwright-go", "Playwright (Go)", browsers, .review),
             cache("Library/Caches/Cypress", "Cypress", browsers, .review),
 
-            Place(url: h(".android/cache"), group: android, note: again, verdict: .safe, label: "Android SDK keşi", owners: ["com.google.android.studio"]),
+            Place(url: h(".android/cache"), group: android, note: again, verdict: .safe, label: tr("Android SDK keşi"), owners: ["com.google.android.studio"]),
             // Its small .ini stays behind, so an emulator taken back out of the Trash works again.
-            Place(url: h(".android/avd"), group: android, note: "Emulyator, içida ilovalari va maʼlumotlari bor", verdict: .review, label: "Emulyator", each: true, owners: ["com.google.android.studio"]),
-            Place(url: h("Library/Android/sdk/system-images"), group: android, note: "Emulyatorlar şu tizim bilan işlaydi, qayta yuklanadi", verdict: .review, label: "Tizim fayli", each: true, owners: ["com.google.android.studio"]),
+            Place(url: h(".android/avd"), group: android, note: "Emulyator, içida ilovalari va maʼlumotlari bor", verdict: .review, label: tr("Emulyator"), each: true, owners: ["com.google.android.studio"]),
+            Place(url: h("Library/Android/sdk/system-images"), group: android, note: "Emulyatorlar şu tizim bilan işlaydi, qayta yuklanadi", verdict: .review, label: tr("Tizim fayli"), each: true, owners: ["com.google.android.studio"]),
         ] + editor("Code", "VS Code", "com.microsoft.VSCode") + editor("Cursor", "Cursor", "com.todesktop.230313mzl4w4u92") + [
-            Place(url: h(".ollama/models"), group: other, note: models, verdict: .review, label: "Ollama modellari"),
+            Place(url: h(".ollama/models"), group: other, note: models, verdict: .review, label: tr("Ollama modellari")),
             Place(url: h(".cache"), group: other, note: "Nima ekanini bilsangiz, tanlang", verdict: .review, each: true, notes: [
                 "huggingface": models, "torch": models, "modelscope": models, "whisper": models,
                 "puppeteer": browsers, "uv": "uvx vositalari şu yerdan oçilgan bölişi mumkin",
@@ -130,7 +130,7 @@ public struct DeveloperScanner: Sendable {
             meter.note(path: url.path)
             let measure = try TreeWalker.measure(url)
             guard measure.size >= 1_000_000 else { return nil }
-            let warning = !running.isDisjoint(with: place.owners) ? "Dastur hozir oçiq, avval yoping" : open.touch(url) ? "Hozir işlatilmoqda, işi tugagaç tozalang" : nil
+            let warning: Phrase? = !running.isDisjoint(with: place.owners) ? "Dastur hozir oçiq, avval yoping" : open.touch(url) ? "Hozir işlatilmoqda, işi tugagaç tozalang" : nil
             let verdict = warning == nil ? place.verdict : .review
             meter.note(path: url.path, bytes: measure.size, items: 1)
             return CleanItem(url: url, kind: .developer, name: Self.name(url, place), group: place.group,
@@ -168,15 +168,15 @@ public struct DeveloperScanner: Sendable {
     /// Things without a folder of their own to move, deleted by the tool that made them.
     private func direct(_ meter: ProgressMeter) async throws -> [CleanItem] {
         let tools = workspace.tools
-        func row(_ id: String, _ job: ToolJob, _ name: String, _ group: String, _ note: String, _ size: Int64, _ used: Date? = nil) -> CleanItem {
+        func row(_ id: String, _ job: ToolJob, _ name: String, _ group: Phrase, _ note: Phrase, _ size: Int64, _ used: Date? = nil) -> CleanItem {
             CleanItem(url: URL(filePath: "/tool/\(id)"), kind: .tool(job), name: name, group: group, note: "Savatsiz öçadi. \(note)", size: size, lastUsed: used, verdict: .review)
         }
         var rows = tools.runtimes().map {
-            row("runtime/\($0.id)", .simulatorRuntime(id: $0.id), "\($0.name) tizimi", Self.simulators, "Kerak bölsa, Xcodeʼdan qayta yuklanadi", $0.size, $0.used)
+            row("runtime/\($0.id)", .simulatorRuntime(id: $0.id), tr("\($0.name) tizimi"), Self.simulators, "Kerak bölsa, Xcodeʼdan qayta yuklanadi", $0.size, $0.used)
         }
         if let waste = tools.dockerWaste() {
-            rows.append(row("docker/cache", .dockerBuildCache, "Yiğiş keşi", Self.docker, "Keyingi yiğişda qayta yaratiladi", waste.buildCache))
-            rows.append(row("docker/images", .dockerDanglingImages, "Nomsiz qolgan obrazlar", Self.docker, "Ularni heç bir konteyner işlatmaydi", waste.danglingImages))
+            rows.append(row("docker/cache", .dockerBuildCache, tr("Yiğiş keşi"), Self.docker, "Keyingi yiğişda qayta yaratiladi", waste.buildCache))
+            rows.append(row("docker/images", .dockerDanglingImages, tr("Nomsiz qolgan obrazlar"), Self.docker, "Ularni heç bir konteyner işlatmaydi", waste.danglingImages))
         }
         rows.removeAll { $0.size < 1_000_000 }
         for r in rows { meter.note(path: r.name, bytes: r.size, items: 1) }

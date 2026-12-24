@@ -37,9 +37,9 @@ public struct CleanItem: Identifiable, Sendable, Equatable {
     public let kind: Kind
     public var name: String
     /// Section the item is listed under.
-    public var group: String
+    public var group: Phrase
     /// Short plain-language explanation of the verdict.
-    public var note: String
+    public var note: Phrase
     public var size: Int64
     public var lastUsed: Date?
     public var verdict: Verdict
@@ -51,7 +51,7 @@ public struct CleanItem: Identifiable, Sendable, Equatable {
     /// Gone the moment it is cleaned, with nothing left in the Trash to take back.
     public var skipsTrash: Bool { if case .tool = kind { true } else { false } }
 
-    public init(url: URL, kind: Kind, name: String, group: String, note: String = "",
+    public init(url: URL, kind: Kind, name: String, group: Phrase, note: Phrase = "",
                 size: Int64, lastUsed: Date? = nil, verdict: Verdict, preselected: Bool = false) {
         self.url = url
         self.kind = kind

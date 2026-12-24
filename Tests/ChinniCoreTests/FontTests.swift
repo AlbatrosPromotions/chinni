@@ -3,7 +3,7 @@ import Foundation
 import Testing
 
 /// The bundled fonts must draw the new alphabet, and their `tnum` digits must be equally wide or counting numbers shake.
-@Test(arguments: ["RedHatDisplay", "RedHatText"])
+@Test(arguments: ["RedHatDisplay", "RedHatText", "Montserrat", "GoogleSans"])
 func bundledFont(_ name: String) throws {
     let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Resources/Fonts/\(name).ttf").standardizedFileURL
     let base = try #require((CTFontManagerCreateFontDescriptorsFromURL(file as CFURL) as? [CTFontDescriptor])?.first)
@@ -18,7 +18,7 @@ func bundledFont(_ name: String) throws {
             return (CTLineGetTypographicBounds(line, nil, nil, nil) * 100).rounded()
         }
         #expect(Set(widths).count == 1, "\(weight): \(widths)")
-        let letters = Array("ÖöĞğŞşÇçʼ".utf16)
+        let letters = Array(("ÖöĞğŞşÇçʼ" + (name.hasPrefix("RedHat") ? "" : "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяЎўҚқҒғҲҳ«»–—№")).utf16)
         var glyphs = [CGGlyph](repeating: 0, count: letters.count)
         #expect(CTFontGetGlyphsForCharacters(font, letters, &glyphs, letters.count))
     }

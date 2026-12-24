@@ -32,7 +32,7 @@ public struct WorktreeScanner: Sendable {
             let mayPreselect = quiet && Self.isClaudeMade(url)
             var rows = [CleanItem(
                 url: url, kind: .worktree(repository: repo),
-                name: url.lastPathComponent, group: repo.lastPathComponent,
+                name: url.lastPathComponent, group: .plain(repo.lastPathComponent),
                 note: state.note, size: measure.size, lastUsed: state.lastActivity,
                 verdict: state.verdict,
                 preselected: mayPreselect)]
@@ -41,7 +41,7 @@ public struct WorktreeScanner: Sendable {
                 let caches = try state.caches.map { ($0, try TreeWalker.measure($0).size) }.filter { $0.1 >= Self.smallestCache }
                 rows += caches.sorted { $0.1 > $1.1 }.map { folder, size in
                     CleanItem(url: folder, kind: .buildCache(worktree: url),
-                              name: String(folder.path.dropFirst(url.path.count + 1)), group: repo.lastPathComponent,
+                              name: String(folder.path.dropFirst(url.path.count + 1)), group: .plain(repo.lastPathComponent),
                               note: "Qayta yiğiladi, worktree joyida qoladi", size: size, lastUsed: state.lastActivity,
                               verdict: .safe, preselected: mayPreselect)
                 }
@@ -90,7 +90,7 @@ public struct WorktreeScanner: Sendable {
 
     // MARK: Deciding what is safe
 
-    struct State { var verdict: Verdict; var note: String; var lastActivity: Date; var caches: [URL] = [] }
+    struct State { var verdict: Verdict; var note: Phrase; var lastActivity: Date; var caches: [URL] = [] }
 
     /// Fresh look at one worktree, also used right before it is removed.
     func inspectAgain(_ url: URL, repository: URL) throws -> State {
@@ -105,7 +105,7 @@ public struct WorktreeScanner: Sendable {
     func inspect(_ url: URL, repository: URL, listed: Git.Listed, nested: [String], busy: [String]) -> State {
         let activity = lastActivity(url)
         var ignored = Ignored()
-        func state(_ v: Verdict, _ note: String) -> State { State(verdict: v, note: note, lastActivity: activity, caches: ignored.caches) }
+        func state(_ v: Verdict, _ note: Phrase) -> State { State(verdict: v, note: note, lastActivity: activity, caches: ignored.caches) }
         let real = SafetyGuard.canonical(url).path
         if busy.contains(where: { $0 == real || $0.hasPrefix(real + "/") }) { return state(.blocked, "Hozir işlatilmoqda") }
         if listed.locked { return state(.blocked, "Git uni qulflab qöygan") }

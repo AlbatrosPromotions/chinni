@@ -4,24 +4,24 @@ import SwiftUI
 
 /// Everything the map says, in one place.
 enum MapText {
-    static let disk = "Disk"
-    static let home = "Uy papkasi"
-    static let system = "macOS va boşqalar"
-    static let shared = "Umumiy nusxalar"
-    static let free = "Böş joy"
-    static func small(_ count: Int) -> String { "\(count.formatted(.number.locale(Format.locale))) ta mayda narsa" }
-    static func files(_ count: Int) -> String { "\(count.formatted(.number.locale(Format.locale))) ta fayl" }
-    static func used(of total: String) -> String { "band, jami \(total)" }
-    static let bare = "oq çinni, hali böş"
-    static let open = "Oçiş uçun bosing"
-    static let back = "Orqaga"
-    static let rescan = "Qayta tekşiriş"
-    static let stale = "Tozalaşdan oldingi holat"
-    static let reveal = "Finderʼda körsatiş"
-    static let systemHelp = "macOS, uning vaqtinçalik fayllari va oçib bölmaydigan papkalar"
-    static let sharedHelp = "Bir neça nusxa birga işlatadigan joy. Barça nusxalari öçirilsagina böşaydi"
-    static let closed = "Töliq disk ruxsati berilsa, yana köproq papka körinadi."
-    static func cleanIn(_ section: String) -> String { "Bu yerni “\(section)” bölimida xavfsiz tozalaş mumkin" }
+    static var disk: String { tr("Disk") }
+    static var home: String { tr("Uy papkasi") }
+    static var system: String { tr("macOS va boşqalar") }
+    static var shared: String { tr("Umumiy nusxalar") }
+    static var free: String { tr("Böş joy") }
+    static func small(_ count: Int) -> String { tr("\(count.formatted(.number.locale(Format.locale))) ta mayda narsa") }
+    static func files(_ count: Int) -> String { tr("\(count.formatted(.number.locale(Format.locale))) ta fayl") }
+    static func used(of total: String) -> String { tr("band, jami \(total)") }
+    static var bare: String { tr("oq çinni, hali böş") }
+    static var open: String { tr("Oçiş uçun bosing") }
+    static var back: String { tr("Orqaga") }
+    static var rescan: String { tr("Qayta tekşiriş") }
+    static var stale: String { tr("Tozalaşdan oldingi holat") }
+    static var reveal: String { tr("Finderʼda körsatiş") }
+    static var systemHelp: String { tr("macOS, uning vaqtinçalik fayllari va oçib bölmaydigan papkalar") }
+    static var sharedHelp: String { tr("Bir neça nusxa birga işlatadigan joy. Barça nusxalari öçirilsagina böşaydi") }
+    static var closed: String { tr("Töliq disk ruxsati berilsa, yana köproq papka körinadi.") }
+    static func cleanIn(_ section: String) -> String { tr("Bu yerni “\(section)” bölimida xavfsiz tozalaş mumkin") }
     static func share(_ part: Double) -> String {
         part < 0.01 ? "<1%" : "\(Int((part * 100).rounded()))%"
     }

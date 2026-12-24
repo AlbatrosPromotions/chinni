@@ -50,9 +50,9 @@ struct IntroView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 16)
                 if let notice = model.notice {
-                    Text(notice).font(.ui(13, .medium)).padding(.top, 12)
+                    Text(notice.text).font(.ui(13, .medium)).padding(.top, 12)
                 }
-                Button("Tekşiriş") { app.scan(model.section) }
+                Button(tr("Tekşiriş")) { app.scan(model.section) }
                     .buttonStyle(GlazeButtonStyle())
                     .keyboardShortcut(.defaultAction)
                     .padding(.top, 28)
@@ -123,14 +123,14 @@ struct ScanningView: View {
                 .truncationMode(.middle)
                 .padding(.top, 4)
                 .frame(height: 20)
-            Button("Töxtatiş") { app.cancel(model.section) }
+            Button(tr("Töxtatiş")) { app.cancel(model.section) }
                 .buttonStyle(QuietButtonStyle())
                 .keyboardShortcut(.cancelAction)
                 .padding(.top, 20)
         }
     }
     private func short(_ path: String) -> String {
-        path.isEmpty ? "Boşlanmoqda" : path.replacingOccurrences(of: app.workspace.home.path, with: "~")
+        path.isEmpty ? tr("Boşlanmoqda") : path.replacingOccurrences(of: app.workspace.home.path, with: "~")
     }
 }
 
@@ -138,8 +138,8 @@ struct CleaningView: View {
     let model: SectionModel
     var body: some View {
         UnderPlate {
-            Text("Supurilmoqda").display(34)
-            Text("Fayllar Savatga köçirilmoqda")
+            Text(tr("Supurilmoqda")).display(34)
+            Text(tr("Fayllar Savatga köçirilmoqda"))
                 .font(.ui(13)).foregroundStyle(.secondary).padding(.top, 8)
         }
     }
@@ -154,7 +154,7 @@ struct DoneView: View {
         let o = model.outcome
         GeometryReader { geo in
             VStack(spacing: 0) {
-                Text(o.removed.isEmpty ? "Heç narsa köçirilmadi" : "Çinnidek toza").display(38)
+                Text(o.removed.isEmpty ? tr("Heç narsa köçirilmadi") : tr("Çinnidek toza")).display(38)
                 if !o.removed.isEmpty {
                     Text(summary(o))
                         .font(.ui(14))
@@ -164,16 +164,16 @@ struct DoneView: View {
                 }
                 HStack(spacing: 12) {
                     if !o.erased, !o.trashed.isEmpty {
-                        Button("Joyni hozir böşatiş") { asking = true }.buttonStyle(GlazeButtonStyle())
-                        Button("Savatda qoldiriş") { app.finish(model.section) }.buttonStyle(QuietButtonStyle())
+                        Button(tr("Joyni hozir böşatiş")) { asking = true }.buttonStyle(GlazeButtonStyle())
+                        Button(tr("Savatda qoldiriş")) { app.finish(model.section) }.buttonStyle(QuietButtonStyle())
                     } else {
-                        Button("Tayyor") { app.finish(model.section) }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
+                        Button(tr("Tayyor")) { app.finish(model.section) }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
                     }
                 }
                 .padding(.top, 24)
                 if o.removed.contains(where: { if case .worktree = $0.item.kind { true } else { false } }) { WatchOffer().padding(.top, 20) }
                 if let notice = model.notice {
-                    Text(notice).font(.ui(12)).multilineTextAlignment(.center).padding(.top, 14)
+                    Text(notice.text).font(.ui(12)).multilineTextAlignment(.center).padding(.top, 14)
                 }
                 if !o.failures.isEmpty { FailureList(failures: o.failures).padding(.top, 16) }
             }
@@ -181,11 +181,11 @@ struct DoneView: View {
             .frame(maxWidth: .infinity)
             .padding(.top, geo.size.height * 0.645)
         }
-        .confirmationDialog("\(Format.size(o.trashed.reduce(0) { $0 + $1.item.size })) butunlay öçirilsinmi?", isPresented: $asking) {
-            Button("Butunlay öçiriş", role: .destructive) { app.eraseTrashed(model.section) }
-            Button("Bekor qiliş", role: .cancel) {}
+        .confirmationDialog(tr("\(Format.size(o.trashed.reduce(0) { $0 + $1.item.size })) butunlay öçirilsinmi?"), isPresented: $asking) {
+            Button(tr("Butunlay öçiriş"), role: .destructive) { app.eraseTrashed(model.section) }
+            Button(tr("Bekor qiliş"), role: .cancel) {}
         } message: {
-            Text("Çinni hozir Savatga köçirgan \(o.trashed.count) ta narsa qaytarib bölmaydigan qilib öçiriladi. Savatdagi boşqa fayllaringizga tegilmaydi.")
+            Text(tr("Çinni hozir Savatga köçirgan \(o.trashed.count) ta narsa qaytarib bölmaydigan qilib öçiriladi. Savatdagi boşqa fayllaringizga tegilmaydi."))
         }
     }
 }
@@ -193,9 +193,9 @@ struct DoneView: View {
 extension DoneView {
     private func summary(_ o: Outcome) -> String {
         let waiting = o.trashed.reduce(0) { $0 + $1.item.size }
-        if o.erased || o.trashed.isEmpty { return "\(Format.size(o.bytes)) butunlay öçirildi." }
-        let trash = "\(Format.size(waiting)) Savatga köçirildi. Joy Savatdan öçirilgaç böşaydi."
-        return waiting == o.bytes ? trash : "\(Format.size(o.bytes - waiting)) darhol öçdi. \(trash)"
+        if o.erased || o.trashed.isEmpty { return tr("\(Format.size(o.bytes)) butunlay öçirildi.") }
+        let trash = tr("\(Format.size(waiting)) Savatga köçirildi. Joy Savatdan öçirilgaç böşaydi.")
+        return waiting == o.bytes ? trash : tr("\(Format.size(o.bytes - waiting)) darhol öçdi. \(trash)")
     }
 }
 
@@ -203,7 +203,7 @@ struct FailureList: View {
     let failures: [RemovalFailure]
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text("\(failures.count) tasi joyida qoldi").font(.ui(12, .semibold))
+            Text(tr("\(failures.count) tasi joyida qoldi")).font(.ui(12, .semibold))
             ForEach(failures.prefix(3), id: \.item.id) { f in
                 Text("\(f.item.name): \(f.reason)").font(.ui(12)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             }

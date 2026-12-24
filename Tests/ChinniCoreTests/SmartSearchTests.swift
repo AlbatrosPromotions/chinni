@@ -11,18 +11,18 @@ import Testing
         func large(_ path: String, _ size: Int64, _ days: Double) -> CleanItem {
             let url = home.appending(path: path)
             return CleanItem(url: url, kind: .largeFile, name: url.lastPathComponent, group: days > 180 ? "Yarim yildan beri oçilmagan" : "Yaqinda işlatilgan",
-                             note: "~/" + url.deletingLastPathComponent().lastPathComponent, size: size, lastUsed: ago(days), verdict: .review)
+                             note: .plain("~/" + url.deletingLastPathComponent().lastPathComponent), size: size, lastUsed: ago(days), verdict: .review)
         }
         func tree(_ name: String, _ size: Int64, _ days: Double, _ verdict: Verdict) -> CleanItem {
             CleanItem(url: home.appending(path: "Projects/dokon/.claude/worktrees/\(name)"), kind: .worktree(repository: home.appending(path: "Projects/dokon")),
                       name: name, group: "dokon", note: "Hammasi yuborilgan", size: size, lastUsed: ago(days), verdict: verdict)
         }
-        func junk(_ path: String, _ group: String, _ size: Int64) -> CleanItem {
+        func junk(_ path: String, _ group: Phrase, _ size: Int64) -> CleanItem {
             let url = home.appending(path: path)
             return CleanItem(url: url, kind: .junk, name: url.lastPathComponent, group: group, note: "Ilova uni özi qayta yaratadi", size: size, lastUsed: ago(3), verdict: .safe)
         }
         func app(_ name: String, _ id: String, _ size: Int64, _ days: Double) -> InstalledApp {
-            InstalledApp(app: CleanItem(url: URL(filePath: "/Applications/\(name).app"), kind: .application(bundleID: id), name: name, group: "Ilovalar", note: id, size: size, lastUsed: ago(days), verdict: .review),
+            InstalledApp(app: CleanItem(url: URL(filePath: "/Applications/\(name).app"), kind: .application(bundleID: id), name: name, group: "Ilovalar", note: .plain(id), size: size, lastUsed: ago(days), verdict: .review),
                          leftovers: [CleanItem(url: home.appending(path: "Library/Caches/\(id)"), kind: .leftover(bundleID: id), name: id, group: "Qoldiqlar", note: "Caches", size: 5 * mb, verdict: .review)], bundleID: id)
         }
         return SearchIndex(items: [
@@ -78,6 +78,84 @@ import Testing
         #expect(Set(find(sentence)) == Set(expected), "\(sentence): \(Self.index.query(sentence).parts.map(\.label))")
     }
 
+    @Test(arguments: [
+        // The examples offered in the window, word for word.
+        ("старые видео больше 1 ГБ", ["sayohat-2024.mov"]),
+        ("worktree, не открытые месяц", ["savat-sahifasi"]),
+        ("worktree, которые не открывали месяц", ["savat-sahifasi"]),
+        ("10 самых больших файлов", ["Xcode_18.xip", "sayohat-2024.mov", "toʻy.mp4", "eski-loyiha.zip", "dars.mkv", "hisobot.pdf"]),
+        ("приложения, не открытые полгода", ["Eskiz"]),
+        ("приложения, которыми не пользовались полгода", ["Eskiz"]),
+        ("old videos over 1 GB", ["sayohat-2024.mov"]),
+        ("worktrees not opened for a month", ["savat-sahifasi"]),
+        ("10 largest files", ["Xcode_18.xip", "sayohat-2024.mov", "toʻy.mp4", "eski-loyiha.zip", "dars.mkv", "hisobot.pdf"]),
+        ("apps not used for half a year", ["Eskiz"]),
+        // Russian
+        ("покажи все архивы в загрузках", ["eski-loyiha.zip"]),
+        ("файлы на рабочем столе", ["hisobot.pdf"]),
+        ("файлы меньше 500 мб", ["dars.mkv", "hisobot.pdf"]),
+        ("от 1 до 3 гб", ["sayohat-2024.mov", "toʻy.mp4", "Eskiz", "com.spotify.client"]),
+        ("журналы", ["OldApp"]),
+        ("кэш спотифай spotify", ["com.spotify.client"]),
+        ("файлы старше года", ["sayohat-2024.mov", "eski-loyiha.zip"]),
+        ("worktree за последние 7 дней", ["tolov-xatosi"]),
+        ("безопасные worktree", ["savat-sahifasi"]),
+        ("ненужные приложения", ["Eskiz"]),
+        ("самое большое видео", ["sayohat-2024.mov", "toʻy.mp4", "dars.mkv"]),
+        ("установщики", ["Xcode_18.xip"]),
+        // English
+        ("show me archives in downloads", ["eski-loyiha.zip"]),
+        ("files on the desktop", ["hisobot.pdf"]),
+        ("files under 500 MB", ["dars.mkv", "hisobot.pdf"]),
+        ("videos between 1 and 3 GB", ["sayohat-2024.mov", "toʻy.mp4"]),
+        ("logs", ["OldApp"]),
+        ("spotify cache", ["com.spotify.client"]),
+        ("files older than a year", ["sayohat-2024.mov", "eski-loyiha.zip"]),
+        ("worktrees opened in the last 7 days", ["tolov-xatosi"]),
+        ("apps I haven't opened in 6 months", ["Eskiz"]),
+        ("safe worktrees", ["savat-sahifasi"]),
+        ("installers", ["Xcode_18.xip"]),
+    ] as [(String, [String])])
+    func understandsRussianAndEnglish(_ sentence: String, _ expected: [String]) {
+        #expect(Set(find(sentence)) == Set(expected), "\(sentence): \(Self.index.query(sentence).parts.map(\.label))")
+    }
+
+    private static let everyday = SearchIndex(items: SearchPhrases.items, apps: SearchPhrases.apps, home: SearchPhrases.home)
+
+    @Test(arguments: SearchPhrases.rows + SearchPhrases.fresh)
+    func findsWhatPeopleAskFor(_ row: SearchPhrases.Row) {
+        let q = Self.everyday.query(row.sentence), found = Self.everyday.search(q).map(\.item.name)
+        #expect(SearchPhrases.passes(row, found), "\(row.sentence): \(q.parts.map(\.label)) → \(found.prefix(8))")
+    }
+
+    @Test func explainsAnEmptyAnswer() throws {
+        let index = Self.everyday
+        let small = index.query("1 GB dan katta shartnoma")
+        #expect(index.search(small).isEmpty)
+        let way = try #require(index.obstacles(small).first { $0.part.label == "1 GB dan katta" })
+        #expect(way.count == 2)
+        #expect(index.nearest(index.query("shartxoxa")).contains { $0.lowercased().contains("shartnoma") })
+        // A word nobody knows does not empty the list, and is named.
+        let odd = index.query("blabla videolar")
+        #expect(index.ignored(odd).map(\.label) == ["“blabla”"])
+        #expect(index.search(odd).count == 4)
+    }
+
+    /// Spotlight is asked for more than needed, never for less: the pattern must cover every spelling the search accepts.
+    @Test(arguments: [("shartnoma", "Şartnoma"), ("shartnomani", "ШАРТНОМА eski"), ("to'y", "toʻy.mp4"), ("toy", "to'y"), ("чек", "chek.pdf"), ("çek", "chek.pdf"), ("hisobot", "Ҳисобот 2025"), ("резюме", "rezyume"), ("diplomimni", "Diplom ishi"), ("oʻgʻil", "ўғил.jpg")])
+    func spotlightPatternCovers(_ typed: String, _ name: String) {
+        let patterns = EverydayFiles.patterns(typed)
+        #expect(patterns.contains { NSPredicate(format: "SELF LIKE[cd] %@", $0).evaluate(with: name) }, "\(patterns)")
+    }
+
+    @Test func everydayFilesStayOutOfPrivatePlaces() {
+        let home = URL(filePath: "/Users/x")
+        func shown(_ p: String) -> Bool { EverydayFiles.isOrdinary("/Users/x/" + p, home: home) }
+        #expect(shown("Documents/a.pdf") && shown("Desktop/b.png"))
+        #expect(!shown("Library/Mail/a.pdf") && !shown(".ssh/id") && !shown("p/node_modules/a.js") && !shown("Pictures/P.photoslibrary/originals/1.heic") && !shown("X.app/Contents/a.png"))
+        #expect(!EverydayFiles.isOrdinary("/etc/hosts", home: home))
+    }
+
     @Test func removingAPartRemovesItsWords() throws {
         let q = Self.index.query("1 GB dan katta eski videolar")
         #expect(q.parts.map(\.label) == ["1 GB dan katta", "Video", "6 oydan beri tegilmagan"])
@@ -88,7 +166,7 @@ import Testing
     @Test func orderIsKept() {
         #expect(find("eng katta 2 ta fayl") == ["Xcode_18.xip", "sayohat-2024.mov"])
         #expect(find("eng eski 1 ta") == ["eski-loyiha.zip"])
-        #expect(Self.index.query("eng katta 2 ta fayl").parts.map(\.label) == ["Kattasidan boşlab", "2 ta", "Katta fayllar"])
+        #expect(Self.index.query("eng katta 2 ta fayl").parts.map(\.label) == ["Kattasidan boşlab", "2 ta", "Fayllar"])
     }
 
     @Test func emptyOrMeaninglessFindsNothing() {

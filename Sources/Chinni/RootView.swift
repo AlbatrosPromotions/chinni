@@ -15,9 +15,10 @@ struct RootView: View {
                     .accessibilityHidden(true)
                 HStack(spacing: 0) {
                     Sidebar()
+                        .id(model.language)
                         .frame(width: Metrics.sidebar)
                     SectionScreen(model: model[model.current])
-                        .id(model.current)
+                        .id([model.current.rawValue, model.language.rawValue])
                         .transition(.asymmetric(
                             insertion: .opacity.combined(with: .offset(y: 14)).animation(.easeOut(duration: 0.45).delay(0.16)),
                             removal: .opacity.animation(.easeIn(duration: 0.12))))
@@ -48,10 +49,14 @@ struct Sidebar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("Çinni")
-                .display(25)
-                .padding(.leading, 12)
-                .padding(.bottom, 16)
+            HStack {
+                Text("Çinni").display(25, isName: true)
+                Spacer(minLength: 0)
+                LanguageMenu()
+            }
+            .padding(.leading, 12)
+            .padding(.trailing, 6)
+            .padding(.bottom, 16)
             ForEach(Section.shown) { section in
                 SidebarRow(section: section, isCurrent: model.current == section, size: size(of: section), marker: marker) {
                     withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.current = section }
@@ -80,6 +85,38 @@ struct Sidebar: View {
     }
 }
 
+/// Shows its own two letters, so it is found even by someone who cannot read the rest.
+private struct LanguageMenu: View {
+    @Environment(AppModel.self) private var model
+    @State private var hovering = false
+
+    var body: some View {
+        Menu {
+            Picker(tr("Til"), selection: Binding(get: { model.language }, set: { model.speak($0) })) {
+                ForEach(Language.allCases) { Text($0.name).tag($0) }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            Text(model.language.rawValue.uppercased())
+                .font(.ui(11, .semibold))
+                .foregroundStyle(hovering ? .primary : .secondary)
+                .padding(.horizontal, 8)
+                .frame(height: 22)
+                .background(.primary.opacity(hovering ? 0.09 : 0.05), in: Capsule())
+                .contentShape(Capsule())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .onHover { hovering = $0 }
+        .help(tr("Til"))
+        .accessibilityLabel(tr("Til"))
+        .accessibilityValue(model.language.name)
+    }
+}
+
 struct SidebarRow: View {
     let section: Section
     let isCurrent: Bool
@@ -100,6 +137,7 @@ struct SidebarRow: View {
                 Text(section.title)
                     .font(.ui(13, isCurrent ? .semibold : .regular))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.88)
                 Spacer(minLength: 4)
                 if section == .search {
                     Text("⌘F").font(.ui(11)).foregroundStyle(.tertiary).accessibilityHidden(true)
@@ -139,7 +177,7 @@ struct DiskMeter: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text("\(Format.size(disk.free)) böş")
+            Text(tr("\(Format.size(disk.free)) böş"))
                 .font(.ui(12, .medium, digits: true))
                 .contentTransition(.numericText())
             GeometryReader { geo in
@@ -150,7 +188,7 @@ struct DiskMeter: View {
                 }
             }
             .frame(height: 4)
-            Text("Disk hajmi \(Format.size(disk.total))")
+            Text(tr("Disk hajmi \(Format.size(disk.total))"))
                 .font(.ui(11))
                 .foregroundStyle(.secondary)
         }
@@ -169,8 +207,8 @@ struct AccessNote: View {
             Self.openSettings()
         } label: {
             VStack(alignment: .leading, spacing: 3) {
-                Text("Töliq disk ruxsati yöq").font(.ui(12, .semibold))
-                Text("Berilsa, macOS har papka uçun alohida söramaydi. Sozlamani oçiş")
+                Text(tr("Töliq disk ruxsati yöq")).font(.ui(12, .semibold))
+                Text(tr("Berilsa, macOS har papka uçun alohida söramaydi. Sozlamani oçiş"))
                     .font(.ui(11))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

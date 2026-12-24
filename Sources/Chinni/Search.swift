@@ -5,7 +5,7 @@ import SwiftUI
 @MainActor @Observable
 final class SearchModel {
     struct Group: Identifiable, Equatable {
-        var id: String { header.title }
+        var id: Phrase { header.title }
         let header: RowGroup
         let hits: [SearchIndex.Hit]
         /// Caches that stand right under their own worktree.
@@ -18,10 +18,24 @@ final class SearchModel {
     private(set) var parts: [SmartQuery.Part] = []
     private(set) var groups: [Group] = []
     private(set) var count = 0
+    /// Words no name carries; the search went on without them.
+    private(set) var ignored: Set<String> = []
+    /// For an empty answer: what stands in the way, and names that come near.
+    private(set) var ways: [Way] = []
+    private(set) var nearest: [String] = []
+    struct Way: Identifiable, Equatable {
+        var id: String { part.id }
+        let part: SmartQuery.Part
+        let count: Int
+    }
     /// True once the lists on screen answer the sentence in the field.
     private(set) var isSettled = true
     @ObservationIgnored private var query = SmartQuery("")
     @ObservationIgnored private var index = SearchIndex()
+    @ObservationIgnored private var home = URL(filePath: "/")
+    /// The last answer from Spotlight, so a finished scan does not ask it again.
+    @ObservationIgnored private var files: (sentence: String, items: [CleanItem])?
+    @ObservationIgnored var workspace: Workspace?
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var preparing: Task<Void, Never>?
 
@@ -34,6 +48,7 @@ final class SearchModel {
             let index = await Task.detached(priority: .userInitiated) { SearchIndex(items: items, apps: apps, home: home) }.value
             guard !Task.isCancelled else { return }
             self.index = index
+            self.home = home
             look(showingIn: model)
         }
     }
@@ -43,25 +58,57 @@ final class SearchModel {
         isSettled = false
         let sentence = text, index = index
         task = Task {
-            let (query, hits, groups) = await Task.detached(priority: .userInitiated) {
-                let query = index.query(sentence), hits = index.search(query)
-                return (query, hits, Self.arrange(hits, order: query.order))
-            }.value
+            let known = files?.sentence == sentence ? files?.items : isBlank ? [] : nil
+            let first = await Self.answer(sentence, index, known ?? [], home)
             guard !Task.isCancelled else { return }
-            self.query = query
-            parts = query.parts
-            self.groups = groups
-            count = groups.reduce(0) { $0 + $1.header.count }
+            // What the sections found comes at once; an empty list waits for the files too.
+            if known != nil || !first.hits.isEmpty { show(first, in: model) } else { parts = first.query.parts; query = first.query }
+            if known == nil, let workspace {
+                // Not at every keystroke.
+                try? await Task.sleep(for: .milliseconds(250))
+                guard !Task.isCancelled else { return }
+                let found = await EverydayFiles(workspace).search(first.query)
+                guard !Task.isCancelled else { return }
+                files = (sentence, found)
+                let full = await Self.answer(sentence, index, found, workspace.home)
+                guard !Task.isCancelled else { return }
+                show(full, in: model)
+            }
             isSettled = true
-            let apps = hits.compactMap(\.app)
-            // What is no longer on screen must not stay ticked.
-            model.show(hits.map(\.item) + apps.flatMap(\.leftovers), apps: apps, keeping: model.selection)
         }
+    }
+
+    private struct Answer: Sendable {
+        let query: SmartQuery, hits: [SearchIndex.Hit], groups: [Group], ignored: Set<String>, ways: [Way], nearest: [String]
+    }
+
+    nonisolated private static func answer(_ sentence: String, _ index: SearchIndex, _ files: [CleanItem], _ home: URL) async -> Answer {
+        await Task.detached(priority: .userInitiated) {
+            let index = index.adding(files, home: home)
+            let query = index.query(sentence), hits = index.search(query)
+            return Answer(query: query, hits: hits, groups: arrange(hits, order: query.order), ignored: Set(index.ignored(query).map(\.id)),
+                          ways: hits.isEmpty ? index.obstacles(query).prefix(3).map { Way(part: $0.part, count: $0.count) } : [],
+                          nearest: hits.isEmpty ? index.nearest(query) : [])
+        }.value
+    }
+
+    private func show(_ answer: Answer, in model: SectionModel) {
+        let hits = answer.hits
+        query = answer.query
+        parts = answer.query.parts
+        groups = answer.groups
+        ignored = answer.ignored
+        ways = answer.ways
+        nearest = answer.nearest
+        count = groups.reduce(0) { $0 + $1.header.count }
+        let apps = hits.compactMap(\.app)
+        // What is no longer on screen must not stay ticked.
+        model.show(hits.map(\.item) + apps.flatMap(\.leftovers), apps: apps, keeping: model.selection)
     }
 
     /// Largest group first. An asked-for order ("eng katta 10 ta") is kept whole instead.
     nonisolated private static func arrange(_ hits: [SearchIndex.Hit], order: SmartQuery.Order?) -> [Group] {
-        func group(_ title: String, _ hits: [SearchIndex.Hit]) -> Group {
+        func group(_ title: Phrase, _ hits: [SearchIndex.Hit]) -> Group {
             let ids = Set(hits.map(\.id))
             var nested: Set<String> = [], rows: [SearchIndex.Hit] = []
             if order != nil { rows = hits } else {
@@ -75,12 +122,13 @@ final class SearchModel {
             let size = hits.reduce(0) { $1.item.parentID.map(ids.contains) == true ? $0 : $0 + $1.size }
             return Group(header: RowGroup(title: title, items: rows.map(\.item), size: size), hits: rows, nested: nested)
         }
-        if let order { return hits.isEmpty ? [] : [group(SmartQuery.orderLabels[order]!, hits)] }
-        return Dictionary(grouping: hits) { Self.title($0.item.kind) }.map { group($0, $1) }.sorted { $0.header.size > $1.header.size }
+        if let order { return hits.isEmpty ? [] : [group(SmartQuery.label(order), hits)] }
+        return Dictionary(grouping: hits) { Self.title($0.item) }.map { group($0, $1) }.sorted { $0.header.size > $1.header.size }
     }
 
-    nonisolated private static func title(_ kind: CleanItem.Kind) -> String {
-        switch kind {
+    nonisolated private static func title(_ item: CleanItem) -> Phrase {
+        switch item.kind {
+        case .largeFile where item.size < LargeFileScanner.minimum: "Fayllar"
         case .worktree, .buildCache: "Worktreeʼlar"
         case .junk: "Keraksiz fayllar"
         case .developer, .simulator, .tool: "Dasturçi axlati"
@@ -141,7 +189,7 @@ private struct SearchField: View {
         let search = app.search
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 10) {
-                TextField("Qidiruv", text: Binding(get: { search.text }, set: { app.ask($0) }), prompt: Text(Section.search.headline))
+                TextField(tr("Qidiruv"), text: Binding(get: { search.text }, set: { app.ask($0) }), prompt: Text(Section.search.headline))
                     .textFieldStyle(.plain)
                     .display(size)
                     .focused(focused)
@@ -155,7 +203,7 @@ private struct SearchField: View {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
-                    .accessibilityLabel("Tozalab qayta yoziş")
+                    .accessibilityLabel(tr("Tozalab qayta yoziş"))
                 }
             }
             Rectangle()
@@ -169,7 +217,7 @@ private struct SearchField: View {
 private struct SearchHints: View {
     let focus: () -> Void
     @Environment(AppModel.self) private var app
-    private static let examples = ["1 GB dan katta eski videolar", "bir oydan beri oçilmagan worktreeʼlar", "eng katta 10 ta fayl", "yarim yildan beri işlatilmagan ilovalar"]
+    private static let examples: [Phrase] = ["1 GB dan katta eski videolar", "bir oydan beri oçilmagan worktreeʼlar", "eng katta 10 ta fayl", "yarim yildan beri işlatilmagan ilovalar", "nimani öçirsam böladi"]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -178,9 +226,9 @@ private struct SearchHints: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 18)
             ForEach(Self.examples, id: \.self) { example in
-                Example(text: example) { app.ask(example); focus() }
+                Example(text: example.text) { app.ask(example.text); focus() }
             }
-            Text("Yozganingiz va fayl nomlari şu Macʼdan taşqariga çiqmaydi.")
+            Text(tr("Yozganingiz va fayl nomlari şu Macʼdan taşqariga çiqmaydi."))
                 .font(.ui(12)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 20)
@@ -241,7 +289,7 @@ private struct SearchResults: View {
                     .padding(.bottom, 8)
                 }
                 .modifier(Panel())
-                CleanBar(count: model.selection.count, bytes: model.selectedSize, action: clean)
+                CleanBar(count: model.selection.count, bytes: model.selectedSize, direct: model.selected.count(where: \.skipsTrash), action: clean)
                     .disabled(model.phase != .results)
             }
         }
@@ -258,16 +306,17 @@ private struct PartChips: View {
                 ForEach(parts) { part in
                     Button { app.ask(app.search.text(without: part)) } label: {
                         HStack(spacing: 6) {
-                            Text(part.label).font(.ui(12, .medium, digits: true))
+                            Text(part.label).font(.ui(12, .medium, digits: true)).strikethrough(app.search.ignored.contains(part.id))
                             Image(systemName: "xmark").font(.system(size: 8, weight: .bold)).foregroundStyle(.secondary)
                         }
                         .padding(.horizontal, 11)
                         .frame(height: 26)
                         .background(.primary.opacity(0.06), in: Capsule())
+                        .opacity(app.search.ignored.contains(part.id) ? 0.5 : 1)
                         .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
-                    .help("Olib taşlaş")
+                    .help(app.search.ignored.contains(part.id) ? tr("Bunday nom yöq, usiz qidirildi") : tr("Olib taşlaş"))
                     .transition(.scale(scale: 0.85).combined(with: .opacity))
                 }
             }
@@ -286,19 +335,19 @@ private struct SearchStatus: View {
         let search = app.search, unread = app.unread
         HStack(spacing: 14) {
             if search.count > 0 {
-                Text("\(search.count) ta topildi, \(Format.size(model.found))").font(.ui(13, .medium, digits: true)).contentTransition(.numericText())
+                Text(tr("\(search.count) ta topildi, \(Format.size(model.found))")).font(.ui(13, .medium, digits: true)).contentTransition(.numericText())
             }
             if app.isReading {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small).scaleEffect(0.7)
-                    Text("Mac tekşirilmoqda").font(.ui(13)).foregroundStyle(.secondary)
+                    Text(tr("Mac tekşirilmoqda")).font(.ui(13)).foregroundStyle(.secondary)
                 }
                 if model.phase == .scanning {
-                    Button("Töxtatiş") { app.cancel(.search) }.buttonStyle(.link).font(.ui(13)).foregroundStyle(.primary)
+                    Button(tr("Töxtatiş")) { app.cancel(.search) }.buttonStyle(.link).font(.ui(13)).foregroundStyle(.primary)
                 }
             } else if !unread.isEmpty, search.count > 0 {
-                Text("\(unread.map(\.title).joined(separator: ", ")) hali tekşirilmagan").font(.ui(13)).foregroundStyle(.secondary).lineLimit(1)
-                Button("Tekşiriş") { app.readForSearch() }.buttonStyle(.link).font(.ui(13)).foregroundStyle(.primary)
+                Text(tr("\(unread.map(\.title).joined(separator: ", ")) hali tekşirilmagan")).font(.ui(13)).foregroundStyle(.secondary).lineLimit(1)
+                Button(tr("Tekşiriş")) { app.readForSearch() }.buttonStyle(.link).font(.ui(13)).foregroundStyle(.primary)
             }
         }
         .frame(height: 20)
@@ -306,28 +355,61 @@ private struct SearchStatus: View {
 }
 
 private struct NothingFound: View {
-    let notice: String?
+    let notice: Phrase?
     @Environment(AppModel.self) private var app
 
     var body: some View {
         let unread = !app.unread.isEmpty
         VStack(spacing: 8) {
-            if app.isReading {
-                Text("Qidirilmoqda").display(26)
-                Text("Topilgani şu yerda körinadi.").font(.ui(13)).foregroundStyle(.secondary)
+            if app.isReading || !app.search.isSettled {
+                Text(tr("Qidirilmoqda")).display(26)
+                Text(tr("Topilgani şu yerda körinadi.")).font(.ui(13)).foregroundStyle(.secondary)
+            } else if !app.search.ways.isEmpty || !app.search.nearest.isEmpty {
+                Text(tr("Bunday narsa topilmadi")).display(26)
+                NearMisses()
             } else if unread {
-                Text("Avval Macʼni körib çiqay").display(26)
-                Text("Bir marta tekşirilgaç, qidiruv darrov javob beradi. Heç narsa öçmaydi.").font(.ui(13)).foregroundStyle(.secondary)
-                Button("Tekşiriş") { app.readForSearch() }.buttonStyle(GlazeButtonStyle()).padding(.top, 16)
-            } else if app.search.isSettled {
-                Text("Bunday narsa topilmadi").display(26)
-                Text("Qidiruv Çinni topgan narsalar içida yuradi, 100 MB dan kiçik oddiy fayllar unga kirmaydi.")
+                Text(tr("Avval Macʼni körib çiqay")).display(26)
+                Text(tr("Bir marta tekşirilgaç, qidiruv darrov javob beradi. Heç narsa öçmaydi.")).font(.ui(13)).foregroundStyle(.secondary)
+                Button(tr("Tekşiriş")) { app.readForSearch() }.buttonStyle(GlazeButtonStyle()).padding(.top, 16)
+            } else {
+                Text(tr("Bunday narsa topilmadi")).display(26)
+                Text(tr("Fayllar faqat nomi, turi, hajmi va vaqti böyiça qidiriladi, içidagi matn qaralmaydi."))
                     .font(.ui(13)).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
-            if let notice { Text(notice).font(.ui(12)).padding(.top, 8) }
+            if let notice { Text(notice.text).font(.ui(12)).padding(.top, 8) }
         }
         .frame(maxWidth: 460)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.bottom, 60)
+    }
+}
+
+/// An empty answer still says what to change.
+private struct NearMisses: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        let search = app.search
+        VStack(spacing: 10) {
+            ForEach(search.ways) { way in
+                row(tr("\(way.part.label) şarti bölmasa, \(way.count) ta topiladi"), tr("Şartni oliş")) { app.ask(search.text(without: way.part)) }
+            }
+            if search.ways.isEmpty {
+                Text(tr("Şunga öxşaşlari bor:")).font(.ui(13)).foregroundStyle(.secondary)
+                ForEach(search.nearest, id: \.self) { name in
+                    Button(name) { app.ask(name) }.buttonStyle(.link).font(.ui(13, .medium)).foregroundStyle(.primary).lineLimit(1)
+                }
+            }
+            if !app.unread.isEmpty {
+                row(tr("\(app.unread.map(\.title).joined(separator: ", ")) hali tekşirilmagan"), tr("Tekşiriş")) { app.readForSearch() }.padding(.top, 8)
+            }
+        }
+    }
+
+    private func row(_ text: String, _ action: String, _ press: @escaping () -> Void) -> some View {
+        HStack(spacing: 10) {
+            Text(text).font(.ui(13)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Button(action, action: press).buttonStyle(.link).font(.ui(13, .medium)).foregroundStyle(.primary).fixedSize()
+        }
     }
 }
