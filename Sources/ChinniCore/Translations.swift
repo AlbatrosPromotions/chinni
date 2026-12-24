@@ -363,9 +363,29 @@ Bunday narsa topilmadi
 Ничего не нашлось
 Nothing like that
 
-Qidiruv Çinni topgan narsalar içida yuradi, 100 MB dan kiçik oddiy fayllar unga kirmaydi.
-Поиск идёт по тому, что нашла Çinni. Обычные файлы меньше 100 МБ в него не входят.
-Search covers what Çinni has found. Ordinary files under 100 MB are not included.
+Fayllar faqat nomi, turi, hajmi va vaqti böyiça qidiriladi, içidagi matn qaralmaydi.
+Файлы ищутся по имени, типу, размеру и времени, но не по тексту внутри.
+Files are searched by name, kind, size and time, not by the text inside them.
+
+nimani öçirsam böladi
+что можно удалить
+what can I delete
+
+Bunday nom yöq, usiz qidirildi
+Такого имени нет, поиск идёт без него
+No such name, searched without it
+
+%@ şarti bölmasa, %@ ta topiladi
+Без условия «%1» найдётся %2
+Without “%1” there would be %2
+
+Şartni oliş
+Убрать условие
+Drop it
+
+Şunga öxşaşlari bor:
+Есть похожие:
+Something similar:
 
 Boşlanmoqda
 Начинаем
@@ -834,5 +854,33 @@ Could not read the git state
 git endi bu papkani kuzatadi
 git теперь следит за этой папкой
 git now tracks this folder
+
+Fayllar
+Файлы
+Files
+
+Ekran rasmi
+Снимок экрана
+Screenshot
+
+Ekran yozuvi
+Запись экрана
+Screen recording
+
+Hujjatlar papkasida
+В папке «Документы»
+In Documents
+
+Rasmlar papkasida
+В папке «Изображения»
+In Pictures
+
+Videolar papkasida
+В папке «Фильмы»
+In Movies
+
+Musiqa papkasida
+В папке «Музыка»
+In Music
 """#
 }

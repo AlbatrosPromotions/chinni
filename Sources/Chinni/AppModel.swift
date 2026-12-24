@@ -201,6 +201,7 @@ final class AppModel {
         #endif
         sections = Dictionary(uniqueKeysWithValues: Section.allCases.map { ($0, SectionModel($0)) })
         self[.search].phase = .intro
+        search.workspace = workspace
         refresh()
     }
 
@@ -330,7 +331,13 @@ final class AppModel {
         let model = self[.search]
         if model.phase == .intro || model.phase == .results { model.phase = search.isBlank ? .intro : .results }
         search.look(showingIn: model)
+        // With full access reading asks nothing, so nobody has to press a button first. Without it macOS would.
+        if fullAccess, !hasReadBySearch, !search.isBlank, !unread.isEmpty {
+            hasReadBySearch = true
+            readForSearch()
+        }
     }
+    @ObservationIgnored private var hasReadBySearch = false
 
     /// Hands search the newest lists, keeping the sentence and whatever is still ticked.
     private func refreshSearch() {

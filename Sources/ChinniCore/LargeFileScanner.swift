@@ -44,13 +44,13 @@ public struct LargeFileScanner: Sendable {
                     let url = URL(filePath: e.path)
                     if Self.isBundle(url) { bundles.append(url); return .skipChildren }
                 } else if e.isRegularFile, e.allocated >= Self.minimum {
-                    add(URL(filePath: e.path), size: TreeWalker.reclaimable(e.path, allocated: e.allocated), used: max(e.modified, e.accessed))
+                    add(URL(filePath: e.path), size: TreeWalker.reclaimable(e.path, allocated: e.allocated), used: LastUse.date(e.path, modified: e.modified, accessed: e.accessed))
                 }
                 return .go
             }
             for b in bundles {
                 let m = try TreeWalker.measure(b)
-                add(b, size: m.size, used: m.newest)
+                add(b, size: m.size, used: LastUse.date(b.path, modified: m.newest, accessed: m.newest))
             }
             return items
         }

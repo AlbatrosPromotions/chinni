@@ -120,6 +120,42 @@ import Testing
         #expect(Set(find(sentence)) == Set(expected), "\(sentence): \(Self.index.query(sentence).parts.map(\.label))")
     }
 
+    private static let everyday = SearchIndex(items: SearchPhrases.items, apps: SearchPhrases.apps, home: SearchPhrases.home)
+
+    @Test(arguments: SearchPhrases.rows + SearchPhrases.fresh)
+    func findsWhatPeopleAskFor(_ row: SearchPhrases.Row) {
+        let q = Self.everyday.query(row.sentence), found = Self.everyday.search(q).map(\.item.name)
+        #expect(SearchPhrases.passes(row, found), "\(row.sentence): \(q.parts.map(\.label)) → \(found.prefix(8))")
+    }
+
+    @Test func explainsAnEmptyAnswer() throws {
+        let index = Self.everyday
+        let small = index.query("1 GB dan katta shartnoma")
+        #expect(index.search(small).isEmpty)
+        let way = try #require(index.obstacles(small).first { $0.part.label == "1 GB dan katta" })
+        #expect(way.count == 2)
+        #expect(index.nearest(index.query("shartxoxa")).contains { $0.lowercased().contains("shartnoma") })
+        // A word nobody knows does not empty the list, and is named.
+        let odd = index.query("blabla videolar")
+        #expect(index.ignored(odd).map(\.label) == ["“blabla”"])
+        #expect(index.search(odd).count == 4)
+    }
+
+    /// Spotlight is asked for more than needed, never for less: the pattern must cover every spelling the search accepts.
+    @Test(arguments: [("shartnoma", "Şartnoma"), ("shartnomani", "ШАРТНОМА eski"), ("to'y", "toʻy.mp4"), ("toy", "to'y"), ("чек", "chek.pdf"), ("çek", "chek.pdf"), ("hisobot", "Ҳисобот 2025"), ("резюме", "rezyume"), ("diplomimni", "Diplom ishi"), ("oʻgʻil", "ўғил.jpg")])
+    func spotlightPatternCovers(_ typed: String, _ name: String) {
+        let patterns = EverydayFiles.patterns(typed)
+        #expect(patterns.contains { NSPredicate(format: "SELF LIKE[cd] %@", $0).evaluate(with: name) }, "\(patterns)")
+    }
+
+    @Test func everydayFilesStayOutOfPrivatePlaces() {
+        let home = URL(filePath: "/Users/x")
+        func shown(_ p: String) -> Bool { EverydayFiles.isOrdinary("/Users/x/" + p, home: home) }
+        #expect(shown("Documents/a.pdf") && shown("Desktop/b.png"))
+        #expect(!shown("Library/Mail/a.pdf") && !shown(".ssh/id") && !shown("p/node_modules/a.js") && !shown("Pictures/P.photoslibrary/originals/1.heic") && !shown("X.app/Contents/a.png"))
+        #expect(!EverydayFiles.isOrdinary("/etc/hosts", home: home))
+    }
+
     @Test func removingAPartRemovesItsWords() throws {
         let q = Self.index.query("1 GB dan katta eski videolar")
         #expect(q.parts.map(\.label) == ["1 GB dan katta", "Video", "6 oydan beri tegilmagan"])
@@ -130,7 +166,7 @@ import Testing
     @Test func orderIsKept() {
         #expect(find("eng katta 2 ta fayl") == ["Xcode_18.xip", "sayohat-2024.mov"])
         #expect(find("eng eski 1 ta") == ["eski-loyiha.zip"])
-        #expect(Self.index.query("eng katta 2 ta fayl").parts.map(\.label) == ["Kattasidan boşlab", "2 ta", "Katta fayllar"])
+        #expect(Self.index.query("eng katta 2 ta fayl").parts.map(\.label) == ["Kattasidan boşlab", "2 ta", "Fayllar"])
     }
 
     @Test func emptyOrMeaninglessFindsNothing() {
