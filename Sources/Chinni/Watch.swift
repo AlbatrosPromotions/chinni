@@ -35,14 +35,26 @@ final class Watch: NSObject {
     func refresh() {
         guard Self.isBundled else { return }
         guard Store.wanted else { isOn = false; return }
-        // Registration is tied to where the app was; after a move it is made anew.
-        if [.notRegistered, .notFound].contains(Self.service.status) { try? Self.service.register() }
         Task {
+            await Self.registerIfMoved()
             let allowed = await Self.mayNotify()
             guard Store.wanted else { return }
             problem = !allowed ? .notifications : Self.service.status == .enabled ? nil : .background
             isOn = problem == nil
         }
+    }
+
+    private static var isRegistering = false
+
+    /// launchd goes on starting the app from where it was registered, and fails there after a move while still calling it enabled.
+    /// Registering again is not enough: the old record has to go first.
+    private static func registerIfMoved() async {
+        let here = Bundle.main.bundlePath
+        guard !isRegistering, !here.contains("/AppTranslocation/"), Store.place != here || [.notRegistered, .notFound].contains(service.status) else { return }
+        isRegistering = true
+        defer { isRegistering = false }
+        try? await service.unregister()
+        do { try service.register(); Store.place = here } catch { NSLog("Chinni watch: \(error)") }
     }
 
     func set(_ on: Bool) {
@@ -51,7 +63,7 @@ final class Watch: NSObject {
         isOn = on
         guard Self.isBundled else { return }
         Task {
-            if on { await start() } else { try? await Self.service.unregister() }
+            if on { await start() } else { try? await Self.service.unregister(); Store.place = nil }
         }
     }
 
@@ -59,7 +71,7 @@ final class Watch: NSObject {
         // macOS runs a freshly downloaded app from a hidden copy until it is moved.
         guard !Bundle.main.bundlePath.contains("/AppTranslocation/") else { return fail(.place) }
         guard (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert])) == true else { return fail(.notifications) }
-        do { try Self.service.register() } catch { NSLog("Chinni watch: \(error)") }
+        await Self.registerIfMoved()
         if Self.service.status != .enabled { fail(.background) }
     }
 
@@ -101,6 +113,11 @@ final class Watch: NSObject {
             get { d.stringArray(forKey: "watch.repositories") ?? [] }
             set { d.set(newValue, forKey: "watch.repositories") }
         }
+        /// Where the app stood when launchd learned of it.
+        static var place: String? {
+            get { d.string(forKey: "watch.place") }
+            set { d.set(newValue, forKey: "watch.place") }
+        }
         static var looked: Date? {
             get { d.object(forKey: "watch.looked") as? Date }
             set { d.set(newValue, forKey: "watch.looked") }
@@ -126,7 +143,7 @@ extension Watch: UNUserNotificationCenterDelegate {
 
 #if DEBUG
 extension Watch {
-    /// `CHINNI_WATCH=on|off|status` talks to launchd alone, without asking for permission to notify.
+    /// `CHINNI_WATCH=on|off|status|opened` talks to launchd alone, without asking for permission to notify.
     static func trial(_ word: String) {
         let names = ["not registered", "enabled", "requires approval", "not found"]
         do {
@@ -137,6 +154,10 @@ extension Watch {
                 try service.unregister()
             }
         } catch { print("error: \(error)") }
+        if word == "opened" {
+            Task { await registerIfMoved(); print("opened, launchd: \(names[service.status.rawValue])"); exit(0) }
+            dispatchMain()
+        }
         print("launchd: \(names[service.status.rawValue])")
     }
 }

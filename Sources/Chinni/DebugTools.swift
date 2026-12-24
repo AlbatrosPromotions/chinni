@@ -18,11 +18,19 @@ import MetalKit
         guard let walk = env["CHINNI_WALK"]?.split(separator: ":"), let section = walk.first.flatMap({ Section(rawValue: String($0)) }) else { return }
         if let look = env["CHINNI_LOOK"] { NSApp.appearance = NSAppearance(named: look == "dark" ? .darkAqua : .aqua) }
         PlateRenderer.drawsWhenCovered = true
+        // Stays behind the person's own windows while pictures are taken.
+        let window = NSApp.windows.first { $0.canBecomeMain }
+        window?.orderBack(nil)
+        if let size = env["CHINNI_SIZE"]?.split(separator: "x").compactMap({ Double($0) }), size.count == 2 { window?.setContentSize(NSSize(width: size[0], height: size[1])) }
         let step = walk.count > 1 ? walk[1] : "intro"
         try? await Task.sleep(for: .seconds(0.5))
         model.current = section
         if section == .search {
             await driveSearch(model, step: String(step), sentence: env["CHINNI_QUERY"] ?? "")
+            return
+        }
+        if section == .map, step != "intro" {
+            await driveMap(model, step: String(step), env)
             return
         }
         guard step != "intro" else { return }
@@ -32,6 +40,66 @@ import MetalKit
         guard step == "clean" || step == "done", env["CHINNI_SANDBOX"] != nil else { return }
         try? await Task.sleep(for: .seconds(1))
         model.clean(section)
+    }
+
+    /// `map:demo` shows a made-up disk, `map:results` reads the real or pretend one. `CHINNI_OPEN=Projects/dokon` walks into folders,
+    /// `CHINNI_HOVER=name` puts the pointer on one.
+    private static func driveMap(_ model: AppModel, step: String, _ env: [String: String]) async {
+        if step == "demo" {
+            model.map.show(MapDemo.make())
+            model[.map].phase = .results
+        } else {
+            model.scan(.map)
+            guard step != "scan" else { return }
+            while model[.map].phase == .scanning { try? await Task.sleep(for: .milliseconds(50)) }
+        }
+        for name in (env["CHINNI_OPEN"] ?? "").split(separator: "/") {
+            try? await Task.sleep(for: .seconds(1.4))
+            guard let next = model.map.focus?.children.first(where: { MapText.name($0) == name }) else { break }
+            model.map.open(next)
+        }
+        if env["CHINNI_TOUCH"] != nil { await touchMap(model) }
+        if let name = env["CHINNI_HOVER"] {
+            try? await Task.sleep(for: .seconds(1.4))
+            model.map.hovered = model.map.placed.first { MapText.name($0.node) == name }?.id
+        }
+    }
+
+    /// Real clicks and keys on the plate: into the biggest folder, up through the middle, in again, up with Escape.
+    private static func touchMap(_ model: AppModel) async {
+        guard let window = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeKey }), let content = window.contentView else { return }
+        func say(_ s: String) { FileHandle.standardError.write(Data((s + "\n").utf8)) }
+        func here() -> String { model.map.path.map { MapText.name($0) }.joined(separator: " > ") }
+        let size = content.bounds.size, frame = MapFrame(CGSize(width: size.width - Metrics.sidebar, height: size.height))
+        func click(turn: Double, radius: Double) async {
+            let r = radius * frame.radius, x = Metrics.sidebar + frame.center.x + sin(turn * 2 * .pi) * r, y = frame.center.y - cos(turn * 2 * .pi) * r
+            func event(_ type: NSEvent.EventType) -> NSEvent {
+                NSEvent.mouseEvent(with: type, location: NSPoint(x: x, y: size.height - y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                   windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+            }
+            // Handed to the view itself: a window in the background would only take the first click as "come forward".
+            let view = content.hitTest(NSPoint(x: x, y: size.height - y))
+            view?.mouseDown(with: event(.leftMouseDown))
+            try? await Task.sleep(for: .milliseconds(60))
+            view?.mouseUp(with: event(.leftMouseUp))
+            try? await Task.sleep(for: .seconds(1.1))
+        }
+        func openFirst(ring: Int) async {
+            guard let p = model.map.placed.filter({ $0.ring == ring && $0.node.canOpen && !$0.isTail }).max(by: { $0.to - $0.from < $1.to - $1.from }) else { return }
+            let r = MapScene.rings[ring]
+            say("click on \(MapText.name(p.node)), ring \(ring)")
+            await click(turn: (p.from + p.to) / 2, radius: Double(r.lowerBound + r.upperBound) / 2)
+        }
+        try? await Task.sleep(for: .seconds(1.5))
+        say("start: \(here())")
+        await openFirst(ring: 0); say("  now: \(here())")
+        await openFirst(ring: 2); say("  now: \(here())")
+        await click(turn: 0, radius: 0.1); say("middle: \(here())")
+        let escape = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil,
+                                      characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53)!
+        _ = content.performKeyEquivalent(with: escape); try? await Task.sleep(for: .seconds(1)); say("escape: \(here())")
+        _ = content.performKeyEquivalent(with: escape); try? await Task.sleep(for: .seconds(1)); say("escape: \(here())")
+        _ = content.performKeyEquivalent(with: escape); try? await Task.sleep(for: .seconds(1)); say("escape at the top: \(here())")
     }
 
     /// `search:typed` only types, `search:results` also reads, `search:ticked` ticks every hit, `search:done` cleans them.
@@ -79,6 +147,45 @@ import MetalKit
         window.sendEvent(key("\u{1b}", code: 53))
         try? await Task.sleep(for: .seconds(0.5))
         say("after escape: '\(model.search.text)', phase \(model[.search].phase)")
+    }
+
+    /// A believable disk with nobody's real folders on it.
+    private enum MapDemo {
+        private indirect enum Item { case dir(String, [Item]), file(String, Double), many(String, Double, Int) }
+        static func make() -> DiskMap {
+            var next = 0
+            func build(_ item: Item, in folder: String, kind: DiskNode.Kind = .folder) -> DiskNode {
+                next += 1
+                let id = next
+                switch item {
+                case .file(let name, let gb): return DiskNode(id: id, kind: .file, name: name, path: folder + "/" + name, size: Int64(gb * 1e9), count: 1)
+                case .many(let name, let gb, let count):
+                    // A folder of ever smaller things, like most real ones.
+                    let path = folder + "/" + name, sizes = (0..<count).map { pow(0.72, Double($0)) }, sum = sizes.reduce(0, +)
+                    let kids = sizes.enumerated().map { build(.file("\(name.lowercased())-\($0 + 1)", $1 / sum * gb), in: path) }
+                    return DiskNode(id: id, kind: kind, name: name, path: path, size: kids.reduce(0) { $0 + $1.size }, count: count * 211, children: kids)
+                case .dir(let name, let items):
+                    let path = folder + "/" + name, kids = items.map { build($0, in: path) }.sorted { $0.size > $1.size }
+                    return DiskNode(id: id, kind: kind, name: name, path: path, size: kids.reduce(0) { $0 + $1.size }, count: kids.reduce(0) { $0 + $1.count }, children: kids)
+                }
+            }
+            let home = build(.dir("home", [
+                .dir("Library", [
+                    .dir("Developer", [.many("Xcode", 38, 9), .many("CoreSimulator", 21, 6)]),
+                    .dir("Containers", [.many("Docker", 31, 3), .many("Pochta", 4.2, 5)]),
+                    .many("Application Support", 26, 16), .many("Caches", 17, 14), .many("Mail", 6, 5)]),
+                .dir("Projects", [
+                    .dir("dokon", [.many("worktrees", 34, 12), .many("node_modules", 2.1, 20), .many("media", 3.4, 7)]),
+                    .many("bozor", 22, 10), .many("taqvim", 11, 8), .many("oyin", 8.5, 9), .many("sayt", 3.1, 9)]),
+                .dir("Movies", [.many("Sayohat 2025", 41, 8), .many("Töy", 27, 5), .file("ekran-yozuvi.mov", 9.4)]),
+                .dir("Pictures", [.file("Photos Library.photoslibrary", 46), .many("Skanerlar", 3, 7)]),
+                .many("Downloads", 29, 18), .many("Documents", 13, 15), .many("Music", 5.5, 9), .many("Desktop", 2.2, 9),
+            ]), in: "/Users", kind: .home)
+            let apps = build(.many("Applications", 48, 24), in: ""), library = build(.many("Library", 14, 8), in: "")
+            let system = DiskNode(id: 900_001, kind: .system, size: 61_000_000_000), free = DiskNode(id: 900_002, kind: .free, size: 118_000_000_000)
+            let top = [home, apps, library, system, free]
+            return DiskMap(root: DiskNode(id: 0, kind: .disk, size: top.reduce(0) { $0 + $1.size }, count: home.count, children: top), closed: 0)
+        }
     }
 
     private static func drawIcon(to file: URL) {

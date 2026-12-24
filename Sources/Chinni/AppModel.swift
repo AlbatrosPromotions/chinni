@@ -7,7 +7,7 @@ enum Section: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     /// Not built yet, so the sidebar leaves them out. Take a section out of here once it works.
-    static let unfinished: Set<Section> = [.developer, .copies, .map]
+    static let unfinished: Set<Section> = [.copies]
     static var shown: [Section] { allCases.filter { !unfinished.contains($0) } }
     /// A little air after this row: the list reads as "everything", "what to clean", "where it all is".
     var endsBlock: Bool { self == .search || self == .home || self == .apps }
@@ -61,7 +61,7 @@ enum Section: String, CaseIterable, Identifiable {
         case .large: tr("100 MB dan katta fayllar, uzoq vaqt oçilmaganlari alohida. Qaysi biri kerakligini özingiz hal qilasiz.")
         case .copies: tr("Nomi har xil bölsa ham, içi aynan bir xil fayllar topiladi. Bittasi har doim joyida qoladi.")
         case .apps: tr("Ilova bilan birga uning keş, sozlama va boşqa qoldiqlarini ham topadi.")
-        case .map: tr("Papkani bosib içiga kiring: eng katta bölak eng köp joyni olgan.")
+        case .map: tr("Har bir papka lagandagi bir bölak: qança katta bölsa, şunça köp joy olgan. Bosib içiga kirasiz, heç narsa öçmaydi.")
         }
     }
     var style: PlateStyle {
@@ -86,6 +86,8 @@ struct Outcome: Equatable {
     var failures: [RemovalFailure] = []
     var erased = false
     var bytes: Int64 { removed.reduce(0) { $0 + $1.item.size } }
+    /// What can still be taken back.
+    var trashed: [Removed] { removed.filter { $0.trashed != nil } }
 }
 
 /// One group of rows, already sorted, so views never sort while drawing.
@@ -94,6 +96,8 @@ struct RowGroup: Identifiable, Equatable {
     var title: Phrase
     var items: [CleanItem]
     var size: Int64
+    /// What the button in the group's header ticks: safe rows, or simulators that can no longer be opened.
+    var quick: [CleanItem] { items.filter { $0.verdict == .safe || (title == DeveloperScanner.deadSimulators && $0.verdict == .review) } }
     /// Caches listed under their own worktree are not counted apart.
     var count: Int {
         let ids = Set(items.map(\.id))
@@ -127,6 +131,8 @@ final class SectionModel: Identifiable {
         groups = Dictionary(grouping: items, by: \.group)
             .map { RowGroup(title: $0, items: $1, size: Self.total($1)) }
             .sorted { $0.size > $1.size }
+        // Developer junk is mostly the person's own choice, so what is already ticked comes first.
+        if section == .developer { groups = groups.filter { $0.items.contains(where: \.preselected) } + groups.filter { !$0.items.contains(where: \.preselected) } }
         selection = keeping.map { $0.intersection(items.map(\.id)) } ?? Set(items.lazy.filter(\.preselected).map(\.id))
     }
 
@@ -155,9 +161,9 @@ final class SectionModel: Identifiable {
         let ids = [app.app.id] + app.leftovers.map(\.id)
         if selection.contains(app.app.id) { selection.subtract(ids) } else { selection.formUnion(ids) }
     }
-    /// The group tick only ever touches rows known to be safe.
-    func toggleSafe(in group: RowGroup) {
-        let ids = group.items.filter { $0.verdict == .safe }.map(\.id)
+    /// The group tick never touches a row that needs a look of its own.
+    func toggleQuick(in group: RowGroup) {
+        let ids = group.quick.map(\.id)
         if ids.allSatisfy(selection.contains) { selection.subtract(ids) } else {
             selection = selection.union(ids).subtracting(group.items.compactMap(\.parentID))
         }
@@ -185,6 +191,7 @@ final class AppModel {
     var fullAccess = true
     var gleam = 0
     let search = SearchModel()
+    let map = MapModel()
     /// Parts read at least once since the app opened.
     private(set) var read: Set<Section> = []
     /// Clean-ups and erasures under way. The app must not restart for an update until this is zero.
@@ -221,9 +228,9 @@ final class AppModel {
     func say(_ p: Phrase) -> String { p.text(in: language) }
 
     /// What "Umumiy" and search read. Slow sections stay out of it.
-    static let parts: [Section] = [.worktrees, .junk, .large, .apps]
+    static let parts: [Section] = [.worktrees, .developer, .junk, .large, .apps]
     /// Parts that preselect safe things, so "Umumiy" can clean them in one go.
-    static let safeParts: [Section] = [.worktrees, .junk]
+    static let safeParts: [Section] = [.worktrees, .developer, .junk]
 
     func refresh() {
         disk = DiskSpace.current(at: workspace.home)
@@ -287,8 +294,11 @@ final class AppModel {
             }
         }
         switch section {
-        // The map keeps its own model; the others get their scanner here when they are built.
-        case .home, .search, .developer, .copies, .map: return
+        // Copies get their scanner here when they are built.
+        case .home, .search, .copies: return
+        case .map:
+            map.show(try await DiskMapScanner(workspace, fullAccess: Self.hasFullAccess()).scan(disk: DiskSpace.current(at: workspace.home), progress: report))
+            return
         case .worktrees:
             guard let git else {
                 target.show([])
@@ -300,6 +310,7 @@ final class AppModel {
             let repositories = try await scanner.repositories(progress: report)
             Watch.remember(repositories)
             target.show(try await scanner.scan(repositories, progress: report))
+        case .developer: target.show(try await DeveloperScanner(workspace, runningApps: running).scan(progress: report))
         case .junk: target.show(try await JunkScanner(workspace, runningApps: running).scan(progress: report))
         case .large: target.show(try await LargeFileScanner(workspace).scan(progress: report))
         case .apps:
@@ -341,7 +352,7 @@ final class AppModel {
 
     /// Hands search the newest lists, keeping the sentence and whatever is still ticked.
     private func refreshSearch() {
-        let items = [Section.worktrees, .junk, .large].flatMap { self[$0].items }
+        let items = [Section.worktrees, .developer, .junk, .large].flatMap { self[$0].items }
         search.prepare(items: items, apps: self[.apps].apps, home: workspace.home, showingIn: self[.search])
     }
 
@@ -376,7 +387,7 @@ final class AppModel {
         let model = self[section]
         model.task?.cancel()
         if section == .search { return }
-        model.phase = model.items.isEmpty ? .intro : .results
+        model.phase = (section == .map ? map.isEmpty : model.items.isEmpty) ? .intro : .results
     }
 
     // MARK: Cleaning
@@ -419,6 +430,7 @@ final class AppModel {
             for (section, list) in sections where section != .search && !list.items.isEmpty { list.drop(gone) }
             self[.search].selection.subtract(gone)
             refreshSearch()
+            if !outcome.removed.isEmpty { map.isStale = true }
             model.outcome = outcome
             model.phase = .done
             gleam += 1
@@ -428,7 +440,7 @@ final class AppModel {
 
     /// Erases from the Trash only what this app just put there.
     func eraseTrashed(_ section: Section) {
-        let model = self[section], removed = model.outcome.removed
+        let model = self[section], removed = model.outcome.trashed
         let remover = Remover(workspace, git: git, runningApps: { Self.runningApps() })
         working += 1
         Task {
@@ -474,6 +486,11 @@ final class AppModel {
         t.dust = place == .intro ? 0.62 : 0.80
         // Lighter here, or the inscription could not be read.
         if current == .search { t.dust = place == .intro ? 0.40 : 0.55 }
+        if current == .map {
+            t.scene = place == .results ? map.scene : .ornament
+            t.lit = map.lit
+            if place == .results { t.dust = 0 }
+        }
         let side = Metrics.sidebar, w = max(1, size.width), h = max(1, size.height)
         let space = w - side
         func at(_ x: CGFloat, _ y: CGFloat) { t.center = CGPoint(x: x / w, y: y / h) }
@@ -487,6 +504,10 @@ final class AppModel {
         case .done:
             t.radius = min(h * 0.25, space * 0.21)
             at(side + space * 0.5, h * 0.35)
+        case .results where current == .map:
+            let f = MapFrame(CGSize(width: space, height: h))
+            t.radius = f.radius
+            at(side + f.center.x, f.center.y)
         case .results:
             // Tucked behind the top edge of the panel.
             t.radius = 104

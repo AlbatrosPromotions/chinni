@@ -64,7 +64,7 @@ struct ResultsView: View {
                     .padding(.bottom, 8)
                 }
                 .modifier(Panel())
-                CleanBar(count: model.selection.count, bytes: model.selectedSize) { asking = true }
+                CleanBar(count: model.selection.count, bytes: model.selectedSize, direct: model.selected.count(where: \.skipsTrash)) { asking = true }
             }
         }
         .padding(.leading, 20)
@@ -88,6 +88,8 @@ struct EmptyResult: View {
 struct CleanBar: View {
     let count: Int
     let bytes: Int64
+    /// How many of them no Trash can bring back.
+    var direct = 0
     let action: () -> Void
     var body: some View {
         HStack {
@@ -95,7 +97,7 @@ struct CleanBar: View {
                 Text(count == 0 ? tr("Heç narsa tanlanmagan") : tr("\(Format.size(bytes)) tanlandi"))
                     .font(.ui(14, .semibold, digits: true))
                     .contentTransition(.numericText())
-                Text(tr("\(count) ta, avval Savatga köçadi")).font(.ui(12)).foregroundStyle(.secondary)
+                Text(direct == 0 ? tr("\(count) ta, avval Savatga köçadi") : tr("\(count) ta, şundan \(direct) tasi Savatsiz öçadi")).font(.ui(12)).foregroundStyle(.secondary)
                     .opacity(count == 0 ? 0 : 1)
             }
             Spacer()
@@ -120,14 +122,18 @@ private struct ConfirmClean: ViewModifier {
 
     func body(content: Content) -> some View {
         content.sheet(isPresented: $isPresented) {
-            ConfirmSheet(items: app.pending(section).sorted { ($0.verdict, $1.size) > ($1.verdict, $0.size) }) {
+            ConfirmSheet(items: app.pending(section).sorted { ($0.skipsTrash ? 1 : 0, $0.verdict, $0.size) > ($1.skipsTrash ? 1 : 0, $1.verdict, $1.size) }) {
                 isPresented = false
                 app.clean(section)
             } cancel: { isPresented = false }
             .environment(\.palette, Palette(section.style))
         }
         #if DEBUG
-        .onAppear { if ProcessInfo.processInfo.environment["CHINNI_CONFIRM"] != nil { isPresented = true } }
+        .onAppear {
+            guard let word = ProcessInfo.processInfo.environment["CHINNI_CONFIRM"] else { return }
+            if word == "all" { app[section].selection = Set(app[section].items.filter { $0.verdict != .blocked }.map(\.id)) }
+            isPresented = true
+        }
         #endif
     }
 }
@@ -139,10 +145,12 @@ struct ConfirmSheet: View {
     let cancel: () -> Void
 
     var body: some View {
-        let risky = items.filter { $0.verdict == .review }.count
+        let risky = items.count { $0.verdict == .review }, direct = items.count(where: \.skipsTrash)
         VStack(alignment: .leading, spacing: 0) {
-            Text(tr("\(Format.size(items.reduce(0) { $0 + $1.size })) Savatga köçirilsinmi?")).display(24)
-            Text(risky == 0 ? tr("Hammasi qayta yaratiladi yoki serverda saqlangan.")
+            let size = Format.size(items.reduce(0) { $0 + $1.size })
+            Text(direct == 0 ? tr("\(size) Savatga köçirilsinmi?") : tr("\(size) tozalansinmi?")).display(24)
+            Text(direct > 0 ? tr("\(direct) tasi Savatga tuşmaydi: darhol öçadi va qaytarib bölmaydi.")
+                 : risky == 0 ? tr("Hammasi qayta yaratiladi yoki serverda saqlangan.")
                  : tr("\(risky) tasini özingiz tanladingiz. Ularni yana bir körib çiqing."))
                 .font(.ui(13)).foregroundStyle(.secondary).padding(.top, 6)
             ScrollView {
@@ -171,7 +179,9 @@ struct ConfirmSheet: View {
             HStack(spacing: 12) {
                 Spacer()
                 Button(tr("Bekor qiliş"), action: cancel).buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
-                Button(tr("Savatga köçiriş"), action: confirm).buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
+                Button(direct == 0 ? tr("Savatga köçiriş") : tr("Tozalaş"), action: confirm).buttonStyle(GlazeButtonStyle())
+                    // What cannot be brought back needs a deliberate click.
+                    .keyboardShortcut(direct == 0 ? .defaultAction : nil)
             }
         }
         .padding(28)
@@ -246,7 +256,7 @@ struct ItemRow: View {
                 NoteLine(item: item)
             }
             Spacer(minLength: 12)
-            RevealButton(url: item.url).opacity(hovering ? 1 : 0)
+            if !item.skipsTrash { RevealButton(url: item.url).opacity(hovering ? 1 : 0) }
             if let ago = Format.ago(item.lastUsed) {
                 Text(ago).font(.ui(12)).foregroundStyle(.secondary).frame(width: 84, alignment: .trailing)
             }
@@ -292,14 +302,14 @@ struct GroupHeader: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let safe = group.items.filter { $0.verdict == .safe }
-        let all = !safe.isEmpty && safe.allSatisfy { model.selection.contains($0.id) }
+        let quick = group.quick
+        let all = !quick.isEmpty && quick.allSatisfy { model.selection.contains($0.id) }
         HStack(spacing: 10) {
             Text(group.title.text).font(.ui(13, .semibold))
             Text(tr("\(group.count) ta")).font(.ui(12)).foregroundStyle(.secondary)
             Spacer()
-            if !safe.isEmpty {
-                Button(all ? tr("Tanlovni oliş") : tr("Bexatarlarini tanlaş")) { model.toggleSafe(in: group) }
+            if !quick.isEmpty {
+                Button(all ? tr("Tanlovni oliş") : quick.count == group.items.count ? tr("Hammasini tanlaş") : tr("Bexatarlarini tanlaş")) { model.toggleQuick(in: group) }
                     .buttonStyle(.plain)
                     .font(.ui(12))
                     .foregroundStyle(.secondary)
@@ -405,7 +415,7 @@ struct HomeRow: View {
         if let notice = model.notice { return notice.text }
         switch model.section {
         case .worktrees: return tr("\(model.items.count { $0.parentID == nil }) ta topildi, \(Format.size(model.selectedSize)) bexatar tozalanadi")
-        case .junk: return tr("\(model.items.count) ta papka, \(model.selection.count) tasi tanlandi")
+        case .developer, .junk: return tr("\(model.items.count) ta papka, \(model.selection.count) tasi tanlandi")
         case .large: return tr("\(model.items.count) ta fayl, özingiz tanlaysiz")
         default: return tr("\(model.apps.count) ta ilova, özingiz tanlaysiz")
         }

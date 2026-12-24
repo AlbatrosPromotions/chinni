@@ -127,10 +127,6 @@ Ilova bilan birga uning keş, sozlama va boşqa qoldiqlarini ham topadi.
 Вместе с приложением находит его кэш, настройки и другие остатки.
 Finds the caches, settings and other leftovers that belong to an app.
 
-Papkani bosib içiga kiring: eng katta bölak eng köp joyni olgan.
-Нажмите на папку, чтобы войти в неё: чем больше доля, тем больше места она занимает.
-Click a folder to go inside: the bigger the slice, the more space it takes.
-
 Bu Macʼda git örnatilmagan, şuning uçun worktreeʼlar tekşirilmadi.
 На этом Mac не установлен git, поэтому worktree не проверялись.
 Git is not installed on this Mac, so worktrees were not checked.
@@ -882,5 +878,333 @@ In Movies
 Musiqa papkasida
 В папке «Музыка»
 In Music
+
+%@ tozalansinmi?
+Очистить %1?
+Clean %1?
+
+Har bir papka lagandagi bir bölak: qança katta bölsa, şunça köp joy olgan. Bosib içiga kirasiz, heç narsa öçmaydi.
+Каждая папка — кусочек блюда: чем он больше, тем больше места занято. Нажмите, чтобы войти внутрь. Ничего не удаляется.
+Each folder is a piece of the plate: the bigger it is, the more space it takes. Click to go inside. Nothing is deleted.
+
+%@ ta, şundan %@ tasi Savatsiz öçadi
+{1:объект|объекта|объектов}: %1, минуя Корзину: %2
+{1:item|items}: %1, skipping the Trash: %2
+
+%@ tasi Savatga tuşmaydi: darhol öçadi va qaytarib bölmaydi.
+Не попадут в Корзину: %1. Они удалятся сразу, вернуть их нельзя.
+%1 of them {1:skips|skip} the Trash: deleted at once, with no way back.
+
+Hammasini tanlaş
+Выбрать все
+Select all
+
+%@ darhol öçdi. %@
+%1 удалено сразу. %2
+%1 deleted at once. %2
+
+Disk
+Диск
+Disk
+
+Uy papkasi
+Домашняя папка
+Home folder
+
+macOS va boşqalar
+macOS и прочее
+macOS and the rest
+
+Umumiy nusxalar
+Общие копии
+Shared copies
+
+Böş joy
+Свободно
+Free space
+
+%@ ta mayda narsa
+мелочи: %1
+small items: %1
+
+%@ ta fayl
+файлы: %1
+files: %1
+
+band, jami %@
+занято из %1
+used of %1
+
+oq çinni, hali böş
+белый фарфор, ещё свободно
+white china, still free
+
+Oçiş uçun bosing
+Нажмите, чтобы открыть
+Click to open
+
+Orqaga
+Назад
+Back
+
+Tozalaşdan oldingi holat
+Состояние до очистки
+As it was before cleaning
+
+macOS, uning vaqtinçalik fayllari va oçib bölmaydigan papkalar
+macOS, её временные файлы и папки, которые нельзя открыть
+macOS, its temporary files and folders that cannot be opened
+
+Bir neça nusxa birga işlatadigan joy. Barça nusxalari öçirilsagina böşaydi
+Место, общее для нескольких копий. Освободится, только если удалить их все
+Space several copies share. It is freed only when all of them are gone
+
+Töliq disk ruxsati berilsa, yana köproq papka körinadi.
+С полным доступом к диску будет видно больше папок.
+With full disk access more folders will show.
+
+Bu yerni “%@” bölimida xavfsiz tozalaş mumkin
+Это место можно безопасно очистить в разделе «%1»
+This can be cleaned safely in “%1”
+
+Hozir işlatilmoqda, işi tugagaç urinib köring
+Сейчас используется, попробуйте позже
+In use right now, try again when it is done
+
+Uning öz dasturi öçira olmadi
+Его собственная программа не смогла удалить
+Its own program could not delete it
+
+Paketlar keşi
+Кэш пакетов
+Package caches
+
+Oçilmaydigan simulyatorlar
+Нерабочие симуляторы
+Simulators that cannot open
+
+Boşqa keş va modellar
+Другой кэш и модели
+Other caches and models
+
+Kerak bölsa, özi qayta yuklaydi
+При необходимости загрузит заново
+Downloads again by itself when needed
+
+Yuklab olingan modellar, qayta yuklaş uzoq çöziladi
+Загруженные модели, повторная загрузка долгая
+Downloaded models, slow to download again
+
+Sinov brauzerlari, keyin qölda qayta yuklanadi
+Браузеры для тестов, потом загружаются вручную
+Test browsers, downloaded again by hand
+
+yiğilgan kod
+собранный код
+compiled code
+
+keş
+кэш
+cache
+
+kengaytma fayllari
+файлы расширений
+extension files
+
+%@ özi qayta yaratadi
+%1 создаст заново
+%1 makes it again
+
+Yiğiş natijasi, Xcode qayta yiğadi
+Результат сборки, Xcode соберёт заново
+Build output, Xcode builds it again
+
+Xcode qayta yaratadi
+Xcode создаст заново
+Xcode makes it again
+
+Xcode qayta yuklaydi
+Xcode загрузит заново
+Xcode downloads it again
+
+Hujjatlar keşi
+Кэш документации
+Documentation cache
+
+Çiqarilgan ilova nusxalari, qayta tiklanmaydi
+Выпущенные сборки приложений, не восстановятся
+Released app builds, cannot be made again
+
+Şu versiyali iPhone ulansa, qayta köçiriladi
+Скопируется снова, если подключить iPhone с этой версией
+Copied again when an iPhone with this version is connected
+
+iPhone fayllari
+Файлы iPhone
+iPhone files
+
+Şu versiyali soat ulansa, qayta köçiriladi
+Скопируется снова, если подключить часы с этой версией
+Copied again when a watch with this version is connected
+
+Apple Watch fayllari
+Файлы Apple Watch
+Apple Watch files
+
+Simulyator oçilganda qayta yaratiladi
+Создастся заново при запуске симулятора
+Made again when a simulator opens
+
+Simulyator keşi
+Кэш симулятора
+Simulator cache
+
+Avtomatik sinovdan qolgan simulyator nusxasi
+Копия симулятора от автотестов
+Simulator copy left by automated tests
+
+Sinov nusxasi
+Тестовая копия
+Test copy
+
+npx vositalari
+Инструменты npx
+npx tools
+
+Hozir işlayotgan vosita şu yerdan oçilgan bölişi mumkin
+Отсюда может работать запущенный инструмент
+A running tool may have been opened from here
+
+Yarn (yangi)
+Yarn (новый)
+Yarn (new)
+
+Loyihalar kutubxonani şu yerdan oçadi
+Проекты берут библиотеки отсюда
+Projects open their libraries from here
+
+pnpm ombori
+Хранилище pnpm
+pnpm store
+
+Loyihalar bilan umumiy, kamroq joy böşaşi mumkin
+Общее с проектами, может освободиться меньше
+Shared with projects, may free less
+
+Composer (eski joyi)
+Composer (старое место)
+Composer (old location)
+
+Swift paketlari
+Пакеты Swift
+Swift packages
+
+Go yiğiş keşi
+Кэш сборки Go
+Go build cache
+
+Go qayta yiğadi
+Go соберёт заново
+Go builds it again
+
+Gradle versiyalari
+Версии Gradle
+Gradle versions
+
+Özingiz örnatgan kutubxonalar ham bölişi mumkin
+Здесь могут быть и ваши собственные библиотеки
+May hold libraries you installed yourself
+
+Dart va Flutter
+Dart и Flutter
+Dart and Flutter
+
+Loyihalarda qaytadan pub get kerak böladi
+В проектах придётся снова выполнить pub get
+Projects will need pub get again
+
+Android SDK keşi
+Кэш Android SDK
+Android SDK cache
+
+Emulyator, içida ilovalari va maʼlumotlari bor
+Эмулятор со своими приложениями и данными
+Emulator with its apps and data
+
+Emulyator
+Эмулятор
+Emulator
+
+Emulyatorlar şu tizim bilan işlaydi, qayta yuklanadi
+На этой системе работают эмуляторы, загружается заново
+Emulators run on this system, can be downloaded again
+
+Tizim fayli
+Образ системы
+System image
+
+Ollama modellari
+Модели Ollama
+Ollama models
+
+Nima ekanini bilsangiz, tanlang
+Выбирайте, если знаете, что это
+Select it if you know what it is
+
+uvx vositalari şu yerdan oçilgan bölişi mumkin
+Отсюда могут работать инструменты uvx
+uvx tools may be running from here
+
+Hozir işlatilmoqda, işi tugagaç tozalang
+Сейчас используется, очистите позже
+In use right now, clean it when it is done
+
+Hozir oçiq, avval öçiring
+Сейчас запущен, сначала выключите
+Running right now, shut it down first
+
+Içida sinov ilovalari va maʼlumotlari bor
+Внутри тестовые приложения и данные
+Holds test apps and their data
+
+%@ örnatilmagan, bu simulyator oçilmaydi
+%1 не установлена, этот симулятор не откроется
+%1 is not installed, this simulator cannot open
+
+Savatsiz öçadi. %@
+Удаляется минуя Корзину. %1
+Skips the Trash. %1
+
+%@ tizimi
+Система %1
+%1 system
+
+Kerak bölsa, Xcodeʼdan qayta yuklanadi
+При необходимости загружается снова из Xcode
+Can be downloaded again from Xcode
+
+Yiğiş keşi
+Кэш сборки
+Build cache
+
+Keyingi yiğişda qayta yaratiladi
+Создастся заново при следующей сборке
+Made again on the next build
+
+Nomsiz qolgan obrazlar
+Образы без имени
+Images without a name
+
+Ularni heç bir konteyner işlatmaydi
+Их не использует ни один контейнер
+No container uses them
+
+Simulyatorlar
+Симуляторы
+Simulators
+
+Kod muharrirlari
+Редакторы кода
+Code editors
 """#
 }

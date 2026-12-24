@@ -131,6 +131,7 @@ final class SearchModel {
         case .largeFile where item.size < LargeFileScanner.minimum: "Fayllar"
         case .worktree, .buildCache: "Worktreeʼlar"
         case .junk: "Keraksiz fayllar"
+        case .developer, .simulator, .tool: "Dasturçi axlati"
         case .largeFile: "Katta fayllar"
         case .application: "Ilovalar"
         case .leftover: "Ilova qoldiqlari"

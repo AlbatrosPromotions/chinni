@@ -14,6 +14,9 @@ struct PlateTarget: Equatable {
     /// Increase to send one gleam across the glaze.
     var gleam = 0
     var style: PlateStyle = .home
+    /// Only the disk map has these: its painting, and the tiles under the pointer.
+    var scene: MapScene?
+    var lit: Set<Int> = []
 }
 
 struct PlateStyle: Equatable {
@@ -49,6 +52,8 @@ private struct Uniforms {
     var motif: Float = 0
     var dark: Float = 0
     var fade: Float = 1
+    var turn: Float = 0
+    var heart: Float = 1
     var glaze = SIMD4<Float>()
     var accent = SIMD4<Float>()
 }
@@ -70,11 +75,12 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
     private let queue: MTLCommandQueue
     private let plate: MTLRenderPipelineState
     private let grains: MTLRenderPipelineState
+    private let painter: MapPainter
     private static let grainCount = 2600
 
     private var x = Spring(0.7, response: 0.85), y = Spring(0.5, response: 0.85), radius = Spring(230, response: 0.85)
     private var dust = Spring(0.6, response: 1.1), scan = Spring(0, response: 0.6), sweep = Spring(0, response: 0.45)
-    private var tiltX = Spring(0, response: 0.7), tiltY = Spring(0, response: 0.7), spinRate = Spring(0, response: 1.4)
+    private var tiltX = Spring(0, response: 0.7), tiltY = Spring(0, response: 0.7), spinRate = Spring(0, response: 1.4), heart = Spring(1, response: 0.5)
     private var spin = 0.0, time = 0.0, gleam = 1.0, flip = 0.0, flipping = false
     private var shown: PlateStyle, next: PlateStyle
     private var last: CFTimeInterval?
@@ -90,7 +96,7 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
     init?(device: MTLDevice, format: MTLPixelFormat) {
         guard let queue = device.makeCommandQueue() else { return nil }
         do {
-            let library = try device.makeLibrary(source: plateShaderSource, options: nil)
+            let library = try device.makeLibrary(source: plateShaderSource + mapShaderSource, options: nil)
             let a = MTLRenderPipelineDescriptor()
             a.vertexFunction = library.makeFunction(name: "plateVertex")
             a.fragmentFunction = library.makeFunction(name: "plateFragment")
@@ -107,6 +113,8 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
             c.sourceAlphaBlendFactor = .one
             c.destinationAlphaBlendFactor = .oneMinusSourceAlpha
             grains = try device.makeRenderPipelineState(descriptor: b)
+            guard let painter = MapPainter(device: device, library: library) else { return nil }
+            self.painter = painter
         } catch {
             NSLog("Chinni shader: \(error)")
             return nil
@@ -120,6 +128,10 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
         x.target = t.center.x; y.target = t.center.y; radius.target = t.radius
         dust.target = t.dust; scan.target = t.scanning ? 1 : 0; sweep.target = t.sweep
         spinRate.target = t.spinning && !reduceMotion ? 0.16 : 0
+        if let scene = t.scene {
+            painter.aim(scene, lit: t.lit, instantly: reduceMotion)
+            heart.target = scene.isOrnament ? 1 : 0
+        }
         if t.sweep == 0 { sweep.value = 0; sweep.velocity = 0 }
         if t.gleam > gleamsSeen { gleamsSeen = t.gleam; gleam = 0 }
         if t.style != next {
@@ -128,7 +140,7 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
         }
         if !started || reduceMotion {
             started = true
-            for path in [\PlateRenderer.x, \.y, \.radius, \.dust] { self[keyPath: path].value = self[keyPath: path].target; self[keyPath: path].velocity = 0 }
+            for path in [\PlateRenderer.x, \.y, \.radius, \.dust, \.heart] { self[keyPath: path].value = self[keyPath: path].target; self[keyPath: path].velocity = 0 }
         }
         target = t
         wake()
@@ -136,8 +148,10 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
 
     func pointer(_ p: CGPoint?) {
         guard !reduceMotion else { return }
-        tiltX.target = p.map { ($0.x - 0.5) * 0.16 } ?? 0
-        tiltY.target = p.map { (0.5 - $0.y) * 0.16 } ?? 0
+        // The map carries lettering that does not tilt along, so it leans less.
+        let lean = target.scene == nil ? 0.16 : 0.05
+        tiltX.target = p.map { ($0.x - 0.5) * lean } ?? 0
+        tiltY.target = p.map { (0.5 - $0.y) * lean } ?? 0
         wake()
     }
 
@@ -146,9 +160,10 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
         if view.isPaused { last = nil; view.isPaused = false }
     }
 
+    private var showsMap: Bool { shown.motif == PlateStyle.map.motif }
     private var resting: Bool {
-        !target.scanning && !target.spinning && !flipping && gleam >= 1
-            && [x, y, radius, dust, scan, sweep, tiltX, tiltY, spinRate].allSatisfy(\.resting)
+        !target.scanning && !target.spinning && !flipping && gleam >= 1 && (!showsMap || painter.resting)
+            && [x, y, radius, dust, scan, sweep, tiltX, tiltY, spinRate, heart].allSatisfy(\.resting)
     }
 
     private func advance() {
@@ -156,7 +171,8 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
         let dt = min(0.05, last.map { now - $0 } ?? 1 / 60)
         last = now
         time += reduceMotion ? 0 : dt
-        for path in [\PlateRenderer.x, \.y, \.radius, \.dust, \.scan, \.sweep, \.tiltX, \.tiltY, \.spinRate] { self[keyPath: path].step(dt) }
+        for path in [\PlateRenderer.x, \.y, \.radius, \.dust, \.scan, \.sweep, \.tiltX, \.tiltY, \.spinRate, \.heart] { self[keyPath: path].step(dt) }
+        painter.step(dt, spin: spinRate.value)
         spin += spinRate.value * dt
         if gleam < 1 { gleam = min(1, gleam + dt / 1.5) }
         if flipping {
@@ -198,7 +214,11 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
         u.dark = dark ? 1 : 0
         u.glaze = SIMD4(shown.glaze, 1)
         u.accent = SIMD4(shown.accent, 1)
+        u.turn = Float(painter.turn)
+        u.heart = Float(heart.value)
+        let painting = showsMap ? painter.paint(buffer, side: Int(target.radius * 2 * scale)) : painter.blank
         guard let e = buffer.makeRenderCommandEncoder(descriptor: pass) else { return }
+        e.setFragmentTexture(painting, index: 0)
         let length = MemoryLayout<Uniforms>.stride
         e.setRenderPipelineState(plate)
         e.setFragmentBytes(&u, length: length, index: 0)
@@ -216,7 +236,9 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
     func still(_ t: PlateTarget, size: CGSize, scale: CGFloat) -> CGImage? {
         aim(t)
         gleam = 1
-        for path in [\PlateRenderer.x, \.y, \.radius, \.dust, \.scan, \.sweep] { self[keyPath: path].value = self[keyPath: path].target }
+        shown = t.style
+        painter.finish()
+        for path in [\PlateRenderer.x, \.y, \.radius, \.dust, \.scan, \.sweep, \.heart] { self[keyPath: path].value = self[keyPath: path].target }
         let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: Int(size.width * scale), height: Int(size.height * scale), mipmapped: false)
         d.usage = [.renderTarget, .shaderRead]
         d.storageMode = .shared

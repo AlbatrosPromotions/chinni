@@ -25,6 +25,11 @@ public struct CleanItem: Identifiable, Sendable, Equatable {
         case worktree(repository: URL)
         /// A rebuildable folder inside a worktree that itself has to stay.
         case buildCache(worktree: URL)
+        /// A cache or build product of a developer tool, from the fixed list in `DeveloperScanner`.
+        case developer
+        case simulator(id: String)
+        /// Has no file to move: its own program deletes it at once, past the Trash.
+        case tool(ToolJob)
     }
 
     public var id: String { url.path }
@@ -42,6 +47,9 @@ public struct CleanItem: Identifiable, Sendable, Equatable {
 
     /// The worktree a build cache sits in, so its space is not counted twice.
     public var parentID: String? { if case .buildCache(let w) = kind { w.path } else { nil } }
+
+    /// Gone the moment it is cleaned, with nothing left in the Trash to take back.
+    public var skipsTrash: Bool { if case .tool = kind { true } else { false } }
 
     public init(url: URL, kind: Kind, name: String, group: Phrase, note: Phrase = "",
                 size: Int64, lastUsed: Date? = nil, verdict: Verdict, preselected: Bool = false) {
@@ -76,8 +84,10 @@ public struct Workspace: Sendable {
     public var applicationFolders: [URL]
     /// nil means the system Trash.
     public var trashOverride: URL?
+    public var tools = DeveloperTools()
 
-    public init(home: URL, applicationFolders: [URL], trashOverride: URL? = nil) {
+    public init(home: URL, applicationFolders: [URL], trashOverride: URL? = nil, tools: DeveloperTools = DeveloperTools()) {
+        self.tools = tools
         self.home = Self.real(home)
         self.applicationFolders = applicationFolders.map(Self.real)
         self.trashOverride = trashOverride.map(Self.real)
@@ -94,14 +104,14 @@ public struct Workspace: Sendable {
         let home = FileManager.default.homeDirectoryForCurrentUser
         return Workspace(home: home, applicationFolders: [
             URL(filePath: "/Applications"), home.appending(path: "Applications"),
-        ])
+        ], tools: .locate(home: home))
     }
 
     /// A pretend Mac rooted at `root`, used by tests and by `CHINNI_SANDBOX`.
     public static func sandbox(_ root: URL) -> Workspace {
         Workspace(home: root.appending(path: "home"),
                   applicationFolders: [root.appending(path: "Applications")],
-                  trashOverride: root.appending(path: "Trash"))
+                  trashOverride: root.appending(path: "Trash"), tools: .pretend(in: root))
     }
 
     public var library: URL { home.appending(path: "Library") }

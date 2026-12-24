@@ -2,7 +2,8 @@ import AppKit
 
 public struct Removed: Sendable, Equatable {
     public let item: CleanItem
-    public let trashed: URL
+    /// nil when the item's own program deleted it at once.
+    public let trashed: URL?
 }
 
 public struct RemovalFailure: Sendable, Equatable {
@@ -37,6 +38,16 @@ public struct Remover: Sendable {
             try WorktreeScanner(workspace, git: git).confirmCache(item.url, in: worktree)
         case .application(let id), .leftover(let id):
             if runningApps().contains(id) { throw SafetyError.appIsRunning }
+        case .developer:
+            let owners = DeveloperScanner.place(of: item.url, in: workspace)?.owners ?? []
+            if !runningApps().isDisjoint(with: owners) { throw SafetyError.appIsRunning }
+            if OpenFiles.now().touch(item.url) { throw SafetyError.inUse }
+        case .simulator(let id):
+            guard let now = workspace.tools.simulators()?.first(where: { $0.id == id }) else { throw SafetyError.toolFailed }
+            if now.isBooted { throw SafetyError.appIsRunning }
+        case .tool(let job):
+            try workspace.tools.run(job)
+            return Removed(item: item, trashed: nil)
         case .junk, .largeFile: break
         }
 
@@ -72,7 +83,8 @@ public struct Remover: Sendable {
 
     /// Permanently erases things this app itself moved to the Trash.
     public func erase(_ removed: Removed) throws {
-        let url = SafetyGuard.canonical(removed.trashed)
+        guard let trashed = removed.trashed else { return }
+        let url = SafetyGuard.canonical(trashed)
         let inTrash = if let folder = workspace.trashOverride {
             SafetyGuard.isInside(url, folder)
         } else {
@@ -80,5 +92,7 @@ public struct Remover: Sendable {
         }
         guard inTrash else { throw SafetyError.outsideAllowedArea }
         try FileManager.default.removeItem(at: url)
+        // Until now the simulator could be put back, so Xcode kept its record.
+        if case .simulator(let id) = removed.item.kind { workspace.tools.forget(simulator: id) }
     }
 }

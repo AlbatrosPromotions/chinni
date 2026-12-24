@@ -24,7 +24,7 @@ final class Sandbox {
         try Data(repeating: 7, count: bytes).write(to: url)
         return url
     }
-    func exists(_ url: URL) -> Bool { fm.fileExists(atPath: url.path) }
+    func exists(_ url: URL?) -> Bool { url.map { fm.fileExists(atPath: $0.path) } ?? false }
     func remover(running: Set<String> = []) -> Remover { Remover(workspace, git: git, runningApps: { running }) }
 
     /// A repository with a pushed main branch.
