@@ -1,6 +1,7 @@
 # Chinni
 
-macOS uchun tozalash ilovasi (SwiftUI, Swift 6, SwiftPM, macOS 15+). Interfeys oʻzbekcha (lotin, `ʻ` va `ʼ` belgilari bilan).
+macOS uchun tozalash ilovasi (SwiftUI, Swift 6, SwiftPM, macOS 15+). Interfeys oʻzbekcha, 2026-yil oktabrda qabul qilingan yangi alifboda: Ö Ğ Ş Ç, tutuq belgisi `ʼ`, "ng" oʻzgarmaydi. Fayl nomi, yoʻl, buyruq va `branch` kabi atamalar oʻz holicha.
+Ekranda nomi "Çinni", fayl, bundle id va repo nomi `Chinni`.
 Tanishlarga tekin tarqatiladi. Nomi "chinnidek toza" iborasidan; har boʻlimning oʻz lagani va rangi bor.
 
 ## Buyruqlar
@@ -18,4 +19,5 @@ Tanishlarga tekin tarqatiladi. Nomi "chinnidek toza" iborasidan; har boʻlimning
 ## Xarita
 - `Sources/ChinniCore`: skanerlar, git, xavfsizlik, oʻchirish (UI yoʻq)
 - `Sources/Chinni`: oynalar, `PlateShader` (Metal, ishga tushganda yigʻiladi), `PlateRenderer` (animatsiya)
+- `Sources/Chinni/Fonts.swift`: shriftlar. Matnga `.font(.ui(…))`, sarlavha va katta raqamga `.display(…)`; `.system` faqat SF Symbol uchun
 - `docs/architecture.md`: xavfsizlik qoidalari va tuzoqlar. `docs/changelog.md`: tarix

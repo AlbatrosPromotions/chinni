@@ -12,21 +12,21 @@ public struct JunkScanner: Sendable {
         var owner: String?
     }
 
-    static let appCaches = "Ilovalar keshi"
+    static let appCaches = "Ilovalar keşi"
     static let logs = "Jurnallar"
-    static let developer = "Dasturlash vositalari"
+    static let developer = "Dasturlaş vositalari"
 
     static func roots(in w: Workspace) -> [Root] {
         func h(_ p: String) -> URL { w.home.appending(path: p) }
-        let dev = "Kerak boʻlsa qayta yuklanadi yoki yigʻiladi"
+        let dev = "Kerak bölsa qayta yuklanadi yoki yiğiladi"
         return [
-            Root(url: h("Library/Caches"), group: appCaches, note: "Ilova uni oʻzi qayta yaratadi", verdict: .safe),
-            Root(url: h("Library/Logs"), group: logs, note: "Eski ish yozuvlari", verdict: .safe),
-            Root(url: h("Library/Developer/Xcode/DerivedData"), group: developer, note: "Xcode qayta yigʻadi", verdict: .safe, owner: "com.apple.dt.Xcode"),
+            Root(url: h("Library/Caches"), group: appCaches, note: "Ilova uni özi qayta yaratadi", verdict: .safe),
+            Root(url: h("Library/Logs"), group: logs, note: "Eski iş yozuvlari", verdict: .safe),
+            Root(url: h("Library/Developer/Xcode/DerivedData"), group: developer, note: "Xcode qayta yiğadi", verdict: .safe, owner: "com.apple.dt.Xcode"),
             Root(url: h("Library/Developer/CoreSimulator/Caches"), group: developer, note: dev, verdict: .safe, owner: "com.apple.iphonesimulator"),
             Root(url: h(".npm/_cacache"), group: developer, note: dev, verdict: .safe, label: "npm"),
             Root(url: h(".gradle/caches"), group: developer, note: dev, verdict: .safe, label: "Gradle"),
-            Root(url: h(".cache"), group: developer, note: "Ichida katta modellar boʻlishi mumkin, koʻrib tanlang", verdict: .review),
+            Root(url: h(".cache"), group: developer, note: "Içida katta modellar bölişi mumkin, körib tanlang", verdict: .review),
         ]
     }
 
@@ -57,11 +57,11 @@ public struct JunkScanner: Sendable {
             guard size >= 1_000_000 else { return nil }
             var verdict = root.verdict, note = root.note
             if let owner = root.owner, running.contains(owner) {
-                verdict = .review; note = "Dastur hozir ochiq, avval yoping"
+                verdict = .review; note = "Dastur hozir oçiq, avval yoping"
             } else if running.contains(where: { name == $0 || name.hasPrefix($0 + ".") }) {
-                verdict = .review; note = "Ilova hozir ochiq, avval yoping"
+                verdict = .review; note = "Ilova hozir oçiq, avval yoping"
             } else if Self.slowToRestore.contains(name) {
-                verdict = .review; note = "Qayta yuklash uzoq choʻzilishi mumkin"
+                verdict = .review; note = "Qayta yuklaş uzoq çözilişi mumkin"
             }
             meter.note(path: url.path, bytes: size, items: 1)
             return CleanItem(url: url, kind: .junk, name: root.label.map { "\($0): \(name)" } ?? name, group: root.group, note: note,

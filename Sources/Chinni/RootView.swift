@@ -28,6 +28,7 @@ struct RootView: View {
             }
         }
         .ignoresSafeArea()
+        .font(.ui(13))
         .environment(\.palette, Palette(model.current.style))
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in model.refresh() }
     }
@@ -39,7 +40,7 @@ struct Sidebar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text("Chinni")
+            Text("Çinni")
                 .font(.display(25))
                 .padding(.leading, 12)
                 .padding(.bottom, 20)
@@ -81,12 +82,12 @@ struct SidebarRow: View {
                     .frame(width: 20)
                     .foregroundStyle(isCurrent ? AnyShapeStyle(palette.mark(scheme)) : AnyShapeStyle(.secondary))
                 Text(section.title)
-                    .font(.system(size: 13, weight: isCurrent ? .semibold : .regular))
+                    .font(.ui(13, isCurrent ? .semibold : .regular))
                     .lineLimit(1)
                 Spacer(minLength: 4)
                 if let size {
                     Text(Format.size(size))
-                        .font(.system(size: 11).monospacedDigit())
+                        .font(.ui(11, digits: true))
                         .foregroundStyle(.secondary)
                         .fixedSize()
                         .transition(.opacity)
@@ -119,8 +120,8 @@ struct DiskMeter: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text("\(Format.size(disk.free)) boʻsh")
-                .font(.system(size: 12, weight: .medium).monospacedDigit())
+            Text("\(Format.size(disk.free)) böş")
+                .font(.ui(12, .medium, digits: true))
                 .contentTransition(.numericText())
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
@@ -131,7 +132,7 @@ struct DiskMeter: View {
             }
             .frame(height: 4)
             Text("Disk hajmi \(Format.size(disk.total))")
-                .font(.system(size: 11))
+                .font(.ui(11))
                 .foregroundStyle(.secondary)
         }
         .padding(.horizontal, 12)
@@ -146,9 +147,9 @@ struct AccessNote: View {
             NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!)
         } label: {
             VStack(alignment: .leading, spacing: 3) {
-                Text("Toʻliq disk ruxsati yoʻq").font(.system(size: 12, weight: .semibold))
-                Text("Berilsa, macOS har papka uchun alohida soʻramaydi. Sozlamani ochish")
-                    .font(.system(size: 11))
+                Text("Töliq disk ruxsati yöq").font(.ui(12, .semibold))
+                Text("Berilsa, macOS har papka uçun alohida söramaydi. Sozlamani oçiş")
+                    .font(.ui(11))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

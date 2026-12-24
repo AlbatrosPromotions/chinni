@@ -3,8 +3,9 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key><string>uz.chinni.app</string>
-    <key>CFBundleName</key><string>Chinni</string>
+    <key>CFBundleName</key><string>Çinni</string>
     <key>CFBundleDisplayName</key><string>Chinni</string>
+    <key>LSHasLocalizedDisplayName</key><true/>
     <key>CFBundleExecutable</key><string>Chinni</string>
     <key>CFBundleIconFile</key><string>Chinni</string>
     <key>CFBundlePackageType</key><string>APPL</string>
@@ -14,9 +15,9 @@
     <key>LSMinimumSystemVersion</key><string>15.0</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
     <key>NSHighResolutionCapable</key><true/>
-    <key>NSDesktopFolderUsageDescription</key><string>Katta fayllar va worktreeʼlarni topish uchun.</string>
-    <key>NSDocumentsFolderUsageDescription</key><string>Katta fayllar va worktreeʼlarni topish uchun.</string>
-    <key>NSDownloadsFolderUsageDescription</key><string>Katta fayllarni topish uchun.</string>
-    <key>NSRemovableVolumesUsageDescription</key><string>Katta fayllarni topish uchun.</string>
+    <key>NSDesktopFolderUsageDescription</key><string>Katta fayllar va worktreeʼlarni topiş uçun.</string>
+    <key>NSDocumentsFolderUsageDescription</key><string>Katta fayllar va worktreeʼlarni topiş uçun.</string>
+    <key>NSDownloadsFolderUsageDescription</key><string>Katta fayllarni topiş uçun.</string>
+    <key>NSRemovableVolumesUsageDescription</key><string>Katta fayllarni topiş uçun.</string>
 </dict>
 </plist>

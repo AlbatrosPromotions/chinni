@@ -31,7 +31,7 @@ public struct LargeFileScanner: Sendable {
                 meter.note(path: url.path, bytes: size, items: 1)
                 items.append(CleanItem(
                     url: url, kind: .largeFile, name: url.lastPathComponent,
-                    group: old ? "Yarim yildan beri ochilmagan" : "Yaqinda ishlatilgan",
+                    group: old ? "Yarim yildan beri oçilmagan" : "Yaqinda işlatilgan",
                     note: url.deletingLastPathComponent().path.replacingOccurrences(of: workspace.home.path, with: "~"),
                     size: size, lastUsed: used, verdict: .review))
             }

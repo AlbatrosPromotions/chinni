@@ -14,7 +14,7 @@ struct ChinniApp: App {
     }
 
     var body: some Scene {
-        Window("Chinni", id: "main") {
+        Window("Çinni", id: "main") {
             RootView()
                 .environment(model)
                 .environment(\.locale, Format.locale)

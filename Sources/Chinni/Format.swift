@@ -18,7 +18,7 @@ enum Format {
         let days = Int(Date().timeIntervalSince(date) / 86_400)
         switch days {
         case ..<1: return "bugun"
-        case 1: return "kecha"
+        case 1: return "keça"
         case ..<60: return "\(days) kun oldin"
         case ..<730: return "\(days / 30) oy oldin"
         default: return "\(days / 365) yil oldin"
@@ -45,10 +45,6 @@ extension EnvironmentValues {
     @Entry var palette = Palette(.home)
 }
 
-extension Font {
-    static func display(_ size: CGFloat) -> Font { .system(size: size, weight: .medium, design: .serif) }
-}
-
 struct GlazeButtonStyle: ButtonStyle {
     @Environment(\.palette) private var palette
     @Environment(\.isEnabled) private var isEnabled
@@ -56,7 +52,7 @@ struct GlazeButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 14, weight: .semibold))
+            .font(.ui(14, .semibold))
             .foregroundStyle(.white)
             .padding(.horizontal, 24)
             .frame(height: 42)
@@ -82,7 +78,7 @@ struct QuietButtonStyle: ButtonStyle {
     @State private var hovering = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 13, weight: .medium))
+            .font(.ui(13, .medium))
             .foregroundStyle(.primary.opacity(hovering ? 1 : 0.75))
             .padding(.horizontal, 14)
             .frame(height: 34)

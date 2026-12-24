@@ -5,12 +5,12 @@ public enum SafetyError: Error, Equatable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .outsideAllowedArea: "Ruxsat etilgan joydan tashqarida"
+        case .outsideAllowedArea: "Ruxsat etilgan joydan taşqarida"
         case .protectedPlace: "Himoyalangan joy"
-        case .missing: "Topilmadi, allaqachon oʻchirilgan"
+        case .missing: "Topilmadi, allaqaçon öçirilgan"
         case .notAWorktree: "Bu worktree emas"
-        case .changedSinceScan(let why): "Tekshiruvdan keyin oʻzgargan: \(why)"
-        case .appIsRunning: "Ilova ochiq. Avval uni yoping"
+        case .changedSinceScan(let why): "Tekşiruvdan keyin özgargan: \(why)"
+        case .appIsRunning: "Ilova oçiq. Avval uni yoping"
         case .noPermission: "macOS ruxsat bermadi"
         }
     }

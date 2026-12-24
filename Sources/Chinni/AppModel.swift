@@ -26,20 +26,20 @@ enum Section: String, CaseIterable, Identifiable {
     }
     var headline: String {
         switch self {
-        case .home: "Changni artamiz,\nchinni qoladi"
-        case .worktrees: "Claude qoldirgan\nish nusxalari"
-        case .junk: "Yigʻilib qolgan\nkesh va jurnallar"
+        case .home: "Çangni artamiz,\nçinni qoladi"
+        case .worktrees: "Claude qoldirgan\niş nusxalari"
+        case .junk: "Yiğilib qolgan\nkeş va jurnallar"
         case .large: "Joyni yeb yotgan\nkatta fayllar"
-        case .apps: "Ilovani izi bilan\noʻchirish"
+        case .apps: "Ilovani izi bilan\nöçiriş"
         }
     }
     var intro: String {
         switch self {
-        case .home: "Worktreeʼlar, kesh, katta fayllar va ilovalarni bir yoʻla koʻrib chiqadi. Siz tasdiqlamaguncha hech narsa oʻchmaydi."
-        case .worktrees: "Har bir worktree ichida saqlanmagan yoki yuborilmagan ish bor-yoʻqligi tekshiriladi. Faqat bexatarlari belgilanadi."
-        case .junk: "Ilovalar va dasturlash vositalari oʻzi qayta yaratadigan fayllar. Ochiq turgan ilovalarnikiga tegilmaydi."
-        case .large: "100 MB dan katta fayllar, uzoq vaqt ochilmaganlari alohida. Qaysi biri kerakligini oʻzingiz hal qilasiz."
-        case .apps: "Ilova bilan birga uning kesh, sozlama va boshqa qoldiqlarini ham topadi."
+        case .home: "Worktreeʼlar, keş, katta fayllar va ilovalarni bir yöla körib çiqadi. Siz tasdiqlamagunça heç narsa öçmaydi."
+        case .worktrees: "Har bir worktree içida saqlanmagan yoki yuborilmagan iş bor-yöqligi tekşiriladi. Faqat bexatarlari belgilanadi."
+        case .junk: "Ilovalar va dasturlaş vositalari özi qayta yaratadigan fayllar. Oçiq turgan ilovalarnikiga tegilmaydi."
+        case .large: "100 MB dan katta fayllar, uzoq vaqt oçilmaganlari alohida. Qaysi biri kerakligini özingiz hal qilasiz."
+        case .apps: "Ilova bilan birga uning keş, sozlama va boşqa qoldiqlarini ham topadi."
         }
     }
     var style: PlateStyle {
@@ -228,7 +228,7 @@ final class AppModel {
         case .worktrees:
             guard let git else {
                 target.show([])
-                target.notice = "Bu Macʼda git oʻrnatilmagan, shuning uchun worktreeʼlar tekshirilmadi."
+                target.notice = "Bu Macʼda git örnatilmagan, şuning uçun worktreeʼlar tekşirilmadi."
                 return
             }
             target.show(try await WorktreeScanner(workspace, git: git).scan(progress: report))
@@ -311,7 +311,7 @@ final class AppModel {
                 model.outcome.erased = true
                 gleam += 1
             } else {
-                model.notice = "\(failed.count) tasini Savatdan oʻchirib boʻlmadi. Savatni Finderʼda boʻshating yoki Chinniga toʻliq disk ruxsatini bering."
+                model.notice = "\(failed.count) tasini Savatdan öçirib bölmadi. Savatni Finderʼda böşating yoki Çinniga töliq disk ruxsatini bering."
             }
             refresh()
         }

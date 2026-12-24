@@ -41,7 +41,7 @@ public struct WorktreeScanner: Sendable {
                 rows += caches.sorted { $0.1 > $1.1 }.map { folder, size in
                     CleanItem(url: folder, kind: .buildCache(worktree: url),
                               name: String(folder.path.dropFirst(url.path.count + 1)), group: repo.lastPathComponent,
-                              note: "Qayta yigʻiladi, worktree joyida qoladi", size: size, lastUsed: state.lastActivity,
+                              note: "Qayta yiğiladi, worktree joyida qoladi", size: size, lastUsed: state.lastActivity,
                               verdict: .safe, preselected: mayPreselect)
                 }
             }
@@ -98,33 +98,33 @@ public struct WorktreeScanner: Sendable {
         var ignored = Ignored()
         func state(_ v: Verdict, _ note: String) -> State { State(verdict: v, note: note, lastActivity: activity, caches: ignored.caches) }
         let real = SafetyGuard.canonical(url).path
-        if busy.contains(where: { $0 == real || $0.hasPrefix(real + "/") }) { return state(.blocked, "Hozir ishlatilmoqda") }
-        if listed.locked { return state(.blocked, "Git uni qulflab qoʻygan") }
+        if busy.contains(where: { $0 == real || $0.hasPrefix(real + "/") }) { return state(.blocked, "Hozir işlatilmoqda") }
+        if listed.locked { return state(.blocked, "Git uni qulflab qöygan") }
         do {
             // Commits that no branch, tag or remote keeps would vanish with the worktree.
             let orphaned = try git.count(["HEAD", "--not", "--branches", "--tags", "--remotes"], in: url)
-            if orphaned > 0 { return state(.blocked, "\(orphaned) ta commit faqat shu yerda bor") }
+            if orphaned > 0 { return state(.blocked, "\(orphaned) ta commit faqat şu yerda bor") }
 
             ignored = try ignoredContents(url, repository: repository)
             let status = try git.run(["status", "--porcelain", "-z", "--untracked-files=normal"], in: url)
             let changed = status.split(separator: "\0").count
-            if changed > 0 { return state(.review, "Saqlanmagan oʻzgarishlar: \(changed) ta fayl") }
+            if changed > 0 { return state(.review, "Saqlanmagan özgarişlar: \(changed) ta fayl") }
 
             let gitFolder = URL(filePath: try git.run(["rev-parse", "--absolute-git-dir"], in: url).trimmingCharacters(in: .newlines))
             for unfinished in ["MERGE_HEAD", "rebase-merge", "rebase-apply", "CHERRY_PICK_HEAD", "REVERT_HEAD", "BISECT_LOG"]
             where FileManager.default.fileExists(atPath: gitFolder.appending(path: unfinished).path) {
                 return state(.review, "Tugallanmagan merge yoki rebase bor")
             }
-            if !nested.isEmpty { return state(.review, "Ichida boshqa repozitoriy bor") }
+            if !nested.isEmpty { return state(.review, "Içida boşqa repozitoriy bor") }
 
             if let file = ignored.unique {
-                return state(.review, "Gitʼda yoʻq fayl bor: \(file)")
+                return state(.review, "Gitʼda yöq fayl bor: \(file)")
             }
             let unpushed = try git.count(["HEAD", "--not", "--remotes"], in: url)
             if unpushed > 0 { return state(.review, "\(unpushed) ta commit serverga yuborilmagan, branchʼda qoladi") }
             return state(.safe, "Hammasi serverda saqlangan")
         } catch {
-            return state(.review, "Git holatini oʻqib boʻlmadi")
+            return state(.review, "Git holatini öqib bölmadi")
         }
     }
 
@@ -201,7 +201,7 @@ public struct WorktreeScanner: Sendable {
     /// Checked again right before a cache folder is moved.
     func confirmCache(_ folder: URL, in worktree: URL) throws {
         let real = SafetyGuard.canonical(worktree).path
-        if Self.workingDirectories().contains(where: { $0 == real || $0.hasPrefix(real + "/") }) { throw SafetyError.changedSinceScan("hozir ishlatilmoqda") }
+        if Self.workingDirectories().contains(where: { $0 == real || $0.hasPrefix(real + "/") }) { throw SafetyError.changedSinceScan("hozir işlatilmoqda") }
         let path = folder.path
         guard (try? git.run(["check-ignore", "-q", "--", path], in: worktree)) != nil,
               try git.run(["ls-files", "-z", "--", path], in: worktree).isEmpty

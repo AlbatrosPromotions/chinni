@@ -37,20 +37,17 @@ struct IntroView: View {
     var body: some View {
         GeometryReader { geo in
             VStack(alignment: .leading, spacing: 0) {
-                Text(model.section.headline)
-                    .font(.display(min(40, geo.size.width * 0.044)))
-                    .lineSpacing(1)
-                    .fixedSize()
+                Headline(text: model.section.headline, size: min(42, geo.size.width * 0.046))
                 Text(model.section.intro)
-                    .font(.system(size: 14))
+                    .font(.ui(14))
                     .lineSpacing(4)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 16)
                 if let notice = model.notice {
-                    Text(notice).font(.system(size: 13, weight: .medium)).padding(.top, 12)
+                    Text(notice).font(.ui(13, .medium)).padding(.top, 12)
                 }
-                Button("Tekshirish") { app.scan(model.section) }
+                Button("Tekşiriş") { app.scan(model.section) }
                     .buttonStyle(GlazeButtonStyle())
                     .keyboardShortcut(.defaultAction)
                     .padding(.top, 28)
@@ -62,6 +59,20 @@ struct IntroView: View {
     }
 }
 
+/// The display face has tall built-in leading, so the lines are stacked closer than `Text` allows.
+private struct Headline: View {
+    let text: String
+    let size: CGFloat
+    var body: some View {
+        VStack(alignment: .leading, spacing: size * -0.2) {
+            ForEach(text.components(separatedBy: "\n"), id: \.self) { Text($0).fixedSize() }
+        }
+        .font(.display(size))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
 /// A large figure with its unit set smaller beside it.
 struct BigSize: View {
     let bytes: Int64
@@ -69,8 +80,8 @@ struct BigSize: View {
     var body: some View {
         let p = Format.parts(bytes)
         HStack(alignment: .firstTextBaseline, spacing: size * 0.12) {
-            Text(p.number).font(.display(size).monospacedDigit()).contentTransition(.numericText(value: Double(bytes)))
-            Text(p.unit).font(.display(size * 0.46)).foregroundStyle(.secondary)
+            Text(p.number).font(.display(size)).contentTransition(.numericText(value: Double(bytes)))
+            Text(p.unit).font(.display(max(14, size * 0.46))).foregroundStyle(.secondary)
         }
         .animation(.snappy(duration: 0.3), value: bytes)
         .accessibilityElement(children: .combine)
@@ -98,20 +109,20 @@ struct ScanningView: View {
         UnderPlate {
             BigSize(bytes: model.progress.bytesFound)
             Text(short(model.progress.path))
-                .font(.system(size: 12))
+                .font(.ui(12))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .padding(.top, 4)
                 .frame(height: 20)
-            Button("Toʻxtatish") { app.cancel(model.section) }
+            Button("Töxtatiş") { app.cancel(model.section) }
                 .buttonStyle(QuietButtonStyle())
                 .keyboardShortcut(.cancelAction)
                 .padding(.top, 20)
         }
     }
     private func short(_ path: String) -> String {
-        path.isEmpty ? "Boshlanmoqda" : path.replacingOccurrences(of: app.workspace.home.path, with: "~")
+        path.isEmpty ? "Boşlanmoqda" : path.replacingOccurrences(of: app.workspace.home.path, with: "~")
     }
 }
 
@@ -120,8 +131,8 @@ struct CleaningView: View {
     var body: some View {
         UnderPlate {
             Text("Supurilmoqda").font(.display(34))
-            Text("Fayllar Savatga koʻchirilmoqda")
-                .font(.system(size: 13)).foregroundStyle(.secondary).padding(.top, 8)
+            Text("Fayllar Savatga köçirilmoqda")
+                .font(.ui(13)).foregroundStyle(.secondary).padding(.top, 8)
         }
     }
 }
@@ -135,25 +146,25 @@ struct DoneView: View {
         let o = model.outcome
         GeometryReader { geo in
             VStack(spacing: 0) {
-                Text(o.removed.isEmpty ? "Hech narsa koʻchirilmadi" : "Chinnidek toza").font(.display(38))
+                Text(o.removed.isEmpty ? "Heç narsa köçirilmadi" : "Çinnidek toza").font(.display(38))
                 if !o.removed.isEmpty {
-                    Text(o.erased ? "\(Format.size(o.bytes)) butunlay oʻchirildi." : "\(Format.size(o.bytes)) Savatga koʻchirildi. Joy Savatdan oʻchirilgach boʻshaydi.")
-                        .font(.system(size: 14))
+                    Text(o.erased ? "\(Format.size(o.bytes)) butunlay öçirildi." : "\(Format.size(o.bytes)) Savatga köçirildi. Joy Savatdan öçirilgaç böşaydi.")
+                        .font(.ui(14))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                         .padding(.top, 10)
                 }
                 HStack(spacing: 12) {
                     if !o.erased, !o.removed.isEmpty {
-                        Button("Joyni hozir boʻshatish") { asking = true }.buttonStyle(GlazeButtonStyle())
-                        Button("Savatda qoldirish") { app.finish(model.section) }.buttonStyle(QuietButtonStyle())
+                        Button("Joyni hozir böşatiş") { asking = true }.buttonStyle(GlazeButtonStyle())
+                        Button("Savatda qoldiriş") { app.finish(model.section) }.buttonStyle(QuietButtonStyle())
                     } else {
                         Button("Tayyor") { app.finish(model.section) }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
                     }
                 }
                 .padding(.top, 24)
                 if let notice = model.notice {
-                    Text(notice).font(.system(size: 12)).multilineTextAlignment(.center).padding(.top, 14)
+                    Text(notice).font(.ui(12)).multilineTextAlignment(.center).padding(.top, 14)
                 }
                 if !o.failures.isEmpty { FailureList(failures: o.failures).padding(.top, 16) }
             }
@@ -161,11 +172,11 @@ struct DoneView: View {
             .frame(maxWidth: .infinity)
             .padding(.top, geo.size.height * 0.645)
         }
-        .confirmationDialog("\(Format.size(o.bytes)) butunlay oʻchirilsinmi?", isPresented: $asking) {
-            Button("Butunlay oʻchirish", role: .destructive) { app.eraseTrashed(model.section) }
-            Button("Bekor qilish", role: .cancel) {}
+        .confirmationDialog("\(Format.size(o.bytes)) butunlay öçirilsinmi?", isPresented: $asking) {
+            Button("Butunlay öçiriş", role: .destructive) { app.eraseTrashed(model.section) }
+            Button("Bekor qiliş", role: .cancel) {}
         } message: {
-            Text("Chinni hozir Savatga koʻchirgan \(o.removed.count) ta narsa qaytarib boʻlmaydigan qilib oʻchiriladi. Savatdagi boshqa fayllaringizga tegilmaydi.")
+            Text("Çinni hozir Savatga köçirgan \(o.removed.count) ta narsa qaytarib bölmaydigan qilib öçiriladi. Savatdagi boşqa fayllaringizga tegilmaydi.")
         }
     }
 }
@@ -174,9 +185,9 @@ struct FailureList: View {
     let failures: [RemovalFailure]
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text("\(failures.count) tasi joyida qoldi").font(.system(size: 12, weight: .semibold))
+            Text("\(failures.count) tasi joyida qoldi").font(.ui(12, .semibold))
             ForEach(failures.prefix(3), id: \.item.id) { f in
-                Text("\(f.item.name): \(f.reason)").font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                Text("\(f.item.name): \(f.reason)").font(.ui(12)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             }
         }
     }

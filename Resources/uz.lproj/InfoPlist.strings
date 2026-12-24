@@ -1,0 +1,3 @@
+/* The file stays Chinni.app; Finder and the menu show the name in the new alphabet. */
+CFBundleDisplayName = "Çinni";
+CFBundleName = "Çinni";

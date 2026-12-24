@@ -9,10 +9,10 @@ struct ResultsHeader: View {
         VStack(alignment: .leading, spacing: 2) {
             BigSize(bytes: bytes, size: 50)
             HStack(spacing: 14) {
-                Text(caption).font(.system(size: 13)).foregroundStyle(.secondary)
-                Button("Qayta tekshirish", action: rescan)
+                Text(caption).font(.ui(13)).foregroundStyle(.secondary)
+                Button("Qayta tekşiriş", action: rescan)
                     .buttonStyle(.link)
-                    .font(.system(size: 13))
+                    .font(.ui(13))
                     .foregroundStyle(.primary)
             }
         }
@@ -76,8 +76,8 @@ struct EmptyResult: View {
     let notice: String?
     var body: some View {
         VStack(spacing: 8) {
-            Text(notice == nil ? "Bu yer allaqachon toza" : "Tekshirib boʻlmadi").font(.display(26))
-            if let notice { Text(notice).font(.system(size: 13)).foregroundStyle(.secondary) }
+            Text(notice == nil ? "Bu yer allaqaçon toza" : "Tekşirib bölmadi").font(.display(26))
+            if let notice { Text(notice).font(.ui(13)).foregroundStyle(.secondary) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -90,14 +90,14 @@ struct CleanBar: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 1) {
-                Text(count == 0 ? "Hech narsa tanlanmagan" : "\(Format.size(bytes)) tanlandi")
-                    .font(.system(size: 14, weight: .semibold).monospacedDigit())
+                Text(count == 0 ? "Heç narsa tanlanmagan" : "\(Format.size(bytes)) tanlandi")
+                    .font(.ui(14, .semibold, digits: true))
                     .contentTransition(.numericText())
-                Text("\(count) ta, avval Savatga koʻchadi").font(.system(size: 12)).foregroundStyle(.secondary)
+                Text("\(count) ta, avval Savatga köçadi").font(.ui(12)).foregroundStyle(.secondary)
                     .opacity(count == 0 ? 0 : 1)
             }
             Spacer()
-            Button("Tozalash", action: action).buttonStyle(GlazeButtonStyle()).disabled(count == 0)
+            Button("Tozalaş", action: action).buttonStyle(GlazeButtonStyle()).disabled(count == 0)
         }
         .animation(.snappy(duration: 0.25), value: bytes)
         .padding(.horizontal, 6)
@@ -139,10 +139,10 @@ struct ConfirmSheet: View {
     var body: some View {
         let risky = items.filter { $0.verdict == .review }.count
         VStack(alignment: .leading, spacing: 0) {
-            Text("\(Format.size(items.reduce(0) { $0 + $1.size })) Savatga koʻchirilsinmi?").font(.display(24))
+            Text("\(Format.size(items.reduce(0) { $0 + $1.size })) Savatga köçirilsinmi?").font(.display(24))
             Text(risky == 0 ? "Hammasi qayta yaratiladi yoki serverda saqlangan."
-                 : "\(risky) tasini oʻzingiz tanladingiz. Ularni yana bir koʻrib chiqing.")
-                .font(.system(size: 13)).foregroundStyle(.secondary).padding(.top, 6)
+                 : "\(risky) tasini özingiz tanladingiz. Ularni yana bir körib çiqing.")
+                .font(.ui(13)).foregroundStyle(.secondary).padding(.top, 6)
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(items) { item in
@@ -150,14 +150,14 @@ struct ConfirmSheet: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 // On its own, "node_modules" does not say which worktree it is from.
                                 Text(item.parentID.map { "\(($0 as NSString).lastPathComponent)/\(item.name)" } ?? item.name)
-                                    .font(.system(size: 13, weight: .medium)).lineLimit(1).truncationMode(.middle)
-                                Text(item.note).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                                    .font(.ui(13, .medium)).lineLimit(1).truncationMode(.middle)
+                                Text(item.note).font(.ui(11)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                             }
                             Spacer()
                             if item.verdict == .review {
                                 Image(systemName: "exclamationmark.circle").foregroundStyle(.orange).accessibilityLabel("Diqqat")
                             }
-                            Text(Format.size(item.size)).font(.system(size: 12).monospacedDigit()).foregroundStyle(.secondary)
+                            Text(Format.size(item.size)).font(.ui(12, digits: true)).foregroundStyle(.secondary)
                         }
                         .padding(.horizontal, 14).padding(.vertical, 8)
                     }
@@ -169,8 +169,8 @@ struct ConfirmSheet: View {
             .padding(.vertical, 18)
             HStack(spacing: 12) {
                 Spacer()
-                Button("Bekor qilish", action: cancel).buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
-                Button("Savatga koʻchirish", action: confirm).buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
+                Button("Bekor qiliş", action: cancel).buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
+                Button("Savatga köçiriş", action: confirm).buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
             }
         }
         .padding(28)
@@ -219,7 +219,7 @@ struct RevealButton: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(.secondary)
-        .help("Finderʼda koʻrsatish")
+        .help("Finderʼda körsatiş")
     }
 }
 
@@ -233,15 +233,15 @@ struct ItemRow: View {
         HStack(spacing: 13) {
             Tick(isOn: on, enabled: item.verdict != .blocked)
             VStack(alignment: .leading, spacing: 2) {
-                Text(item.name).font(.system(size: 13, weight: .medium)).lineLimit(1).truncationMode(.middle)
+                Text(item.name).font(.ui(13, .medium)).lineLimit(1).truncationMode(.middle)
                 NoteLine(item: item)
             }
             Spacer(minLength: 12)
             RevealButton(url: item.url).opacity(hovering ? 1 : 0)
             if let ago = Format.ago(item.lastUsed) {
-                Text(ago).font(.system(size: 12)).foregroundStyle(.secondary).frame(width: 84, alignment: .trailing)
+                Text(ago).font(.ui(12)).foregroundStyle(.secondary).frame(width: 84, alignment: .trailing)
             }
-            Text(Format.size(item.size)).font(.system(size: 13, weight: .medium).monospacedDigit()).frame(width: 72, alignment: .trailing)
+            Text(Format.size(item.size)).font(.ui(13, .medium, digits: true)).frame(width: 72, alignment: .trailing)
         }
         // Caches sit under the worktree they belong to.
         .padding(.leading, item.parentID == nil ? 12 : 44)
@@ -263,7 +263,7 @@ struct NoteLine: View {
         // Large files are always the person's choice, so a warning on every row would say nothing.
         let warns = item.verdict != .safe && item.kind != .largeFile
         Text(item.note)
-            .font(.system(size: 12))
+            .font(.ui(12))
             .foregroundStyle(warns ? AnyShapeStyle(Warn()) : AnyShapeStyle(.secondary))
             .lineLimit(1)
             .truncationMode(.middle)
@@ -286,16 +286,16 @@ struct GroupHeader: View {
         let safe = group.items.filter { $0.verdict == .safe }
         let all = !safe.isEmpty && safe.allSatisfy { model.selection.contains($0.id) }
         HStack(spacing: 10) {
-            Text(group.title).font(.system(size: 13, weight: .semibold))
-            Text("\(group.items.count { $0.parentID == nil }) ta").font(.system(size: 12)).foregroundStyle(.secondary)
+            Text(group.title).font(.ui(13, .semibold))
+            Text("\(group.items.count { $0.parentID == nil }) ta").font(.ui(12)).foregroundStyle(.secondary)
             Spacer()
             if !safe.isEmpty {
-                Button(all ? "Tanlovni olish" : "Bexatarlarini tanlash") { model.toggleSafe(in: group) }
+                Button(all ? "Tanlovni oliş" : "Bexatarlarini tanlaş") { model.toggleSafe(in: group) }
                     .buttonStyle(.plain)
-                    .font(.system(size: 12))
+                    .font(.ui(12))
                     .foregroundStyle(.secondary)
             }
-            Text(Format.size(group.size)).font(.system(size: 13, weight: .semibold).monospacedDigit()).frame(minWidth: 72, alignment: .trailing)
+            Text(Format.size(group.size)).font(.ui(13, .semibold, digits: true)).frame(minWidth: 72, alignment: .trailing)
         }
         .padding(.horizontal, 20)
         .frame(height: 42)
@@ -316,9 +316,9 @@ struct AppRow: View {
                 Tick(isOn: on, enabled: app.app.verdict != .blocked)
                 Image(nsImage: NSWorkspace.shared.icon(forFile: app.app.url.path)).resizable().frame(width: 32, height: 32)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(app.app.name).font(.system(size: 13, weight: .medium)).lineLimit(1)
+                    Text(app.app.name).font(.ui(13, .medium)).lineLimit(1)
                     Text(app.app.verdict == .blocked ? app.app.note : app.leftovers.isEmpty ? "Qoldiq topilmadi" : "\(app.leftovers.count) ta qoldiq, \(Format.size(app.total - app.app.size))")
-                        .font(.system(size: 12)).foregroundStyle(.secondary)
+                        .font(.ui(12)).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 12)
                 if !app.leftovers.isEmpty {
@@ -326,9 +326,9 @@ struct AppRow: View {
                         Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
                             .rotationEffect(.degrees(open ? 90 : 0)).frame(width: 28, height: 28).contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel("Qoldiqlarni koʻrsatish")
+                    .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel("Qoldiqlarni körsatiş")
                 }
-                Text(Format.size(app.total)).font(.system(size: 13, weight: .medium).monospacedDigit()).frame(width: 72, alignment: .trailing)
+                Text(Format.size(app.total)).font(.ui(13, .medium, digits: true)).frame(width: 72, alignment: .trailing)
             }
             .padding(.horizontal, 12)
             .frame(height: 54)
@@ -341,10 +341,10 @@ struct AppRow: View {
                 ForEach(app.leftovers) { item in
                     HStack(spacing: 10) {
                         Tick(isOn: model.selection.contains(item.id), enabled: item.verdict != .blocked)
-                        Text(item.name).font(.system(size: 12)).lineLimit(1).truncationMode(.middle)
-                        Text(item.note).font(.system(size: 11)).foregroundStyle(.secondary)
+                        Text(item.name).font(.ui(12)).lineLimit(1).truncationMode(.middle)
+                        Text(item.note).font(.ui(11)).foregroundStyle(.secondary)
                         Spacer()
-                        Text(Format.size(item.size)).font(.system(size: 12).monospacedDigit()).foregroundStyle(.secondary)
+                        Text(Format.size(item.size)).font(.ui(12, digits: true)).foregroundStyle(.secondary)
                     }
                     .padding(.leading, 66).padding(.trailing, 20)
                     .frame(height: 32)
@@ -366,7 +366,7 @@ struct HomeResults: View {
     var body: some View {
         let ready = app[.worktrees].selectedSize + app[.junk].selectedSize
         VStack(spacing: 0) {
-            ResultsHeader(bytes: ready, caption: "kamida shuncha joy bexatar boʻshaydi") { app.scan(.home) }
+            ResultsHeader(bytes: ready, caption: "kamida şunça joy bexatar böşaydi") { app.scan(.home) }
             VStack(spacing: 0) {
                 ForEach(AppModel.parts) { part in
                     HomeRow(model: app[part]) {
@@ -397,8 +397,8 @@ struct HomeRow: View {
         switch model.section {
         case .worktrees: return "\(model.items.count { $0.parentID == nil }) ta topildi, \(Format.size(model.selectedSize)) bexatar tozalanadi"
         case .junk: return "\(model.items.count) ta papka, \(model.selection.count) tasi tanlandi"
-        case .large: return "\(model.items.count) ta fayl, oʻzingiz tanlaysiz"
-        default: return "\(model.apps.count) ta ilova, oʻzingiz tanlaysiz"
+        case .large: return "\(model.items.count) ta fayl, özingiz tanlaysiz"
+        default: return "\(model.apps.count) ta ilova, özingiz tanlaysiz"
         }
     }
 
@@ -410,8 +410,8 @@ struct HomeRow: View {
                     .foregroundStyle(Palette(model.section.style).mark(scheme))
                     .frame(width: 30)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(model.section == .worktrees ? "Claude worktreeʼlari" : model.section.title).font(.system(size: 15, weight: .semibold))
-                    Text(detail).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                    Text(model.section == .worktrees ? "Claude worktreeʼlari" : model.section.title).font(.ui(15, .semibold))
+                    Text(detail).font(.ui(12)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()
                 BigSize(bytes: model.found, size: 24)
