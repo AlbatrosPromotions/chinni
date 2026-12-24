@@ -289,7 +289,7 @@ private struct SearchResults: View {
                     .padding(.bottom, 8)
                 }
                 .modifier(Panel())
-                CleanBar(count: model.selection.count, bytes: model.selectedSize, action: clean)
+                CleanBar(count: model.selection.count, bytes: model.selectedSize, direct: model.selected.count(where: \.skipsTrash), action: clean)
                     .disabled(model.phase != .results)
             }
         }

@@ -89,7 +89,7 @@ struct CleanBar: View {
     let count: Int
     let bytes: Int64
     /// How many of them no Trash can bring back.
-    var direct = 0
+    let direct: Int
     let action: () -> Void
     var body: some View {
         HStack {
@@ -396,7 +396,8 @@ struct HomeResults: View {
             }
             .modifier(Panel())
             Spacer(minLength: 0)
-            CleanBar(count: AppModel.safeParts.reduce(0) { $0 + app[$1].selection.count }, bytes: ready) { asking = true }
+            CleanBar(count: AppModel.safeParts.reduce(0) { $0 + app[$1].selection.count }, bytes: ready,
+                     direct: AppModel.safeParts.reduce(0) { $0 + app[$1].selected.count(where: \.skipsTrash) }) { asking = true }
         }
         .padding(.leading, 20)
         .padding(.trailing, 28)
