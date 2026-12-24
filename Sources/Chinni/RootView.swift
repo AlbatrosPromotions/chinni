@@ -161,9 +161,12 @@ struct DiskMeter: View {
 }
 
 struct AccessNote: View {
+    static func openSettings() {
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!)
+    }
     var body: some View {
         Button {
-            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!)
+            Self.openSettings()
         } label: {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Töliq disk ruxsati yöq").font(.ui(12, .semibold))

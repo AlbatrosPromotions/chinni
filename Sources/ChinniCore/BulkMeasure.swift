@@ -75,8 +75,23 @@ final class BulkMeasure: Sendable {
                 for (inode, bytes) in linked where s.links.insert(inode).inserted { s.total.size += bytes }
             }
         }
+        _ = Self.list(path, device, buffer, capacity) { e in
+            if e.name == ".git", path != root { nested.append(path) }
+            if e.type == VDIR.rawValue { return folders.append(path + "/" + e.name) }
+            if e.type == VREG.rawValue { newest = max(newest, e.modified) }
+            if e.links > 1 { linked.append((e.inode, e.bytes)) } else { size += e.bytes }
+        }
+    }
+
+    struct Entry {
+        var name = "", type: fsobj_type_t = 0, modified = 0, inode: UInt64 = 0
+        var links: UInt32 = 1, bytes: Int64 = 0
+    }
+
+    /// Everything directly inside one folder, except what belongs to another volume. False when the folder cannot be opened.
+    static func list(_ path: String, _ device: dev_t, _ buffer: UnsafeMutableRawPointer, _ capacity: Int, each: (Entry) -> Void) -> Bool {
         let fd = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
-        guard fd >= 0 else { return }
+        guard fd >= 0 else { return false }
         defer { close(fd) }
 
         var list = attrlist()
@@ -88,7 +103,7 @@ final class BulkMeasure: Sendable {
 
         while true {
             let count = getattrlistbulk(fd, &list, buffer, capacity, UInt64(FSOPT_ATTR_CMN_EXTENDED))
-            guard count > 0 else { return }
+            guard count > 0 else { return true }
             var entry = UnsafeRawPointer(buffer)
             for _ in 0..<count {
                 let length = Int(entry.loadUnaligned(as: UInt32.self))
@@ -101,28 +116,21 @@ final class BulkMeasure: Sendable {
                     return cursor.loadUnaligned(as: type)
                 }
                 func has(_ bit: some BinaryInteger) -> Bool { returned.commonattr & attrgroup_t(truncatingIfNeeded: bit) != 0 }
-                var name = "", dev = device, type: fsobj_type_t = 0, modified = timespec(), inode: UInt64 = 0
+                var e = Entry(), dev = device
                 if has(ATTR_CMN_NAME) {
                     let at = cursor, ref = take(attrreference_t.self)
-                    name = String(cString: (at + Int(ref.attr_dataoffset)).assumingMemoryBound(to: CChar.self))
+                    e.name = String(cString: (at + Int(ref.attr_dataoffset)).assumingMemoryBound(to: CChar.self))
                 }
                 if has(ATTR_CMN_DEVID) { dev = take(dev_t.self) }
-                if has(ATTR_CMN_OBJTYPE) { type = take(fsobj_type_t.self) }
-                if has(ATTR_CMN_MODTIME) { modified = take(timespec.self) }
-                if has(ATTR_CMN_FILEID) { inode = take(UInt64.self) }
-                guard !name.isEmpty, dev == device else { continue }
-                if name == ".git", path != root { nested.append(path) }
-                if type == VDIR.rawValue {
-                    folders.append(path + "/" + name)
-                    continue
-                }
-                var links: UInt32 = 1, bytes: Int64 = 0
-                if returned.fileattr & attrgroup_t(ATTR_FILE_LINKCOUNT) != 0 { links = take(UInt32.self) }
-                if returned.fileattr & attrgroup_t(ATTR_FILE_ALLOCSIZE) != 0 { bytes = take(Int64.self) }
+                if has(ATTR_CMN_OBJTYPE) { e.type = take(fsobj_type_t.self) }
+                if has(ATTR_CMN_MODTIME) { e.modified = take(timespec.self).tv_sec }
+                if has(ATTR_CMN_FILEID) { e.inode = take(UInt64.self) }
+                guard !e.name.isEmpty, dev == device else { continue }
+                if returned.fileattr & attrgroup_t(ATTR_FILE_LINKCOUNT) != 0 { e.links = take(UInt32.self) }
+                if returned.fileattr & attrgroup_t(ATTR_FILE_ALLOCSIZE) != 0 { e.bytes = take(Int64.self) }
                 // Blocks shared with a clone stay on disk, so only private ones count as reclaimable.
-                if returned.forkattr & attrgroup_t(ATTR_CMNEXT_PRIVATESIZE) != 0 { bytes = min(bytes, take(Int64.self)) }
-                if type == VREG.rawValue { newest = max(newest, modified.tv_sec) }
-                if links > 1 { linked.append((inode, bytes)) } else { size += bytes }
+                if returned.forkattr & attrgroup_t(ATTR_CMNEXT_PRIVATESIZE) != 0 { e.bytes = min(e.bytes, take(Int64.self)) }
+                each(e)
             }
         }
     }

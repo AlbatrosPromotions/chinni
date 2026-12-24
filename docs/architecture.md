@@ -46,6 +46,16 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - Faqat xabar beradi. Bu yoʻldan `Remover` chaqirilmasin.
 - Sinash: boshqa id bilan DEBUG yigʻma, `CHINNI_SANDBOX` va `CHINNI_TRIAL=9,1000` (boʻsh, jami GB), `--watch`. `CHINNI_WATCH=on|off|status` launchd bilan gaplashadi. Ilova `/private/tmp` da tursa, macOS xabarga ruxsat bermaydi.
 
+## Disk xaritasi (`DiskMap`, `MapModel`, `MapPaint`, `MapView`)
+- Uy papkasi, ilovalar papkasi, `/Library`, `/opt`, `/usr/local` va `/Users/Shared` bir marta kezilib, har papka hajmi tekis roʻyxatlarda yigʻiladi (millionlab papkaga xotira yetsin). Eng kami 1 MB boʻlganlari daraxtga kiradi, papkada koʻpi bilan 48 ta, qolgani `.small` ga yigʻiladi.
+- Hajm qoidasi boshqa boʻlimlar bilan bir xil (`BulkMeasure.list`), shuning uchun bitta papka ikki xil son koʻrsatmaydi. Diskning band qismidan oʻqilgani ayrilsa, "macOS va boşqalar" chiqadi: tizim, swap, klonlar, ochilmagan papkalar.
+- Toʻliq disk ruxsati boʻlmasa `Library/Containers` kabi papkalar ochilmaydi, aks holda macOS har safar soʻrardi.
+- Xarita hech narsa oʻchirmaydi. Faqat shu joyni tozalay oladigan boʻlimga havola beradi (`MapModel.cleaner`).
+- Boʻlaklar alohida teksturaga chiziladi (`MapPainter`), lagan shaderi uni sir ostiga qoʻyadi. Boʻsh joy boʻyalmaydi: oq chinni boʻsh joy degani.
+- Ichiga kirish: eski va yangi koʻrinish bitta doiraning ikki balandligi, shuning uchun har boʻlakning ikkalasida ham oʻrni bor (`MapModel.move`).
+- Laganning oʻrni bitta joyda, `MapFrame` da: renderer ham, bosishni sezadigan qism ham shundan oladi.
+- Sinash: `CHINNI_WALK=map:demo` (uydirma disk), `CHINNI_OPEN="Uy papkasi/Projects"`, `CHINNI_HOVER`, `CHINNI_TOUCH=1` (haqiqiy bosishlar), `CHINNI_SIZE=980x660`.
+
 ## Tuzoqlar
 - Bloklovchi ishni `DispatchQueue` ga berib Swift task ichida kutma: testlar qotib qolgan. `BulkMeasure` oddiy `Thread` ishlatadi.
 - `resolvingSymlinksInPath` `/private` ni yashiradi, yoʻl solishtirish buziladi. `Workspace.real` ishlat.
