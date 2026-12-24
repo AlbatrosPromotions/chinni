@@ -56,7 +56,7 @@ extension Diagnosis {
         // Closing a tool could throw work away, and a project stands for several tools at once, so there the project is named.
         func step(_ top: Program?, _ bench: Bench?) -> Step {
             guard let top else { return .none }
-            if top.tool != nil, let bench { return .look(bench) }
+            if top.tool != nil { return bench.map { .look($0) } ?? .none }
             return top.isSystem ? .wait : .close(top)
         }
         func memoryStep() -> Step { step(byMemory, s.benches.max { $0.memory < $1.memory }) }

@@ -16,7 +16,7 @@ import SwiftUI
         // `swift build` makes a bare binary, so read the fonts from the repository.
         URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Resources/Fonts").standardizedFileURL
         #else
-        Bundle.main.resourceURL?.appending(path: "Fonts")
+        BarControl.resources.appending(path: "Fonts")
         #endif
     }
 

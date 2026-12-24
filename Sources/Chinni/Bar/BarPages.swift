@@ -31,7 +31,7 @@ struct BarPage: View {
 
     /// The plate steps back while there is something to read.
     private var room: some View {
-        (scheme == .dark ? Color(red: 0.045, green: 0.058, blue: 0.108) : Color(red: 0.938, green: 0.944, blue: 0.950)).opacity(0.93)
+        (scheme == .dark ? Color(red: 0.045, green: 0.058, blue: 0.108) : Color(red: 0.938, green: 0.944, blue: 0.950)).opacity(0.955)
     }
 
     @ViewBuilder private var content: some View {
@@ -123,17 +123,17 @@ private struct DiskPage: View {
 private struct MemoryPage: View {
     let v: Vitals
     var body: some View {
-        let m = v.memory, p = Format.parts(m.used)
-        Lead(number: p.number, unit: p.unit, note: "band, jami \(Format.size(m.total)). \(BarText.pressure(m.pressure)).")
+        let m = v.memory, p = Format.memoryParts(m.used)
+        Lead(number: p.number, unit: p.unit, note: "band, jami \(Format.memory(m.total)). \(BarText.pressure(m.pressure)).")
         Shares(parts: [
             .init(id: "Ilovalar", bytes: m.apps, color: Shares.color(0)),
             .init(id: "macOS özi", bytes: m.wired, color: Shares.color(1)),
             .init(id: "Siqib qöyilgan", bytes: m.compressed, color: Shares.color(2)),
             .init(id: "Keş, kerak bölsa böşaydi", bytes: m.cached, color: Shares.color(4)),
         ], total: m.total)
-        Facts { Fact(name: "Diskka köçirilgan", value: Format.size(m.swap), isWarning: m.swap > m.total / 2) }
+        Facts { Fact(name: "Diskka köçirilgan", value: Format.memory(m.swap), isWarning: m.swap > m.total / 2) }
         Caption("Eng köp olganlar")
-        ProgramList(programs: Array(v.programs.prefix(8)), value: { Format.size($0.memory) }, note: { _ in nil })
+        ProgramList(programs: Array(v.programs.prefix(8)), value: { Format.memory($0.memory) }, note: { _ in nil })
     }
 }
 
@@ -176,14 +176,18 @@ private struct CoreBars: View {
     @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
     var body: some View {
-        HStack(alignment: .bottom, spacing: 4) {
-            ForEach(cores.indices, id: \.self) { i in
-                RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(.primary.opacity(0.08))
-                    .overlay(alignment: .bottom) {
-                        RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(palette.mark(scheme)).frame(height: max(2, 30 * cores[i]))
-                    }
-                    .frame(height: 30)
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text("Yadrolar").foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+            HStack(alignment: .bottom, spacing: 5) {
+                ForEach(cores.indices, id: \.self) { i in
+                    Capsule().fill(.primary.opacity(0.10))
+                        .overlay(alignment: .bottom) { Capsule().fill(palette.mark(scheme)).frame(height: max(5, 24 * cores[i])) }
+                        .clipShape(Capsule())
+                        .frame(width: 5, height: 24)
+                }
             }
+            .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 6 }
         }
         .animation(.spring(duration: 0.6), value: cores)
         .accessibilityHidden(true)
@@ -253,11 +257,11 @@ private struct WorkPage: View {
         if v.benches.isEmpty {
             Text("Hozir heç bir loyihada iş ketmayapti.").foregroundStyle(.secondary)
         } else {
-            let total = v.benches.reduce(0) { $0 + $1.memory }, p = Format.parts(total)
+            let total = v.benches.reduce(0) { $0 + $1.memory }, p = Format.memoryParts(total)
             Lead(number: p.number, unit: p.unit, note: "xotira \(v.benches.count) ta loyihada. \(BarText.work(v)).")
             VStack(spacing: 6) {
                 ForEach(v.benches) { b in
-                    RunRow(name: BarText.name(b), detail: BarText.detail(b), value: Format.size(b.memory), note: b.cpu >= 0.1 ? "\(BarText.cores(b.cpu)) yadro" : nil) {
+                    RunRow(name: BarText.name(b), detail: BarText.detail(b), value: Format.memory(b.memory), note: b.cpu >= 0.1 ? "\(BarText.cores(b.cpu)) yadro" : nil) {
                         Image(systemName: b.folder == Bench.simulators ? "iphone" : b.folder == Bench.containers ? "shippingbox" : b.sessions > 0 ? "sparkle" : "folder")
                             .font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
                             .frame(width: 22, height: 22).background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
@@ -270,7 +274,7 @@ private struct WorkPage: View {
             Caption("Oçiq portlar")
             VStack(spacing: 6) {
                 ForEach(v.listeners) { l in
-                    RunRow(name: [BarText.name(l), l.project].compactMap(\.self).joined(separator: ", "), detail: BarText.detail(l), value: Format.size(l.memory),
+                    RunRow(name: [BarText.name(l), l.project].compactMap(\.self).joined(separator: ", "), detail: BarText.detail(l), value: Format.memory(l.memory),
                            isWarning: l.isIdle() && l.tool != .database,
                            stop: ("Töxtatiş", { model.question = .listener(l) }),
                            open: l.tool == .database || l.tool == .docker ? nil : ("Oçiş", { NSWorkspace.shared.open(URL(string: "http://localhost:\(l.port)")!) }),

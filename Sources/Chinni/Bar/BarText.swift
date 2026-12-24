@@ -84,7 +84,7 @@ enum BarText {
         switch d.cause {
         case .fine: return "Mac yengil işlayapti, heç narsa qiliş şart emas."
         case .memory:
-            let moved = v.memory.swap > 1_000_000_000 ? "\(Format.size(v.memory.swap)) sekin diskka köçirilgan." : "Ilovalar joy talaşyapti."
+            let moved = v.memory.swap > 1_000_000_000 ? "\(Format.memory(v.memory.swap)) sekin diskka köçirilgan." : "Ilovalar joy talaşyapti."
             guard let who else { return moved }
             return "\(moved) Eng köp olgani: \(who)."
         case .heat: return "Sovuş uçun sekinlaşdi." + (who.map { " Eng band qilgani: \($0)." } ?? "")
@@ -160,7 +160,7 @@ enum BarText {
     }
     static func protection(_ n: NetworkState) -> String {
         switch n.security {
-        case .good: "Bu Wi‑Fi himoyalangan (\(n.securityName ?? "WPA2")). Yaqindagilar yuborgan narsangizni öqiy olmaydi."
+        case .good: "Bu Wi‑Fi himoyalangan (\(n.securityName ?? "WPA2")). Parolini bilmagan odam yuborgan narsangizni öqiy olmaydi."
         case .old: "Bu Wi‑Fi himoyasi eskirgan (\(n.securityName ?? "WPA")). Router sozlamasidan WPA2 yoki WPA3 ni tanlang."
         case .open: "Bu Wi‑Fi himoyasiz. Parol va töloqlarni VPN orqali yoki telefon internetida qiling."
         case .unknown: "macOS bu Wi‑Fi himoyasi haqida maʼlumot bermadi."

@@ -141,7 +141,7 @@ private struct BarTiles: View {
                 tile(.disk, disk.map { Format.parts($0.free) }, BarText.forecast(model.forecast)) {
                     Meter(share: disk.map { Double($0.used) / Double(max(1, $0.total)) } ?? 0, isWarning: disk.map { $0.free < max(5_000_000_000, $0.total / 50) } ?? false)
                 }
-                tile(.memory, v.map { Format.parts($0.memory.used) }, v.map { "band, " + BarText.pressure($0.memory.pressure).lowercased() } ?? BarText.none) {
+                tile(.memory, v.map { Format.memoryParts($0.memory.used) }, v.map { "band, " + BarText.pressure($0.memory.pressure).lowercased() } ?? BarText.none) {
                     Meter(share: v.map { Double($0.memory.used) / Double(max(1, $0.memory.total)) } ?? 0, isWarning: v?.memory.pressure == .critical)
                 }
             }

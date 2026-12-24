@@ -19,6 +19,8 @@ import ServiceManagement
         // Chinni.app/Contents/Library/LoginItems/ChinniMenu.app
         return Bundle.main.bundleIdentifier?.hasSuffix(suffix) == true ? here.appending(path: "../../../..").standardizedFileURL : here
     }
+    /// Fonts and pictures lie in the main app; the menu bar app inside it reads them from there.
+    nonisolated static var resources: URL { mainApp.appending(path: "Contents/Resources") }
     nonisolated private static var helper: URL { mainApp.appending(path: "Contents/Library/LoginItems/ChinniMenu.app") }
     nonisolated private static var isBundled: Bool { mainApp.pathExtension == "app" }
     private static var running: [NSRunningApplication] { NSRunningApplication.runningApplications(withBundleIdentifier: mainID + suffix) }

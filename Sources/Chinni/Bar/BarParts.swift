@@ -82,7 +82,7 @@ struct Shares: View {
                         RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(p.color).frame(width: 9, height: 9)
                         Text(p.id).font(.ui(12.5))
                         Spacer(minLength: 8)
-                        Text(Format.size(p.bytes)).font(.ui(12.5, digits: true)).foregroundStyle(.secondary)
+                        Text(Format.memory(p.bytes)).font(.ui(12.5, digits: true)).foregroundStyle(.secondary)
                     }
                 }
             }
@@ -268,7 +268,7 @@ struct BarRoom: View {
         #if DEBUG
         URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../Resources/Bar").standardizedFileURL
         #else
-        Bundle.main.resourceURL?.appending(path: "Bar")
+        BarControl.resources.appending(path: "Bar")
         #endif
     }
     private static func art(dust: Int, dark: Bool) -> NSImage {
