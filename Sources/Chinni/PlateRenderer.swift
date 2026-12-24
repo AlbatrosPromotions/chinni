@@ -26,6 +26,9 @@ struct PlateStyle: Equatable {
     static let junk = PlateStyle(motif: 2, glaze: [0.560, 0.290, 0.070], accent: [0.100, 0.400, 0.380])
     static let large = PlateStyle(motif: 3, glaze: [0.330, 0.110, 0.270], accent: [0.780, 0.480, 0.140])
     static let apps = PlateStyle(motif: 4, glaze: [0.110, 0.360, 0.230], accent: [0.120, 0.250, 0.560])
+    static let developer = PlateStyle(motif: 6, glaze: [0.225, 0.170, 0.470], accent: [0.760, 0.380, 0.150])
+    static let copies = PlateStyle(motif: 7, glaze: [0.500, 0.120, 0.170], accent: [0.130, 0.330, 0.420])
+    static let map = PlateStyle(motif: 8, glaze: [0.030, 0.300, 0.480], accent: [0.780, 0.500, 0.120])
     /// Black slip and tomato red, after the inscribed Samanid plates of Afrasiab: this one is about words.
     static let search = PlateStyle(motif: 5, glaze: [0.215, 0.125, 0.115], accent: [0.640, 0.170, 0.090])
 }

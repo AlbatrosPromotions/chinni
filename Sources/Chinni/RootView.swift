@@ -47,24 +47,25 @@ struct Sidebar: View {
     @Namespace private var marker
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 2) {
             Text("Çinni")
                 .display(25)
                 .padding(.leading, 12)
-                .padding(.bottom, 20)
-            ForEach(Section.allCases) { section in
+                .padding(.bottom, 16)
+            ForEach(Section.shown) { section in
                 SidebarRow(section: section, isCurrent: model.current == section, size: size(of: section), marker: marker) {
                     withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.current = section }
                 }
-                .padding(.bottom, section == .search ? 10 : 0)
+                .padding(.bottom, section.endsBlock ? 8 : 0)
             }
-            Spacer(minLength: 20)
+            Spacer(minLength: 12)
+            // One note at a time: the smallest window has no room for both.
             if updates.isWaiting {
                 UpdateNote(version: updates.version) { updates.isShown = true }
                     .disabled(model.working > 0)
                     .transition(.opacity.combined(with: .offset(y: 10)))
             }
-            if !model.fullAccess { AccessNote() }
+            if !model.fullAccess, !updates.isWaiting { AccessNote() }
             if let disk = model.disk { DiskMeter(disk: disk) }
         }
         .padding(.top, 58)
@@ -112,7 +113,7 @@ struct SidebarRow: View {
                 }
             }
             .padding(.horizontal, 10)
-            .frame(height: 36)
+            .frame(height: 34)
             .background {
                 if isCurrent {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)

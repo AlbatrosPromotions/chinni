@@ -373,7 +373,7 @@ struct HomeResults: View {
     @State private var asking = false
 
     var body: some View {
-        let ready = app[.worktrees].selectedSize + app[.junk].selectedSize
+        let ready = AppModel.safeParts.reduce(0) { $0 + app[$1].selectedSize }
         VStack(spacing: 0) {
             ResultsHeader(bytes: ready, caption: "kamida şunça joy bexatar böşaydi") { app.scan(.home) }
             VStack(spacing: 0) {
@@ -381,12 +381,12 @@ struct HomeResults: View {
                     HomeRow(model: app[part]) {
                         withAnimation(.spring(duration: 0.4, bounce: 0.12)) { app.current = part }
                     }
-                    if part != .apps { Divider().padding(.horizontal, 24) }
+                    if part != AppModel.parts.last { Divider().padding(.horizontal, 24) }
                 }
             }
             .modifier(Panel())
             Spacer(minLength: 0)
-            CleanBar(count: app[.worktrees].selection.count + app[.junk].selection.count, bytes: ready) { asking = true }
+            CleanBar(count: AppModel.safeParts.reduce(0) { $0 + app[$1].selection.count }, bytes: ready) { asking = true }
         }
         .padding(.leading, 20)
         .padding(.trailing, 28)

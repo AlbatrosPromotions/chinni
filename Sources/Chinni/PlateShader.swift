@@ -55,13 +55,13 @@ static float leaf(float r, float a, float n, float rc, float len, float wid) {
 
 // Returns main paint in x and accent paint in y.
 static float2 ornament(float r, float a, int motif, float aa) {
-    float n = motif == 0 ? 8 : motif == 1 ? 12 : motif == 2 ? 10 : motif == 3 ? 9 : motif == 4 ? 16 : 7;
+    float n = motif == 0 ? 8 : motif == 1 ? 12 : motif == 2 ? 10 : motif == 3 ? 9 : motif == 4 ? 16 : motif == 6 ? 11 : motif == 7 ? 14 : motif == 8 ? 6 : 7;
     float main = 0, second = 0;
 
     // Girih star in the well: chords of one circle, each tangent to an inner one.
     if (r < 0.48) {
         float2 p = r * float2(cos(a), sin(a));
-        float skip = motif == 0 ? 2 : motif == 4 ? 5 : motif == 1 ? 4 : 3;
+        float skip = motif == 0 || motif == 8 ? 2 : motif == 4 || motif == 7 ? 5 : motif == 1 || motif == 6 ? 4 : 3;
         float c = 0.476 * cos(M_PI_F * skip / n), strands = 1e3;
         for (float j = 0; j < n; j++) {
             float b = 2 * M_PI_F * j / n + M_PI_F * skip / n;

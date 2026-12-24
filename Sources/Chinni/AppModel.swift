@@ -3,17 +3,26 @@ import ChinniCore
 import Observation
 
 enum Section: String, CaseIterable, Identifiable {
-    case search, home, worktrees, junk, large, apps
+    case search, home, worktrees, developer, junk, large, copies, apps, map
     var id: String { rawValue }
+
+    /// Not built yet, so the sidebar leaves them out. Take a section out of here once it works.
+    static let unfinished: Set<Section> = [.developer, .copies, .map]
+    static var shown: [Section] { allCases.filter { !unfinished.contains($0) } }
+    /// A little air after this row: the list reads as "everything", "what to clean", "where it all is".
+    var endsBlock: Bool { self == .search || self == .home || self == .apps }
 
     var title: String {
         switch self {
         case .search: "Qidiruv"
         case .home: "Umumiy"
         case .worktrees: "Worktreeʼlar"
+        case .developer: "Dasturçi axlati"
         case .junk: "Keraksiz fayllar"
         case .large: "Katta fayllar"
+        case .copies: "Bir xil fayllar"
         case .apps: "Ilovalar"
+        case .map: "Disk xaritasi"
         }
     }
     var symbol: String {
@@ -21,9 +30,12 @@ enum Section: String, CaseIterable, Identifiable {
         case .search: "magnifyingglass"
         case .home: "circle.circle"
         case .worktrees: "arrow.triangle.branch"
+        case .developer: "hammer"
         case .junk: "wind"
         case .large: "square.stack.3d.up"
+        case .copies: "square.on.square"
         case .apps: "square.grid.2x2"
+        case .map: "chart.pie"
         }
     }
     var headline: String {
@@ -31,9 +43,12 @@ enum Section: String, CaseIterable, Identifiable {
         case .search: "Nimani qidiramiz?"
         case .home: "Çangni artamiz,\nçinni qoladi"
         case .worktrees: "Claude qoldirgan\niş nusxalari"
+        case .developer: "Dasturlaşdan\nqolgan çiqindi"
         case .junk: "Yiğilib qolgan\nkeş va jurnallar"
         case .large: "Joyni yeb yotgan\nkatta fayllar"
+        case .copies: "Ikki marta\nsaqlangan fayllar"
         case .apps: "Ilovani izi bilan\nöçiriş"
+        case .map: "Diskda nima\nqança joy oladi"
         }
     }
     var intro: String {
@@ -41,9 +56,12 @@ enum Section: String, CaseIterable, Identifiable {
         case .search: "Oddiy gap bilan yozing: nima, qança katta, qaçondan beri kerak emas."
         case .home: "Worktreeʼlar, keş, katta fayllar va ilovalarni bir yöla körib çiqadi. Siz tasdiqlamagunça heç narsa öçmaydi."
         case .worktrees: "Har bir worktree içida saqlanmagan yoki yuborilmagan iş bor-yöqligi tekşiriladi. Faqat bexatarlari belgilanadi."
-        case .junk: "Ilovalar va dasturlaş vositalari özi qayta yaratadigan fayllar. Oçiq turgan ilovalarnikiga tegilmaydi."
+        case .developer: "Xcode, simulyator, Docker va npm qoldiqlari. Faqat qayta yiğiladigan yoki yuklanadiganlari belgilanadi."
+        case .junk: "Ilovalar özi qayta yaratadigan fayllar. Oçiq turgan ilovalarnikiga tegilmaydi."
         case .large: "100 MB dan katta fayllar, uzoq vaqt oçilmaganlari alohida. Qaysi biri kerakligini özingiz hal qilasiz."
+        case .copies: "Nomi har xil bölsa ham, içi aynan bir xil fayllar topiladi. Bittasi har doim joyida qoladi."
         case .apps: "Ilova bilan birga uning keş, sozlama va boşqa qoldiqlarini ham topadi."
+        case .map: "Papkani bosib içiga kiring: eng katta bölak eng köp joyni olgan."
         }
     }
     var style: PlateStyle {
@@ -51,9 +69,12 @@ enum Section: String, CaseIterable, Identifiable {
         case .search: .search
         case .home: .home
         case .worktrees: .worktrees
+        case .developer: .developer
         case .junk: .junk
         case .large: .large
+        case .copies: .copies
         case .apps: .apps
+        case .map: .map
         }
     }
 }
@@ -184,7 +205,10 @@ final class AppModel {
     }
 
     subscript(_ s: Section) -> SectionModel { sections[s]! }
+    /// What "Umumiy" and search read. Slow sections stay out of it.
     static let parts: [Section] = [.worktrees, .junk, .large, .apps]
+    /// Parts that preselect safe things, so "Umumiy" can clean them in one go.
+    static let safeParts: [Section] = [.worktrees, .junk]
 
     func refresh() {
         disk = DiskSpace.current(at: workspace.home)
@@ -248,7 +272,8 @@ final class AppModel {
             }
         }
         switch section {
-        case .home, .search: break
+        // The map keeps its own model; the others get their scanner here when they are built.
+        case .home, .search, .developer, .copies, .map: return
         case .worktrees:
             guard let git else {
                 target.show([])
@@ -337,7 +362,7 @@ final class AppModel {
 
     /// Home cleans only the parts that can hold safe, preselected items.
     func pending(_ section: Section) -> [CleanItem] {
-        section == .home ? self[.worktrees].selected + self[.junk].selected : self[section].selected
+        section == .home ? Self.safeParts.flatMap { self[$0].selected } : self[section].selected
     }
 
     func clean(_ section: Section) {
@@ -369,7 +394,8 @@ final class AppModel {
             }
             try? await Task.sleep(for: .milliseconds(650))
             let gone = Set(items.map(\.id)).subtracting(outcome.failures.map(\.item.id))
-            for part in Self.parts { self[part].drop(gone) }
+            // The same file can be listed in several sections.
+            for (section, list) in sections where section != .search && !list.items.isEmpty { list.drop(gone) }
             self[.search].selection.subtract(gone)
             refreshSearch()
             model.outcome = outcome
