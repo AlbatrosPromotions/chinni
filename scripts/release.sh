@@ -18,6 +18,8 @@ out="${RELEASE_DIR:-dist/release/$version}"
 rm -rf "$out"; mkdir -p "$out"
 VERSION="$version" OUT="$out" scripts/build-app.sh ${UNIVERSAL---universal}
 [[ -n "$(plutil -extract SUPublicEDKey raw "$out/Chinni.app/Contents/Info.plist")" ]] || { echo "SUPublicEDKey is empty: this build could never update"; exit 1; }
+# Test copies are signed locally and stay on this Mac.
+[[ -n "${KEY_FILE:-}" ]] || scripts/notarize.sh "$out/Chinni.app"
 ditto -c -k --keepParent "$out/Chinni.app" "$out/Chinni.zip"
 
 signature="$("$tools/sign_update" "${key[@]}" "$out/Chinni.zip")"

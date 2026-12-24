@@ -26,6 +26,7 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - Sparkle versiyani `CFBundleVersion` boʻyicha solishtiradi, u `VERSION` bilan bir xil.
 - Tozalash yoki oʻchirish ketayotganda ilova qayta ochilmaydi (`AppModel.working`). Varaq (sheet) ochiq boʻlsa macOS ilovani yopmaydi, shuning uchun oʻrnatishdan oldin yopiladi.
 - Developer ID boʻlmasa hardened runtime oʻchiq: aks holda macOS Sparkleʼni yuklamaydi. Bunday imzoda har yangilanishdan keyin toʻliq disk ruxsatini qayta berish kerak boʻladi.
+- `release.sh` ilovani Apple tekshiruvidan oʻtkazadi (`scripts/notarize.sh`, Xcodeʼga kirilgan hisob orqali). Boshqa Macʼda ogohlantirishsiz ochilishi shunga bogʻliq.
 - Sinash: `Info.plist` nusxasida boshqa id, sinov kaliti, `http://127.0.0.1` manzili va `NSAllowsLocalNetworking`; keyin `CONFIG=debug KEY_FILE=… INFO=… BASE_URL=… RELEASE_DIR=… scripts/release.sh` va `CHINNI_UPDATE=install`.
 
 ## Qidiruv (`SmartQuery`, `SearchIndex`)
