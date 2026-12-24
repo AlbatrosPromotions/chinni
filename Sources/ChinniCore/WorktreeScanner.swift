@@ -11,12 +11,13 @@ public struct WorktreeScanner: Sendable {
     let git: Git
     public init(_ workspace: Workspace, git: Git) { self.workspace = workspace; self.git = git }
 
-    public func scan(progress: @escaping ProgressHandler) async throws -> [CleanItem] {
+    /// Looks through `repositories`, or through the whole home folder when none are given.
+    public func scan(_ repositories: [URL]? = nil, progress: @escaping ProgressHandler) async throws -> [CleanItem] {
         let meter = ProgressMeter(progress)
-        let repositories = try await findRepositories(meter)
+        let repositories = if let repositories { repositories } else { try await findRepositories(meter) }
         let busy = Self.workingDirectories()
         var jobs: [(URL, URL, Git.Listed)] = []
-        for repo in repositories {
+        for repo in repositories where Self.hasWorktrees(repo) {
             for w in (try? git.linkedWorktrees(of: repo)) ?? [] where FileManager.default.fileExists(atPath: w.path) {
                 jobs.append((repo, URL(filePath: w.path), w))
             }
@@ -58,6 +59,15 @@ public struct WorktreeScanner: Sendable {
 
     private static let skipped: Set<String> = ["node_modules", "vendor", "Pods", "Library", "DerivedData", "build", "dist", "target"]
 
+    /// Every repository in the home folder, also those without worktrees yet.
+    public func repositories(progress: @escaping ProgressHandler) async throws -> [URL] {
+        try await findRepositories(ProgressMeter(progress))
+    }
+
+    private static func hasWorktrees(_ repository: URL) -> Bool {
+        (try? FileManager.default.contentsOfDirectory(atPath: repository.path + "/.git/worktrees"))?.isEmpty == false
+    }
+
     private func findRepositories(_ meter: ProgressMeter) async throws -> [URL] {
         let top = (try? FileManager.default.contentsOfDirectory(at: workspace.home, includingPropertiesForKeys: nil)) ?? []
         let starts = top.filter { !$0.lastPathComponent.hasPrefix(".") && !Self.skipped.contains($0.lastPathComponent) }
@@ -66,8 +76,7 @@ public struct WorktreeScanner: Sendable {
             try TreeWalker.walk(start) { e in
                 guard e.isDirectory else { return .go }
                 if e.name == ".git" {
-                    let records = try? FileManager.default.contentsOfDirectory(atPath: e.path + "/worktrees")
-                    if records?.isEmpty == false { repos.append(URL(filePath: e.path).deletingLastPathComponent()) }
+                    repos.append(URL(filePath: e.path).deletingLastPathComponent())
                     return .skipChildren
                 }
                 if e.level > 6 || e.name.hasPrefix(".") || Self.skipped.contains(e.name) { return .skipChildren }

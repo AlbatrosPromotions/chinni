@@ -4,6 +4,7 @@ import SwiftUI
 struct ResultsHeader: View {
     let bytes: Int64
     let caption: String
+    var hasBell = false
     let rescan: () -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -14,6 +15,7 @@ struct ResultsHeader: View {
                     .buttonStyle(.link)
                     .font(.ui(13))
                     .foregroundStyle(.primary)
+                if hasBell { WatchBell() }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -43,7 +45,7 @@ struct ResultsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ResultsHeader(bytes: model.found, caption: "\(model.section == .apps ? model.apps.count : model.items.count { $0.parentID == nil }) ta topildi") { app.scan(model.section) }
+            ResultsHeader(bytes: model.found, caption: "\(model.section == .apps ? model.apps.count : model.items.count { $0.parentID == nil }) ta topildi", hasBell: model.section == .worktrees) { app.scan(model.section) }
             if model.items.isEmpty {
                 EmptyResult(notice: model.notice)
             } else {

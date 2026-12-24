@@ -111,6 +111,7 @@ public struct DiskSpace: Sendable, Equatable {
     public var total: Int64
     public var free: Int64
     public var used: Int64 { max(0, total - free) }
+    public init(total: Int64, free: Int64) { self.total = total; self.free = free }
 
     public static func current(at url: URL) -> DiskSpace? {
         guard let a = try? FileManager.default.attributesOfFileSystem(forPath: url.path),

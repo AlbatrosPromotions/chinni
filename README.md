@@ -10,6 +10,7 @@ Mac uchun bepul tozalash ilovasi. Changni artadi, chinni qoladi.
 - **Keraksiz fayllar**: ilovalar keshi, jurnallar, dasturlash vositalari keshi.
 - **Katta fayllar**: 100 MB dan kattalari, uzoq ochilmaganlari alohida.
 - **Ilovalar**: qoldiqlari bilan birga oʻchirish.
+- **Ogohlantirish**: worktreeʼlar yigʻilib, disk toʻla boshlasa xabar beradi. Oʻzingiz yoqasiz, oʻzi hech narsa oʻchirmaydi.
 - **Aqlli qidiruv**: "1 GB dan katta eski videolar" yoki "bir oydan beri ochilmagan worktreeʼlar" deb yozish kifoya. Fayl nomlari Macʼdan tashqariga chiqmaydi.
 
 Hammasi avval Savatga koʻchadi. Butunlay oʻchirish uchun alohida tasdiq soʻraladi.

@@ -188,11 +188,15 @@ final class AppModel {
 
     func refresh() {
         disk = DiskSpace.current(at: workspace.home)
-        // Readable only with Full Disk Access; opening it never prompts.
+        fullAccess = Self.hasFullAccess()
+    }
+
+    /// Readable only with Full Disk Access; opening it never prompts.
+    nonisolated static func hasFullAccess() -> Bool {
         let probe = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Application Support/com.apple.TCC/TCC.db")
         let fd = open(probe.path, O_RDONLY)
-        fullAccess = fd >= 0
         if fd >= 0 { close(fd) }
+        return fd >= 0
     }
 
     nonisolated static func runningApps() -> Set<String> {
@@ -252,7 +256,10 @@ final class AppModel {
                 target.notice = "Bu Macʼda git örnatilmagan, şuning uçun worktreeʼlar tekşirilmadi."
                 return
             }
-            target.show(try await WorktreeScanner(workspace, git: git).scan(progress: report))
+            let scanner = WorktreeScanner(workspace, git: git)
+            let repositories = try await scanner.repositories(progress: report)
+            Watch.remember(repositories)
+            target.show(try await scanner.scan(repositories, progress: report))
         case .junk: target.show(try await JunkScanner(workspace, runningApps: running).scan(progress: report))
         case .large: target.show(try await LargeFileScanner(workspace).scan(progress: report))
         case .apps:
@@ -311,6 +318,12 @@ final class AppModel {
             if unread.isEmpty, self[.home].phase == .intro { self[.home].phase = .results }
             model.phase = search.isBlank ? .intro : .results
         }
+    }
+
+    /// Where the notification leads: a fresh look, unless something is under way there.
+    func showWorktrees() {
+        current = .worktrees
+        if [.intro, .results].contains(self[.worktrees].phase) { scan(.worktrees) }
     }
 
     func cancel(_ section: Section) {
