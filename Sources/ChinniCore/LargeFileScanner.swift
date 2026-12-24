@@ -32,7 +32,7 @@ public struct LargeFileScanner: Sendable {
                 items.append(CleanItem(
                     url: url, kind: .largeFile, name: url.lastPathComponent,
                     group: old ? "Yarim yildan beri oçilmagan" : "Yaqinda işlatilgan",
-                    note: url.deletingLastPathComponent().path.replacingOccurrences(of: workspace.home.path, with: "~"),
+                    note: .plain(url.deletingLastPathComponent().path.replacingOccurrences(of: workspace.home.path, with: "~")),
                     size: size, lastUsed: used, verdict: .review))
             }
             try TreeWalker.walk(start) { e in

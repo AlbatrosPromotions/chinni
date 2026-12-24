@@ -14,15 +14,15 @@ enum Section: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .search: "Qidiruv"
-        case .home: "Umumiy"
-        case .worktrees: "Worktreeʼlar"
-        case .developer: "Dasturçi axlati"
-        case .junk: "Keraksiz fayllar"
-        case .large: "Katta fayllar"
-        case .copies: "Bir xil fayllar"
-        case .apps: "Ilovalar"
-        case .map: "Disk xaritasi"
+        case .search: tr("Qidiruv")
+        case .home: tr("Umumiy")
+        case .worktrees: tr("Worktreeʼlar")
+        case .developer: tr("Dasturçi axlati")
+        case .junk: tr("Keraksiz fayllar")
+        case .large: tr("Katta fayllar")
+        case .copies: tr("Bir xil fayllar")
+        case .apps: tr("Ilovalar")
+        case .map: tr("Disk xaritasi")
         }
     }
     var symbol: String {
@@ -40,28 +40,28 @@ enum Section: String, CaseIterable, Identifiable {
     }
     var headline: String {
         switch self {
-        case .search: "Nimani qidiramiz?"
-        case .home: "Çangni artamiz,\nçinni qoladi"
-        case .worktrees: "Claude qoldirgan\niş nusxalari"
-        case .developer: "Dasturlaşdan\nqolgan çiqindi"
-        case .junk: "Yiğilib qolgan\nkeş va jurnallar"
-        case .large: "Joyni yeb yotgan\nkatta fayllar"
-        case .copies: "Ikki marta\nsaqlangan fayllar"
-        case .apps: "Ilovani izi bilan\nöçiriş"
-        case .map: "Diskda nima\nqança joy oladi"
+        case .search: tr("Nimani qidiramiz?")
+        case .home: tr("Çangni artamiz,\nçinni qoladi")
+        case .worktrees: tr("Claude qoldirgan\niş nusxalari")
+        case .developer: tr("Dasturlaşdan\nqolgan çiqindi")
+        case .junk: tr("Yiğilib qolgan\nkeş va jurnallar")
+        case .large: tr("Joyni yeb yotgan\nkatta fayllar")
+        case .copies: tr("Ikki marta\nsaqlangan fayllar")
+        case .apps: tr("Ilovani izi bilan\nöçiriş")
+        case .map: tr("Diskda nima\nqança joy oladi")
         }
     }
     var intro: String {
         switch self {
-        case .search: "Oddiy gap bilan yozing: nima, qança katta, qaçondan beri kerak emas."
-        case .home: "Worktreeʼlar, keş, katta fayllar va ilovalarni bir yöla körib çiqadi. Siz tasdiqlamagunça heç narsa öçmaydi."
-        case .worktrees: "Har bir worktree içida saqlanmagan yoki yuborilmagan iş bor-yöqligi tekşiriladi. Faqat bexatarlari belgilanadi."
-        case .developer: "Xcode, simulyator, Docker va npm qoldiqlari. Faqat qayta yiğiladigan yoki yuklanadiganlari belgilanadi."
-        case .junk: "Ilovalar özi qayta yaratadigan fayllar. Oçiq turgan ilovalarnikiga tegilmaydi."
-        case .large: "100 MB dan katta fayllar, uzoq vaqt oçilmaganlari alohida. Qaysi biri kerakligini özingiz hal qilasiz."
-        case .copies: "Nomi har xil bölsa ham, içi aynan bir xil fayllar topiladi. Bittasi har doim joyida qoladi."
-        case .apps: "Ilova bilan birga uning keş, sozlama va boşqa qoldiqlarini ham topadi."
-        case .map: "Papkani bosib içiga kiring: eng katta bölak eng köp joyni olgan."
+        case .search: tr("Oddiy gap bilan yozing: nima, qança katta, qaçondan beri kerak emas.")
+        case .home: tr("Worktreeʼlar, keş, katta fayllar va ilovalarni bir yöla körib çiqadi. Siz tasdiqlamagunça heç narsa öçmaydi.")
+        case .worktrees: tr("Har bir worktree içida saqlanmagan yoki yuborilmagan iş bor-yöqligi tekşiriladi. Faqat bexatarlari belgilanadi.")
+        case .developer: tr("Xcode, simulyator, Docker va npm qoldiqlari. Faqat qayta yiğiladigan yoki yuklanadiganlari belgilanadi.")
+        case .junk: tr("Ilovalar özi qayta yaratadigan fayllar. Oçiq turgan ilovalarnikiga tegilmaydi.")
+        case .large: tr("100 MB dan katta fayllar, uzoq vaqt oçilmaganlari alohida. Qaysi biri kerakligini özingiz hal qilasiz.")
+        case .copies: tr("Nomi har xil bölsa ham, içi aynan bir xil fayllar topiladi. Bittasi har doim joyida qoladi.")
+        case .apps: tr("Ilova bilan birga uning keş, sozlama va boşqa qoldiqlarini ham topadi.")
+        case .map: tr("Papkani bosib içiga kiring: eng katta bölak eng köp joyni olgan.")
         }
     }
     var style: PlateStyle {
@@ -90,8 +90,8 @@ struct Outcome: Equatable {
 
 /// One group of rows, already sorted, so views never sort while drawing.
 struct RowGroup: Identifiable, Equatable {
-    var id: String { title }
-    var title: String
+    var id: Phrase { title }
+    var title: Phrase
     var items: [CleanItem]
     var size: Int64
     /// Caches listed under their own worktree are not counted apart.
@@ -114,7 +114,7 @@ final class SectionModel: Identifiable {
     private(set) var items: [CleanItem] = []
     var selection: Set<String> = [] { didSet { recount() } }
     var outcome = Outcome()
-    var notice: String?
+    var notice: Phrase?
     @ObservationIgnored var task: Task<Void, Never>?
 
     init(_ section: Section) { self.section = section }
@@ -205,6 +205,20 @@ final class AppModel {
     }
 
     subscript(_ s: Section) -> SectionModel { sections[s]! }
+
+    // MARK: Language
+
+    private(set) var language = Language.current
+    func speak(_ language: Language) {
+        guard language != self.language else { return }
+        LanguageChoice.choose(language)
+        self.language = language
+        // The labels under the sentence were worded when it was read.
+        ask(search.text)
+    }
+    /// For menus, which are redrawn only when something they read from the model changes.
+    func say(_ p: Phrase) -> String { p.text(in: language) }
+
     /// What "Umumiy" and search read. Slow sections stay out of it.
     static let parts: [Section] = [.worktrees, .junk, .large, .apps]
     /// Parts that preselect safe things, so "Umumiy" can clean them in one go.
@@ -255,7 +269,7 @@ final class AppModel {
             } catch is CancellationError {
                 // Whoever cancelled already chose the next phase.
             } catch {
-                model.notice = error.localizedDescription
+                model.notice = .plain(error.localizedDescription)
                 model.phase = .intro
             }
         }
@@ -338,7 +352,7 @@ final class AppModel {
                     try await group.waitForAll()
                 }
             } catch is CancellationError {
-            } catch { model.notice = error.localizedDescription }
+            } catch { model.notice = .plain(error.localizedDescription) }
             for part in parts where read.contains(part) && self[part].phase == .intro { self[part].phase = .results }
             if unread.isEmpty, self[.home].phase == .intro { self[.home].phase = .results }
             model.phase = search.isBlank ? .intro : .results

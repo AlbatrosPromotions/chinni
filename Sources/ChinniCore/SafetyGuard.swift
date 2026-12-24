@@ -1,17 +1,17 @@
 import Foundation
 
 public enum SafetyError: Error, Equatable, LocalizedError {
-    case outsideAllowedArea, protectedPlace, missing, notAWorktree, changedSinceScan(String), appIsRunning, noPermission
+    case outsideAllowedArea, protectedPlace, missing, notAWorktree, changedSinceScan(Phrase), appIsRunning, noPermission
 
     public var errorDescription: String? {
         switch self {
-        case .outsideAllowedArea: "Ruxsat etilgan joydan taşqarida"
-        case .protectedPlace: "Himoyalangan joy"
-        case .missing: "Topilmadi, allaqaçon öçirilgan"
-        case .notAWorktree: "Bu worktree emas"
-        case .changedSinceScan(let why): "Tekşiruvdan keyin özgargan: \(why)"
-        case .appIsRunning: "Ilova oçiq. Avval uni yoping"
-        case .noPermission: "macOS ruxsat bermadi"
+        case .outsideAllowedArea: tr("Ruxsat etilgan joydan taşqarida")
+        case .protectedPlace: tr("Himoyalangan joy")
+        case .missing: tr("Topilmadi, allaqaçon öçirilgan")
+        case .notAWorktree: tr("Bu worktree emas")
+        case .changedSinceScan(let why): tr("Tekşiruvdan keyin özgargan: \(why)")
+        case .appIsRunning: tr("Ilova oçiq. Avval uni yoping")
+        case .noPermission: tr("macOS ruxsat bermadi")
         }
     }
 }

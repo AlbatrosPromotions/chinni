@@ -3,8 +3,8 @@ import Foundation
 public struct JunkScanner: Sendable {
     public struct Root: Sendable {
         public let url: URL
-        public let group: String
-        let note: String
+        public let group: Phrase
+        let note: Phrase
         let verdict: Verdict
         /// Shown before the folder name when the name alone says nothing.
         var label: String?
@@ -12,13 +12,13 @@ public struct JunkScanner: Sendable {
         var owner: String?
     }
 
-    static let appCaches = "Ilovalar keşi"
-    static let logs = "Jurnallar"
-    static let developer = "Dasturlaş vositalari"
+    static let appCaches: Phrase = "Ilovalar keşi"
+    static let logs: Phrase = "Jurnallar"
+    static let developer: Phrase = "Dasturlaş vositalari"
 
     static func roots(in w: Workspace) -> [Root] {
         func h(_ p: String) -> URL { w.home.appending(path: p) }
-        let dev = "Kerak bölsa qayta yuklanadi yoki yiğiladi"
+        let dev: Phrase = "Kerak bölsa qayta yuklanadi yoki yiğiladi"
         return [
             Root(url: h("Library/Caches"), group: appCaches, note: "Ilova uni özi qayta yaratadi", verdict: .safe),
             Root(url: h("Library/Logs"), group: logs, note: "Eski iş yozuvlari", verdict: .safe),

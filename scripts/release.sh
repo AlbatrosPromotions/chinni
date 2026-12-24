@@ -3,6 +3,7 @@
 #   scripts/release.sh 0.4.0            only prepares the files
 #   scripts/release.sh 0.4.0 --publish  also puts them on GitHub, so every copy of the app will offer the update
 # Write docs/releases/0.4.0.txt first: one line per change, in the new alphabet. The app shows it as is.
+# docs/releases/0.4.0.ru.txt and 0.4.0.en.txt are the same in Russian and English; without them everyone reads Uzbek.
 # The signing key is in the login keychain under the account "chinni". KEY_FILE replaces it in tests.
 set -euo pipefail
 cd "${0:A:h}/.."
@@ -22,6 +23,13 @@ VERSION="$version" OUT="$out" scripts/build-app.sh ${UNIVERSAL---universal}
 [[ -n "${KEY_FILE:-}" ]] || scripts/notarize.sh "$out/Chinni.app"
 ditto -c -k --keepParent "$out/Chinni.app" "$out/Chinni.zip"
 
+# Older versions of the app ignore these two elements.
+translated=""
+for language in ru en; do
+  file="${notes%.txt}.$language.txt"
+  [[ -s "$file" ]] && translated+="      <notes-$language><![CDATA[$(<"$file")]]></notes-$language>"$'\n'
+done
+
 signature="$("$tools/sign_update" "${key[@]}" "$out/Chinni.zip")"
 {
   cat <<XML
@@ -36,7 +44,7 @@ signature="$("$tools/sign_update" "${key[@]}" "$out/Chinni.zip")"
       <sparkle:shortVersionString>$version</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
       <description sparkle:format="plain-text"><![CDATA[$(<"$notes")]]></description>
-      <enclosure url="$base/Chinni.zip" type="application/octet-stream" $signature />
+$translated      <enclosure url="$base/Chinni.zip" type="application/octet-stream" $signature />
     </item>
   </channel>
 </rss>

@@ -1,11 +1,12 @@
+import ChinniCore
 import SwiftUI
 
 enum Format {
-    static let locale = Locale(identifier: "uz_Latn_UZ")
+    static var locale: Locale { Language.current.locale }
 
     /// "12,4" and "GB" apart, so the unit can be set smaller.
     static func parts(_ bytes: Int64) -> (number: String, unit: String) {
-        let units = ["B", "KB", "MB", "GB", "TB"]
+        let units = Language.current.sizeUnits
         var v = Double(max(0, bytes)), i = 0
         while v >= 999.5, i < units.count - 1 { v /= 1000; i += 1 }
         let digits = i >= 3 && v < 100 ? 1 : 0
@@ -17,11 +18,11 @@ enum Format {
         guard let date, date > .init(timeIntervalSince1970: 86_400) else { return nil }
         let days = Int(Date().timeIntervalSince(date) / 86_400)
         switch days {
-        case ..<1: return "bugun"
-        case 1: return "keça"
-        case ..<60: return "\(days) kun oldin"
-        case ..<730: return "\(days / 30) oy oldin"
-        default: return "\(days / 365) yil oldin"
+        case ..<1: return tr("bugun")
+        case 1: return tr("keça")
+        case ..<60: return tr("\(days) kun oldin")
+        case ..<730: return tr("\(days / 30) oy oldin")
+        default: return tr("\(days / 365) yil oldin")
         }
     }
 }

@@ -5,7 +5,7 @@ import SwiftUI
 @MainActor @Observable
 final class SearchModel {
     struct Group: Identifiable, Equatable {
-        var id: String { header.title }
+        var id: Phrase { header.title }
         let header: RowGroup
         let hits: [SearchIndex.Hit]
         /// Caches that stand right under their own worktree.
@@ -61,7 +61,7 @@ final class SearchModel {
 
     /// Largest group first. An asked-for order ("eng katta 10 ta") is kept whole instead.
     nonisolated private static func arrange(_ hits: [SearchIndex.Hit], order: SmartQuery.Order?) -> [Group] {
-        func group(_ title: String, _ hits: [SearchIndex.Hit]) -> Group {
+        func group(_ title: Phrase, _ hits: [SearchIndex.Hit]) -> Group {
             let ids = Set(hits.map(\.id))
             var nested: Set<String> = [], rows: [SearchIndex.Hit] = []
             if order != nil { rows = hits } else {
@@ -75,11 +75,11 @@ final class SearchModel {
             let size = hits.reduce(0) { $1.item.parentID.map(ids.contains) == true ? $0 : $0 + $1.size }
             return Group(header: RowGroup(title: title, items: rows.map(\.item), size: size), hits: rows, nested: nested)
         }
-        if let order { return hits.isEmpty ? [] : [group(SmartQuery.orderLabels[order]!, hits)] }
+        if let order { return hits.isEmpty ? [] : [group(SmartQuery.label(order), hits)] }
         return Dictionary(grouping: hits) { Self.title($0.item.kind) }.map { group($0, $1) }.sorted { $0.header.size > $1.header.size }
     }
 
-    nonisolated private static func title(_ kind: CleanItem.Kind) -> String {
+    nonisolated private static func title(_ kind: CleanItem.Kind) -> Phrase {
         switch kind {
         case .worktree, .buildCache: "Worktreeʼlar"
         case .junk: "Keraksiz fayllar"
@@ -140,7 +140,7 @@ private struct SearchField: View {
         let search = app.search
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 10) {
-                TextField("Qidiruv", text: Binding(get: { search.text }, set: { app.ask($0) }), prompt: Text(Section.search.headline))
+                TextField(tr("Qidiruv"), text: Binding(get: { search.text }, set: { app.ask($0) }), prompt: Text(Section.search.headline))
                     .textFieldStyle(.plain)
                     .display(size)
                     .focused(focused)
@@ -154,7 +154,7 @@ private struct SearchField: View {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
-                    .accessibilityLabel("Tozalab qayta yoziş")
+                    .accessibilityLabel(tr("Tozalab qayta yoziş"))
                 }
             }
             Rectangle()
@@ -168,7 +168,7 @@ private struct SearchField: View {
 private struct SearchHints: View {
     let focus: () -> Void
     @Environment(AppModel.self) private var app
-    private static let examples = ["1 GB dan katta eski videolar", "bir oydan beri oçilmagan worktreeʼlar", "eng katta 10 ta fayl", "yarim yildan beri işlatilmagan ilovalar"]
+    private static let examples: [Phrase] = ["1 GB dan katta eski videolar", "bir oydan beri oçilmagan worktreeʼlar", "eng katta 10 ta fayl", "yarim yildan beri işlatilmagan ilovalar"]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -177,9 +177,9 @@ private struct SearchHints: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 18)
             ForEach(Self.examples, id: \.self) { example in
-                Example(text: example) { app.ask(example); focus() }
+                Example(text: example.text) { app.ask(example.text); focus() }
             }
-            Text("Yozganingiz va fayl nomlari şu Macʼdan taşqariga çiqmaydi.")
+            Text(tr("Yozganingiz va fayl nomlari şu Macʼdan taşqariga çiqmaydi."))
                 .font(.ui(12)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 20)
@@ -266,7 +266,7 @@ private struct PartChips: View {
                         .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
-                    .help("Olib taşlaş")
+                    .help(tr("Olib taşlaş"))
                     .transition(.scale(scale: 0.85).combined(with: .opacity))
                 }
             }
@@ -285,19 +285,19 @@ private struct SearchStatus: View {
         let search = app.search, unread = app.unread
         HStack(spacing: 14) {
             if search.count > 0 {
-                Text("\(search.count) ta topildi, \(Format.size(model.found))").font(.ui(13, .medium, digits: true)).contentTransition(.numericText())
+                Text(tr("\(search.count) ta topildi, \(Format.size(model.found))")).font(.ui(13, .medium, digits: true)).contentTransition(.numericText())
             }
             if app.isReading {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small).scaleEffect(0.7)
-                    Text("Mac tekşirilmoqda").font(.ui(13)).foregroundStyle(.secondary)
+                    Text(tr("Mac tekşirilmoqda")).font(.ui(13)).foregroundStyle(.secondary)
                 }
                 if model.phase == .scanning {
-                    Button("Töxtatiş") { app.cancel(.search) }.buttonStyle(.link).font(.ui(13)).foregroundStyle(.primary)
+                    Button(tr("Töxtatiş")) { app.cancel(.search) }.buttonStyle(.link).font(.ui(13)).foregroundStyle(.primary)
                 }
             } else if !unread.isEmpty, search.count > 0 {
-                Text("\(unread.map(\.title).joined(separator: ", ")) hali tekşirilmagan").font(.ui(13)).foregroundStyle(.secondary).lineLimit(1)
-                Button("Tekşiriş") { app.readForSearch() }.buttonStyle(.link).font(.ui(13)).foregroundStyle(.primary)
+                Text(tr("\(unread.map(\.title).joined(separator: ", ")) hali tekşirilmagan")).font(.ui(13)).foregroundStyle(.secondary).lineLimit(1)
+                Button(tr("Tekşiriş")) { app.readForSearch() }.buttonStyle(.link).font(.ui(13)).foregroundStyle(.primary)
             }
         }
         .frame(height: 20)
@@ -305,25 +305,25 @@ private struct SearchStatus: View {
 }
 
 private struct NothingFound: View {
-    let notice: String?
+    let notice: Phrase?
     @Environment(AppModel.self) private var app
 
     var body: some View {
         let unread = !app.unread.isEmpty
         VStack(spacing: 8) {
             if app.isReading {
-                Text("Qidirilmoqda").display(26)
-                Text("Topilgani şu yerda körinadi.").font(.ui(13)).foregroundStyle(.secondary)
+                Text(tr("Qidirilmoqda")).display(26)
+                Text(tr("Topilgani şu yerda körinadi.")).font(.ui(13)).foregroundStyle(.secondary)
             } else if unread {
-                Text("Avval Macʼni körib çiqay").display(26)
-                Text("Bir marta tekşirilgaç, qidiruv darrov javob beradi. Heç narsa öçmaydi.").font(.ui(13)).foregroundStyle(.secondary)
-                Button("Tekşiriş") { app.readForSearch() }.buttonStyle(GlazeButtonStyle()).padding(.top, 16)
+                Text(tr("Avval Macʼni körib çiqay")).display(26)
+                Text(tr("Bir marta tekşirilgaç, qidiruv darrov javob beradi. Heç narsa öçmaydi.")).font(.ui(13)).foregroundStyle(.secondary)
+                Button(tr("Tekşiriş")) { app.readForSearch() }.buttonStyle(GlazeButtonStyle()).padding(.top, 16)
             } else if app.search.isSettled {
-                Text("Bunday narsa topilmadi").display(26)
-                Text("Qidiruv Çinni topgan narsalar içida yuradi, 100 MB dan kiçik oddiy fayllar unga kirmaydi.")
+                Text(tr("Bunday narsa topilmadi")).display(26)
+                Text(tr("Qidiruv Çinni topgan narsalar içida yuradi, 100 MB dan kiçik oddiy fayllar unga kirmaydi."))
                     .font(.ui(13)).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
-            if let notice { Text(notice).font(.ui(12)).padding(.top, 8) }
+            if let notice { Text(notice.text).font(.ui(12)).padding(.top, 8) }
         }
         .frame(maxWidth: 460)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

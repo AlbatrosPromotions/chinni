@@ -11,7 +11,7 @@ struct ResultsHeader: View {
             BigSize(bytes: bytes, size: 50)
             HStack(spacing: 14) {
                 Text(caption).font(.ui(13)).foregroundStyle(.secondary)
-                Button("Qayta tekşiriş", action: rescan)
+                Button(tr("Qayta tekşiriş"), action: rescan)
                     .buttonStyle(.link)
                     .font(.ui(13))
                     .foregroundStyle(.primary)
@@ -45,7 +45,7 @@ struct ResultsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ResultsHeader(bytes: model.found, caption: "\(model.section == .apps ? model.apps.count : model.items.count { $0.parentID == nil }) ta topildi", hasBell: model.section == .worktrees) { app.scan(model.section) }
+            ResultsHeader(bytes: model.found, caption: tr("\(model.section == .apps ? model.apps.count : model.items.count { $0.parentID == nil }) ta topildi"), hasBell: model.section == .worktrees) { app.scan(model.section) }
             if model.items.isEmpty {
                 EmptyResult(notice: model.notice)
             } else {
@@ -75,11 +75,11 @@ struct ResultsView: View {
 }
 
 struct EmptyResult: View {
-    let notice: String?
+    let notice: Phrase?
     var body: some View {
         VStack(spacing: 8) {
-            Text(notice == nil ? "Bu yer allaqaçon toza" : "Tekşirib bölmadi").display(26)
-            if let notice { Text(notice).font(.ui(13)).foregroundStyle(.secondary) }
+            Text(notice == nil ? tr("Bu yer allaqaçon toza") : tr("Tekşirib bölmadi")).display(26)
+            if let notice { Text(notice.text).font(.ui(13)).foregroundStyle(.secondary) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -92,14 +92,14 @@ struct CleanBar: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 1) {
-                Text(count == 0 ? "Heç narsa tanlanmagan" : "\(Format.size(bytes)) tanlandi")
+                Text(count == 0 ? tr("Heç narsa tanlanmagan") : tr("\(Format.size(bytes)) tanlandi"))
                     .font(.ui(14, .semibold, digits: true))
                     .contentTransition(.numericText())
-                Text("\(count) ta, avval Savatga köçadi").font(.ui(12)).foregroundStyle(.secondary)
+                Text(tr("\(count) ta, avval Savatga köçadi")).font(.ui(12)).foregroundStyle(.secondary)
                     .opacity(count == 0 ? 0 : 1)
             }
             Spacer()
-            Button("Tozalaş", action: action).buttonStyle(GlazeButtonStyle()).disabled(count == 0)
+            Button(tr("Tozalaş"), action: action).buttonStyle(GlazeButtonStyle()).disabled(count == 0)
         }
         .animation(.snappy(duration: 0.25), value: bytes)
         .padding(.horizontal, 6)
@@ -141,9 +141,9 @@ struct ConfirmSheet: View {
     var body: some View {
         let risky = items.filter { $0.verdict == .review }.count
         VStack(alignment: .leading, spacing: 0) {
-            Text("\(Format.size(items.reduce(0) { $0 + $1.size })) Savatga köçirilsinmi?").display(24)
-            Text(risky == 0 ? "Hammasi qayta yaratiladi yoki serverda saqlangan."
-                 : "\(risky) tasini özingiz tanladingiz. Ularni yana bir körib çiqing.")
+            Text(tr("\(Format.size(items.reduce(0) { $0 + $1.size })) Savatga köçirilsinmi?")).display(24)
+            Text(risky == 0 ? tr("Hammasi qayta yaratiladi yoki serverda saqlangan.")
+                 : tr("\(risky) tasini özingiz tanladingiz. Ularni yana bir körib çiqing."))
                 .font(.ui(13)).foregroundStyle(.secondary).padding(.top, 6)
             ScrollView {
                 LazyVStack(spacing: 0) {
@@ -152,11 +152,11 @@ struct ConfirmSheet: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.fullName)
                                     .font(.ui(13, .medium)).lineLimit(1).truncationMode(.middle)
-                                Text(item.note).font(.ui(11)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                                Text(item.note.text).font(.ui(11)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                             }
                             Spacer()
                             if item.verdict == .review {
-                                Image(systemName: "exclamationmark.circle").foregroundStyle(.orange).accessibilityLabel("Diqqat")
+                                Image(systemName: "exclamationmark.circle").foregroundStyle(.orange).accessibilityLabel(tr("Diqqat"))
                             }
                             Text(Format.size(item.size)).font(.ui(12, digits: true)).foregroundStyle(.secondary)
                         }
@@ -170,8 +170,8 @@ struct ConfirmSheet: View {
             .padding(.vertical, 18)
             HStack(spacing: 12) {
                 Spacer()
-                Button("Bekor qiliş", action: cancel).buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
-                Button("Savatga köçiriş", action: confirm).buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
+                Button(tr("Bekor qiliş"), action: cancel).buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
+                Button(tr("Savatga köçiriş"), action: confirm).buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
             }
         }
         .padding(28)
@@ -225,7 +225,7 @@ struct RevealButton: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(.secondary)
-        .help("Finderʼda körsatiş")
+        .help(tr("Finderʼda körsatiş"))
     }
 }
 
@@ -271,7 +271,7 @@ struct NoteLine: View {
     var body: some View {
         // Large files are always the person's choice, so a warning on every row would say nothing.
         let warns = item.verdict != .safe && item.kind != .largeFile
-        Text(item.note)
+        Text(item.note.text)
             .font(.ui(12))
             .foregroundStyle(warns ? AnyShapeStyle(Warn()) : AnyShapeStyle(.secondary))
             .lineLimit(1)
@@ -295,11 +295,11 @@ struct GroupHeader: View {
         let safe = group.items.filter { $0.verdict == .safe }
         let all = !safe.isEmpty && safe.allSatisfy { model.selection.contains($0.id) }
         HStack(spacing: 10) {
-            Text(group.title).font(.ui(13, .semibold))
-            Text("\(group.count) ta").font(.ui(12)).foregroundStyle(.secondary)
+            Text(group.title.text).font(.ui(13, .semibold))
+            Text(tr("\(group.count) ta")).font(.ui(12)).foregroundStyle(.secondary)
             Spacer()
             if !safe.isEmpty {
-                Button(all ? "Tanlovni oliş" : "Bexatarlarini tanlaş") { model.toggleSafe(in: group) }
+                Button(all ? tr("Tanlovni oliş") : tr("Bexatarlarini tanlaş")) { model.toggleSafe(in: group) }
                     .buttonStyle(.plain)
                     .font(.ui(12))
                     .foregroundStyle(.secondary)
@@ -326,7 +326,7 @@ struct AppRow: View {
                 Image(nsImage: NSWorkspace.shared.icon(forFile: app.app.url.path)).resizable().frame(width: 32, height: 32)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(app.app.name).font(.ui(13, .medium)).lineLimit(1)
-                    Text(app.app.verdict == .blocked ? app.app.note : app.leftovers.isEmpty ? "Qoldiq topilmadi" : "\(app.leftovers.count) ta qoldiq, \(Format.size(app.total - app.app.size))")
+                    Text(app.app.verdict == .blocked ? app.app.note.text : app.leftovers.isEmpty ? tr("Qoldiq topilmadi") : tr("\(app.leftovers.count) ta qoldiq, \(Format.size(app.total - app.app.size))"))
                         .font(.ui(12)).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 12)
@@ -335,7 +335,7 @@ struct AppRow: View {
                         Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
                             .rotationEffect(.degrees(open ? 90 : 0)).frame(width: 28, height: 28).contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel("Qoldiqlarni körsatiş")
+                    .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel(tr("Qoldiqlarni körsatiş"))
                 }
                 Text(Format.size(app.total)).font(.ui(13, .medium, digits: true)).frame(width: 72, alignment: .trailing)
             }
@@ -351,7 +351,7 @@ struct AppRow: View {
                     HStack(spacing: 10) {
                         Tick(isOn: model.selection.contains(item.id), enabled: item.verdict != .blocked)
                         Text(item.name).font(.ui(12)).lineLimit(1).truncationMode(.middle)
-                        Text(item.note).font(.ui(11)).foregroundStyle(.secondary)
+                        Text(item.note.text).font(.ui(11)).foregroundStyle(.secondary)
                         Spacer()
                         Text(Format.size(item.size)).font(.ui(12, digits: true)).foregroundStyle(.secondary)
                     }
@@ -375,7 +375,7 @@ struct HomeResults: View {
     var body: some View {
         let ready = AppModel.safeParts.reduce(0) { $0 + app[$1].selectedSize }
         VStack(spacing: 0) {
-            ResultsHeader(bytes: ready, caption: "kamida şunça joy bexatar böşaydi") { app.scan(.home) }
+            ResultsHeader(bytes: ready, caption: tr("kamida şunça joy bexatar böşaydi")) { app.scan(.home) }
             VStack(spacing: 0) {
                 ForEach(AppModel.parts) { part in
                     HomeRow(model: app[part]) {
@@ -402,12 +402,12 @@ struct HomeRow: View {
     @Environment(\.colorScheme) private var scheme
 
     private var detail: String {
-        if let notice = model.notice { return notice }
+        if let notice = model.notice { return notice.text }
         switch model.section {
-        case .worktrees: return "\(model.items.count { $0.parentID == nil }) ta topildi, \(Format.size(model.selectedSize)) bexatar tozalanadi"
-        case .junk: return "\(model.items.count) ta papka, \(model.selection.count) tasi tanlandi"
-        case .large: return "\(model.items.count) ta fayl, özingiz tanlaysiz"
-        default: return "\(model.apps.count) ta ilova, özingiz tanlaysiz"
+        case .worktrees: return tr("\(model.items.count { $0.parentID == nil }) ta topildi, \(Format.size(model.selectedSize)) bexatar tozalanadi")
+        case .junk: return tr("\(model.items.count) ta papka, \(model.selection.count) tasi tanlandi")
+        case .large: return tr("\(model.items.count) ta fayl, özingiz tanlaysiz")
+        default: return tr("\(model.apps.count) ta ilova, özingiz tanlaysiz")
         }
     }
 
@@ -419,7 +419,7 @@ struct HomeRow: View {
                     .foregroundStyle(Palette(model.section.style).mark(scheme))
                     .frame(width: 30)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(model.section == .worktrees ? "Claude worktreeʼlari" : model.section.title).font(.ui(15, .semibold))
+                    Text(model.section == .worktrees ? tr("Claude worktreeʼlari") : model.section.title).font(.ui(15, .semibold))
                     Text(detail).font(.ui(12)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()

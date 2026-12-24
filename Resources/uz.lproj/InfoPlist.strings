@@ -1,3 +1,7 @@
 /* The file stays Chinni.app; Finder and the menu show the name in the new alphabet. */
 CFBundleDisplayName = "Çinni";
 CFBundleName = "Çinni";
+NSDesktopFolderUsageDescription = "Katta fayllar va worktreeʼlarni topiş uçun.";
+NSDocumentsFolderUsageDescription = "Katta fayllar va worktreeʼlarni topiş uçun.";
+NSDownloadsFolderUsageDescription = "Katta fayllarni topiş uçun.";
+NSRemovableVolumesUsageDescription = "Katta fayllarni topiş uçun.";

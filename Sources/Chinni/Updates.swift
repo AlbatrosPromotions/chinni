@@ -1,3 +1,4 @@
+import ChinniCore
 import Sparkle
 import SwiftUI
 
@@ -66,12 +67,12 @@ final class Updates: NSObject {
 
     private static func explain(_ error: Error) -> String {
         let e = error as NSError
-        guard e.domain == SUSparkleErrorDomain else { return "Yangilab bölmadi. Hozirgi versiya joyida turibdi." }
+        guard e.domain == SUSparkleErrorDomain else { return tr("Yangilab bölmadi. Hozirgi versiya joyida turibdi.") }
         switch Int32(e.code) {
-        case 1003, 1005, 4001, 4012: return "Çinni özi turgan joyda yangilana olmaydi. Uni Applications papkasiga köçirib, qayta oçing."
-        case 1000, 1002, 2001: return "Internetga ulanib bölmadi. Keyinroq yana urinib köring."
-        case 3000, 3001, 3002: return "Yuklangan faylning imzosi tasdiqlanmadi, şuning uçun u örnatilmadi. Hozirgi versiya joyida turibdi."
-        default: return "Yangilab bölmadi. Hozirgi versiya joyida turibdi."
+        case 1003, 1005, 4001, 4012: return tr("Çinni özi turgan joyda yangilana olmaydi. Uni Applications papkasiga köçirib, qayta oçing.")
+        case 1000, 1002, 2001: return tr("Internetga ulanib bölmadi. Keyinroq yana urinib köring.")
+        case 3000, 3001, 3002: return tr("Yuklangan faylning imzosi tasdiqlanmadi, şuning uçun u örnatilmadi. Hozirgi versiya joyida turibdi.")
+        default: return tr("Yangilab bölmadi. Hozirgi versiya joyida turibdi.")
         }
     }
 
@@ -106,7 +107,9 @@ extension Updates: SPUUserDriver {
         stop = nil
         answer = reply
         version = item.displayVersionString
-        notes = (item.itemDescription ?? "").split(whereSeparator: \.isNewline)
+        // Uzbek is the ordinary description, which versions before the languages also show.
+        let translated = item.propertiesDictionary["notes-\(Language.current.rawValue)"] as? String
+        notes = (translated ?? item.itemDescription ?? "").split(whereSeparator: \.isNewline)
             .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "-• ").union(.whitespaces)) }.filter { !$0.isEmpty }
         stage = .available
         #if DEBUG
@@ -187,8 +190,8 @@ struct UpdateNote: View {
         let mark = palette.mark(scheme)
         Button(action: open) {
             VStack(alignment: .leading, spacing: 3) {
-                Text("Çinni \(version) çiqdi").font(.ui(12, .semibold)).foregroundStyle(mark)
-                Text("Nima yangiligini körib, xohlasangiz yangilang")
+                Text(tr("Çinni \(version) çiqdi")).font(.ui(12, .semibold)).foregroundStyle(mark)
+                Text(tr("Nima yangiligini körib, xohlasangiz yangilang"))
                     .font(.ui(11))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -229,21 +232,21 @@ struct UpdateSheet: View {
 
     private var title: String {
         switch updates.stage {
-        case .idle, .checking: "Yangi versiya qidirilmoqda"
-        case .upToDate: "Sizda eng yangi versiya"
-        case .available: "Çinni \(updates.version) çiqdi"
-        case .downloading: "Yuklanmoqda"
-        case .installing: "Örnatilmoqda"
-        case .failed: "Yangilanmadi"
+        case .idle, .checking: tr("Yangi versiya qidirilmoqda")
+        case .upToDate: tr("Sizda eng yangi versiya")
+        case .available: tr("Çinni \(updates.version) çiqdi")
+        case .downloading: tr("Yuklanmoqda")
+        case .installing: tr("Örnatilmoqda")
+        case .failed: tr("Yangilanmadi")
         }
     }
     private var detail: String {
         switch updates.stage {
-        case .idle, .checking: "Bir neça soniya"
-        case .upToDate: "Çinni \(Updates.current)"
-        case .available: "Sizda \(Updates.current). Yangilaş ixtiyoriy."
-        case .downloading: "Çinni \(updates.version)"
-        case .installing: "Ilova özi yopilib, yangi versiyada qayta oçiladi."
+        case .idle, .checking: tr("Bir neça soniya")
+        case .upToDate: tr("Çinni \(Updates.current)")
+        case .available: tr("Sizda \(Updates.current). Yangilaş ixtiyoriy.")
+        case .downloading: tr("Çinni \(updates.version)")
+        case .installing: tr("Ilova özi yopilib, yangi versiyada qayta oçiladi.")
         case .failed(let why): why
         }
     }
@@ -271,19 +274,19 @@ struct UpdateSheet: View {
         HStack(spacing: 12) {
             switch updates.stage {
             case .available:
-                Button("Bu versiya kerak emas") { updates.skip() }
+                Button(tr("Bu versiya kerak emas")) { updates.skip() }
                     .buttonStyle(.plain).font(.ui(12)).foregroundStyle(.secondary)
                 Spacer()
-                Button("Keyinroq") { updates.close() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
-                Button("Yangilaş") { updates.install() }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
+                Button(tr("Keyinroq")) { updates.close() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
+                Button(tr("Yangilaş")) { updates.install() }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
             case .idle, .checking, .downloading:
                 Spacer()
-                Button("Bekor qiliş") { updates.close() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
+                Button(tr("Bekor qiliş")) { updates.close() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
             case .installing:
                 EmptyView()
             case .upToDate, .failed:
                 Spacer()
-                Button("Yopiş") { updates.close() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
+                Button(tr("Yopiş")) { updates.close() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
             }
         }
     }
@@ -315,6 +318,6 @@ private struct ProgressLine: View {
         }
         .frame(height: 5)
         .accessibilityElement()
-        .accessibilityLabel(done.map { "\(Int($0 * 100)) foiz" } ?? "Kuting")
+        .accessibilityLabel(done.map { tr("\(Int($0 * 100)) foiz") } ?? tr("Kuting"))
     }
 }

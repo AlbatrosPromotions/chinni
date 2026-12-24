@@ -1,7 +1,7 @@
 import Foundation
 
 /// Turns a plain sentence into filters. Works by rules on this Mac: nothing is sent anywhere.
-/// Understands the old and new Uzbek alphabets, Cyrillic, and the common Russian and English words.
+/// Understands Uzbek in the old, new and Cyrillic alphabets, Russian and English, whatever the language of the interface.
 public struct SmartQuery: Sendable, Equatable {
     public enum Topic: Sendable, Equatable { case worktree, cache, log, junk, app, leftover, file }
     public enum Rule: Sendable, Equatable {
@@ -100,57 +100,79 @@ public struct SmartQuery: Sendable, Equatable {
 
     private static let sizes: [String: Int64] = {
         var m: [String: Int64] = [:]
-        for w in ["kb", "kilobayt", "kilobyte"] { m[w] = 1_000 }
-        for w in ["mb", "mega", "megabayt", "megabyte", "meg"] { m[w] = 1_000_000 }
-        for w in ["gb", "giga", "gigabayt", "gigabyte", "gig", "gega"] { m[w] = 1_000_000_000 }
-        for w in ["tb", "tera", "terabayt", "terabyte"] { m[w] = 1_000_000_000_000 }
+        for w in ["kb", "kilobayt", "kilobayta", "kilobaytov", "kilobyte"] { m[w] = 1_000 }
+        for w in ["mb", "mega", "megabayt", "megabayta", "megabaytov", "megabyte", "meg"] { m[w] = 1_000_000 }
+        for w in ["gb", "giga", "gigabayt", "gigabayta", "gigabaytov", "gigabyte", "gig", "gega"] { m[w] = 1_000_000_000 }
+        for w in ["tb", "tera", "terabayt", "terabayta", "terabyte"] { m[w] = 1_000_000_000_000 }
         return m
     }()
-    private static let spans: [String: (Double, String)] = {
-        var m: [String: (Double, String)] = [:]
-        for w in ["kun", "kunlik", "den", "dnya", "dney", "day"] { m[w] = (1, "kun") }
-        for w in ["hafta", "haftalik", "xafta", "nedelya", "nedeli", "nedel", "nedelyu", "week"] { m[w] = (7, "hafta") }
-        for w in ["oy", "oylik", "mesyats", "mesyatsa", "mesyatsev", "month"] { m[w] = (30, "oy") }
-        for w in ["yil", "yillik", "god", "goda", "let", "year"] { m[w] = (365, "yil") }
+    private enum Span: Sendable {
+        case day, week, month, year
+        var days: Double { switch self { case .day: 1; case .week: 7; case .month: 30; case .year: 365 } }
+        func untouched(_ n: Double) -> Phrase {
+            switch self {
+            case .day: "\(n) kundan beri tegilmagan"
+            case .week: "\(n) haftadan beri tegilmagan"
+            case .month: "\(n) oydan beri tegilmagan"
+            case .year: "\(n) yildan beri tegilmagan"
+            }
+        }
+        func recent(_ n: Double) -> Phrase {
+            switch self {
+            case .day: "Oxirgi \(n) kun"
+            case .week: "Oxirgi \(n) hafta"
+            case .month: "Oxirgi \(n) oy"
+            case .year: "Oxirgi \(n) yil"
+            }
+        }
+    }
+    private static let spans: [String: Span] = {
+        var m: [String: Span] = [:]
+        for w in ["kun", "kunlik", "den", "dnya", "dney", "sutok", "sutki", "day"] { m[w] = .day }
+        for w in ["hafta", "haftalik", "xafta", "nedelya", "nedeli", "nedel", "nedelyu", "nedele", "week"] { m[w] = .week }
+        for w in ["oy", "oylik", "mesyats", "mesyatsa", "mesyatsev", "month"] { m[w] = .month }
+        for w in ["yil", "yillik", "god", "goda", "godu", "let", "year"] { m[w] = .year }
         return m
     }()
     private static let numbers: [String: Double] = [
         "bir": 1, "ikki": 2, "uch": 3, "tort": 4, "besh": 5, "olti": 6, "yetti": 7, "sakkiz": 8, "toqqiz": 9, "on": 10, "yigirma": 20,
         "ottiz": 30, "qirq": 40, "ellik": 50, "yuz": 100, "ming": 1000, "yarim": 0.5,
-        "odin": 1, "dva": 2, "tri": 3, "pyat": 5, "one": 1, "two": 2, "three": 3, "five": 5, "ten": 10]
-    private static let more: Set<String> = ["katta", "kattaroq", "kop", "koproq", "ortiq", "oshiq", "yuqori", "ogir", "bolshe", "more", "over", "larger", "bigger", "above", "+", ">"]
-    private static let less: Set<String> = ["kichik", "kichikroq", "kam", "kamroq", "yengil", "past", "menshe", "less", "under", "smaller", "below", "<"]
-    private static let recent: Set<String> = ["oxirgi", "songgi", "shu", "bu", "ichida", "davomida", "mobaynida", "yangi", "poslednie", "posledniy", "poslednyuyu", "last", "recent"]
-    private static let past: Set<String> = ["oldin", "avval", "ilgari", "beri", "buyon", "eski", "eskiroq", "nazad", "starshe", "ago", "older", "otgan"]
-    private static let old: Set<String> = ["eski", "eskirgan", "unutilgan", "stariy", "starie", "staroe", "old", "zabitie"]
-    private static let new: Set<String> = ["yangi", "yaqinda", "yaqindagi", "novie", "noviy", "new", "recent"]
+        "odin": 1, "odnogo": 1, "odnu": 1, "dva": 2, "dve": 2, "dvux": 2, "tri": 3, "trex": 3, "tryox": 3, "chetire": 4, "pyat": 5, "shest": 6, "sem": 7, "vosem": 8, "devyat": 9,
+        "desyat": 10, "dvadtsat": 20, "tridtsat": 30, "sto": 100, "poltora": 1.5, "a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+        "eight": 8, "nine": 9, "ten": 10, "twenty": 20, "thirty": 30, "hundred": 100, "half": 0.5]
+    private static let more: Set<String> = ["katta", "kattaroq", "kop", "koproq", "ortiq", "oshiq", "yuqori", "ogir", "bolshe", "more", "over", "larger", "bigger", "above", "+", ">", "bolee", "svishe", "ot", "bolshie", "bolshix", "krupnie", "krupnix", "krupnee", "tyajelie", "tyajelee", "bigger", "least", "exceeding"]
+    private static let less: Set<String> = ["kichik", "kichikroq", "kam", "kamroq", "yengil", "past", "menshe", "less", "under", "smaller", "below", "<", "menee", "do", "upto", "malenkie", "malenkix", "smaller"]
+    private static let recent: Set<String> = ["oxirgi", "songgi", "shu", "bu", "ichida", "davomida", "mobaynida", "yangi", "poslednie", "posledniy", "poslednyuyu", "last", "recent", "posledniy", "poslednie", "poslednix", "poslednego", "poslednyuyu", "posledney", "past"]
+    private static let past: Set<String> = ["oldin", "avval", "ilgari", "beri", "buyon", "eski", "eskiroq", "nazad", "starshe", "ago", "older", "otgan", "starshe", "staree", "tomu"]
+    private static let old: Set<String> = ["eski", "eskirgan", "unutilgan", "stariy", "starie", "staroe", "old", "zabitie", "staruyu", "starix", "davno", "stale", "davnie"]
+    private static let new: Set<String> = ["yangi", "yaqinda", "yaqindagi", "novie", "noviy", "new", "recent", "novix", "novuyu", "nedavnie", "nedavno", "nedavnix", "recently"]
     private static let untouched: Set<String> = ["ochilmagan", "ishlatilmagan", "tegilmagan", "kirilmagan", "foydalanilmagan", "qaralmagan", "ochmagan",
-                                                 "ishlatmagan", "ishlatmayotgan", "ishlatilmayotgan", "ochilmayotgan", "unused", "neispolzuemie", "tegmagan"]
-    private static let touched: Set<String> = ["ochilgan", "ishlatilgan", "tegilgan", "ochgan", "ishlatgan", "ozgargan"]
-    private static let useless: Set<String> = ["keraksiz", "kerakmas", "nenujnie", "useless"]
-    private static let safe: Set<String> = ["bexatar", "xavfsiz", "havfsiz", "safe", "bezopasnie", "bezopasniy"]
-    private static let busy: Set<String> = ["ochiq", "band", "ishlayotgan", "running"]
-    private static let fileWords: Set<String> = ["fayl", "file", "fayli", "faylov"]
-    private static let topics: [(Topic, String, Set<String>)] = [
+                                                 "ishlatmagan", "ishlatmayotgan", "ishlatilmayotgan", "ochilmayotgan", "unused", "neispolzuemie", "tegmagan", "untouched", "unopened", "neispolzuemix", "zabroshennie"]
+    private static let touched: Set<String> = ["ochilgan", "ishlatilgan", "tegilgan", "ochgan", "ishlatgan", "ozgargan", "otkritie", "opened", "used", "touched"]
+    private static let useless: Set<String> = ["keraksiz", "kerakmas", "nenujnie", "useless", "nenujnix", "nenujniy", "lishnie", "lishniy", "unneeded", "unnecessary", "needless"]
+    private static let safe: Set<String> = ["bexatar", "xavfsiz", "havfsiz", "safe", "bezopasnie", "bezopasniy", "bezopasnix"]
+    private static let busy: Set<String> = ["ochiq", "band", "ishlayotgan", "running", "otkrit", "zapushennie", "zanyatie", "zanyat", "busy"]
+    private static let fileWords: Set<String> = ["fayl", "file", "fayli", "faylov", "faylami", "faylax"]
+    private static let topics: [(Topic, Phrase, Set<String>)] = [
         (.worktree, "Worktree", ["worktree", "vorktri", "vorktre", "workree"]),
-        (.cache, "Keş", ["kesh", "cache", "kash", "kesha"]),
-        (.log, "Jurnal", ["jurnal", "log", "logi", "jurnali"]),
-        (.leftover, "Ilova qoldiği", ["qoldiq", "qoldigi", "ostatki", "leftover"]),
-        (.junk, "Keraksiz fayllar", ["musor", "axlat", "chiqindi", "chang", "junk", "garbage"]),
-        (.app, "Ilova", ["ilova", "dastur", "programma", "programmi", "prilojenie", "prilojeniya", "app", "application"]),
+        (.cache, "Keş", ["kesh", "cache", "kash", "kesha", "kesham"]),
+        (.log, "Jurnal", ["jurnal", "log", "logi", "jurnali", "logov", "jurnalov"]),
+        (.leftover, "Ilova qoldiği", ["qoldiq", "qoldigi", "ostatki", "ostatkov", "leftover", "remnant", "residue"]),
+        (.junk, "Keraksiz fayllar", ["musor", "axlat", "chiqindi", "chang", "junk", "garbage", "trash", "xlam"]),
+        (.app, "Ilova", ["ilova", "dastur", "programma", "programmi", "programm", "prilojenie", "prilojeniya", "prilojeniy", "app", "application", "program"]),
     ]
-    private static let types: [(String, Set<String>, Set<String>)] = [
-        ("Video", ["video", "kino", "film", "klip", "rolik", "movie"], ["mp4", "mov", "mkv", "avi", "m4v", "webm", "wmv", "flv", "mpg", "mpeg", "mts"]),
-        ("Rasm", ["rasm", "foto", "surat", "photo", "kartinka", "kartinki", "image", "picture", "skrinshot", "screenshot"],
+    private static let types: [(Phrase, Set<String>, Set<String>)] = [
+        ("Video", ["video", "kino", "film", "klip", "rolik", "filmov", "movie"], ["mp4", "mov", "mkv", "avi", "m4v", "webm", "wmv", "flv", "mpg", "mpeg", "mts"]),
+        ("Rasm", ["rasm", "foto", "surat", "photo", "kartinka", "kartinki", "image", "picture", "kartinok", "fotografi", "fotografiy", "izobrajeniya", "snimki", "skrinshot", "skrinshotov", "screenshot"],
          ["jpg", "jpeg", "png", "heic", "heif", "tiff", "tif", "psd", "psb", "raw", "cr2", "cr3", "nef", "arw", "dng", "gif", "webp", "svg", "ai", "xcf", "sketch", "bmp"]),
-        ("Audio", ["audio", "musiqa", "muzika", "qoshiq", "pesni", "pesnya", "music", "ovoz", "sound"], ["mp3", "wav", "m4a", "aac", "flac", "aiff", "aif", "ogg", "logicx", "band"]),
-        ("Arxiv", ["arxiv", "arhiv", "archive", "arxivi"], ["zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "xz", "zst"]),
-        ("Örnatuvçi", ["ornatuvchi", "ornatgich", "installer", "ustanovshik", "obraz"], ["dmg", "pkg", "mpkg", "iso", "xip", "ipa", "apk", "exe", "msi"]),
-        ("Hujjat", ["hujjat", "xujjat", "dokument", "dokumenti", "document", "kitob", "taqdimot", "prezentatsiya", "jadval"],
+        ("Audio", ["audio", "musiqa", "muzika", "qoshiq", "pesni", "pesnya", "music", "muziku", "ovoz", "zvuk", "sound", "song"], ["mp3", "wav", "m4a", "aac", "flac", "aiff", "aif", "ogg", "logicx", "band"]),
+        ("Arxiv", ["arxiv", "arhiv", "archive", "arxivi", "arxivov"], ["zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "xz", "zst"]),
+        ("Örnatuvçi", ["ornatuvchi", "ornatgich", "installer", "ustanovshik", "ustanovshikov", "ustanovochnie", "obraz", "obrazov"], ["dmg", "pkg", "mpkg", "iso", "xip", "ipa", "apk", "exe", "msi"]),
+        ("Hujjat", ["hujjat", "xujjat", "dokument", "dokumenti", "document", "kitob", "taqdimot", "prezentatsiya", "prezentatsii", "dokumentov", "tablitsa", "tablitsi", "kniga", "knigi", "presentation", "spreadsheet", "book", "jadval"],
          ["pdf", "doc", "docx", "ppt", "pptx", "xls", "xlsx", "key", "pages", "numbers", "epub", "txt", "csv", "rtf", "rtfd"]),
-        ("AI modeli", ["model", "modeli", "neyroset", "neyrotarmoq"], ["gguf", "safetensors", "pt", "pth", "onnx", "ckpt", "mlmodel", "mlpackage"]),
-        ("Virtual maşina", ["virtual", "virtualka"], ["utm", "pvm", "vmwarevm", "vdi", "qcow2", "vmdk", "vhd", "sparsebundle"]),
-        ("Baza nusxasi", ["baza", "database"], ["sql", "dump", "bak", "sqlite", "db"]),
+        ("AI modeli", ["model", "modeli", "modeley", "neyroset", "neyroseti", "neyrotarmoq"], ["gguf", "safetensors", "pt", "pth", "onnx", "ckpt", "mlmodel", "mlpackage"]),
+        ("Virtual maşina", ["virtual", "virtualka", "virtualki", "virtualnie"], ["utm", "pvm", "vmwarevm", "vdi", "qcow2", "vmdk", "vhd", "sparsebundle"]),
+        ("Baza nusxasi", ["baza", "bazi", "database"], ["sql", "dump", "bak", "sqlite", "db"]),
     ]
     private static let extensions: Set<String> = types.reduce(into: Set<String>()) { $0.formUnion($1.2) }.subtracting(["key", "pages", "numbers", "band", "raw", "ai", "db", "pt", "dump", "sketch"])
     private static let filler: Set<String> = [
@@ -158,16 +180,16 @@ public struct SmartQuery: Sendable, Equatable {
         "qaysi", "qanday", "nima", "bor", "bormi", "kerak", "iltimos", "joy", "joyni", "disk", "diskni", "olgan", "olayotgan", "oladigan", "egallagan", "turgan", "yotgan",
         "bolgan", "ham", "yoki", "bir", "u", "bu", "shu", "narsa", "papka", "mashina", "uzoq", "vaqt", "anchadan", "beri", "buyon", "dan", "gacha", "kop", "juda", "eng", "ta",
         "mac", "macdagi", "kompyuter", "umuman", "hech", "qachon", "emas", "all", "the", "show", "find", "me", "and", "in", "of", "my", "than", "for", "with", "which", "that", "not",
-        "vse", "pokaji", "naydi", "moi", "v", "na", "s", "iz", "ne", "chem", "za", "kotorie", "samie", "otkrivalis", "polzovalsya"]
+        "vse", "pokaji", "naydi", "moi", "v", "na", "s", "iz", "ne", "chem", "za", "kotorie", "kotorimi", "kotoruyu", "kotoroe", "samie", "otkrivalis", "polzovalsya", "pokazat", "naydi", "nayti", "xochu", "mne", "chto", "kakie", "gde", "est", "li", "ili", "moix", "moyom", "moem", "svoi", "kotoriy", "kotorix", "ya", "oni", "bili", "bilo", "uje", "etot", "tut", "bolshoy", "esh", "samogo", "dannix", "mashini", "machine", "mesto", "mesta", "zanimayut", "zanimaet", "a", "an", "or", "is", "are", "was", "were", "have", "has", "had", "been", "i", "it", "they", "what", "where", "space", "taking", "take", "takes", "using", "to", "from", "on", "at", "by", "a", "over", "since", "long", "time", "ago", "please", "any", "every", "find", "list", "get", "give", "want", "need", "u", "o", "po", "ot", "do", "so", "za", "dlya", "vsex", "ves", "tolko", "kak", "kotoraya", "otkrival", "otkrivali"]
 
     // MARK: Reading the sentence
 
-    private struct Token { var text: String; var number: Double?; var word: Int; var used = false }
+    private struct Token { var text: String; var number: Double?; var words: [Int]; var used = false }
 
     /// `isName` says whether a word occurs in what was found, so "telegram" is never mistaken for a misspelt keyword.
     public init(_ sentence: String, isName: (String) -> Bool = { _ in false }) {
         words = sentence.split(whereSeparator: \.isWhitespace)
-        var t = Self.tokens(words)
+        var t = Self.joined(Self.tokens(words))
 
         func forms(_ i: Int) -> [String] { Self.forms(t[i].text) }
         func exact(_ i: Int, _ set: Set<String>) -> Bool { t.indices.contains(i) && !t[i].used && forms(i).contains(where: set.contains) }
@@ -207,7 +229,7 @@ public struct SmartQuery: Sendable, Equatable {
         }
         func take(_ range: some Sequence<Int>) -> Set<Int> {
             var words: Set<Int> = []
-            for i in range where t.indices.contains(i) { t[i].used = true; words.insert(t[i].word) }
+            for i in range where t.indices.contains(i) { t[i].used = true; words.formUnion(t[i].words) }
             return words
         }
         /// Skips words that carry no meaning between a measure and its comparison.
@@ -227,7 +249,7 @@ public struct SmartQuery: Sendable, Equatable {
             guard let (n, next) = number(i) else { continue }
             var low = n, high: Double?, at = next, scale = unit(at, Self.sizes)
             var skip = after(scale == nil ? at : at + 1)
-            if t.indices.contains(skip), t[skip].text == "-" { skip += 1 }
+            if t.indices.contains(skip), ["-", "do", "to", "and", "i"].contains(t[skip].text) { skip += 1 }
             if skip > at, let (m, end) = number(skip), let s = unit(end, Self.sizes) {
                 low = n * Double(scale?.value ?? s.value)
                 high = m * Double(s.value)
@@ -237,17 +259,18 @@ public struct SmartQuery: Sendable, Equatable {
             var end = at + 1, first = i
             let c = after(end)
             var lead = i - 1
-            while t.indices.contains(lead), ["than", "chem"].contains(t[lead].text) { lead -= 1 }
+            while t.indices.contains(lead), ["than", "chem", "at"].contains(t[lead].text) { lead -= 1 }
             if let high {
                 if exact(c, ["gacha", "bolgan", "orasida", "oraligida"]) { end = c + 1 }
+                if exact(lead, ["ot", "between", "from"]) { first = lead }
                 let a = Int64(min(low, high)), b = Int64(max(low, high))
-                add(.size(a...b), "\(Self.size(a)) dan \(Self.size(b)) gaça", take(first..<end))
+                add(.size(a...b), tr("\(Self.size(a)) dan \(Self.size(b)) gaça"), take(first..<end))
                 continue
             }
             var upTo = scale!.ending.hasPrefix("gacha")
             if close(c, Self.less) || exact(c, ["gacha"]) { upTo = true; end = c + 1 } else if close(c, Self.more) { end = c + 1 } else if exact(lead, Self.less) { upTo = true; first = lead } else if exact(lead, Self.more) { first = lead }
             let limit = Int64(low)
-            if upTo { add(.size(0...limit), "\(Self.size(limit)) dan kiçik", take(first..<end)) } else { add(.size(limit...Int64.max), "\(Self.size(limit)) dan katta", take(first..<end)) }
+            if upTo { add(.size(0...limit), tr("\(Self.size(limit)) dan kiçik"), take(first..<end)) } else { add(.size(limit...Int64.max), tr("\(Self.size(limit)) dan katta"), take(first..<end)) }
         }
 
         // Time: "bir oydan beri ochilmagan", "oxirgi 7 kun", "yarim yil".
@@ -258,61 +281,73 @@ public struct SmartQuery: Sendable, Equatable {
             if let (v, next) = number(i), unit(next, Self.spans) != nil { n = v; at = next; counted = true }
             guard let span = unit(at, Self.spans) else { continue }
             let c = after(at + 1), fresh = exact(i - 1, Self.recent)
-            guard counted || fresh || exact(c, Self.past) || isAny(c, Self.untouched) || exact(c, Self.recent) else { continue }
-            var newer = fresh, first = fresh ? i - 1 : i, end = at + 1
-            if !fresh, exact(i - 1, Self.past.union(Self.more)) { first = i - 1 }
+            var lead = i - 1
+            while t.indices.contains(lead), ["than", "chem"].contains(t[lead].text) { lead -= 1 }
+            let younger = exact(lead, ["newer", "younger", "novee"]), older = exact(lead, Self.past.union(Self.more))
+            // "не открывали месяц"
+            let refused = !fresh && !younger && !older && isAny(i - 1, Self.untouched) && !exact(i - 1, Self.touched)
+            guard counted || fresh || younger || older || refused || exact(c, Self.past) || isAny(c, Self.untouched) || exact(c, Self.recent) else { continue }
+            var newer = fresh || younger, first = fresh ? i - 1 : younger || older ? lead : refused ? i - 1 : i, end = at + 1
+            // "not opened in the last month"
+            if fresh, (max(0, i - 5)..<i).contains(where: { isAny($0, Self.untouched) && !exact($0, Self.touched) }) { newer = false }
             var k = c
             while t.indices.contains(k), k < c + 3 {
                 if isAny(k, Self.untouched), !exact(k, Self.touched) { newer = false } else if exact(k, ["ichida", "davomida", "mobaynida", "yangi"]) { newer = true } else if !exact(k, Self.past.union(Self.more).union(Self.touched)) { break }
                 k += 1
                 end = k
             }
-            let days = n * span.value.0, label = "\(n.formatted(.number.precision(.fractionLength(0...1)).locale(Self.locale))) \(span.value.1)"
-            let pretty = n == 0.5 && span.value.1 == "yil" ? "6 oy" : label
-            if newer { add(.newerThan(days: days), "Oxirgi \(pretty)", take(first..<end)) } else { add(.olderThan(days: days), "\(pretty)dan beri tegilmagan", take(first..<end)) }
+            // Half a year reads better in months.
+            let (count, unit) = n == 0.5 && span.value == .year ? (6, Span.month) : (n, span.value)
+            let days = n * span.value.days, words = take(first..<end)
+            if newer { add(.newerThan(days: days), tr(unit.recent(count)), words) } else { add(.olderThan(days: days), tr(unit.untouched(count)), words) }
         }
-        if let k = t.indices.first(where: { exact($0, ["bugun", "bugungi", "segodnya", "today"]) }) { add(.newerThan(days: 1), "Bugun", take([k])) }
+        if let k = t.indices.first(where: { exact($0, ["bugun", "bugungi", "segodnya", "segodnyashnie", "today"]) }) { add(.newerThan(days: 1), tr("Bugun"), take([k])) }
 
         // "eng katta 10 ta"
-        for k in t.indices where exact(k, ["eng", "samie", "samiy", "top"]) && t[k].text != "topib" {
+        for k in t.indices where exact(k, ["eng", "samie", "samiy", "samix", "samoe", "samaya", "samuyu", "top"]) && t[k].text != "topib" {
             let next = k + 1
-            let found: Order? = exact(next, Self.more.union(["bolshie"])) ? .largest : exact(next, Self.less) ? .smallest : exact(next, Self.old) ? .oldest : exact(next, Self.new) ? .newest : nil
+            let found: Order? = exact(next, Self.more.union(["bolshoe", "bolshoy", "bolshaya", "bolshuyu"])) ? .largest : exact(next, Self.less) ? .smallest : exact(next, Self.old) ? .oldest : exact(next, Self.new) ? .newest : nil
             if let found, order == nil {
                 order = found
-                add(.order(found), Self.orderLabels[found]!, take([k, next]))
+                add(.order(found), tr(Self.label(found)), take([k, next]))
             }
+        }
+        let best: [(Set<String>, Order)] = [(["largest", "biggest", "heaviest", "krupneyshie"], .largest), (["smallest"], .smallest), (["oldest", "stareyshie"], .oldest), (["newest", "latest"], .newest)]
+        if order == nil, let k = t.indices.first(where: { k in best.contains { exact(k, $0.0) } }), let found = best.first(where: { exact(k, $0.0) })?.1 {
+            order = found
+            add(.order(found), tr(Self.label(found)), take([k]))
         }
         for k in t.indices {
             guard let (n, next) = number(k), n >= 1, n < 1000, t.indices.contains(next) || t[k].number != nil else { continue }
             let range: Range<Int>
-            if exact(next, ["ta", "tasi", "dona"]) { range = k..<(next + 1) } else if t[k].number != nil, exact(k - 1, ["top", "birinchi"]) { range = (k - 1)..<(k + 1) } else if order != nil, t[k].number != nil { range = k..<next } else { continue }
+            if exact(next, ["ta", "tasi", "dona", "shtuk"]) { range = k..<(next + 1) } else if t[k].number != nil, exact(k - 1, ["top", "birinchi"]) { range = (k - 1)..<(k + 1) } else if order != nil, t[k].number != nil { range = k..<next } else { continue }
             guard limit == nil else { continue }
             limit = Int(n)
-            add(.limit(Int(n)), "\(Int(n)) ta", take(range))
+            add(.limit(Int(n)), tr("\(Int(n)) ta"), take(range))
         }
 
         // What and where.
         for k in t.indices where !t[k].used && t[k].number == nil {
             if Self.extensions.contains(t[k].text) {
                 add(.type(".\(t[k].text)", [t[k].text]), ".\(t[k].text)", take([k]))
-            } else if exact(k, ["ish", "rabochiy"]), exact(k + 1, ["stol", "stoli"]) {
-                add(.folder("Desktop"), "Iş stolida", take([k, k + 1]))
+            } else if exact(k, ["ish", "rabochiy", "rabochem", "rabochego"]), exact(k + 1, ["stol", "stoli", "stole", "stola"]) {
+                add(.folder("Desktop"), tr("Iş stolida"), take([k, k + 1]))
             } else if exact(k, ["desktop"]) {
-                add(.folder("Desktop"), "Iş stolida", take([k]))
-            } else if isAny(k, ["yuklama", "yuklangan", "yuklab", "downloads", "download", "zagruzki", "zagruzka"]) {
-                add(.folder("Downloads"), "Yuklab olinganlarda", take(exact(k + 1, ["olingan", "olgan"]) ? [k, k + 1] : [k]))
+                add(.folder("Desktop"), tr("Iş stolida"), take([k]))
+            } else if isAny(k, ["yuklama", "yuklangan", "yuklab", "downloads", "download", "downloaded", "zagruzki", "zagruzka", "zagruzkax", "zagruzok"]) {
+                add(.folder("Downloads"), tr("Yuklab olinganlarda"), take(exact(k + 1, ["olingan", "olgan"]) ? [k, k + 1] : [k]))
             } else if let (topic, label, _) = Self.topics.first(where: { isAny(k, $0.2) }) {
-                add(.topic(topic), label, take([k]))
+                add(.topic(topic), tr(label), take([k]))
             } else if let (label, _, ext) = Self.types.first(where: { isAny(k, $0.1) }) {
-                add(.type(label, ext), label, take([k]))
+                add(.type(label.text(in: .uz), ext), tr(label), take([k]))
             }
         }
         func has(_ test: (Rule) -> Bool) -> Bool { parts.contains { test($0.rule) } }
         let hasSubject = has { if case .topic = $0 { true } else if case .type = $0 { true } else { false } }
         for k in t.indices where !t[k].used {
-            if exact(k, Self.more), isAny(k + 1, Self.fileWords), !hasSubject { add(.topic(.file), "Katta fayllar", take([k, k + 1])) } else if exact(k, Self.useless), isAny(k + 1, Self.fileWords), !hasSubject { add(.topic(.junk), "Keraksiz fayllar", take([k, k + 1])) } else if isAny(k, Self.fileWords) {
+            if exact(k, Self.more), isAny(k + 1, Self.fileWords), !hasSubject { add(.topic(.file), tr("Katta fayllar"), take([k, k + 1])) } else if exact(k, Self.useless), isAny(k + 1, Self.fileWords), !hasSubject { add(.topic(.junk), tr("Keraksiz fayllar"), take([k, k + 1])) } else if isAny(k, Self.fileWords) {
                 let w = take([k])
-                if !hasSubject { add(.topic(.file), "Katta fayllar", w) }
+                if !hasSubject { add(.topic(.file), tr("Katta fayllar"), w) }
             }
         }
 
@@ -323,35 +358,72 @@ public struct SmartQuery: Sendable, Equatable {
         for k in t.indices where !t[k].used && t[k].number == nil {
             if isAny(k, Self.untouched) || exact(k, Self.old) || (hasSubject && isAny(k, Self.useless)), !exact(k, Self.touched) {
                 let w = take([k])
-                if !dated { add(.olderThan(days: onlyWorktrees ? 30 : 180), onlyWorktrees ? "1 oydan beri tegilmagan" : "6 oydan beri tegilmagan", w) }
-            } else if isAny(k, Self.useless) { add(.topic(.junk), "Keraksiz fayllar", take([k])) } else if exact(k, Self.new) || exact(k, ["kecha"]) {
+                if !dated { add(.olderThan(days: onlyWorktrees ? 30 : 180), onlyWorktrees ? tr(Span.month.untouched(1)) : tr(Span.month.untouched(6)), w) }
+            } else if isAny(k, Self.useless) { add(.topic(.junk), tr("Keraksiz fayllar"), take([k])) } else if exact(k, Self.new) || exact(k, ["kecha", "vchera", "yesterday"]) {
                 let w = take([k])
-                if !dated { add(.newerThan(days: 30), "Oxirgi 1 oy", w) }
-            } else if exact(k, Self.touched) { _ = take([k]) } else if exact(k, ["katta", "kattaroq", "ogir", "bolshie", "big", "large", "huge"]) {
+                if !dated { add(.newerThan(days: 30), tr(Span.month.recent(1)), w) }
+            } else if exact(k, Self.touched) { _ = take([k]) } else if exact(k, ["katta", "kattaroq", "ogir", "bolshie", "bolshix", "krupnie", "krupnix", "tyajelie", "ogromnie", "big", "large", "huge", "heavy"]) {
                 let w = take([k])
-                if !sized { add(.size(500_000_000...Int64.max), "500 MB dan katta", w) }
-            } else if exact(k, ["kichik", "kichikroq", "yengil", "small", "malenkie"]) {
+                if !sized { add(.size(500_000_000...Int64.max), tr("\(Self.size(500_000_000)) dan katta"), w) }
+            } else if exact(k, ["kichik", "kichikroq", "yengil", "small", "tiny", "malenkie", "melkie"]) {
                 let w = take([k])
-                if !sized { add(.size(0...100_000_000), "100 MB dan kiçik", w) }
-            } else if isAny(k, Self.safe) { add(.verdict(.safe), "Bexatar", take([k])) } else if exact(k, Self.busy) { add(.verdict(.blocked), "Hozir işlatilmoqda", take([k])) }
+                if !sized { add(.size(0...100_000_000), tr("\(Self.size(100_000_000)) dan kiçik"), w) }
+            } else if isAny(k, Self.safe) { add(.verdict(.safe), tr("Bexatar"), take([k])) } else if exact(k, Self.busy) { add(.verdict(.blocked), tr("Hozir işlatilmoqda"), take([k])) }
         }
 
         // Whatever is left is a name.
         for k in t.indices where !t[k].used {
             if t[k].number == nil, exact(k, Self.filler) || t[k].text.count < 2 || Self.recent.contains(t[k].text) || Self.past.contains(t[k].text), !isName(t[k].text) || t[k].text.count < 4 { continue }
-            let word = t[k].word
-            if t.contains(where: { $0.word == word && $0.used }) { continue }
+            let word = t[k].words[0]
+            if t.contains(where: { $0.words.contains(word) && $0.used }) { continue }
             let whole = Self.fold(words[word]).trimmingCharacters(in: .punctuationCharacters)
             if !whole.isEmpty { add(.text(whole), "“\(words[word].trimmingCharacters(in: .punctuationCharacters))”", [word]) }
         }
     }
 
-    public static let orderLabels: [Order: String] = [.largest: "Kattasidan boşlab", .smallest: "Kiçigidan boşlab", .oldest: "Eskisidan boşlab", .newest: "Yangisidan boşlab"]
-    private static let locale = Locale(identifier: "uz_Latn_UZ")
+    public static func label(_ order: Order) -> Phrase {
+        switch order {
+        case .largest: "Kattasidan boşlab"
+        case .smallest: "Kiçigidan boşlab"
+        case .oldest: "Eskisidan boşlab"
+        case .newest: "Yangisidan boşlab"
+        }
+    }
     private static func size(_ bytes: Int64) -> String {
-        let units: [(Double, String)] = [(1e12, "TB"), (1e9, "GB"), (1e6, "MB"), (1e3, "KB")]
-        let (scale, name) = units.first { Double(bytes) >= $0.0 } ?? (1, "B")
-        return "\((Double(bytes) / scale).formatted(.number.precision(.fractionLength(0...1)).locale(locale))) \(name)"
+        let language = Language.current, names = language.sizeUnits
+        let units = [(1e12, names[4]), (1e9, names[3]), (1e6, names[2]), (1e3, names[1])]
+        let (scale, name) = units.first { Double(bytes) >= $0.0 } ?? (1, names[0])
+        return "\((Double(bytes) / scale).formatted(.number.precision(.fractionLength(0...1)).locale(language.locale))) \(name)"
+    }
+
+    private static let refusals: Set<String> = ["ne", "not", "never", "havent", "hasnt", "wasnt", "werent", "didnt", "dont", "isnt", "arent", "no"]
+    private static let uses = ["otkriv", "otkri", "ispolz", "polzov", "polzu", "trog", "zapusk", "zapush", "open", "use", "using", "touch", "launch", "access"]
+    private static let needs = ["nujn", "nujen", "need", "want"]
+
+    /// Russian and English say "not used" in two words, and half a year in one or three. After this each is as in Uzbek.
+    private static func joined(_ t: [Token]) -> [Token] {
+        var out: [Token] = [], i = 0
+        while i < t.count {
+            if refusals.contains(t[i].text) {
+                // "have not I ever opened": a little may stand between.
+                if let j = ((i + 1)..<min(i + 4, t.count)).first(where: { j in (uses + needs).contains { t[j].text.hasPrefix($0) } }) {
+                    let needed = needs.contains { t[j].text.hasPrefix($0) }
+                    out.append(Token(text: needed ? "useless" : "unused", words: t[i...j].flatMap(\.words)))
+                    i = j + 1
+                    continue
+                }
+            } else if ["polgoda", "polugoda", "polugodiya"].contains(t[i].text) {
+                out += [Token(text: "yarim", words: t[i].words), Token(text: "yil", words: t[i].words)]
+                i += 1
+                continue
+            } else if t[i].text == "a", out.last?.text == "half" {
+                i += 1
+                continue
+            }
+            out.append(t[i])
+            i += 1
+        }
+        return out
     }
 
     /// "1gbdan" gives 1 and "gbdan"; "1,5" stays one number.
@@ -364,15 +436,15 @@ public struct SmartQuery: Sendable, Equatable {
                 if c[i].isNumber {
                     var j = i, digits = ""
                     while j < c.count, c[j].isNumber || ((c[j] == "." || c[j] == ",") && j + 1 < c.count && c[j + 1].isNumber) { digits.append(c[j] == "," ? "." : c[j]); j += 1 }
-                    out.append(Token(text: digits, number: Double(digits), word: w))
+                    out.append(Token(text: digits, number: Double(digits), words: [w]))
                     i = j
                 } else if c[i].isLetter {
                     var j = i
                     while j < c.count, c[j].isLetter { j += 1 }
-                    out.append(Token(text: String(c[i..<j]), word: w))
+                    out.append(Token(text: String(c[i..<j]), words: [w]))
                     i = j
                 } else {
-                    if "<>+-".contains(c[i]) { out.append(Token(text: String(c[i]), word: w)) }
+                    if "<>+-".contains(c[i]) { out.append(Token(text: String(c[i]), words: [w])) }
                     i += 1
                 }
             }
@@ -401,7 +473,9 @@ public struct SearchIndex: Sendable {
             var path = item.url.path
             if path.hasPrefix(home.path) { path = String(path.dropFirst(home.path.count)) }
             let name = SmartQuery.fold(item.name)
-            let rest = [SmartQuery.fold(path), SmartQuery.fold(item.note), SmartQuery.fold(item.group), app.map { $0.bundleID.lowercased() } ?? ""].joined(separator: "\n")
+            // Remarks are found by their words in any language of the interface.
+            func remarks(_ p: Phrase) -> String { Set(Language.allCases.map { SmartQuery.fold(p.text(in: $0)) }).joined(separator: "\n") }
+            let rest = [SmartQuery.fold(path), remarks(item.note), remarks(item.group), app.map { $0.bundleID.lowercased() } ?? ""].joined(separator: "\n")
             func split(_ s: String) -> [String] { s.split { !$0.isLetter && !$0.isNumber }.map(String.init).filter { $0.count > 2 } }
             // Misspelt words are looked for in names and folders only, not in the app's own remarks.
             let place = SmartQuery.fold(path)
