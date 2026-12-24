@@ -429,6 +429,7 @@ final class AppModel {
             // The same file can be listed in several sections.
             for (section, list) in sections where section != .search && !list.items.isEmpty { list.drop(gone) }
             self[.search].selection.subtract(gone)
+            search.forget(gone)
             refreshSearch()
             if !outcome.removed.isEmpty { map.isStale = true }
             model.outcome = outcome

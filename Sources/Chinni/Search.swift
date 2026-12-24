@@ -42,6 +42,9 @@ final class SearchModel {
     var isBlank: Bool { text.allSatisfy(\.isWhitespace) }
     func text(without part: SmartQuery.Part) -> String { query.text(without: part) }
 
+    /// Cleaned files leave the remembered answer too, or they would come back to the list.
+    func forget(_ gone: Set<String>) { files?.items.removeAll { gone.contains($0.id) } }
+
     func prepare(items: [CleanItem], apps: [InstalledApp], home: URL, showingIn model: SectionModel) {
         preparing?.cancel()
         preparing = Task {
