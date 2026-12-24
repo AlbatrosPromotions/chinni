@@ -888,8 +888,8 @@ Har bir papka lagandagi bir bölak: qança katta bölsa, şunça köp joy olgan.
 Each folder is a piece of the plate: the bigger it is, the more space it takes. Click to go inside. Nothing is deleted.
 
 %@ ta, şundan %@ tasi Savatsiz öçadi
-{1:объект|объекта|объектов}: %1, минуя Корзину: %2
-{1:item|items}: %1, skipping the Trash: %2
+%1 {1:объект|объекта|объектов}, минуя Корзину: %2
+%1 {1:item|items}, %2 skipping the Trash
 
 %@ tasi Savatga tuşmaydi: darhol öçadi va qaytarib bölmaydi.
 Не попадут в Корзину: %1. Они удалятся сразу, вернуть их нельзя.
