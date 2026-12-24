@@ -307,7 +307,7 @@ private struct MapRow: View {
         HStack(spacing: 11) {
             swatch
             VStack(alignment: .leading, spacing: 1) {
-                Text(MapText.name(node)).font(.ui(13, .medium)).lineLimit(1).truncationMode(.middle)
+                Text(MapText.name(node)).font(.ui(13, .medium)).lineLimit(1).truncationMode(.middle).minimumScaleFactor(0.85)
                 Text(MapText.share(Double(node.size) / Double(max(1, whole)))).font(.ui(11, digits: true)).foregroundStyle(.secondary)
             }
             Spacer(minLength: 6)

@@ -122,14 +122,18 @@ private struct ConfirmClean: ViewModifier {
 
     func body(content: Content) -> some View {
         content.sheet(isPresented: $isPresented) {
-            ConfirmSheet(items: app.pending(section).sorted { ($0.verdict, $1.size) > ($1.verdict, $0.size) }) {
+            ConfirmSheet(items: app.pending(section).sorted { ($0.skipsTrash ? 1 : 0, $0.verdict, $0.size) > ($1.skipsTrash ? 1 : 0, $1.verdict, $1.size) }) {
                 isPresented = false
                 app.clean(section)
             } cancel: { isPresented = false }
             .environment(\.palette, Palette(section.style))
         }
         #if DEBUG
-        .onAppear { if ProcessInfo.processInfo.environment["CHINNI_CONFIRM"] != nil { isPresented = true } }
+        .onAppear {
+            guard let word = ProcessInfo.processInfo.environment["CHINNI_CONFIRM"] else { return }
+            if word == "all" { app[section].selection = Set(app[section].items.filter { $0.verdict != .blocked }.map(\.id)) }
+            isPresented = true
+        }
         #endif
     }
 }
@@ -174,7 +178,9 @@ struct ConfirmSheet: View {
             HStack(spacing: 12) {
                 Spacer()
                 Button("Bekor qiliş", action: cancel).buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
-                Button(direct == 0 ? "Savatga köçiriş" : "Tozalaş", action: confirm).buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
+                Button(direct == 0 ? "Savatga köçiriş" : "Tozalaş", action: confirm).buttonStyle(GlazeButtonStyle())
+                    // What cannot be brought back needs a deliberate click.
+                    .keyboardShortcut(direct == 0 ? .defaultAction : nil)
             }
         }
         .padding(28)
