@@ -3,7 +3,7 @@
 # OUT=folder, INFO=plist and CONFIG=debug let the update test build throwaway copies.
 set -euo pipefail
 cd "${0:A:h}/.."
-VERSION="${VERSION:-0.3.0}"
+VERSION="${VERSION:-0.4.0}"
 flags=(-c "${CONFIG:-release}")
 [[ "${1:-}" == "--universal" ]] && flags+=(--arch arm64 --arch x86_64)
 swift build "${flags[@]}" --product Chinni
@@ -22,9 +22,14 @@ sparkle="$app/Contents/Frameworks/Sparkle.framework"
 ditto "$products/Sparkle.framework" "$sparkle"
 rm -rf "$sparkle"/{XPCServices,Headers,PrivateHeaders,Modules} "$sparkle"/Versions/B/{XPCServices,Headers,PrivateHeaders,Modules}
 
-# Without a Developer ID the signature is local only: other Macs will ask to confirm the first launch.
-# The hardened runtime then has to stay off, because it refuses frameworks that carry no team.
-identity="${CHINNI_SIGN_IDENTITY:--}"
+# Signs with the Developer ID in this Mac's keychain when there is exactly one, else locally (as test copies are).
+# With a local signature other Macs ask to confirm the first launch, and the hardened runtime
+# has to stay off, because it refuses frameworks that carry no team.
+identity="${CHINNI_SIGN_IDENTITY:-}"
+if [[ -z "$identity" ]]; then
+  found=("${(@f)$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p')}")
+  [[ "${CONFIG:-release}" == release && ${#found} == 1 && -n "$found[1]" ]] && identity="$found[1]" || identity=-
+fi
 sign=(codesign --force --sign "$identity")
 [[ "$identity" == "Developer ID"* ]] && sign+=(--options runtime --timestamp)
 "${sign[@]}" "$sparkle/Versions/B/Autoupdate" "$sparkle/Versions/B/Updater.app"

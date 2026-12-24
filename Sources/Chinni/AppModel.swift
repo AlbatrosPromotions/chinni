@@ -3,11 +3,12 @@ import ChinniCore
 import Observation
 
 enum Section: String, CaseIterable, Identifiable {
-    case home, worktrees, junk, large, apps
+    case search, home, worktrees, junk, large, apps
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .search: "Qidiruv"
         case .home: "Umumiy"
         case .worktrees: "Worktreeʼlar"
         case .junk: "Keraksiz fayllar"
@@ -17,6 +18,7 @@ enum Section: String, CaseIterable, Identifiable {
     }
     var symbol: String {
         switch self {
+        case .search: "magnifyingglass"
         case .home: "circle.circle"
         case .worktrees: "arrow.triangle.branch"
         case .junk: "wind"
@@ -26,6 +28,7 @@ enum Section: String, CaseIterable, Identifiable {
     }
     var headline: String {
         switch self {
+        case .search: "Nimani qidiramiz?"
         case .home: "Çangni artamiz,\nçinni qoladi"
         case .worktrees: "Claude qoldirgan\niş nusxalari"
         case .junk: "Yiğilib qolgan\nkeş va jurnallar"
@@ -35,6 +38,7 @@ enum Section: String, CaseIterable, Identifiable {
     }
     var intro: String {
         switch self {
+        case .search: "Oddiy gap bilan yozing: nima, qança katta, qaçondan beri kerak emas."
         case .home: "Worktreeʼlar, keş, katta fayllar va ilovalarni bir yöla körib çiqadi. Siz tasdiqlamagunça heç narsa öçmaydi."
         case .worktrees: "Har bir worktree içida saqlanmagan yoki yuborilmagan iş bor-yöqligi tekşiriladi. Faqat bexatarlari belgilanadi."
         case .junk: "Ilovalar va dasturlaş vositalari özi qayta yaratadigan fayllar. Oçiq turgan ilovalarnikiga tegilmaydi."
@@ -44,6 +48,7 @@ enum Section: String, CaseIterable, Identifiable {
     }
     var style: PlateStyle {
         switch self {
+        case .search: .search
         case .home: .home
         case .worktrees: .worktrees
         case .junk: .junk
@@ -68,6 +73,11 @@ struct RowGroup: Identifiable, Equatable {
     var title: String
     var items: [CleanItem]
     var size: Int64
+    /// Caches listed under their own worktree are not counted apart.
+    var count: Int {
+        let ids = Set(items.map(\.id))
+        return items.count { $0.parentID.map(ids.contains) != true }
+    }
 }
 
 @MainActor @Observable
@@ -88,18 +98,22 @@ final class SectionModel: Identifiable {
 
     init(_ section: Section) { self.section = section }
 
-    func show(_ items: [CleanItem], apps: [InstalledApp] = []) {
+    /// `keeping` replaces the usual preselection: search never ticks anything by itself.
+    func show(_ items: [CleanItem], apps: [InstalledApp] = [], keeping: Set<String>? = nil) {
         self.items = items
         self.apps = apps
         found = Self.total(items)
         groups = Dictionary(grouping: items, by: \.group)
             .map { RowGroup(title: $0, items: $1, size: Self.total($1)) }
             .sorted { $0.size > $1.size }
-        selection = Set(items.lazy.filter(\.preselected).map(\.id))
+        selection = keeping.map { $0.intersection(items.map(\.id)) } ?? Set(items.lazy.filter(\.preselected).map(\.id))
     }
 
-    /// A cache is already part of its worktree's size.
-    private static func total(_ items: [CleanItem]) -> Int64 { items.reduce(0) { $1.parentID == nil ? $0 + $1.size : $0 } }
+    /// A cache is already part of its worktree's size when both are listed.
+    private static func total(_ items: [CleanItem]) -> Int64 {
+        let ids = Set(items.map(\.id))
+        return items.reduce(0) { $1.parentID.map(ids.contains) == true ? $0 : $0 + $1.size }
+    }
 
     var selected: [CleanItem] { items.filter { selection.contains($0.id) } }
 
@@ -149,6 +163,9 @@ final class AppModel {
     var disk: DiskSpace?
     var fullAccess = true
     var gleam = 0
+    let search = SearchModel()
+    /// Parts read at least once since the app opened.
+    private(set) var read: Set<Section> = []
     /// Clean-ups and erasures under way. The app must not restart for an update until this is zero.
     private(set) var working = 0
 
@@ -162,6 +179,7 @@ final class AppModel {
         workspace = .live
         #endif
         sections = Dictionary(uniqueKeysWithValues: Section.allCases.map { ($0, SectionModel($0)) })
+        self[.search].phase = .intro
         refresh()
     }
 
@@ -226,10 +244,11 @@ final class AppModel {
             }
         }
         switch section {
-        case .home: break
+        case .home, .search: break
         case .worktrees:
             guard let git else {
                 target.show([])
+                read.insert(section)
                 target.notice = "Bu Macʼda git örnatilmagan, şuning uçun worktreeʼlar tekşirilmadi."
                 return
             }
@@ -240,6 +259,8 @@ final class AppModel {
             let apps = try await AppScanner(workspace, runningApps: running, ownBundleID: Bundle.main.bundleIdentifier).scan(progress: report)
             target.show(apps.flatMap { [$0.app] + $0.leftovers }, apps: apps)
         }
+        read.insert(section)
+        refreshSearch()
     }
 
     /// Turns one scanner's running totals into steps, so several can add up in one counter.
@@ -253,9 +274,49 @@ final class AppModel {
         }
     }
 
+    // MARK: Search
+
+    var unread: [Section] { Self.parts.filter { !read.contains($0) } }
+    var isReading: Bool { ([.home, .search] + Self.parts).contains { self[$0].phase == .scanning } }
+
+    func ask(_ sentence: String) {
+        search.text = sentence
+        let model = self[.search]
+        if model.phase == .intro || model.phase == .results { model.phase = search.isBlank ? .intro : .results }
+        search.look(showingIn: model)
+    }
+
+    /// Hands search the newest lists, keeping the sentence and whatever is still ticked.
+    private func refreshSearch() {
+        let items = [Section.worktrees, .junk, .large].flatMap { self[$0].items }
+        search.prepare(items: items, apps: self[.apps].apps, home: workspace.home, showingIn: self[.search])
+    }
+
+    /// Reads whatever has not been read yet. Results appear part by part.
+    func readForSearch() {
+        let model = self[.search], parts = unread
+        guard !parts.isEmpty, !isReading, model.phase == .intro || model.phase == .results else { return }
+        model.notice = nil
+        model.progress = ScanProgress()
+        model.phase = .scanning
+        model.task = Task {
+            do {
+                try await withThrowingTaskGroup(of: Void.self) { group in
+                    for part in parts { group.addTask { try await self.fill(part, reportingTo: model) } }
+                    try await group.waitForAll()
+                }
+            } catch is CancellationError {
+            } catch { model.notice = error.localizedDescription }
+            for part in parts where read.contains(part) && self[part].phase == .intro { self[part].phase = .results }
+            if unread.isEmpty, self[.home].phase == .intro { self[.home].phase = .results }
+            model.phase = search.isBlank ? .intro : .results
+        }
+    }
+
     func cancel(_ section: Section) {
         let model = self[section]
         model.task?.cancel()
+        if section == .search { return }
         model.phase = model.items.isEmpty ? .intro : .results
     }
 
@@ -296,6 +357,8 @@ final class AppModel {
             try? await Task.sleep(for: .milliseconds(650))
             let gone = Set(items.map(\.id)).subtracting(outcome.failures.map(\.item.id))
             for part in Self.parts { self[part].drop(gone) }
+            self[.search].selection.subtract(gone)
+            refreshSearch()
             model.outcome = outcome
             model.phase = .done
             gleam += 1
@@ -328,6 +391,10 @@ final class AppModel {
         model.outcome = Outcome()
         model.notice = nil
         model.sweep = 0
+        if section == .search {
+            model.phase = search.isBlank ? .intro : .results
+            return
+        }
         let left = section == .home ? Self.parts.contains { !self[$0].items.isEmpty } : !model.items.isEmpty
         model.phase = left ? .results : .intro
     }
@@ -336,17 +403,21 @@ final class AppModel {
 
     func plate(for size: CGSize) -> PlateTarget {
         let m = self[current]
+        // Search keeps its plate where the sentence put it, reading or not.
+        let place: Phase = current == .search && m.phase == .scanning ? (search.isBlank ? .intro : .results) : m.phase
         var t = PlateTarget()
         t.style = current.style
         t.gleam = gleam
         t.sweep = m.phase == .cleaning || m.phase == .done ? m.sweep : 0
         t.scanning = m.phase == .scanning
         t.spinning = m.phase == .scanning || m.phase == .cleaning
-        t.dust = m.phase == .intro ? 0.62 : 0.80
+        t.dust = place == .intro ? 0.62 : 0.80
+        // Lighter here, or the inscription could not be read.
+        if current == .search { t.dust = place == .intro ? 0.40 : 0.55 }
         let side = Metrics.sidebar, w = max(1, size.width), h = max(1, size.height)
         let space = w - side
         func at(_ x: CGFloat, _ y: CGFloat) { t.center = CGPoint(x: x / w, y: y / h) }
-        switch m.phase {
+        switch place {
         case .intro:
             t.radius = min(h * 0.36, space * 0.255)
             at(side + space * 0.70, h * 0.5)

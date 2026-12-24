@@ -52,6 +52,7 @@ struct Sidebar: View {
                 SidebarRow(section: section, isCurrent: model.current == section, size: size(of: section), marker: marker) {
                     withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.current = section }
                 }
+                .padding(.bottom, section == .search ? 10 : 0)
             }
             Spacer(minLength: 20)
             if updates.isWaiting {
@@ -70,7 +71,7 @@ struct Sidebar: View {
 
     private func size(of section: Section) -> Int64? {
         let m = model[section]
-        return section != .home && !m.items.isEmpty ? m.found : nil
+        return section != .home && section != .search && !m.items.isEmpty ? m.found : nil
     }
 }
 
@@ -95,6 +96,9 @@ struct SidebarRow: View {
                     .font(.ui(13, isCurrent ? .semibold : .regular))
                     .lineLimit(1)
                 Spacer(minLength: 4)
+                if section == .search {
+                    Text("⌘F").font(.ui(11)).foregroundStyle(.tertiary).accessibilityHidden(true)
+                }
                 if let size {
                     Text(Format.size(size))
                         .font(.ui(11, digits: true))

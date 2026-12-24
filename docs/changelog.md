@@ -1,5 +1,11 @@
 # Tarix
 
+## 0.4.0 (2026-12-25)
+- Aqlli qidiruv (⌘F): oddiy gapni hajm, muddat, tur, joy va nomga ajratadi. Hammasi Macʼning oʻzida, tarmoqsiz.
+- Qidiruvning oʻz lagani: Afrosiyobdan topilgan yozuvli kosalar uslubida, qora va qizil.
+- Ilova Developer ID bilan imzolanadi, yangilanish kaliti yaratildi (yangilanish yoqildi).
+- Kesh va jurnallarda oxirgi oʻzgargan vaqti koʻrinadi.
+
 ## 0.3.0 (2026-12-25)
 - Yangi versiya haqida xabar va ixtiyoriy yangilash (Sparkle, GitHub Releases). Imzo kaliti yaratilmaguncha oʻchiq.
 - `scripts/release.sh`: zip, imzo va `appcast.xml`.

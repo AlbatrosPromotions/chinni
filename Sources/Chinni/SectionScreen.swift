@@ -6,16 +6,21 @@ struct SectionScreen: View {
 
     var body: some View {
         ZStack {
-            switch model.phase {
-            case .intro: IntroView(model: model).transition(.phase)
-            case .scanning: ScanningView(model: model).transition(.phase)
-            case .results:
-                Group {
-                    if model.section == .home { HomeResults() } else { ResultsView(model: model) }
+            // One view for the whole search, so the field keeps the keyboard while things move around it.
+            if model.section == .search, [.intro, .scanning, .results].contains(model.phase) {
+                SearchView(model: model).transition(.phase)
+            } else {
+                switch model.phase {
+                case .intro: IntroView(model: model).transition(.phase)
+                case .scanning: ScanningView(model: model).transition(.phase)
+                case .results:
+                    Group {
+                        if model.section == .home { HomeResults() } else { ResultsView(model: model) }
+                    }
+                    .transition(.phase)
+                case .cleaning: CleaningView(model: model).transition(.phase)
+                case .done: DoneView(model: model).transition(.phase)
                 }
-                .transition(.phase)
-            case .cleaning: CleaningView(model: model).transition(.phase)
-            case .done: DoneView(model: model).transition(.phase)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -53,7 +53,7 @@ public struct JunkScanner: Sendable {
             // Apple's own caches are managed by the system.
             if name.hasPrefix("com.apple.") || name.hasPrefix(".") || name == "CloudKit" || name == "FamilyCircle" { return nil }
             meter.note(path: url.path)
-            let size = try TreeWalker.measure(url).size
+            let measure = try TreeWalker.measure(url), size = measure.size
             guard size >= 1_000_000 else { return nil }
             var verdict = root.verdict, note = root.note
             if let owner = root.owner, running.contains(owner) {
@@ -65,7 +65,7 @@ public struct JunkScanner: Sendable {
             }
             meter.note(path: url.path, bytes: size, items: 1)
             return CleanItem(url: url, kind: .junk, name: root.label.map { "\($0): \(name)" } ?? name, group: root.group, note: note,
-                             size: size, verdict: verdict, preselected: verdict == .safe)
+                             size: size, lastUsed: measure.newest == .distantPast ? nil : measure.newest, verdict: verdict, preselected: verdict == .safe)
         }
         return items.compactMap { $0 }.sorted { $0.size > $1.size }
     }

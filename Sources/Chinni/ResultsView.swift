@@ -148,8 +148,7 @@ struct ConfirmSheet: View {
                     ForEach(items) { item in
                         HStack(spacing: 10) {
                             VStack(alignment: .leading, spacing: 2) {
-                                // On its own, "node_modules" does not say which worktree it is from.
-                                Text(item.parentID.map { "\(($0 as NSString).lastPathComponent)/\(item.name)" } ?? item.name)
+                                Text(item.fullName)
                                     .font(.ui(13, .medium)).lineLimit(1).truncationMode(.middle)
                                 Text(item.note).font(.ui(11)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                             }
@@ -176,6 +175,11 @@ struct ConfirmSheet: View {
         .padding(28)
         .frame(width: 520)
     }
+}
+
+extension CleanItem {
+    /// On its own, "node_modules" does not say which worktree it is from.
+    var fullName: String { parentID.map { "\(($0 as NSString).lastPathComponent)/\(name)" } ?? name }
 }
 
 // MARK: Rows
@@ -226,14 +230,17 @@ struct RevealButton: View {
 struct ItemRow: View {
     let model: SectionModel
     let item: CleanItem
+    /// False when a cache is listed without its worktree, so its name has to say where it is.
+    var nested: Bool?
     @State private var hovering = false
 
     var body: some View {
         let on = model.selection.contains(item.id)
+        let nested = nested ?? (item.parentID != nil)
         HStack(spacing: 13) {
             Tick(isOn: on, enabled: item.verdict != .blocked)
             VStack(alignment: .leading, spacing: 2) {
-                Text(item.name).font(.ui(13, .medium)).lineLimit(1).truncationMode(.middle)
+                Text(nested ? item.name : item.fullName).font(.ui(13, .medium)).lineLimit(1).truncationMode(.middle)
                 NoteLine(item: item)
             }
             Spacer(minLength: 12)
@@ -244,9 +251,9 @@ struct ItemRow: View {
             Text(Format.size(item.size)).font(.ui(13, .medium, digits: true)).frame(width: 72, alignment: .trailing)
         }
         // Caches sit under the worktree they belong to.
-        .padding(.leading, item.parentID == nil ? 12 : 44)
+        .padding(.leading, nested ? 44 : 12)
         .padding(.trailing, 12)
-        .frame(height: item.parentID == nil ? 50 : 44)
+        .frame(height: nested ? 44 : 50)
         .contentShape(Rectangle())
         .modifier(RowBackground(hovering: hovering))
         .onHover { hovering = $0 }
@@ -287,7 +294,7 @@ struct GroupHeader: View {
         let all = !safe.isEmpty && safe.allSatisfy { model.selection.contains($0.id) }
         HStack(spacing: 10) {
             Text(group.title).font(.ui(13, .semibold))
-            Text("\(group.items.count { $0.parentID == nil }) ta").font(.ui(12)).foregroundStyle(.secondary)
+            Text("\(group.count) ta").font(.ui(12)).foregroundStyle(.secondary)
             Spacer()
             if !safe.isEmpty {
                 Button(all ? "Tanlovni oliş" : "Bexatarlarini tanlaş") { model.toggleSafe(in: group) }

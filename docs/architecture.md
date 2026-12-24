@@ -21,16 +21,24 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 
 ## Yangilanish
 - Sparkle har ochilganda GitHubʼdagi eng soʻnggi relizning `appcast.xml` faylini oʻqiydi. Yangisi boʻlsa yon panelda xabar chiqadi, rozilik berilmaguncha hech narsa yuklanmaydi.
-- Zip ham, `appcast.xml` ham EdDSA bilan imzolanadi (`SURequireSignedFeed`). Maxfiy kalit login keychainʼda, `chinni` nomi bilan. Repoga hech qachon tushmasin. Yoʻqolsa, tarqatilgan nusxalar yangilana olmaydi.
+- Zip ham, `appcast.xml` ham EdDSA bilan imzolanadi (`SURequireSignedFeed`). Maxfiy kalit login keychainʼda, `chinni` nomi bilan, zaxira nusxasi loyiha egasida. Repoga hech qachon tushmasin. Yoʻqolsa, tarqatilgan nusxalar yangilana olmaydi.
 - Ochiq kalit `Info.plist` dagi `SUPublicEDKey`. Boʻsh boʻlsa yangilanish oʻchiq turadi va `release.sh` toʻxtaydi.
 - Sparkle versiyani `CFBundleVersion` boʻyicha solishtiradi, u `VERSION` bilan bir xil.
 - Tozalash yoki oʻchirish ketayotganda ilova qayta ochilmaydi (`AppModel.working`). Varaq (sheet) ochiq boʻlsa macOS ilovani yopmaydi, shuning uchun oʻrnatishdan oldin yopiladi.
 - Developer ID boʻlmasa hardened runtime oʻchiq: aks holda macOS Sparkleʼni yuklamaydi. Bunday imzoda har yangilanishdan keyin toʻliq disk ruxsatini qayta berish kerak boʻladi.
 - Sinash: `Info.plist` nusxasida boshqa id, sinov kaliti, `http://127.0.0.1` manzili va `NSAllowsLocalNetworking`; keyin `CONFIG=debug KEY_FILE=… INFO=… BASE_URL=… RELEASE_DIR=… scripts/release.sh` va `CHINNI_UPDATE=install`.
 
+## Qidiruv (`SmartQuery`, `SearchIndex`)
+- Qoidalar bilan ishlaydi: model ham, tarmoq ham yoʻq. Faqat skanerlar topgan narsalar ichidan qidiradi, shuning uchun 100 MB dan kichik oddiy fayl chiqmaydi.
+- Avval harflar bir koʻrinishga keltiriladi (`fold`): Böş, Boʻsh, бўш bir xil. Soʻng qoʻshimchalar kesiladi (`forms`) va gap boʻlaklarga (`Part`) ajratiladi: hajm, muddat, tur, joy, holat, tartib. Qolgan soʻz nom deb olinadi.
+- Mavhum soʻzning aniq qiymati boʻlakda yozib koʻrsatiladi: "eski" 6 oy (worktree uchun 1 oy), "katta" 500 MB.
+- Xato yozilgan soʻz faqat aynan mos narsa topilmasa taxmin qilinadi. Roʻyxatda bor nom hech qachon kalit soʻzning xatosi deb olinmaydi.
+- Yangi soʻz qoʻshilsa, `SmartSearchTests` ga shu soʻzli gap ham qoʻshilsin.
+- Hech narsa oldindan belgilanmaydi. Gap oʻzgarib roʻyxatdan chiqqan narsaning belgisi ham olinadi. Oʻchirish odatdagi tasdiq va `Remover` orqali.
+
 ## Tuzoqlar
 - Bloklovchi ishni `DispatchQueue` ga berib Swift task ichida kutma: testlar qotib qolgan. `BulkMeasure` oddiy `Thread` ishlatadi.
 - `resolvingSymlinksInPath` `/private` ni yashiradi, yoʻl solishtirish buziladi. `Workspace.real` ishlat.
 - `/usr/bin/git` dasturchi vositalari yoʻq Macʼda oʻrnatish oynasini ochadi. `Git.locate` uni ishlatmaydi.
 - Oyna yopilib qolsa lagan chizilmaydi (batareya uchun).
-- Developer ID imzosi yoʻq: boshqa Macʼda birinchi ochishda macOS ogohlantiradi.
+- `build-app.sh` keychainʼda bitta Developer ID boʻlsa oʻshani oladi (`CHINNI_SIGN_IDENTITY` bilan almashtiriladi, `CONFIG=debug` da mahalliy imzo).

@@ -37,6 +37,14 @@ struct ChinniApp: App {
         .windowResizability(.contentMinSize)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(after: .pasteboard) {
+                Divider()
+                Button("Qidiruv") {
+                    withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.current = .search }
+                    model.search.focus += 1
+                }
+                .keyboardShortcut("f")
+            }
             CommandGroup(after: .appInfo) {
                 Button("Yangi versiyani tekşiriş…") { updates.check() }.disabled(!updates.canCheck || model.working > 0)
             }

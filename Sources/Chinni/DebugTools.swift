@@ -21,6 +21,10 @@ import MetalKit
         let step = walk.count > 1 ? walk[1] : "intro"
         try? await Task.sleep(for: .seconds(0.5))
         model.current = section
+        if section == .search {
+            await driveSearch(model, step: String(step), sentence: env["CHINNI_QUERY"] ?? "")
+            return
+        }
         guard step != "intro" else { return }
         model.scan(section)
         guard step != "scan" else { return }
@@ -28,6 +32,53 @@ import MetalKit
         guard step == "clean" || step == "done", env["CHINNI_SANDBOX"] != nil else { return }
         try? await Task.sleep(for: .seconds(1))
         model.clean(section)
+    }
+
+    /// `search:typed` only types, `search:results` also reads, `search:ticked` ticks every hit, `search:done` cleans them.
+    private static func driveSearch(_ model: AppModel, step: String, sentence: String) async {
+        guard step != "intro" else { return }
+        try? await Task.sleep(for: .seconds(0.6))
+        if step == "keys" { await typeKeys(model, sentence); return }
+        model.ask(sentence)
+        guard step != "typed" else { return }
+        model.readForSearch()
+        guard step != "scan" else { return }
+        while model.isReading { try? await Task.sleep(for: .milliseconds(50)) }
+        try? await Task.sleep(for: .seconds(0.4))
+        guard step != "results" else { return }
+        let found = model[.search]
+        let ids = Set(found.items.map(\.id))
+        found.selection = Set(found.items.filter { $0.verdict != .blocked && $0.parentID.map(ids.contains) != true }.map(\.id))
+        guard step == "done", ProcessInfo.processInfo.environment["CHINNI_SANDBOX"] != nil else { return }
+        try? await Task.sleep(for: .seconds(1))
+        model.clean(.search)
+    }
+
+    /// Sends real key events to this app's own window: ⌘F from another section, the sentence, Return, then Escape.
+    private static func typeKeys(_ model: AppModel, _ sentence: String) async {
+        guard let window = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeKey }) else { return }
+        func key(_ s: String, code: UInt16 = 0, _ flags: NSEvent.ModifierFlags = []) -> NSEvent {
+            NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: window.windowNumber, context: nil,
+                             characters: s, charactersIgnoringModifiers: s, isARepeat: false, keyCode: code)!
+        }
+        func say(_ s: String) { FileHandle.standardError.write(Data((s + "\n").utf8)) }
+        model.current = .junk
+        try? await Task.sleep(for: .seconds(1))
+        say("cmd-f handled: \(NSApp.mainMenu?.performKeyEquivalent(with: key("f", code: 3, .command)) ?? false)")
+        try? await Task.sleep(for: .seconds(1))
+        say("section: \(model.current.rawValue), keyboard: \(window.firstResponder.map { String(describing: type(of: $0)) } ?? "none")")
+        for c in sentence { window.sendEvent(key(String(c))); try? await Task.sleep(for: .milliseconds(30)) }
+        try? await Task.sleep(for: .seconds(0.8))
+        say("typed: \(model.search.text), parts: \(model.search.parts.map(\.label)), keyboard kept: \(window.firstResponder is NSText)")
+        window.sendEvent(key("\r", code: 36))
+        try? await Task.sleep(for: .seconds(0.2))
+        say("return starts reading: \(model.isReading)")
+        while model.isReading { try? await Task.sleep(for: .milliseconds(50)) }
+        try? await Task.sleep(for: .seconds(0.5))
+        say("found: \(model.search.count), ticked: \(model[.search].selection.count)")
+        window.sendEvent(key("\u{1b}", code: 53))
+        try? await Task.sleep(for: .seconds(0.5))
+        say("after escape: '\(model.search.text)', phase \(model[.search].phase)")
     }
 
     private static func drawIcon(to file: URL) {

@@ -55,7 +55,7 @@ static float leaf(float r, float a, float n, float rc, float len, float wid) {
 
 // Returns main paint in x and accent paint in y.
 static float2 ornament(float r, float a, int motif, float aa) {
-    float n = motif == 0 ? 8 : motif == 1 ? 12 : motif == 2 ? 10 : motif == 3 ? 9 : 16;
+    float n = motif == 0 ? 8 : motif == 1 ? 12 : motif == 2 ? 10 : motif == 3 ? 9 : motif == 4 ? 16 : 7;
     float main = 0, second = 0;
 
     // Girih star in the well: chords of one circle, each tangent to an inner one.
@@ -92,6 +92,25 @@ static float2 ornament(float r, float a, int motif, float aa) {
     main = max(main, ink(leaf(r, a - M_PI_F / (2 * m) * 3, m, side + 0.030, 0.034, 0.013), aa));
     second = max(second, ink(leaf(r, a - M_PI_F / (2 * m), m, side + 0.008, 0.030, 0.012), aa));
 
+    main = max(main, ringLine(r, 0.950, 0.0022, aa));
+    main = max(main, smoothstep(0.968 - aa, 0.968 + aa, r));
+    if (motif == 5) {
+        // Rim: an inscription in the manner of Kufic, one phrase going round four times.
+        const float stems[14] = { 1, 0, 0.36, 0.36, 0, 1, 0.92, 0, 0.55, 0, 0.36, 1, 0, 0 };
+        const float loops[14] = { 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0 };
+        float t = fract(a / (2 * M_PI_F) + 1) * 56, slot = floor(t), x = (t - slot - 0.5) * r * 2 * M_PI_F / 56;
+        int k = int(slot) % 14;
+        main = max(main, ink(abs(r - 0.772) - 0.0085, aa));
+        if (stems[k] > 0) {
+            float up = (r - 0.772) / 0.150;
+            float width = 0.0075 + 0.0105 * smoothstep(0.35, 1.0, up);
+            main = max(main, ink(max(abs(x) - width, max(0.772 - r, r - (0.772 + 0.150 * stems[k] + x * 0.9))), aa));
+        }
+        if (loops[k] > 0) main = max(main, ink(abs(length(float2(r - 0.806, x)) - 0.0250) - 0.0080, aa));
+        if (stems[k] == 0 && loops[k] == 0) second = max(second, ink(length(float2(r - 0.880, x)) - 0.0125, aa));
+        return float2(main, second);
+    }
+
     // Rim: almonds between solid tiles, the way Rishton plates carry them.
     float rn = n >= 12 ? n : n * 2;
     float almond = leaf(r, a, rn, 0.835, 0.092, 0.050);
@@ -104,8 +123,6 @@ static float2 ornament(float r, float a, int motif, float aa) {
     float between = wedge(a + M_PI_F / rn, rn);
     main = max(main, ink(leaf(r, a + M_PI_F / rn, rn, 0.893, 0.034, 0.018), aa));
     second = max(second, ink(length(float2(r - 0.775, r * between)) - 0.0085, aa));
-    main = max(main, ringLine(r, 0.950, 0.0022, aa));
-    main = max(main, smoothstep(0.968 - aa, 0.968 + aa, r));
     return float2(main, second);
 }
 

@@ -26,6 +26,8 @@ struct PlateStyle: Equatable {
     static let junk = PlateStyle(motif: 2, glaze: [0.560, 0.290, 0.070], accent: [0.100, 0.400, 0.380])
     static let large = PlateStyle(motif: 3, glaze: [0.330, 0.110, 0.270], accent: [0.780, 0.480, 0.140])
     static let apps = PlateStyle(motif: 4, glaze: [0.110, 0.360, 0.230], accent: [0.120, 0.250, 0.560])
+    /// Black slip and tomato red, after the inscribed Samanid plates of Afrasiab: this one is about words.
+    static let search = PlateStyle(motif: 5, glaze: [0.215, 0.125, 0.115], accent: [0.640, 0.170, 0.090])
 }
 
 private struct Uniforms {
