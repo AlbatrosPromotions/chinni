@@ -197,7 +197,7 @@ private struct Inscriptions: View {
                 let middle = CGFloat(ring.lowerBound + ring.upperBound) / 2 * radius
                 let room = (p.to - p.from) * 2 * .pi * middle - 16
                 guard room > 34 else { continue }
-                let isPale = [.free, .system, .small].contains(p.node.kind)
+                let isPale = [.free, .system, .shared, .small].contains(p.node.kind)
                 let ink: Color = isPale ? Color(red: 0.11, green: 0.14, blue: 0.20) : .white
                 let thick = CGFloat(ring.upperBound - ring.lowerBound) * radius
                 let size = min(12.5, thick * 0.30)
@@ -327,7 +327,7 @@ private struct MapRow: View {
             if inside { model.hovered = node.id } else if model.hovered == node.id { model.hovered = nil }
         }
         .onTapGesture { model.open(node) }
-        .help(node.kind == .system ? MapText.systemHelp : "")
+        .help(node.kind == .system ? MapText.systemHelp : node.kind == .shared ? MapText.sharedHelp : "")
         .animation(.easeOut(duration: 0.15), value: hovering)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(node.canOpen ? .isButton : [])

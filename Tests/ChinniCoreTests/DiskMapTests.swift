@@ -13,7 +13,7 @@ import Testing
     private func check(_ node: DiskNode) {
         if !node.children.isEmpty {
             #expect(node.children.reduce(0) { $0 + $1.size } <= node.size)
-            let real = node.children.filter { ![.small, .system, .free].contains($0.kind) }
+            let real = node.children.filter { ![.small, .shared, .system, .free].contains($0.kind) }
             #expect(real.map(\.size) == real.map(\.size).sorted(by: >))
         }
         node.children.forEach(check)
@@ -56,6 +56,17 @@ import Testing
         let odd = try await scan(s, disk: DiskSpace(total: 6_000_000, free: 5_000_000))
         #expect(!odd.root.children.contains { $0.size <= 0 || $0.kind == .system })
         check(odd.root)
+    }
+
+    /// Clones take space that no folder owns alone. It is named, not hidden inside "macOS".
+    @Test func sharedBlocksGetTheirOwnSlice() async throws {
+        let s = try Sandbox()
+        let one = try s.file("Work/one.bin", bytes: 4_000_000)
+        for i in 1...3 { try s.fm.copyItem(at: one, to: s.workspace.home.appending(path: "copy\(i).bin")) }
+        let map = try await scan(s, disk: DiskSpace(total: 100_000_000, free: 30_000_000))
+        let shared = try #require(map.root.children.first { $0.kind == .shared })
+        #expect((3_900_000...4_200_000).contains(shared.size))
+        #expect(map.root.children.reduce(0) { $0 + $1.size } == map.root.size)
     }
 
     @Test func bundlesAndLibrariesStayShut() async throws {

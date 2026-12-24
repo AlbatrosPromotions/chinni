@@ -86,6 +86,8 @@ final class BulkMeasure: Sendable {
     struct Entry {
         var name = "", type: fsobj_type_t = 0, modified = 0, inode: UInt64 = 0
         var links: UInt32 = 1, bytes: Int64 = 0
+        /// Blocks this file shares with its clones, and the number all of them carry.
+        var shared: Int64 = 0, clone: UInt64 = 0
     }
 
     /// Everything directly inside one folder, except what belongs to another volume. False when the folder cannot be opened.
@@ -99,7 +101,7 @@ final class BulkMeasure: Sendable {
         list.commonattr = attrgroup_t(truncatingIfNeeded: ATTR_CMN_RETURNED_ATTRS) | attrgroup_t(ATTR_CMN_NAME) | attrgroup_t(ATTR_CMN_DEVID)
             | attrgroup_t(ATTR_CMN_OBJTYPE) | attrgroup_t(ATTR_CMN_MODTIME) | attrgroup_t(ATTR_CMN_FILEID)
         list.fileattr = attrgroup_t(ATTR_FILE_LINKCOUNT) | attrgroup_t(ATTR_FILE_ALLOCSIZE)
-        list.forkattr = attrgroup_t(ATTR_CMNEXT_PRIVATESIZE)
+        list.forkattr = attrgroup_t(ATTR_CMNEXT_PRIVATESIZE) | attrgroup_t(ATTR_CMNEXT_CLONEID)
 
         while true {
             let count = getattrlistbulk(fd, &list, buffer, capacity, UInt64(FSOPT_ATTR_CMN_EXTENDED))
@@ -129,7 +131,12 @@ final class BulkMeasure: Sendable {
                 if returned.fileattr & attrgroup_t(ATTR_FILE_LINKCOUNT) != 0 { e.links = take(UInt32.self) }
                 if returned.fileattr & attrgroup_t(ATTR_FILE_ALLOCSIZE) != 0 { e.bytes = take(Int64.self) }
                 // Blocks shared with a clone stay on disk, so only private ones count as reclaimable.
-                if returned.forkattr & attrgroup_t(ATTR_CMNEXT_PRIVATESIZE) != 0 { e.bytes = min(e.bytes, take(Int64.self)) }
+                if returned.forkattr & attrgroup_t(ATTR_CMNEXT_PRIVATESIZE) != 0 {
+                    let all = e.bytes
+                    e.bytes = min(all, take(Int64.self))
+                    e.shared = all - e.bytes
+                }
+                if returned.forkattr & attrgroup_t(ATTR_CMNEXT_CLONEID) != 0 { e.clone = take(UInt64.self) }
                 each(e)
             }
         }

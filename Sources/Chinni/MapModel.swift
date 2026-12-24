@@ -7,6 +7,7 @@ enum MapText {
     static let disk = "Disk"
     static let home = "Uy papkasi"
     static let system = "macOS va boşqalar"
+    static let shared = "Umumiy nusxalar"
     static let free = "Böş joy"
     static func small(_ count: Int) -> String { "\(count.formatted(.number.locale(Format.locale))) ta mayda narsa" }
     static func files(_ count: Int) -> String { "\(count.formatted(.number.locale(Format.locale))) ta fayl" }
@@ -18,6 +19,7 @@ enum MapText {
     static let stale = "Tozalaşdan oldingi holat"
     static let reveal = "Finderʼda körsatiş"
     static let systemHelp = "macOS, uning vaqtinçalik fayllari va oçib bölmaydigan papkalar"
+    static let sharedHelp = "Bir neça nusxa birga işlatadigan joy. Barça nusxalari öçirilsagina böşaydi"
     static let closed = "Töliq disk ruxsati berilsa, yana köproq papka körinadi."
     static func cleanIn(_ section: String) -> String { "Bu yerni “\(section)” bölimida xavfsiz tozalaş mumkin" }
     static func share(_ part: Double) -> String {
@@ -29,6 +31,7 @@ enum MapText {
         case .disk: disk
         case .home: home
         case .system: system
+        case .shared: shared
         case .free: free
         case .small: small(node.count)
         case .folder, .file: node.name
@@ -180,7 +183,7 @@ final class MapModel {
                 let isTrunk = hasTrunk && Double(child.size) > trunk * Double(node.size)
                 let color: SIMD3<Float>
                 switch child.kind {
-                case .system, .small: color = tint(MapScene.clay, 0.30 + 0.12 * Float(depth))
+                case .system, .shared, .small: color = tint(MapScene.clay, (child.kind == .shared ? 0.08 : 0.30) + 0.12 * Float(depth))
                 case .free: color = MapScene.porcelain
                 default:
                     if let family { color = tint(family, [0, 0.26, 0.46, 0.60][min(3, depth)] + (i % 2 == 0 ? 0 : 0.07)) }

@@ -10,6 +10,8 @@ public final class DiskNode: Identifiable, Sendable {
         case file
         /// Things too small to draw on their own, folded together.
         case small
+        /// Blocks that several copies of a file share (APFS clones). They belong to no single folder.
+        case shared
         /// What the disk uses beyond the places we could read: macOS, swap, snapshots, closed folders.
         case system
         case free
@@ -98,6 +100,8 @@ private final class Census: Sendable {
         var big: [Big] = []
         var pending: [Job] = []
         var links = Set<UInt64>()
+        var clones = Set<UInt64>()
+        var shared: Int64 = 0
         var active = 0, closed = 0
         var cancelled = false
     }
@@ -156,11 +160,12 @@ private final class Census: Sendable {
     }
 
     private func read(_ job: Job, _ buffer: UnsafeMutableRawPointer, _ capacity: Int) {
-        var names: [String] = [], big: [Big] = [], linked: [(UInt64, Int64)] = []
+        var names: [String] = [], big: [Big] = [], linked: [(UInt64, Int64)] = [], cloned: [(UInt64, Int64)] = []
         var files: Int32 = 0, size: Int64 = 0
         let opened = !skipping.contains(job.path) && BulkMeasure.list(job.path, job.device, buffer, capacity) { e in
             if e.type == VDIR.rawValue { return names.append(e.name) }
             files += 1
+            if e.shared > 0 { cloned.append((e.clone, e.shared)) }
             if e.links > 1 { linked.append((e.inode, e.bytes)) } else { size += e.bytes }
             if e.bytes >= Self.bigFile, e.links == 1 { big.append(Big(folder: job.index, name: e.name, size: e.bytes)) }
         }
@@ -168,6 +173,7 @@ private final class Census: Sendable {
             s.active -= 1
             if !opened { s.closed += 1 }
             for (inode, bytes) in linked where s.links.insert(inode).inserted { size += bytes }
+            for (clone, bytes) in cloned where s.clones.insert(clone).inserted { s.shared += bytes }
             let first = Int32(s.folders.count), me = Int(job.index)
             s.folders[me].first = first
             s.folders[me].folders = Int32(names.count)
@@ -245,7 +251,10 @@ private final class Census: Sendable {
             // Purgeable space and APFS clones can make the sum differ either way; never draw a negative slice.
             let rest = max(0, disk.used - read)
             whole = read + rest + disk.free
-            if rest > 0 { top.append(make(.system, "", "", rest)) }
+            let shared = min(rest, s.shared)
+            if shared >= least { top.append(make(.shared, "", "", shared, s.clones.count)) }
+            let system = shared >= least ? rest - shared : rest
+            if system > 0 { top.append(make(.system, "", "", system)) }
             if disk.free > 0 { top.append(make(.free, "", "", disk.free)) }
         }
         let root = DiskNode(id: 0, kind: .disk, size: whole, count: places.reduce(0) { $0 + files[$1] }, children: top)
