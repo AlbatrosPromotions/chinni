@@ -1,6 +1,6 @@
 # Chinni
 
-macOS uchun tozalash ilovasi (SwiftUI, Swift 6, SwiftPM, macOS 15+). Interfeys oʻzbekcha, 2026-yil oktabrda qabul qilingan yangi alifboda: Ö Ğ Ş Ç, tutuq belgisi `ʼ`, "ng" oʻzgarmaydi. Fayl nomi, yoʻl, buyruq va `branch` kabi atamalar oʻz holicha.
+macOS uchun tozalash ilovasi (SwiftUI, Swift 6, SwiftPM, macOS 15+). Interfeys oʻzbekcha, 2026-yil oktabrda qabul qilingan yangi alifboda: Ö Ğ Ş Ç, tutuq belgisi `ʼ`, "ng" oʻzgarmaydi. Fayl nomi, yoʻl, buyruq va `branch` kabi atamalar oʻz holicha. Ruscha va inglizcha tarjimasi bor: yangi matn `tr("…")` ichida va `Translations.swift` da uch tilda.
 Ekranda nomi "Çinni", fayl, bundle id va repo nomi `Chinni`.
 Tanishlarga tekin tarqatiladi. Nomi "chinnidek toza" iborasidan; har boʻlimning oʻz lagani va rangi bor.
 
@@ -8,7 +8,7 @@ Tanishlarga tekin tarqatiladi. Nomi "chinnidek toza" iborasidan; har boʻlimning
 - Test: `swift test` (faqat vaqtinchalik papkada ishlaydi)
 - Tayyor ilova: `scripts/build-app.sh` → `dist/Chinni.app` (`--universal`: Intel uchun ham)
 - Belgi: `scripts/make-icon.sh`
-- Yangi versiya: `docs/releases/<versiya>.txt` yoz, `scripts/release.sh <versiya>` (tayyorlaydi), `--publish` (hammaga chiqadi, avval foydalanuvchidan soʻra)
+- Yangi versiya: `docs/releases/<versiya>.txt` (va `.ru.txt`, `.en.txt`) yoz, `scripts/release.sh <versiya>` (tayyorlaydi), `--publish` (hammaga chiqadi, avval foydalanuvchidan soʻra)
 - Xavfsiz sinash: `scripts/make-sandbox.sh /yoʻl`, keyin `CHINNI_SANDBOX=/yoʻl .build/debug/Chinni`
 
 ## Qoidalar
@@ -21,6 +21,7 @@ Tanishlarga tekin tarqatiladi. Nomi "chinnidek toza" iborasidan; har boʻlimning
 - `Sources/ChinniCore`: skanerlar, git, xavfsizlik, oʻchirish (UI yoʻq)
 - `Sources/Chinni`: oynalar, `PlateShader` (Metal, ishga tushganda yigʻiladi), `PlateRenderer` (animatsiya)
 - `Sources/Chinni/Fonts.swift`: shriftlar. Matnga `.font(.ui(…))`, sarlavha va katta raqamga `.display(…)` (`.font` ichida emas); `.system` faqat SF Symbol uchun
+- `Sources/ChinniCore/Language.swift`, `Translations.swift`: tillar. `Sources/Chinni/LanguageChoice.swift`: qaysi tilda ochilishi
 - `Sources/ChinniCore/SmartSearch.swift`: gapni tushunish va qidirish. `Sources/Chinni/Search.swift`: qidiruv oynasi
 - `Sources/ChinniCore/DiskMap.swift`, `Sources/Chinni/Map*.swift`: disk xaritasi (oʻlchash, boʻlaklarni chizish, oyna)
 - `Sources/ChinniCore/PileWatch.swift`, `Sources/Chinni/Watch.swift`: worktreeʼlar haqida ogohlantirish

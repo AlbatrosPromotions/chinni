@@ -3,13 +3,13 @@ import Foundation
 public struct JunkScanner: Sendable {
     public struct Root: Sendable {
         public let url: URL
-        public let group: String
-        let note: String
+        public let group: Phrase
+        let note: Phrase
         let verdict: Verdict
     }
 
-    static let appCaches = "Ilovalar keşi"
-    static let logs = "Jurnallar"
+    static let appCaches: Phrase = "Ilovalar keşi"
+    static let logs: Phrase = "Jurnallar"
 
     static func roots(in w: Workspace) -> [Root] {
         func h(_ p: String) -> URL { w.home.appending(path: p) }

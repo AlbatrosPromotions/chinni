@@ -35,7 +35,7 @@ public struct LargeFileScanner: Sendable {
                 items.append(CleanItem(
                     url: url, kind: .largeFile, name: url.lastPathComponent,
                     group: old ? "Yarim yildan beri oçilmagan" : "Yaqinda işlatilgan",
-                    note: url.deletingLastPathComponent().path.replacingOccurrences(of: workspace.home.path, with: "~"),
+                    note: .plain(url.deletingLastPathComponent().path.replacingOccurrences(of: workspace.home.path, with: "~")),
                     size: size, lastUsed: used, verdict: .review))
             }
             try TreeWalker.walk(start) { e in
@@ -47,13 +47,13 @@ public struct LargeFileScanner: Sendable {
                     let url = URL(filePath: e.path)
                     if Self.isBundle(url) { bundles.append(url); return .skipChildren }
                 } else if e.isRegularFile, e.allocated >= Self.minimum {
-                    add(URL(filePath: e.path), size: TreeWalker.reclaimable(e.path, allocated: e.allocated), used: max(e.modified, e.accessed))
+                    add(URL(filePath: e.path), size: TreeWalker.reclaimable(e.path, allocated: e.allocated), used: LastUse.date(e.path, modified: e.modified, accessed: e.accessed))
                 }
                 return .go
             }
             for b in bundles {
                 let m = try TreeWalker.measure(b)
-                add(b, size: m.size, used: m.newest)
+                add(b, size: m.size, used: LastUse.date(b.path, modified: m.newest, accessed: m.newest))
             }
             return items
         }

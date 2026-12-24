@@ -236,11 +236,11 @@ extension Watch {
         } catch { NSLog("Chinni watch: \(error)") }
     }
 
-    nonisolated static func title(_ pile: PileWatch.Pile) -> String { "Worktreeʼlar \(Format.size(pile.bytes)) joy egallab turibdi" }
+    nonisolated static func title(_ pile: PileWatch.Pile) -> String { tr("Worktreeʼlar \(Format.size(pile.bytes)) joy egallab turibdi") }
     nonisolated static func text(_ pile: PileWatch.Pile, disk: DiskSpace) -> String {
-        let left = "Diskda \(Format.size(disk.free)) böş joy qoldi."
-        if pile.safe >= pile.bytes / 100 * 99 { return "\(left) Hammasini bexatar tozalaş mumkin." }
-        return pile.safe >= 100_000_000 ? "\(left) \(Format.size(pile.safe)) qismini bexatar tozalaş mumkin." : "\(left) Keraksizlarini özingiz tanlaysiz."
+        let left = tr("Diskda \(Format.size(disk.free)) böş joy qoldi.")
+        if pile.safe >= pile.bytes / 100 * 99 { return tr("\(left) Hammasini bexatar tozalaş mumkin.") }
+        return pile.safe >= 100_000_000 ? tr("\(left) \(Format.size(pile.safe)) qismini bexatar tozalaş mumkin.") : tr("\(left) Keraksizlarini özingiz tanlaysiz.")
     }
 }
 
@@ -255,7 +255,7 @@ struct WatchSwitch: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Toggle(isOn: Binding(get: { watch.isOn }, set: { watch.set($0) })) {
-                Text("Yiğilib ketsa, ogohlantirsin").font(.ui(13, .medium)).padding(.trailing, 4)
+                Text(tr("Yiğilib ketsa, ogohlantirsin")).font(.ui(13, .medium)).padding(.trailing, 4)
             }
             .toggleStyle(.switch)
             .controlSize(.small)
@@ -266,17 +266,17 @@ struct WatchSwitch: View {
                 .foregroundStyle(watch.problem == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Warn()))
                 .fixedSize(horizontal: false, vertical: true)
             if watch.problem == .notifications || watch.problem == .background {
-                Button("Sozlamani oçiş") { watch.openSettings() }.buttonStyle(.link).font(.ui(12)).foregroundStyle(.primary)
+                Button(tr("Sozlamani oçiş")) { watch.openSettings() }.buttonStyle(.link).font(.ui(12)).foregroundStyle(.primary)
             }
         }
     }
 
     private var detail: String {
         switch watch.problem {
-        case .notifications: "macOS sozlamalarida Çinni xabarlariga ruxsat berilmagan."
-        case .background: "macOS sozlamalarida Çinniga fonda işlaş taqiqlangan."
-        case .place: "Avval Çinnini Applications papkasiga köçirib, qayta oçing."
-        case nil: "Çinni yopiq bölsa ham kuniga bir marta qaraydi. Disk töla boşlasa, haftasiga köpi bilan bitta xabar keladi. Özi heç narsa öçirmaydi."
+        case .notifications: tr("macOS sozlamalarida Çinni xabarlariga ruxsat berilmagan.")
+        case .background: tr("macOS sozlamalarida Çinniga fonda işlaş taqiqlangan.")
+        case .place: tr("Avval Çinnini Applications papkasiga köçirib, qayta oçing.")
+        case nil: tr("Çinni yopiq bölsa ham kuniga bir marta qaraydi. Disk töla boşlasa, haftasiga köpi bilan bitta xabar keladi. Özi heç narsa öçirmaydi.")
         }
     }
 }
@@ -288,10 +288,10 @@ struct WatchOffer: View {
     var body: some View {
         HStack(spacing: 8) {
             if watch.isOn, wasOff {
-                Text("Yaxşi. Yana yiğilib, disk töla boşlasa, aytaman.").foregroundStyle(.secondary)
+                Text(tr("Yaxşi. Yana yiğilib, disk töla boşlasa, aytaman.")).foregroundStyle(.secondary)
             } else if !watch.isOn {
-                Text(watch.problem == nil ? "Yana yiğilib ketsa, aytib turaymi?" : "macOS ruxsat bermadi.").foregroundStyle(.secondary)
-                Button(watch.problem == nil ? "Ha, ogohlantir" : "Sozlamani oçiş") { watch.problem == nil ? watch.set(true) : watch.openSettings() }
+                Text(watch.problem == nil ? tr("Yana yiğilib ketsa, aytib turaymi?") : tr("macOS ruxsat bermadi.")).foregroundStyle(.secondary)
+                Button(watch.problem == nil ? tr("Ha, ogohlantir") : tr("Sozlamani oçiş")) { watch.problem == nil ? watch.set(true) : watch.openSettings() }
                     .buttonStyle(.link).foregroundStyle(.primary)
             }
         }
@@ -306,7 +306,7 @@ struct WatchBell: View {
     @State private var shown = false
     var body: some View {
         Button { shown.toggle() } label: {
-            Label("Ogohlantiriş", systemImage: watch.isOn ? "bell.fill" : "bell")
+            Label(tr("Ogohlantiriş"), systemImage: watch.isOn ? "bell.fill" : "bell")
                 .labelStyle(BellLabel())
         }
         .buttonStyle(.plain)

@@ -53,7 +53,7 @@ public struct AppScanner: Sendable {
             let used = (try? url.resourceValues(forKeys: [.contentAccessDateKey]))?.contentAccessDate
             let name = url.deletingPathExtension().lastPathComponent
             let app = CleanItem(url: url, kind: .application(bundleID: id), name: name, group: "Ilovalar",
-                                note: isOpen ? "Hozir oçiq, avval yoping" : id, size: m.size, lastUsed: used,
+                                note: isOpen ? "Hozir oçiq, avval yoping" : .plain(id), size: m.size, lastUsed: used,
                                 verdict: isOpen ? .blocked : .review)
             var leftovers: [CleanItem] = []
             // Two copies of one app share their files, so those stay until the last copy goes.
@@ -61,7 +61,7 @@ public struct AppScanner: Sendable {
                 for (file, folder) in candidates where Self.belongs(file.lastPathComponent, to: id, installed: ids) {
                     let size = try TreeWalker.measure(file).size
                     leftovers.append(CleanItem(url: file, kind: .leftover(bundleID: id), name: file.lastPathComponent,
-                                               group: name, note: folder, size: size,
+                                               group: .plain(name), note: .plain(folder), size: size,
                                                verdict: isOpen ? .blocked : .review))
                 }
             }
