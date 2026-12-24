@@ -23,4 +23,27 @@ for a in Eskiz:18 Taqvim:9; do n=${a%:*}; id=uz.sinov.${n:l}
   fill $root/Applications/$n.app/Contents/MacOS/$n ${a#*:}000000
   plutil -create xml1 $root/Applications/$n.app/Contents/Info.plist; plutil -insert CFBundleIdentifier -string $id $root/Applications/$n.app/Contents/Info.plist
   fill $h/Library/Preferences/$id.plist 900; fill $h/Library/Caches/$id/c 3000000; done
+# Developer junk, with a pretend simctl and docker that only write down what they are told.
+d=$h/Library/Developer; sim=$d/CoreSimulator/Devices; mkdir -p $root/bin
+fill $d/Xcode/DerivedData/Dokon-abcdefghijklmnopqrstuvwxyzab/Build/x 52000000; fill $d/Xcode/DerivedData/ModuleCache.noindex/x 21000000
+fill $d/Xcode/Archives/2026-05-14/Dokon.xcarchive/x 33000000; fill "$d/Xcode/iOS DeviceSupport/iPhone18,1 27.1 (24B79)/x" 38000000
+fill $h/.npm/_cacache/x 44000000; fill $h/.npm/_npx/x 12000000; fill $h/Library/Caches/Homebrew/x 29000000; fill $h/.gradle/caches/x 61000000
+fill $h/.cache/huggingface/x 47000000; fill $h/.android/avd/Pixel_9.avd/x 36000000
+u1=11111111-1111-4111-8111-111111111111 u2=22222222-2222-4222-8222-222222222222 u3=33333333-3333-4333-8333-333333333333
+fill $sim/$u1/data/x 23000000; fill $sim/$u2/data/x 58000000; fill $sim/$u3/data/x 19000000
+r=com.apple.CoreSimulator.SimRuntime
+print "{\"devices\":{\"$r.iOS-26-5\":[{\"udid\":\"$u1\",\"name\":\"iPhone 17\",\"state\":\"Shutdown\",\"isAvailable\":false},{\"udid\":\"$u3\",\"name\":\"iPad Air\",\"state\":\"Shutdown\",\"isAvailable\":false}],\"$r.iOS-27-2\":[{\"udid\":\"$u2\",\"name\":\"iPhone 18 Pro\",\"state\":\"Shutdown\",\"isAvailable\":true}]}}" > $root/bin/devices
+print "{\"a\":{\"identifier\":\"44444444-4444-4444-8444-444444444444\",\"version\":\"27.1\",\"build\":\"24B79\",\"runtimeIdentifier\":\"$r.iOS-27-1\",\"sizeBytes\":64000000,\"deletable\":true}}" > $root/bin/runtimes
+print '{"Images":[{"Repository":"<none>","Containers":"0","UniqueSize":"41MB"}],"BuildCache":[{"InUse":"false","Shared":"false","Size":"27MB"}]}' > $root/bin/docker-df
+for t in simctl docker; do cat > $root/bin/$t <<'T'
+#!/bin/sh
+d="$(dirname "$0")"
+case "$*" in
+  "list -j devices") cat "$d/devices" ;;
+  "runtime list -j") cat "$d/runtimes" ;;
+  "system df -v --format json") cat "$d/docker-df" ;;
+  *) echo "$(basename "$0") $*" >> "$d/asked" ;;
+esac
+T
+chmod +x $root/bin/$t; done
 echo "ready: $root"

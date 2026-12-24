@@ -12,29 +12,14 @@ public struct Git: Sendable {
         return nil
     }
 
-    struct Failure: Error { let status: Int32 }
-
     @discardableResult
     func run(_ arguments: [String], in folder: URL, timeout: TimeInterval = 60) throws -> String {
-        let process = Process()
-        process.executableURL = executable
-        process.arguments = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-C", folder.path] + arguments
         var env = ProcessInfo.processInfo.environment.filter { !$0.key.hasPrefix("GIT_") }
         env["GIT_OPTIONAL_LOCKS"] = "0"
         env["GIT_TERMINAL_PROMPT"] = "0"
         env["LC_ALL"] = "C"
-        process.environment = env
-        let out = Pipe()
-        process.standardOutput = out
-        process.standardError = FileHandle.nullDevice
-        process.standardInput = FileHandle.nullDevice
-        try process.run()
-        let killer = DispatchWorkItem { if process.isRunning { process.terminate() } }
-        DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: killer)
-        let data = out.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        killer.cancel()
-        guard process.terminationStatus == 0 else { throw Failure(status: process.terminationStatus) }
+        let data = try Command.run(executable, ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-C", folder.path] + arguments,
+                                   environment: env, timeout: timeout)
         return String(decoding: data, as: UTF8.self)
     }
 

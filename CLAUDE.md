@@ -23,5 +23,6 @@ Tanishlarga tekin tarqatiladi. Nomi "chinnidek toza" iborasidan; har boʻlimning
 - `Sources/Chinni/Fonts.swift`: shriftlar. Matnga `.font(.ui(…))`, sarlavha va katta raqamga `.display(…)` (`.font` ichida emas); `.system` faqat SF Symbol uchun
 - `Sources/ChinniCore/SmartSearch.swift`: gapni tushunish va qidirish. `Sources/Chinni/Search.swift`: qidiruv oynasi
 - `Sources/ChinniCore/PileWatch.swift`, `Sources/Chinni/Watch.swift`: worktreeʼlar haqida ogohlantirish
+- `Sources/ChinniCore/DeveloperScanner.swift`, `DeveloperTools.swift`: dasturchi axlati, simctl va docker bilan ishlash
 - `Sources/Chinni/Updates.swift`: yangilanish xabari va oynasi (Sparkle)
 - `docs/architecture.md`: xavfsizlik qoidalari va tuzoqlar. `docs/changelog.md`: tarix

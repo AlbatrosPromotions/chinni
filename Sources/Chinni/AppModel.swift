@@ -7,7 +7,7 @@ enum Section: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     /// Not built yet, so the sidebar leaves them out. Take a section out of here once it works.
-    static let unfinished: Set<Section> = [.developer, .copies, .map]
+    static let unfinished: Set<Section> = [.copies, .map]
     static var shown: [Section] { allCases.filter { !unfinished.contains($0) } }
     /// A little air after this row: the list reads as "everything", "what to clean", "where it all is".
     var endsBlock: Bool { self == .search || self == .home || self == .apps }
@@ -86,6 +86,8 @@ struct Outcome: Equatable {
     var failures: [RemovalFailure] = []
     var erased = false
     var bytes: Int64 { removed.reduce(0) { $0 + $1.item.size } }
+    /// What can still be taken back.
+    var trashed: [Removed] { removed.filter { $0.trashed != nil } }
 }
 
 /// One group of rows, already sorted, so views never sort while drawing.
@@ -94,6 +96,8 @@ struct RowGroup: Identifiable, Equatable {
     var title: String
     var items: [CleanItem]
     var size: Int64
+    /// What the button in the group's header ticks: safe rows, or simulators that can no longer be opened.
+    var quick: [CleanItem] { items.filter { $0.verdict == .safe || (title == DeveloperScanner.deadSimulators && $0.verdict == .review) } }
     /// Caches listed under their own worktree are not counted apart.
     var count: Int {
         let ids = Set(items.map(\.id))
@@ -127,6 +131,8 @@ final class SectionModel: Identifiable {
         groups = Dictionary(grouping: items, by: \.group)
             .map { RowGroup(title: $0, items: $1, size: Self.total($1)) }
             .sorted { $0.size > $1.size }
+        // Developer junk is mostly the person's own choice, so what is already ticked comes first.
+        if section == .developer { groups = groups.filter { $0.items.contains(where: \.preselected) } + groups.filter { !$0.items.contains(where: \.preselected) } }
         selection = keeping.map { $0.intersection(items.map(\.id)) } ?? Set(items.lazy.filter(\.preselected).map(\.id))
     }
 
@@ -155,9 +161,9 @@ final class SectionModel: Identifiable {
         let ids = [app.app.id] + app.leftovers.map(\.id)
         if selection.contains(app.app.id) { selection.subtract(ids) } else { selection.formUnion(ids) }
     }
-    /// The group tick only ever touches rows known to be safe.
-    func toggleSafe(in group: RowGroup) {
-        let ids = group.items.filter { $0.verdict == .safe }.map(\.id)
+    /// The group tick never touches a row that needs a look of its own.
+    func toggleQuick(in group: RowGroup) {
+        let ids = group.quick.map(\.id)
         if ids.allSatisfy(selection.contains) { selection.subtract(ids) } else {
             selection = selection.union(ids).subtracting(group.items.compactMap(\.parentID))
         }
@@ -206,9 +212,9 @@ final class AppModel {
 
     subscript(_ s: Section) -> SectionModel { sections[s]! }
     /// What "Umumiy" and search read. Slow sections stay out of it.
-    static let parts: [Section] = [.worktrees, .junk, .large, .apps]
+    static let parts: [Section] = [.worktrees, .developer, .junk, .large, .apps]
     /// Parts that preselect safe things, so "Umumiy" can clean them in one go.
-    static let safeParts: [Section] = [.worktrees, .junk]
+    static let safeParts: [Section] = [.worktrees, .developer, .junk]
 
     func refresh() {
         disk = DiskSpace.current(at: workspace.home)
@@ -273,7 +279,7 @@ final class AppModel {
         }
         switch section {
         // The map keeps its own model; the others get their scanner here when they are built.
-        case .home, .search, .developer, .copies, .map: return
+        case .home, .search, .copies, .map: return
         case .worktrees:
             guard let git else {
                 target.show([])
@@ -285,6 +291,7 @@ final class AppModel {
             let repositories = try await scanner.repositories(progress: report)
             Watch.remember(repositories)
             target.show(try await scanner.scan(repositories, progress: report))
+        case .developer: target.show(try await DeveloperScanner(workspace, runningApps: running).scan(progress: report))
         case .junk: target.show(try await JunkScanner(workspace, runningApps: running).scan(progress: report))
         case .large: target.show(try await LargeFileScanner(workspace).scan(progress: report))
         case .apps:
@@ -320,7 +327,7 @@ final class AppModel {
 
     /// Hands search the newest lists, keeping the sentence and whatever is still ticked.
     private func refreshSearch() {
-        let items = [Section.worktrees, .junk, .large].flatMap { self[$0].items }
+        let items = [Section.worktrees, .developer, .junk, .large].flatMap { self[$0].items }
         search.prepare(items: items, apps: self[.apps].apps, home: workspace.home, showingIn: self[.search])
     }
 
@@ -407,7 +414,7 @@ final class AppModel {
 
     /// Erases from the Trash only what this app just put there.
     func eraseTrashed(_ section: Section) {
-        let model = self[section], removed = model.outcome.removed
+        let model = self[section], removed = model.outcome.trashed
         let remover = Remover(workspace, git: git, runningApps: { Self.runningApps() })
         working += 1
         Task {

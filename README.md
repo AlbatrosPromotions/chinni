@@ -7,7 +7,8 @@ Mac uchun bepul tozalash ilovasi. Changni artadi, chinni qoladi.
 ![Bosh oyna](docs/img/bosh.jpg)
 
 - **Claude worktreeʼlari**: saqlanmagan yoki serverga yuborilmagan ishi borlari alohida koʻrsatiladi va oldindan belgilanmaydi.
-- **Keraksiz fayllar**: ilovalar keshi, jurnallar, dasturlash vositalari keshi.
+- **Dasturchi axlati**: Xcode, simulyatorlar, npm, Gradle, Docker va boshqa vositalar qoldigʻi. Ichida maʼlumot boʻlishi mumkin boʻlgani oldindan belgilanmaydi.
+- **Keraksiz fayllar**: ilovalar keshi va jurnallar.
 - **Katta fayllar**: 100 MB dan kattalari, uzoq ochilmaganlari alohida.
 - **Ilovalar**: qoldiqlari bilan birga oʻchirish.
 - **Ogohlantirish**: worktreeʼlar yigʻilib, disk toʻla boshlasa xabar beradi. Oʻzingiz yoqasiz, oʻzi hech narsa oʻchirmaydi.
