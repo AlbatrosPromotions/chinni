@@ -64,7 +64,7 @@ struct ResultsView: View {
                     .padding(.bottom, 8)
                 }
                 .modifier(Panel())
-                CleanBar(count: model.selection.count, bytes: model.selectedSize) { asking = true }
+                CleanBar(count: model.selection.count, bytes: model.selectedSize, direct: model.selected.count(where: \.skipsTrash)) { asking = true }
             }
         }
         .padding(.leading, 20)
@@ -88,6 +88,8 @@ struct EmptyResult: View {
 struct CleanBar: View {
     let count: Int
     let bytes: Int64
+    /// How many of them no Trash can bring back.
+    var direct = 0
     let action: () -> Void
     var body: some View {
         HStack {
@@ -95,7 +97,7 @@ struct CleanBar: View {
                 Text(count == 0 ? "Heç narsa tanlanmagan" : "\(Format.size(bytes)) tanlandi")
                     .font(.ui(14, .semibold, digits: true))
                     .contentTransition(.numericText())
-                Text("\(count) ta, avval Savatga köçadi").font(.ui(12)).foregroundStyle(.secondary)
+                Text(direct == 0 ? "\(count) ta, avval Savatga köçadi" : "\(count) ta, şundan \(direct) tasi Savatsiz öçadi").font(.ui(12)).foregroundStyle(.secondary)
                     .opacity(count == 0 ? 0 : 1)
             }
             Spacer()
@@ -139,10 +141,11 @@ struct ConfirmSheet: View {
     let cancel: () -> Void
 
     var body: some View {
-        let risky = items.filter { $0.verdict == .review }.count
+        let risky = items.count { $0.verdict == .review }, direct = items.count(where: \.skipsTrash)
         VStack(alignment: .leading, spacing: 0) {
-            Text("\(Format.size(items.reduce(0) { $0 + $1.size })) Savatga köçirilsinmi?").display(24)
-            Text(risky == 0 ? "Hammasi qayta yaratiladi yoki serverda saqlangan."
+            Text("\(Format.size(items.reduce(0) { $0 + $1.size })) \(direct == 0 ? "Savatga köçirilsinmi?" : "tozalansinmi?")").display(24)
+            Text(direct > 0 ? "\(direct) tasi Savatga tuşmaydi: darhol öçadi va qaytarib bölmaydi."
+                 : risky == 0 ? "Hammasi qayta yaratiladi yoki serverda saqlangan."
                  : "\(risky) tasini özingiz tanladingiz. Ularni yana bir körib çiqing.")
                 .font(.ui(13)).foregroundStyle(.secondary).padding(.top, 6)
             ScrollView {
@@ -171,7 +174,7 @@ struct ConfirmSheet: View {
             HStack(spacing: 12) {
                 Spacer()
                 Button("Bekor qiliş", action: cancel).buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
-                Button("Savatga köçiriş", action: confirm).buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
+                Button(direct == 0 ? "Savatga köçiriş" : "Tozalaş", action: confirm).buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
             }
         }
         .padding(28)
@@ -246,7 +249,7 @@ struct ItemRow: View {
                 NoteLine(item: item)
             }
             Spacer(minLength: 12)
-            RevealButton(url: item.url).opacity(hovering ? 1 : 0)
+            if !item.skipsTrash { RevealButton(url: item.url).opacity(hovering ? 1 : 0) }
             if let ago = Format.ago(item.lastUsed) {
                 Text(ago).font(.ui(12)).foregroundStyle(.secondary).frame(width: 84, alignment: .trailing)
             }
@@ -292,14 +295,14 @@ struct GroupHeader: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let safe = group.items.filter { $0.verdict == .safe }
-        let all = !safe.isEmpty && safe.allSatisfy { model.selection.contains($0.id) }
+        let quick = group.quick
+        let all = !quick.isEmpty && quick.allSatisfy { model.selection.contains($0.id) }
         HStack(spacing: 10) {
             Text(group.title).font(.ui(13, .semibold))
             Text("\(group.count) ta").font(.ui(12)).foregroundStyle(.secondary)
             Spacer()
-            if !safe.isEmpty {
-                Button(all ? "Tanlovni oliş" : "Bexatarlarini tanlaş") { model.toggleSafe(in: group) }
+            if !quick.isEmpty {
+                Button(all ? "Tanlovni oliş" : quick.count == group.items.count ? "Hammasini tanlaş" : "Bexatarlarini tanlaş") { model.toggleQuick(in: group) }
                     .buttonStyle(.plain)
                     .font(.ui(12))
                     .foregroundStyle(.secondary)
@@ -405,7 +408,7 @@ struct HomeRow: View {
         if let notice = model.notice { return notice }
         switch model.section {
         case .worktrees: return "\(model.items.count { $0.parentID == nil }) ta topildi, \(Format.size(model.selectedSize)) bexatar tozalanadi"
-        case .junk: return "\(model.items.count) ta papka, \(model.selection.count) tasi tanlandi"
+        case .developer, .junk: return "\(model.items.count) ta papka, \(model.selection.count) tasi tanlandi"
         case .large: return "\(model.items.count) ta fayl, özingiz tanlaysiz"
         default: return "\(model.apps.count) ta ilova, özingiz tanlaysiz"
         }

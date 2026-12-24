@@ -156,14 +156,14 @@ struct DoneView: View {
             VStack(spacing: 0) {
                 Text(o.removed.isEmpty ? "Heç narsa köçirilmadi" : "Çinnidek toza").display(38)
                 if !o.removed.isEmpty {
-                    Text(o.erased ? "\(Format.size(o.bytes)) butunlay öçirildi." : "\(Format.size(o.bytes)) Savatga köçirildi. Joy Savatdan öçirilgaç böşaydi.")
+                    Text(summary(o))
                         .font(.ui(14))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                         .padding(.top, 10)
                 }
                 HStack(spacing: 12) {
-                    if !o.erased, !o.removed.isEmpty {
+                    if !o.erased, !o.trashed.isEmpty {
                         Button("Joyni hozir böşatiş") { asking = true }.buttonStyle(GlazeButtonStyle())
                         Button("Savatda qoldiriş") { app.finish(model.section) }.buttonStyle(QuietButtonStyle())
                     } else {
@@ -181,12 +181,21 @@ struct DoneView: View {
             .frame(maxWidth: .infinity)
             .padding(.top, geo.size.height * 0.645)
         }
-        .confirmationDialog("\(Format.size(o.bytes)) butunlay öçirilsinmi?", isPresented: $asking) {
+        .confirmationDialog("\(Format.size(o.trashed.reduce(0) { $0 + $1.item.size })) butunlay öçirilsinmi?", isPresented: $asking) {
             Button("Butunlay öçiriş", role: .destructive) { app.eraseTrashed(model.section) }
             Button("Bekor qiliş", role: .cancel) {}
         } message: {
-            Text("Çinni hozir Savatga köçirgan \(o.removed.count) ta narsa qaytarib bölmaydigan qilib öçiriladi. Savatdagi boşqa fayllaringizga tegilmaydi.")
+            Text("Çinni hozir Savatga köçirgan \(o.trashed.count) ta narsa qaytarib bölmaydigan qilib öçiriladi. Savatdagi boşqa fayllaringizga tegilmaydi.")
         }
+    }
+}
+
+extension DoneView {
+    private func summary(_ o: Outcome) -> String {
+        let waiting = o.trashed.reduce(0) { $0 + $1.item.size }
+        if o.erased || o.trashed.isEmpty { return "\(Format.size(o.bytes)) butunlay öçirildi." }
+        let trash = "\(Format.size(waiting)) Savatga köçirildi. Joy Savatdan öçirilgaç böşaydi."
+        return waiting == o.bytes ? trash : "\(Format.size(o.bytes - waiting)) darhol öçdi. \(trash)"
     }
 }
 

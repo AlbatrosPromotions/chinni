@@ -1,7 +1,7 @@
 import Foundation
 
 public enum SafetyError: Error, Equatable, LocalizedError {
-    case outsideAllowedArea, protectedPlace, missing, notAWorktree, changedSinceScan(String), appIsRunning, noPermission
+    case outsideAllowedArea, protectedPlace, missing, notAWorktree, changedSinceScan(String), appIsRunning, noPermission, toolFailed, inUse
 
     public var errorDescription: String? {
         switch self {
@@ -12,6 +12,8 @@ public enum SafetyError: Error, Equatable, LocalizedError {
         case .changedSinceScan(let why): "Tekşiruvdan keyin özgargan: \(why)"
         case .appIsRunning: "Ilova oçiq. Avval uni yoping"
         case .noPermission: "macOS ruxsat bermadi"
+        case .inUse: "Hozir işlatilmoqda, işi tugagaç urinib köring"
+        case .toolFailed: "Uning öz dasturi öçira olmadi"
         }
     }
 }
@@ -32,6 +34,10 @@ public struct SafetyGuard: Sendable {
     }
 
     public func check(_ item: CleanItem) throws {
+        if case .tool(let job) = item.kind {
+            guard item.verdict != .blocked, job.isValid else { throw SafetyError.protectedPlace }
+            return
+        }
         let name = item.url.lastPathComponent
         guard !name.isEmpty, name != ".", name != "..", name != "/" else { throw SafetyError.protectedPlace }
         let url = Self.canonical(item.url)
@@ -68,6 +74,15 @@ public struct SafetyGuard: Sendable {
             guard Self.isInside(url, home), Self.isInside(url, worktree) else { throw SafetyError.outsideAllowedArea }
             guard Self.isLinkedWorktree(worktree) else { throw SafetyError.notAWorktree }
             guard (st.st_mode & S_IFMT) == S_IFDIR, WorktreeScanner.isCacheFolder(url, listed: true) else { throw SafetyError.protectedPlace }
+        case .developer:
+            guard Self.isInside(url, home), DeveloperScanner.place(of: url, in: workspace) != nil else { throw SafetyError.outsideAllowedArea }
+            guard (st.st_mode & S_IFMT) != S_IFLNK else { throw SafetyError.protectedPlace }
+        case .simulator(let id):
+            guard UUID(uuidString: id) != nil, name == id,
+                  url.deletingLastPathComponent().path == Workspace.real(DeveloperScanner.simulatorFolder(in: workspace)).path
+            else { throw SafetyError.outsideAllowedArea }
+            guard (st.st_mode & S_IFMT) == S_IFDIR else { throw SafetyError.protectedPlace }
+        case .tool: break
         }
     }
 

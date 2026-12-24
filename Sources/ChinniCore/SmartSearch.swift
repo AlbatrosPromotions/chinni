@@ -481,6 +481,7 @@ public struct SearchIndex: Sendable {
         switch (topic, item.kind) {
         case (.worktree, .worktree), (.app, .application), (.leftover, .leftover), (.file, .largeFile): return true
         case (.cache, .buildCache), (.junk, .buildCache), (.junk, .junk): return true
+        case (.junk, .developer), (.junk, .simulator), (.junk, .tool), (.cache, .developer), (.cache, .tool(.dockerBuildCache)): return true
         case (.cache, .junk): return item.group != JunkScanner.logs
         case (.log, .junk): return item.group == JunkScanner.logs
         case (.cache, .leftover): return folder == "Caches"
