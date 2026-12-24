@@ -124,6 +124,9 @@ private struct ConfirmClean: ViewModifier {
             } cancel: { isPresented = false }
             .environment(\.palette, Palette(section.style))
         }
+        #if DEBUG
+        .onAppear { if ProcessInfo.processInfo.environment["CHINNI_CONFIRM"] != nil { isPresented = true } }
+        #endif
     }
 }
 
@@ -145,7 +148,9 @@ struct ConfirmSheet: View {
                     ForEach(items) { item in
                         HStack(spacing: 10) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(item.name).font(.system(size: 13, weight: .medium)).lineLimit(1).truncationMode(.middle)
+                                // On its own, "node_modules" does not say which worktree it is from.
+                                Text(item.parentID.map { "\(($0 as NSString).lastPathComponent)/\(item.name)" } ?? item.name)
+                                    .font(.system(size: 13, weight: .medium)).lineLimit(1).truncationMode(.middle)
                                 Text(item.note).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                             }
                             Spacer()
