@@ -4,7 +4,7 @@ import Foundation
 
 public enum FreezeError: Error, Equatable, LocalizedError {
     case unreadable(String), notOurs(String), special(String), otherDisk(String), onlyInCloud(String), needsRoot(String)
-    case blocked(Phrase), noRoom, noGain, changed, damaged, incomplete(String), busy, stopped
+    case blocked(Phrase), noRoom, noGain, changed, damaged, incomplete(String), busy, stopped, tooDeep(String), barred(String), leftInTrash
 
     public var errorDescription: String? {
         switch self {
@@ -17,7 +17,10 @@ public enum FreezeError: Error, Equatable, LocalizedError {
         case .blocked(let why): why.text
         case .noRoom: tr("Diskda joy yetmadi")
         case .noGain: tr("Siqişdan foyda yöq, içi allaqaçon siqilgan")
-        case .changed: tr("Muzlatiş paytida özgardi")
+        case .changed: tr("Şu orada özgargan, şuning uçun tegilmadi")
+        case .tooDeep(let f): tr("Fayl yöli juda uzun: \(f)")
+        case .barred(let f): tr("Faylning ruxsatlari uni qayta yaratişga yöl qöymaydi: \(f)")
+        case .leftInTrash: tr("Asl papka Savatda qoldi, uni Finderʼda joyiga qaytaring")
         case .damaged: tr("Muzdagi nusxa şikastlangan, unga tegilmadi")
         case .incomplete(let f): tr("Nusxa aslidan farq qildi: \(f)")
         case .busy: tr("Muzlatgiç hozir band, birozdan keyin urinib köring")
@@ -34,6 +37,8 @@ struct TreeFacts: Equatable, Sendable {
     var bytes: Int64 = 0
     /// The most the same tree can take when it is written anew.
     var room: Int64 = 0
+    /// The longest path inside.
+    var longest = ""
     private var sums: (UInt64, UInt64, UInt64, UInt64) = (0, 0, 0, 0)
 
     var entries: Int { files + folders + links }
@@ -54,7 +59,8 @@ struct TreeFacts: Equatable, Sendable {
         guard let stream = fts_open(&argv, FTS_PHYSICAL | FTS_NOCHDIR | FTS_XDEV, nil) else { throw FreezeError.unreadable(root.lastPathComponent) }
         defer { fts_close(stream) }
 
-        let me = getuid(), start = strlen(cPath)
+        let me = getuid(), start = strlen(cPath), groups = myGroups()
+        var longest = 0
         var facts = TreeFacts(), linked = Set<UInt64>(), count = 0
         while true {
             errno = 0
@@ -71,6 +77,9 @@ struct TreeFacts: Equatable, Sendable {
             guard ![FTS_DNR, FTS_ERR, FTS_NS, FTS_DC].contains(info), let st = node.pointee.fts_statp?.pointee else { throw FreezeError.unreadable(name) }
             guard st.st_dev == top.st_dev else { throw FreezeError.otherDisk(name) }
             guard st.st_uid == me else { throw FreezeError.notOurs(name) }
+            // Only a member may give a file to its group. Where the group may do more than everyone else, losing it would change who gets in.
+            if !groups.contains(st.st_gid), st.st_mode & S_ISGID != 0 || (st.st_mode >> 3 & 7) & ~(st.st_mode & 7) != 0 { throw FreezeError.notOurs(name) }
+            if strlen(relative) > longest { longest = strlen(relative); facts.longest = name }
             if st.st_flags & UInt32(SF_DATALESS) != 0 { throw FreezeError.onlyInCloud(name) }
             if st.st_flags & 0xffff_0000 != 0 { throw FreezeError.needsRoot(name) }
 
@@ -80,7 +89,11 @@ struct TreeFacts: Equatable, Sendable {
                 guard access(path, R_OK) == 0 else { throw FreezeError.unreadable(name) }
                 facts.files += 1
                 facts.bytes += st.st_size
-                if st.st_nlink == 1 || linked.insert(st.st_ino).inserted { facts.room += (st.st_size + 4095) / 4096 * 4096 }
+                if st.st_nlink == 1 || linked.insert(st.st_ino).inserted {
+                    // Holes stay holes. A file pressed by macOS comes back in its full size.
+                    let full = (st.st_size + 4095) / 4096 * 4096
+                    facts.room += st.st_flags & UInt32(UF_COMPRESSED) != 0 ? full : min(full, Int64(st.st_blocks) * 512 + 4096)
+                }
             case S_IFDIR:
                 guard access(path, R_OK | X_OK) == 0 else { throw FreezeError.unreadable(name) }
                 facts.folders += 1
@@ -104,6 +117,12 @@ struct TreeFacts: Equatable, Sendable {
             }
         }
         return facts
+    }
+
+    static func myGroups() -> Set<gid_t> {
+        var list = [gid_t](repeating: 0, count: Int(NGROUPS_MAX) + 1)
+        let n = getgroups(Int32(list.count), &list)
+        return Set(list.prefix(max(0, Int(n)))).union([getgid()])
     }
 
     /// Where a link leads, exactly as written. nil when it is not text.

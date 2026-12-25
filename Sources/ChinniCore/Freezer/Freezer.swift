@@ -117,7 +117,7 @@ public struct Freezer: Sendable {
 
     // MARK: Freezing
 
-    /// Returns only when the archive is proven and the original is in the Trash. Any error means that the original is where it was, untouched.
+    /// Returns only when the archive is proven and the original is in the Trash. Any error means that the original is where it was, untouched; only `leftInTrash` says that it could not be put back.
     public func freeze(_ project: OldProject, remover: Remover, halt: Halt = Halt(), progress: @escaping @Sendable (FreezeProgress) -> Void = { _ in }) async throws -> (Frozen, Removed) {
         let lock = try prepare()
         defer { lock.release() }
@@ -141,15 +141,11 @@ public struct Freezer: Sendable {
 
     private func press(_ project: OldProject, halt: Halt, progress: @escaping @Sendable (FreezeProgress) -> Void) throws -> Frozen {
         let url = project.url
-        // Spotlight and git's own housekeeping look into a folder for a moment and leave.
-        for attempt in 1... {
-            guard let why = ProjectScanner(workspace).obstacle(to: url) else { break }
-            guard why == ProjectScanner.inUse, attempt < 4 else { throw FreezeError.blocked(why) }
-            try halt.check()
-            Thread.sleep(forTimeInterval: 0.7)
-        }
+        try waitUntilFree(url, halt: halt)
         let meter = StepMeter(progress)
         let before = try TreeFacts.read(url, halt: halt)
+        // It is laid out in a deeper folder first, and there every name must still fit into a path.
+        if before.longest.utf8.count + workspace.freezer.path.utf8.count + Self.unfinished[1].utf8.count + 40 >= Int(PATH_MAX) { throw FreezeError.tooDeep(before.longest) }
         let took = try TreeWalker.measure(url).size, limit = Int64(Double(max(took, 1)) * Self.worth)
         guard room() > Self.reserve else { throw FreezeError.noRoom }
 
@@ -186,6 +182,23 @@ public struct Freezer: Sendable {
             Self.scrap(work)
             throw (error as? CocoaError)?.code == .fileWriteOutOfSpace ? FreezeError.noRoom : error
         }
+    }
+
+    /// Spotlight and git's own housekeeping look into a folder for a moment and leave.
+    private static func patiently(_ halt: Halt?, _ obstacle: () -> Phrase?) throws {
+        for attempt in 1... {
+            guard let why = obstacle() else { return }
+            guard why == ProjectScanner.inUse, attempt < 4 else { throw FreezeError.blocked(why) }
+            try halt?.check()
+            Thread.sleep(forTimeInterval: 0.7)
+        }
+    }
+    func waitUntilFree(_ url: URL, halt: Halt? = nil) throws { try Self.patiently(halt) { ProjectScanner(workspace).obstacle(to: url) } }
+
+    /// What lies in the Trash is still the very folder that was frozen, and nobody works in it. Asked right after it moved, and again before it is erased.
+    func confirm(original trashed: URL, of frozen: Frozen) throws {
+        try Self.patiently(nil) { ProjectScanner.isInUse(trashed) ? ProjectScanner.inUse : nil }
+        guard let tree = frozen.record?.tree, try TreeFacts.read(trashed).print == tree else { throw FreezeError.changed }
     }
 
     /// Asked by `Remover` before the original moves, and again before it is erased for good.

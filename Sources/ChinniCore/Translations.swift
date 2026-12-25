@@ -3127,9 +3127,9 @@ Diskda joy yetmadi
 На диске не хватило места
 Not enough room on the disk
 
-Muzlatiş paytida özgardi
-Изменился во время заморозки
-It changed while being frozen
+Şu orada özgargan, şuning uçun tegilmadi
+За это время изменился, поэтому не тронут
+It changed in the meantime, so it was left alone
 
 Muzdagi nusxa şikastlangan, unga tegilmadi
 Замороженная копия повреждена, она оставлена как есть
@@ -3271,9 +3271,9 @@ Soliştiriş va ortiqça nusxani oliş
 Сверить и убрать лишнюю копию
 Compare and remove the extra copy
 
-Eski joyi band edi, yangi joyi: %@
-Старое место было занято, новое: %1
-Its old place was taken, the new one: %1
+Yangi joyga qöyildi: %@
+Положен в новое место: %1
+Put in a new place: %1
 
 Joyiga qaytdi: %@
 Снова на месте: %1
@@ -3306,5 +3306,25 @@ Earlier ones
 Keyingilari
 Следующие
 More
+
+Fayl yöli juda uzun: %@
+Слишком длинный путь к файлу: %1
+The path to a file is too long: %1
+
+Faylning ruxsatlari uni qayta yaratişga yöl qöymaydi: %@
+Права файла не дают создать его заново: %1
+The permissions of a file do not let it be made anew: %1
+
+Asl papka Savatda qoldi, uni Finderʼda joyiga qaytaring
+Оригинал остался в Корзине, верните его на место в Finder
+The original is still in the Trash, put it back in Finder
+
+Bir narsaga qaraş kerak
+Нужно ваше внимание
+Something needs a look
+
+Qolganining asli Savatda turibdi.
+Оригиналы остальных ещё в Корзине.
+The other originals are still in the Trash.
 """#
 }

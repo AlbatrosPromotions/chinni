@@ -38,6 +38,12 @@ public struct OldProject: Identifiable, Sendable, Equatable {
 public struct ProjectScanner: Sendable {
     static let smallest: Int64 = 5_000_000
     static let inUse: Phrase = "Hozir işlatilmoqda"
+    /// A program stands in the folder or keeps one of its files open.
+    static func isInUse(_ folder: URL) -> Bool { isInUse(folder, busy: WorktreeScanner.workingDirectories(), open: .now()) }
+    private static func isInUse(_ folder: URL, busy: [String], open: OpenFiles) -> Bool {
+        let real = SafetyGuard.canonical(folder).path
+        return busy.contains { $0 == real || $0.hasPrefix(real + "/") } || open.touch(folder)
+    }
 
     let workspace: Workspace
     public init(_ workspace: Workspace) { self.workspace = workspace }
@@ -219,7 +225,7 @@ public struct ProjectScanner: Sendable {
 
         func obstacle(to folder: URL) -> Phrase? {
             let real = SafetyGuard.canonical(folder).path, inside = real + "/"
-            if busy.contains(where: { $0 == real || $0.hasPrefix(inside) }) || open.touch(folder) { return ProjectScanner.inUse }
+            if ProjectScanner.isInUse(folder, busy: busy, open: open) { return ProjectScanner.inUse }
             if let agent = agents.first(where: { $0.text.contains(inside) || $0.text.contains(folder.path + "/") }) { return "macOS undan özi foydalanadi: \(agent.name)" }
             if let other = leaning.first(where: { $0.on.hasPrefix(inside) && !$0.repository.hasPrefix(inside) && $0.repository != folder.path }) {
                 return "Boşqa loyiha uning git tarixiga tayanadi: \((other.repository as NSString).lastPathComponent)"

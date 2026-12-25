@@ -41,7 +41,7 @@ enum IceBlock {
     /// Lays the archive out in `folder`, which has to be new and empty.
     static func unpack(_ file: URL, to folder: URL, halt: Halt, tick: @escaping @Sendable (Int) -> Void) throws {
         try reading(file, halt: halt, tick: tick) { source in
-            // A group or an owner that this person may not give is found by `compare`, with the name of the file.
+            // A group that this person may not give is lost only where it gave nothing: `TreeFacts` refuses the others.
             try ArchiveStream.withExtractStream(extractingTo: FilePath(folder.path), flags: .ignoreOperationNotPermitted) { out in
                 _ = try ArchiveStream.process(readingFrom: source, writingTo: out)
             }
@@ -102,7 +102,7 @@ enum IceBlock {
         var seen = Set<String>(), groups: [UInt64: UInt64] = [:], numbers: [UInt64: UInt64] = [:], loose = Set<UInt64>()
         let theirs = UnsafeMutableRawBufferPointer.allocate(byteCount: 1 << 20, alignment: 16384), ours = UnsafeMutableRawBufferPointer.allocate(byteCount: 1 << 20, alignment: 16384)
         defer { theirs.deallocate(); ours.deallocate() }
-        let myGroups = Self.myGroups()
+        let myGroups = TreeFacts.myGroups()
 
         try reading(file, halt: halt, tick: { _ in }) { archive in
             while let header = try archive.readHeader() {
@@ -149,6 +149,7 @@ enum IceBlock {
                 }
                 guard type != .regularFile || hasData, attributes.filter({ !ofTheSystem.contains($0.key) }) == (try self.attributes(of: url)),
                       (access ?? Data()) == accessList(folder.path, path) else { throw differs() }
+                if access != nil, bars(url) { throw FreezeError.barred(name) }
             }
         }
 
@@ -222,17 +223,25 @@ enum IceBlock {
         return out
     }
 
+    /// An access list that forbids writing would also forbid giving the file its times and attributes back. Forbidding only to delete is macOS' own habit and does no harm.
+    private static func bars(_ path: String) -> Bool {
+        guard let list = acl_get_link_np(path, ACL_TYPE_EXTENDED) else { return false }
+        defer { acl_free(UnsafeMutableRawPointer(list)) }
+        var entry: acl_entry_t?, next = ACL_FIRST_ENTRY.rawValue
+        while acl_get_entry(list, next, &entry) == 0, let e = entry {
+            next = ACL_NEXT_ENTRY.rawValue
+            var tag = ACL_UNDEFINED_TAG, mask: acl_permset_mask_t = 0
+            guard acl_get_tag_type(e, &tag) == 0, acl_get_permset_mask_np(e, &mask) == 0 else { return true }
+            if tag == ACL_EXTENDED_DENY, mask & ~UInt64(ACL_DELETE.rawValue | ACL_DELETE_CHILD.rawValue) != 0 { return true }
+        }
+        return false
+    }
+
     private static func accessList(_ folder: String, _ path: String) -> Data {
         guard let list = __AAEntryACLBlobCreateWithPath(folder, path, 0) else { return Data() }
         defer { __AAEntryACLBlobDestroy(list) }
         guard __AAEntryACLBlobGetEntryCount(list) > 0, let bytes = __AAEntryACLBlobGetEncodedData(list) else { return Data() }
         return Data(bytes: bytes, count: __AAEntryACLBlobGetEncodedSize(list))
-    }
-
-    private static func myGroups() -> Set<gid_t> {
-        var list = [gid_t](repeating: 0, count: Int(NGROUPS_MAX) + 1)
-        let n = getgroups(Int32(list.count), &list)
-        return Set(list.prefix(max(0, Int(n)))).union([getgid()])
     }
 }
 

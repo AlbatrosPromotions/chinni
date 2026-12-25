@@ -22,7 +22,7 @@ struct FreezerView: View {
                         .padding(.bottom, 8)
                     }
                     .modifier(Panel())
-                    FreezeBar(picked: f.picked, isFree: f.melting == nil) { asking = true }
+                    FreezeBar(picked: f.picked, isFree: !f.isBusy) { asking = true }
                 }
             } else { invitation(m) }
         }
@@ -76,7 +76,7 @@ private struct Shelf: View {
         let f = app.freezer
         ScrollView(.horizontal) {
             HStack(spacing: 14) {
-                ForEach(f.frozen) { IceCard(item: $0, fate: f.fates[$0.id], isFresh: f.fresh.contains($0.id), isFree: f.melting == nil).transition(.opacity.combined(with: .scale(scale: 0.94))) }
+                ForEach(f.frozen) { IceCard(item: $0, fate: f.fates[$0.id], isFresh: f.fresh.contains($0.id), isFree: !f.isBusy).transition(.opacity.combined(with: .scale(scale: 0.94))) }
             }
             .padding(.horizontal, Self.air)
             .padding(.top, Self.air)
@@ -296,15 +296,15 @@ struct FrozenView: View {
     @State private var asking = false
 
     var body: some View {
-        let o = model.outcome, isBusy = app.freezer.isErasing
+        let o = model.outcome, isBusy = app.freezer.isErasing, waiting = app.freezer.waiting(o)
         GeometryReader { geo in
             VStack(spacing: 0) {
-                Text(o.removed.isEmpty && !o.erased ? tr("Heç narsa muzlatilmadi") : tr("Muzda uyquga ketdi")).display(38)
+                Text(title(o)).display(38)
                 if !o.removed.isEmpty {
-                    Text(summary(o)).font(.ui(14)).foregroundStyle(.secondary).multilineTextAlignment(.center).lineSpacing(3).padding(.top, 10)
+                    Text(summary(o, waiting)).font(.ui(14)).foregroundStyle(.secondary).multilineTextAlignment(.center).lineSpacing(3).padding(.top, 10)
                 }
                 HStack(spacing: 12) {
-                    if !o.erased, !o.trashed.isEmpty {
+                    if !waiting.isEmpty {
                         Button(isBusy ? tr("Muz yana bir tekşirilmoqda") : tr("Joyni hozir böşatiş")) { asking = true }.buttonStyle(GlazeButtonStyle()).disabled(isBusy)
                         Button(tr("Savatda qoldiriş")) { app.finish(.freezer) }.buttonStyle(QuietButtonStyle()).disabled(isBusy)
                     } else {
@@ -318,7 +318,7 @@ struct FrozenView: View {
             .frame(maxWidth: .infinity)
             .padding(.top, geo.size.height * 0.645)
         }
-        .confirmationDialog(tr("\(Format.size(o.trashed.reduce(0) { $0 + $1.item.size })) butunlay öçirilsinmi?"), isPresented: $asking) {
+        .confirmationDialog(tr("\(Format.size(waiting.reduce(0) { $0 + $1.item.size })) butunlay öçirilsinmi?"), isPresented: $asking) {
             Button(tr("Butunlay öçiriş"), role: .destructive) { app.eraseOriginals() }
             Button(tr("Bekor qiliş"), role: .cancel) {}
         } message: {
@@ -326,9 +326,18 @@ struct FrozenView: View {
         }
     }
 
-    private func summary(_ o: Outcome) -> String {
-        let took = o.bytes, pressed = o.removed.reduce(Int64(0)) { n, r in if case .project(let f) = r.item.kind { n + f.archiveSize } else { n } }
-        let what = tr("\(o.removed.count) ta loyiha: \(Format.size(took)) edi, muzda \(Format.size(pressed)).")
-        return what + " " + (o.erased ? tr("\(Format.size(took - pressed)) joy böşadi.") : tr("Asli Savatda, joy Savatdan öçirilgaç böşaydi."))
+    private func title(_ o: Outcome) -> String {
+        if !o.removed.isEmpty { return tr("Muzda uyquga ketdi") }
+        // Frozen, but its original could not be put back from the Trash: neither "done" nor "nothing happened".
+        return app.freezer.fresh.isEmpty ? tr("Heç narsa muzlatilmadi") : tr("Bir narsaga qaraş kerak")
+    }
+
+    private func summary(_ o: Outcome, _ waiting: [Removed]) -> String {
+        func pressed(_ list: [Removed]) -> Int64 { list.reduce(0) { n, r in if case .project(let f) = r.item.kind { n + f.archiveSize } else { n } } }
+        let left = Set(waiting.map(\.item.id)), gone = o.removed.filter { !left.contains($0.item.id) }
+        var parts = [tr("\(o.removed.count) ta loyiha: \(Format.size(o.bytes)) edi, muzda \(Format.size(pressed(o.removed))).")]
+        if !gone.isEmpty { parts.append(tr("\(Format.size(gone.reduce(0) { $0 + $1.item.size } - pressed(gone))) joy böşadi.")) }
+        if !waiting.isEmpty { parts.append(gone.isEmpty ? tr("Asli Savatda, joy Savatdan öçirilgaç böşaydi.") : tr("Qolganining asli Savatda turibdi.")) }
+        return parts.joined(separator: " ")
     }
 }

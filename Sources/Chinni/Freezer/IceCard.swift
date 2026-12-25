@@ -173,7 +173,7 @@ struct IceCard: View {
     private var subtitle: Text {
         switch fate {
         case .failed(let why): Text(why).foregroundStyle(Warn())
-        case .back(let url, let isElsewhere): Text(isElsewhere ? tr("Eski joyi band edi, yangi joyi: \(place(url))") : tr("Joyiga qaytdi: \(place(url.deletingLastPathComponent()))"))
+        case .back(let url, let isElsewhere): Text(isElsewhere ? tr("Yangi joyga qöyildi: \(place(url))") : tr("Joyiga qaytdi: \(place(url.deletingLastPathComponent()))"))
         default:
             if item.isTaken { Text(tr("Eski joyida şu nomli papka turibdi")) }
             else if let r = item.record { Text("\(Format.size(r.took)) → \(Format.size(item.archiveSize))") }
@@ -198,6 +198,10 @@ struct IceCard: View {
                 .frame(height: 4)
                 .animation(.easeOut(duration: 0.2), value: p.share)
             }
+        case .comparing:
+            ProgressView().controlSize(.small)
+            Text(tr("Soliştirilmoqda")).font(.ui(12, .medium)).padding(.leading, 4)
+            Spacer()
         case .back(let url, _):
             Image(systemName: "checkmark.circle.fill").font(.system(size: 15)).foregroundStyle(Palette(.freezer).mark(scheme)).transition(.scale.combined(with: .opacity))
             Spacer()

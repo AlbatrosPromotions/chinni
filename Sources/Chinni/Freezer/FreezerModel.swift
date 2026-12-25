@@ -7,6 +7,8 @@ import Observation
 final class FreezerModel {
     enum Fate: Equatable {
         case melting(FreezeProgress)
+        /// Held against the folder in its old place, byte by byte.
+        case comparing
         /// Back in its place. The card stays until the list is read anew, to say where it went.
         case back(URL, isElsewhere: Bool)
         case failed(String)
@@ -27,6 +29,8 @@ final class FreezerModel {
     private(set) var share = 0.0
     private(set) var isStopping = false
     private(set) var isErasing = false
+    /// Originals already gone from the Trash. The others can be tried again.
+    private(set) var erased: Set<CleanItem.ID> = []
     @ObservationIgnored private var done: Int64 = 0
     @ObservationIgnored private var total: Int64 = 1
     @ObservationIgnored private var began = Date()
@@ -37,6 +41,7 @@ final class FreezerModel {
     /// Without those that are back already.
     var inside: [Frozen] { frozen.filter { if case .back = fates[$0.id] { false } else { true } } }
     var melting: Double? { fates.values.lazy.compactMap { if case .melting(let p) = $0 { p.share } else { nil } }.first }
+    var isBusy: Bool { fates.values.contains { switch $0 { case .melting, .comparing: true; default: false } } }
     var picked: [OldProject] { (projects ?? []).filter { selection.contains($0.id) } }
 
     struct Group: Identifiable { var id: OldProject.Age, items: [OldProject] }
@@ -49,7 +54,7 @@ final class FreezerModel {
 
     /// `keepingBack` leaves the cards of projects that have just come back, so that nobody loses sight of them.
     func reload(_ workspace: Workspace, keepingBack: Bool = false) {
-        guard melting == nil else { return }
+        guard !isBusy else { return }
         var now = Freezer(workspace).list()
         if keepingBack {
             for (i, f) in frozen.enumerated() { if case .back = fates[f.id], !now.contains(where: { $0.id == f.id }) { now.insert(f, at: min(i, now.count)) } }
@@ -77,6 +82,7 @@ final class FreezerModel {
 
     fileprivate func freeze(_ picked: [OldProject], in workspace: Workspace, with remover: Remover, _ outcome: @MainActor (Outcome) -> Void) async {
         halt = Halt()
+        erased = []
         (isStopping, share, done, count, began) = (false, 0, 0, picked.count, Date())
         total = max(1, picked.reduce(0) { $0 + $1.size })
         let halt = halt, before = Set(frozen.map(\.id))
@@ -148,23 +154,29 @@ final class FreezerModel {
     /// The project was put back by hand. If it is the same to the last byte, its frozen copy is one too many.
     fileprivate func dropSpare(_ f: Frozen, in workspace: Workspace, with remover: Remover) async {
         guard let item = Freezer.spare(f) else { return }
-        fates[f.id] = .melting(FreezeProgress())
+        fates[f.id] = .comparing
         do {
             _ = try await Task.detached(priority: .userInitiated) { try await remover.moveToTrash(item) }.value
             fates[f.id] = .back(f.original, isElsewhere: false)
-        } catch { fates[f.id] = .failed(tr("Papkadagi loyiha muzdagidan farq qiladi, şuning uçun nusxa joyida qoldi")) }
+        } catch FreezeError.incomplete { fates[f.id] = .failed(tr("Papkadagi loyiha muzdagidan farq qiladi, şuning uçun nusxa joyida qoldi")) }
+        catch { fates[f.id] = .failed(error.localizedDescription) }
     }
 
     // MARK: The originals
 
+    /// Originals that still lie in the Trash.
+    func waiting(_ o: Outcome) -> [Removed] { o.trashed.filter { !erased.contains($0.item.id) } }
+
     fileprivate func erase(_ removed: [Removed], with remover: Remover) async -> [RemovalFailure] {
         isErasing = true
         defer { isErasing = false }
-        return await Task.detached(priority: .userInitiated) {
-            removed.compactMap { r in
+        let failed = await Task.detached(priority: .userInitiated) { () -> [RemovalFailure] in
+            removed.compactMap { r -> RemovalFailure? in
                 do { try remover.erase(r); return nil } catch { return RemovalFailure(item: r.item, reason: error.localizedDescription) }
             }
         }.value
+        erased.formUnion(Set(removed.map(\.item.id)).subtracting(failed.map(\.item.id)))
+        return failed
     }
 }
 
@@ -174,7 +186,7 @@ extension AppModel {
     /// Whoever has something in the freezer sees it at once; there is nothing to look for first.
     func lookIntoFreezer() {
         let m = self[.freezer]
-        guard m.phase == .intro || m.phase == .results, freezer.melting == nil else { return }
+        guard m.phase == .intro || m.phase == .results, !freezer.isBusy else { return }
         freezer.reload(workspace, keepingBack: true)
         if m.phase == .intro, !freezer.frozen.isEmpty { m.phase = .results }
         if m.phase == .results, freezer.isEmpty { m.phase = .intro }
@@ -192,7 +204,7 @@ extension AppModel {
 
     func freezePicked() {
         let m = self[.freezer], picked = freezer.picked
-        guard !picked.isEmpty, m.phase == .results, freezer.melting == nil else { return }
+        guard !picked.isEmpty, m.phase == .results, !freezer.isBusy else { return }
         m.outcome = Outcome()
         m.phase = .cleaning
         m.task = Task {
@@ -208,24 +220,23 @@ extension AppModel {
     }
 
     func thaw(_ f: Frozen) {
-        guard freezer.melting == nil, self[.freezer].phase == .results else { return }
+        guard !freezer.isBusy, self[.freezer].phase == .results else { return }
         Task { await working("Thawing") { await freezer.thaw(f, in: workspace, with: remover) } }
     }
     func dropSpare(_ f: Frozen) {
-        guard freezer.melting == nil, self[.freezer].phase == .results else { return }
+        guard !freezer.isBusy, self[.freezer].phase == .results else { return }
         Task { await working("Comparing") { await freezer.dropSpare(f, in: workspace, with: remover) } }
     }
 
     /// Erases the originals for good, each one only after its frozen copy has been read through once more.
     func eraseOriginals() {
-        let m = self[.freezer], removed = m.outcome.trashed
-        guard !freezer.isErasing else { return }
+        let m = self[.freezer], removed = freezer.waiting(m.outcome)
+        guard !freezer.isErasing, !removed.isEmpty else { return }
         Task {
             await working("Erasing") {
                 let failed = await freezer.erase(removed, with: remover)
                 m.outcome.failures = failed
-                m.outcome.erased = failed.count < removed.count
-                m.outcome.removed.removeAll { r in failed.contains { $0.item.id == r.item.id } }
+                m.outcome.erased = failed.isEmpty
                 if failed.count < removed.count { gleam += 1 }
             }
         }
@@ -235,7 +246,7 @@ extension AppModel {
         t.dust = m.phase == .intro ? 0.30 : 0
         switch m.phase {
         case .cleaning: t.frost = freezer.share
-        case .done: t.frost = m.outcome.removed.isEmpty && !m.outcome.erased ? 0 : 1
+        case .done: t.frost = m.outcome.removed.isEmpty ? 0 : 1
         case .results:
             // The last one takes the ice with it.
             let inside = freezer.inside.count

@@ -408,6 +408,91 @@ extension Sandbox: @unchecked Sendable {
         #expect(scanner.obstacle(to: repo) == "macOS undan özi foydalanadi: \("uz.sinov")")
     }
 
+    // MARK: What the review found
+
+    /// Somebody opens the project while it is being pressed and only reads for now. The folder must not leave from under them.
+    @Test func doesNotTakeAFolderSomebodyStandsIn() async throws {
+        let s = try Sandbox(), url = s.workspace.home.appending(path: "dokon")
+        try s.file("dokon/x.txt", bytes: 300_000)
+        let sitter = Process()
+        sitter.executableURL = URL(filePath: "/bin/sleep"); sitter.arguments = ["60"]; sitter.currentDirectoryURL = url
+        defer { if sitter.isRunning { sitter.terminate() } }
+        var f = s.freezer()
+        f.at = { if $0 == .named { try sitter.run() } }
+        await #expect(throws: FreezeError.blocked("Hozir işlatilmoqda")) { try await f.freeze(s.project(url), remover: s.remover()) }
+        #expect(s.exists(url.appending(path: "x.txt")) && s.inTrash.isEmpty && s.inFreezer.isEmpty)
+    }
+
+    /// Whatever is done to the folder in the Trash, or put in its place there, is never erased with it.
+    @Test func erasesOnlyWhatWasFrozen() async throws {
+        let s = try Sandbox(), home = s.workspace.home
+        for name in ["bir", "ikki", "uch", "tort"] { try s.file("\(name)/x.txt", bytes: 300_000) }
+        func freeze(_ name: String) async throws -> (Removed, URL) {
+            let (_, r) = try await s.freezer().freeze(s.project(home.appending(path: name)), remover: s.remover())
+            return (r, try #require(r.trashed))
+        }
+        // Worked on in the Trash.
+        let (one, a) = try await freeze("bir")
+        try s.file("yangi.txt", in: a)
+        #expect(throws: FreezeError.changed) { try s.remover().erase(one) }
+        #expect(s.exists(a.appending(path: "yangi.txt")) && s.exists(a.appending(path: "x.txt")))
+        // Taken out, and another folder thrown away under the same name.
+        let (two, b) = try await freeze("ikki")
+        try s.fm.moveItem(at: b, to: home.appending(path: "ikki"))
+        try s.file("boshqa.txt", in: b)
+        #expect(throws: FreezeError.changed) { try s.remover().erase(two) }
+        #expect(s.exists(b.appending(path: "boshqa.txt")) && s.exists(home.appending(path: "ikki/x.txt")))
+        // Somebody stands in it.
+        let (three, c) = try await freeze("uch"), sitter = Process()
+        sitter.executableURL = URL(filePath: "/bin/sleep"); sitter.arguments = ["60"]; sitter.currentDirectoryURL = c
+        try sitter.run()
+        #expect(throws: FreezeError.blocked("Hozir işlatilmoqda")) { try s.remover().erase(three) }
+        #expect(s.exists(c.appending(path: "x.txt")))
+        sitter.terminate(); sitter.waitUntilExit()
+        try s.remover().erase(three)
+        #expect(!s.exists(c))
+        // Untouched: goes as before.
+        let (four, d) = try await freeze("tort")
+        try s.remover().erase(four)
+        #expect(!s.exists(d) && s.freezer().list().count == 4)
+    }
+
+    /// Holes take no room, so a big empty disk image does not need its full size to come back.
+    @Test func holesNeedNoRoom() async throws {
+        let s = try Sandbox(), url = s.workspace.home.appending(path: "mashina")
+        try s.file("mashina/x.txt", bytes: 300_000)
+        let image = url.appending(path: "disk.img"), fd = open(image.path, O_CREAT | O_RDWR, 0o644)
+        pwrite(fd, "end", 3, 400_000_000); close(fd)
+        let before = try snapshot(url), facts = try TreeFacts.read(url)
+        #expect(facts.bytes > 400_000_000 && facts.room < 2_000_000)
+        let (frozen, _) = try await s.freezer().freeze(s.project(url), remover: s.remover())
+        var tight = s.freezer()
+        tight.room = { Freezer.reserve + 50_000_000 }
+        _ = try await tight.thaw(frozen, remover: s.remover())
+        expectSame(before, try snapshot(url))
+        var st = stat()
+        #expect(lstat(image.path, &st) == 0 && Int64(st.st_blocks) * 512 < 5_000_000)
+    }
+
+    /// What could not be laid out again is refused at once, not found out when the original is gone.
+    @Test func refusesWhatCouldNotComeBack() async throws {
+        let s = try Sandbox(), home = s.workspace.home
+        defer { s.unlock() }
+        // Fits where it is, but not in the deeper folder where it is laid out first.
+        let deep = home.appending(path: "chuqur")
+        try s.file("chuqur/x.txt", bytes: 300_000)
+        var tail = "", left = Int(PATH_MAX) - 20 - deep.path.utf8.count
+        while left > 0 { let n = min(left, 200); tail += "/" + String(repeating: "a", count: n - 1); left -= n }
+        try s.fm.createDirectory(atPath: deep.path + tail, withIntermediateDirectories: true)
+        let long = String(tail.dropFirst())
+        await #expect(throws: FreezeError.tooDeep(long)) { try await s.freezer().freeze(s.project(deep), remover: s.remover()) }
+        // An access list that forbids giving the file its times back.
+        try s.file("qulf/x.txt", bytes: 300_000)
+        _ = try Command.run(URL(filePath: "/bin/chmod"), ["+a", "everyone deny writeattr", home.appending(path: "qulf/x.txt").path], timeout: 10)
+        await #expect(throws: FreezeError.barred("x.txt")) { try await s.freezer().freeze(s.project(home.appending(path: "qulf")), remover: s.remover()) }
+        #expect(s.exists(home.appending(path: "chuqur/x.txt")) && s.exists(home.appending(path: "qulf/x.txt")) && s.inTrash.isEmpty && s.inFreezer.isEmpty)
+    }
+
     // MARK: The gate
 
     @Test func theGateKeepsTheFreezerShut() async throws {
