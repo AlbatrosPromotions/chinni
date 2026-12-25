@@ -27,6 +27,27 @@ enum BarDebug {
         }
     }
 
+    /// `CHINNI_BAR_TRY="click; wait 5; esc"` presses the real icon and keys, and writes down whether the panel is open.
+    @MainActor static func tryOut(_ app: BarApp, _ item: NSStatusItem) {
+        guard let play = ProcessInfo.processInfo.environment["CHINNI_BAR_TRY"] else { return }
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            for step in play.split(separator: ";") {
+                let w = step.split(separator: " ")
+                switch w.first {
+                case "click": item.button?.performClick(nil)
+                case "wait": try? await Task.sleep(for: .seconds(Double(w[1]) ?? 1))
+                case "esc":
+                    guard let p = app.panel, let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: p.windowNumber, context: nil, characters: "\u{1B}", charactersIgnoringModifiers: "\u{1B}", isARepeat: false, keyCode: 53) else { break }
+                    NSApp.sendEvent(e)
+                default: break
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+                FileHandle.standardError.write(Data("\(step): panel \(app.panel == nil ? "closed" : "open, key \(app.panel!.isKeyWindow)")\n".utf8))
+            }
+        }
+    }
+
     /// A hand that is not there: it sends the panel the same events a mouse and a keyboard would, without touching the real ones.
     /// `CHINNI_BAR_PLAY="move 96 260; wait 1; click; key down; wipe"`, points from the top left corner of the panel.
     @MainActor final class Hand {

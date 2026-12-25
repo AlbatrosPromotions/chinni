@@ -68,7 +68,10 @@ import ServiceManagement
         }
         guard let i = a.firstIndex(of: "--bar-login"), a.count > i + 1 else { return }
         let service = SMAppService.loginItem(identifier: mainID + suffix)
-        do { if a[i + 1] == "on" { try service.register() } else { try service.unregister() } } catch { exit(1) }
+        do { if a[i + 1] == "on" { try service.register() } else { try service.unregister() } } catch {
+            NSLog("Chinni at login: \(error), status \(service.status.rawValue)")
+            exit(1)
+        }
         exit(a[i + 1] == "on" && service.status != .enabled ? 1 : 0)
     }
 

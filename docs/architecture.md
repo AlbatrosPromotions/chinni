@@ -75,7 +75,8 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - Savat hajmini asosiy ilova sanaydi (`--trash-size`), chunki toʻliq disk ruxsati unda. Kirishda ochilishni ham u roʻyxatga oladi (`--bar-login`). Ikkalasi `OwnName` orqali, oʻz nomidan ishga tushadi.
 - Disk qachon toʻlishi kunlik boʻsh joydan hisoblanadi, kamida 5 kun kerak. Katta tozalash boʻlgan kunlar hisobga kirmaydi.
 - Internet tezligi faqat bosilganda, macOSʼning `networkQuality` vositasi bilan oʻlchanadi.
-- Sinash (DEBUG): `--vitals` hamma qiymatni yozadi. `CHINNI_BAR=home|disk|… .build/debug/Chinni --bar` panelni boshqa oynalar ortida ochadi, `CHINNI_BAR_DEMO=calm|busy|full` soxta maʼlumot beradi, `CHINNI_BAR_PLAY="move 90 370; click"` haqiqiy sichqonchaga tegmasdan bosib koʻradi.
+- Sinash (DEBUG): `--vitals` hamma qiymatni yozadi. `CHINNI_BAR=home|disk|… .build/debug/Chinni --bar` panelni boshqa oynalar ortida ochadi, `CHINNI_BAR_DEMO=calm|busy|full` soxta maʼlumot beradi, `CHINNI_BAR_PLAY="move 90 370; click"` haqiqiy sichqonchaga tegmasdan bosib koʻradi. Tayyor nusxada `CHINNI_BAR_TRY="click; wait 5; esc"` menyudagi belgining oʻzini bosadi.
+- Kirishda ochilish faqat Developer ID bilan imzolangan nusxada ishlaydi. Mahalliy imzoda macOS "Operation not permitted" deydi, panel esa ochilaveradi.
 
 ## Dasturchi axlati (`DeveloperScanner`, `DeveloperTools`)
 - Joylar `places(in:)` jadvalida. `SafetyGuard` faqat shu joyning oʻzini yoki bevosita ichidagisini oʻtkazadi, chuqurrogʻini va havolani yoʻq.

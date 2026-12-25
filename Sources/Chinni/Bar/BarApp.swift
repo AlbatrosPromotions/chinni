@@ -40,6 +40,9 @@ final class BarApp: NSObject, NSApplicationDelegate {
         model.changed = { [weak self] in self?.draw() }
         draw()
         model.rest()
+        #if DEBUG
+        BarDebug.tryOut(self, item)
+        #endif
     }
 
     private func draw() {
