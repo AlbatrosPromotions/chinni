@@ -524,7 +524,7 @@ private struct GadgetPage: View {
         if all.isEmpty { Plain(model.slow == nil ? tr("Qarayapman.") : tr("Hozir heç narsa ulanmagan."), isQuiet: true) }
         VStack(spacing: 4) {
             ForEach(all) { g in
-                RunRow(id: "gadget-" + g.id, name: g.name, detail: detail(g), value: g.charge.map { "\($0)%" } ?? "", isWarning: (g.charge ?? 100) <= 15, deeds: deeds(g)) { Tag(symbol: symbol(g.kind)) }
+                RunRow(id: "gadget-" + g.id, name: g.name, detail: detail(g), value: g.charge.map { "\($0)%" } ?? "", isWarning: g.isLow, deeds: deeds(g)) { Tag(symbol: symbol(g.kind)) }
             }
         }
         .animation(.snappy(duration: 0.35), value: all.map(\.id))
@@ -535,6 +535,8 @@ private struct GadgetPage: View {
     }
     private func detail(_ g: Gadget) -> String? {
         if let s = g.space { return tr("\(Format.size(s.free)) böş, jami \(Format.size(s.total))") }
+        if g.isLow { return tr("Quvvati oz qoldi, zaryadlab qöying") }
+        if g.isCharging { return tr("Quvvat olyapti") }
         return g.caseCharge.map { tr("Ğilofida \($0)%") }
     }
     private func symbol(_ k: Gadget.Kind) -> String {

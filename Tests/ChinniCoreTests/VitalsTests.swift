@@ -60,6 +60,52 @@ import Testing
         #expect(g.count == 1 && g[0].kind == .headphones && g[0].charge == 31 && g[0].caseCharge == 32)
     }
 
+    /// The way `pmset -g accps -xml` writes: one property list after another.
+    private func powerList(_ all: [[String: Any]]) throws -> String {
+        try all.map { String(decoding: try PropertyListSerialization.data(fromPropertyList: $0, format: .xml, options: 0), as: UTF8.self) }.joined()
+    }
+
+    @Test func readsTheLevelsMacOSKeeps() throws {
+        let kind = "Accessory Source"
+        let text = try powerList([
+            ["Type": "InternalBattery", "Name": "InternalBattery-0", "Current Capacity": 86, "Max Capacity": 100],
+            ["Type": kind, "Name": "MX Master 3S", "Current Capacity": 35, "Max Capacity": 100, "Vendor ID": 1133, "Product ID": 45108],
+            ["Type": kind, "Name": "Quloqçin", "Part Identifier": "Case", "Current Capacity": 84, "Max Capacity": 100],
+            ["Type": kind, "Name": "Klaviatura", "Current Capacity": 50, "Max Capacity": 100, "Is Charging": true],
+            ["Type": kind, "Name": "Hali aytmagan", "Current Capacity": 0, "Max Capacity": 100],
+            ["Type": kind, "Name": "Daraja yöq"],
+        ])
+        #expect(GadgetCharge.parse(text) == [GadgetCharge(name: "MX Master 3S", model: "1133:45108", charge: 35, isCharging: false),
+                                             GadgetCharge(name: "Klaviatura", charge: 50, isCharging: true)])
+        #expect(GadgetCharge.parse("").isEmpty && GadgetCharge.parse("Now drawing from 'AC Power'").isEmpty)
+    }
+
+    @Test func givesALevelOnlyToItsOwnDevice() {
+        func device(_ id: String, _ name: String, _ model: String? = nil, charge: Int? = nil) -> Gadget {
+            var g = Gadget(id: id, name: name, kind: .mouse, charge: charge)
+            g.model = model
+            return g
+        }
+        func level(_ name: String, _ model: String? = nil, _ charge: Int) -> GadgetCharge { GadgetCharge(name: name, model: model, charge: charge, isCharging: false) }
+        func charges(_ g: [Gadget], _ l: [GadgetCharge]) -> [Int?] { Gadget.fill(g, from: l).map(\.charge) }
+        // By name, and by model when the device was renamed on this Mac.
+        #expect(charges([device("1", "MX Master 3S", "1133:45108")], [level("MX Master 3S", "1133:45108", 35)]) == [35])
+        #expect(charges([device("1", "Mening siçqonçam", "1133:45108")], [level("MX Master 3S", "1133:45108", 35)]) == [35])
+        // What the device said itself stays, and a stranger's level is not borrowed.
+        #expect(charges([device("1", "Quloqçin", charge: 31)], [level("Quloqçin", nil, 90)]) == [31])
+        #expect(charges([device("1", "Klaviatura", "1133:1")], [level("MX Master 3S", "1133:45108", 35)]) == [nil])
+        // Two of one kind: nobody can say whose level it is.
+        #expect(charges([device("1", "Sichqoncha", "1:1"), device("2", "Sichqoncha", "1:1")], [level("Sichqoncha", "1:1", 35)]) == [nil, nil])
+    }
+
+    @Test func saysWhenADeviceIsLow() {
+        var g = Gadget(id: "1", name: "Siçqonça", kind: .mouse, charge: 20)
+        #expect(g.isLow)
+        g.isCharging = true
+        #expect(!g.isLow)
+        #expect(!Gadget(id: "2", name: "Siçqonça", kind: .mouse, charge: 21).isLow && !Gadget(id: "3", name: "Siçqonça", kind: .mouse).isLow)
+    }
+
     // MARK: Projects
 
     @Test func findsTheProjectOfAFolder() throws {

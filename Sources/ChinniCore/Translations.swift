@@ -2307,6 +2307,10 @@ Eject
 В футляре %1%
 Case at %1%
 
+Quvvati oz qoldi, zaryadlab qöying
+Заряд на исходе, пора зарядить
+Running low, time to charge it
+
 Kataklar
 Плитки
 Tiles

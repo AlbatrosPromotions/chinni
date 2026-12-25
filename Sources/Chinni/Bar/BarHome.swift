@@ -85,7 +85,7 @@ struct BarHome: View {
                    deed: idle.isEmpty ? nil : Deed(tr("Töxtatiş…")) { model.ask(stop: idle, id: "forgotten") }) { model.go(.work, from: "line-ports") }
         case .gadgets:
             let disk = model.slow?.gadgets.first { $0.volume != nil }
-            BarRow(line: l, value: BarText.gadgets(model.slow?.gadgets),
+            BarRow(line: l, value: BarText.gadgets(model.slow?.gadgets), isWarning: model.slow?.gadgets.contains(where: \.isLow) ?? false,
                    deed: disk.map { d in Deed(tr("Diskni uziş")) { model.eject(d) } }) { model.go(.gadgets, from: "line-gadgets") }
         case .trash:
             BarRow(line: l, value: model.trash.map { $0 > 0 ? Format.size($0) : tr("Böş") } ?? BarText.none, deed: nil) { BarControl.openTrash() }
