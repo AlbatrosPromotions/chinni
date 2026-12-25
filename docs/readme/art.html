@@ -1,17 +1,22 @@
 <!DOCTYPE html>
 <html lang="uz">
 <meta charset="utf-8">
+<script>document.documentElement.lang = new URLSearchParams(location.search).get('lang') ?? 'uz'; /* saytning modullari tilni shu yerdan oladi */</script>
 <!-- README rasmlarining chizmasi. Rasmga make.mjs aylantiradi.
-     Yangi boʻlim qoʻshish: pastdagi TILES ga bitta yozuv, make.mjs dagi ROWS ga nomi. -->
+     Yangi boʻlim qoʻshish: pastdagi TILES ga bitta yozuv (uch tilda: w(oʻzbekcha, ruscha, inglizcha)), make.mjs dagi ROWS ga nomi. -->
 <style>
 @font-face { font-family: "Red Hat Display"; src: url(/fonts/RedHatDisplay.ttf); font-weight: 300 900; }
 @font-face { font-family: "Red Hat Text"; src: url(/fonts/RedHatText.ttf); font-weight: 300 700; }
-:root { --display: "Red Hat Display"; --text: "Red Hat Text"; }
+@font-face { font-family: "Montserrat"; src: url(/fonts/Montserrat.ttf); font-weight: 300 900; }
+@font-face { font-family: "Google Sans"; src: url(/fonts/GoogleSans.ttf); font-weight: 400 700; }
+:root { --display: "Red Hat Display"; --text: "Red Hat Text"; --letters: 1; }
+/* Ruscha matn ilovadagidek boshqa shriftda, sarlavhasi kengroq boʻlgani uchun kichikroq. */
+:root:lang(ru) { --display: "Montserrat"; --text: "Google Sans"; --letters: .86; }
 * { box-sizing: border-box; margin: 0; min-width: 0; }
 html, body { background: transparent; }
 body { font: 400 17px/1.45 var(--text); -webkit-font-smoothing: antialiased; }
 em, i { font-style: normal; } ul { list-style: none; padding: 0; }
-h1, h2 { font-family: var(--display); font-weight: 440; letter-spacing: -.026em; line-height: 1.08; text-wrap: balance; }
+h1, h2 { font-family: var(--display); font-size: calc(var(--letters) * var(--size)); font-weight: 440; letter-spacing: -.026em; line-height: 1.08; text-wrap: balance; }
 #art { display: flow-root; position: relative; width: max-content; }
 .plate { position: absolute; width: var(--d); height: var(--d); left: var(--x); top: var(--y); }
 .plate canvas { position: absolute; left: -25%; top: -25%; width: 150%; height: 150%; }
@@ -20,9 +25,9 @@ h1, h2 { font-family: var(--display); font-weight: 440; letter-spacing: -.026em;
 .hero { position: relative; width: 838px; height: 460px; border-radius: 28px; overflow: hidden; color: #1d1f24; background: linear-gradient(155deg, #f9f8f6 0%, #eff1f3 46%, #dfe5ec 100%); }
 .hero::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(20 28 50 / .07); }
 .hero .plate { --d: 384px; --x: 412px; --y: 34px; }
-.hero .name { position: absolute; left: 44px; top: 36px; font: 500 27px/1 var(--display); letter-spacing: -.02em; }
+.hero .name { position: absolute; left: 44px; top: 36px; font: 500 27px/1 "Red Hat Display"; letter-spacing: -.02em; }
 .hero .words { position: absolute; left: 44px; top: 158px; z-index: 2; }
-.hero h1 { font-size: 50px; white-space: nowrap; }
+.hero h1 { --size: 50px; white-space: nowrap; }
 .hero p { margin-top: 20px; font-size: 19px; color: #565c68; }
 .dark .hero { color: #f1f0ec; background: linear-gradient(155deg, #161c34 0%, #0d1326 50%, #070b16 100%); }
 .dark .hero::after { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .09); }
@@ -31,7 +36,7 @@ h1, h2 { font-family: var(--display); font-weight: 440; letter-spacing: -.026em;
 .phone .hero .plate { --d: 294px; --x: 28px; --y: 26px; }
 .phone .hero .name { display: none; }
 .phone .hero .words { left: 26px; top: 364px; }
-.phone .hero h1 { font-size: 43px; }
+.phone .hero h1 { --size: 43px; }
 .phone .hero p { margin-top: 14px; font-size: 18px; }
 
 /* Boʻlimlar. Pastdagi boʻsh joy: GitHub rasmlarni deyarli tegizib qoʻyadi. */
@@ -48,11 +53,11 @@ h1, h2 { font-family: var(--display); font-weight: 440; letter-spacing: -.026em;
 .tile.left { --d: 520px; --x: -150px; --y: 172px; }
 .tile::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .10); pointer-events: none; }
 .tile .words { position: absolute; left: 32px; right: 32px; top: 30px; z-index: 2; }
-.tile h2 { font-size: 32px; }
+.tile h2 { --size: 32px; }
 .tile p { margin-top: 10px; font-size: 16.5px; line-height: 1.42; color: rgb(255 255 255 / .8); text-wrap: pretty; }
 .phone .tile { width: 350px; height: 372px; }
 .phone .tile .words { left: 26px; right: 26px; top: 28px; }
-.phone .tile h2 { font-size: 31px; }
+.phone .tile h2 { --size: 31px; }
 .phone .tile p { font-size: 17px; }
 .phone .tile { --d: 340px; --x: 104px; --y: 172px; }
 .phone .tile.big { --d: 640px; --x: 20px; --y: 160px; }
@@ -71,7 +76,7 @@ h1, h2 { font-family: var(--display); font-weight: 440; letter-spacing: -.026em;
 
 .tile.wide { --d: 600px; --x: 398px; --y: -80px; width: 838px; height: 440px; }
 .wide .words { left: 44px; right: auto; width: 316px; top: 40px; bottom: 40px; display: flex; flex-direction: column; justify-content: space-between; }
-.wide h2 { font-size: 42px; }
+.wide h2 { --size: 42px; }
 .wide p { margin-top: 16px; font-size: 17px; }
 .list { position: absolute; right: 36px; bottom: 36px; width: 398px; z-index: 2; padding: 8px; border-radius: 20px; background: #fdfcfa; color: #1d1f24; box-shadow: 0 18px 48px rgb(0 24 28 / .40), 0 0 0 1px rgb(0 0 0 / .04); }
 .list li { display: grid; grid-template-columns: 20px 1fr auto; gap: 12px; align-items: center; height: 56px; padding: 0 12px; }
@@ -84,7 +89,7 @@ h1, h2 { font-family: var(--display); font-weight: 440; letter-spacing: -.026em;
 .on .tick::after { content: ""; width: 10px; height: 5px; border: solid #fff; border-width: 0 0 2px 2px; transform: translateY(-1.5px) rotate(-45deg); }
 .phone .tile.wide { --d: 430px; --x: 56px; --y: 248px; width: 350px; height: 640px; }
 .phone .wide .words { left: 26px; top: 28px; bottom: auto; display: block; width: auto; right: 26px; }
-.phone .wide h2 { font-size: 34px; }
+.phone .wide h2 { --size: 34px; }
 .phone .wide p { margin-top: 12px; }
 .phone .list { left: 12px; right: 12px; bottom: 12px; width: auto; }
 .phone .list li { padding: 0 8px; gap: 10px; }
@@ -189,7 +194,7 @@ h1, h2 { font-family: var(--display); font-weight: 440; letter-spacing: -.026em;
 .phone .alive .age { font-size: 14px; } .phone .alive .age b { font-size: 17px; }
 
 /* Tugmalar */
-.button { display: grid; place-items: center; height: 52px; border-radius: 26px; font: 600 17px/1 var(--text); color: #fff; background: #15308c; box-shadow: inset 0 1px 0 rgb(255 255 255 / .34), inset 0 0 0 1px rgb(255 255 255 / .10); }
+.button { width: max-content; padding: 0 26px; display: grid; place-items: center; height: 52px; border-radius: 26px; font: 600 17px/1 var(--text); color: #fff; background: #15308c; box-shadow: inset 0 1px 0 rgb(255 255 255 / .34), inset 0 0 0 1px rgb(255 255 255 / .10); }
 .button.quiet { color: #1d1f24; background: #eceef2; box-shadow: none; }
 .dark .button { color: #14235c; background: #f6f4ee; box-shadow: none; }
 .dark .button.quiet { color: #f1f0ec; background: #252b3a; }
@@ -207,70 +212,74 @@ import { DiskPlate, sample } from 'https://albatrospromotions.github.io/chinni/m
 import { Ribbon, OWNERS, AHEAD, month, peak, rows } from 'https://albatrospromotions.github.io/chinni/ribbon.js';
 import { cardFrost } from 'https://albatrospromotions.github.io/chinni/frost.js';
 import { RISHTON, nameOf, ownStyle } from 'https://albatrospromotions.github.io/chinni/naqsh.js';
+import { lang, size } from 'https://albatrospromotions.github.io/chinni/words.js';
+
+/** Matnning kerakli tildagisi. Ruschada tire va qisqa soʻzlar qator oxirida yolgʻiz qolmaydi. */
+const w = (uz, ru, en) => ({ uz, ru: ru.replace(/ —/g, '\u00a0—').replace(/(?<=^|[\s«(\u00a0])([а-яё]{1,2}) (?=\S)/giu, '$1\u00a0'), en })[lang];
 
 const plate = (style, set = '') => `<div class="plate"><canvas data-style="${style}" data-set='${set}'></canvas></div>`;
 const tile = t => `<div class="tile ${t.shape ?? ''}" style="--a:${t.colors[0]};--b:${t.colors[1]}">${t.style ? plate(t.style, t.set) : ''}<div class="words"><h2>${t.title}</h2><p>${t.text}</p></div>${t.extra ?? ''}</div>`;
 
 // Uch Mac: har birining naqshi oʻzidan, yoshi ham har xil.
 const MACS = {
-  young: { naqsh: { school: 'gijduvon', mix: 0, rim: 'qalampir', wall: 'ilon', well: 'gulbarg', heart: 'tulip', ground: 'well', edge: 'teeth', between: 'dots', fold: 8, lobes: 24, hand: 0x2a71c09b55e1n }, bloom: 0.16, age: 'Kurtak, birinçi kun' },
-  mine: { naqsh: RISHTON, bloom: 1, age: 'Zarhal, 30 kun toza' },
-  middle: { naqsh: { school: 'shahrisabz', mix: 0, rim: 'atirgul', wall: 'marjon', well: 'girih', heart: 'swirl', ground: 'rim', edge: 'scallops', between: 'sprig', fold: 10, lobes: 40, hand: 0x5d0be3917c42n }, bloom: 0.55, age: 'Ğunça, 3 kun toza' },
+  young: { naqsh: { school: 'gijduvon', mix: 0, rim: 'qalampir', wall: 'ilon', well: 'gulbarg', heart: 'tulip', ground: 'well', edge: 'teeth', between: 'dots', fold: 8, lobes: 24, hand: 0x2a71c09b55e1n }, bloom: 0.16, age: w('Kurtak, birinçi kun', 'Росток, первый день', 'Sprout, first day') },
+  mine: { naqsh: RISHTON, bloom: 1, age: w('Zarhal, 30 kun toza', 'Позолота, 30 дней чистоты', 'Gold, 30 days clean') },
+  middle: { naqsh: { school: 'shahrisabz', mix: 0, rim: 'atirgul', wall: 'marjon', well: 'girih', heart: 'swirl', ground: 'rim', edge: 'scallops', between: 'sprig', fold: 10, lobes: 40, hand: 0x5d0be3917c42n }, bloom: 0.55, age: w('Ğunça, 3 kun toza', 'Бутон, 3 дня чистоты', 'Bud, 3 days clean') },
 };
-const gb = v => `${v.toFixed(1).replace('.', ',')} GB`;
+const gb = v => size(v.toFixed(1)), S = { login: w('login-sahifasi', 'login-page', 'login-page'), catalog: w('eski-katalog', 'old-catalog', 'old-catalog'), bug: w('tolov-xatosi', 'payment-bug', 'payment-bug'), saved: w('Hammasi serverda saqlangan', 'Всё сохранено на сервере', 'Everything is saved on the server'), photo: w('Registon', 'Регистан', 'Registan'), city: w('Samarqand', 'Самарканд', 'Samarkand') };
 
 const TILES = {
   agents: { shape: 'wide agents', style: 'worktrees', colors: ['#248a95', '#044c55'],
-    title: 'AI agentlardan qolgan fayllar',
-    text: 'Claude Code, Cursor, Codex va boşqalar diskda iş nusxalari, keş, suhbat va modellar qoldiradi. Çinni hammasini bir joyga yiğadi, iş nusxalarida saqlanmagan iş bor-yöqligini tekşiradi va faqat bexatarini belgilaydi.',
+    title: w('AI agentlardan qolgan fayllar', 'Что остаётся<br>от ИИ-агентов', 'What AI agents leave behind'),
+    text: w('Claude Code, Cursor, Codex va boşqalar diskda iş nusxalari, keş, suhbat va modellar qoldiradi. Çinni hammasini bir joyga yiğadi, iş nusxalarida saqlanmagan iş bor-yöqligini tekşiradi va faqat bexatarini belgilaydi.', 'Claude Code, Cursor, Codex и другие оставляют на диске рабочие копии, кэш, чаты и модели. Çinni собирает всё в одном месте, проверяет, нет ли в копиях несохранённой работы, и отмечает только безопасное.', 'Claude Code, Cursor, Codex and others leave working copies, caches, chats and models on your disk. Çinni gathers them in one place, checks the copies for unsaved work and ticks only what is safe.'),
     extra: `<ul class="list">
-      <div class="tabs"><span>Worktreeʼlar<small>10,0 GB</small></span><span>Keş<small>3,9 GB</small></span><span>Suhbatlar<small>740 MB</small></span><span>Modellar<small>14,9 GB</small></span></div>
-      <li class="on"><i class="tick"></i><span><b>login-sahifasi</b><small>Hammasi serverda saqlangan</small></span><em>2,4 GB</em></li>
-      <li class="on"><i class="tick"></i><span><b>eski-katalog</b><small>Hammasi serverda saqlangan</small></span><em>3,1 GB</em></li>
-      <li><i class="tick"></i><span><b>tolov-xatosi</b><small class="warn">Saqlanmagan özgarişlar: 3 ta fayl</small></span><em>1,8 GB</em></li>
+      <div class="tabs"><span>${w('Worktreeʼlar', 'Worktree', 'Worktrees')}<small>${size('10.0')}</small></span><span>${w('Keş', 'Кэш', 'Cache')}<small>${size('3.9')}</small></span><span>${w('Suhbatlar', 'Чаты', 'Chats')}<small>${size(740, 'MB')}</small></span><span>${w('Modellar', 'Модели', 'Models')}<small>${size('14.9')}</small></span></div>
+      <li class="on"><i class="tick"></i><span><b>${S.login}</b><small>${S.saved}</small></span><em>${size('2.4')}</em></li>
+      <li class="on"><i class="tick"></i><span><b>${S.catalog}</b><small>${S.saved}</small></span><em>${size('3.1')}</em></li>
+      <li><i class="tick"></i><span><b>${S.bug}</b><small class="warn">${w('Saqlanmagan özgarişlar: 3 ta fayl', 'Не сохранено: 3 файла', 'Unsaved changes: 3 files')}</small></span><em>${size('1.8')}</em></li>
     </ul>` },
   history: { shape: 'wide past', style: 'history', colors: ['#a93a74', '#4d0a2c'],
-    title: 'Diskni kim töldirdi?',
-    text: 'Har kun matoga bitta sarv bölib tuşadi: rangi kim joy olganini, böyi qança olganini bildiradi. Töqilmagan iplar esa disk tölgunça qolgan kunlar.',
+    title: w('Diskni kim töldirdi?', 'Кто заполнил диск?', 'Who filled the disk?'),
+    text: w('Har kun matoga bitta sarv bölib tuşadi: rangi kim joy olganini, böyi qança olganini bildiradi. Töqilmagan iplar esa disk tölgunça qolgan kunlar.', 'Каждый день вплетается в ткань кипарисом: цвет показывает, кто занял место, высота — сколько. А нити без узора — дни, оставшиеся до полного диска.', 'Each day is woven into the cloth as a cypress: the colour says who took the space, the height says how much. The bare threads are the days left until the disk is full.'),
     extra: `<div class="cloth"><canvas data-cloth></canvas></div><ul class="dyes">${rows(month).slice(0, 5).map(r => `<li><i style="background:rgb(${OWNERS[r.who][2].map(v => Math.round(v * 255)).join(' ')})"></i>${OWNERS[r.who][0]}<em>+${gb(r.added)}</em></li>`).join('')}</ul>` },
   freezer: { shape: 'icy', style: 'freezer', set: '{"frozen":true}', colors: ['#5b8fba', '#143450'],
-    title: 'Eski loyihalar muzda uxlaydi', text: 'Öçirişga közingiz qiymasa, muzlatib qöying. Bir bosişda qaytadi.',
-    extra: `<div class="ice"><canvas data-ice></canvas><b>sayt-2023</b><small>1,9 GB edi, muzda 640 MB</small><div>3 oydan beri muzda<em>Qaytariş</em></div></div>` },
+    title: w('Eski loyihalar muzda uxlaydi', 'Старые проекты спят во льду', 'Old projects sleep on ice'), text: w('Öçirişga közingiz qiymasa, muzlatib qöying. Bir bosişda qaytadi.', 'Если удалить жалко, заморозьте. Вернётся одним нажатием.', 'If you can’t bring yourself to delete it, freeze it. One click brings it back.'),
+    extra: `<div class="ice"><canvas data-ice></canvas>${w('<b>sayt-2023</b><small>1,9 GB edi, muzda 640 MB</small><div>3 oydan beri muzda<em>Qaytariş</em></div>', '<b>site-2023</b><small>Было 1,9 ГБ, во льду 640 МБ</small><div>Во льду 3 месяца<em>Вернуть</em></div>', '<b>site-2023</b><small>1.9 GB before, 640 MB on ice</small><div>On ice for 3 months<em>Bring back</em></div>')}</div>` },
   assistant: { shape: 'wise', style: 'assistant', colors: ['#7c8a36', '#2c340d'],
-    title: 'AI yordamçi reja tuzadi', text: 'Yangi, sinov bosqiçida. Claude, OpenAI yoki Gemini kalitingiz bilan işlaydi.',
-    extra: `<div class="plan"><b>Videoga 50 GB joy kerak</b><ul><li class="on"><i class="tick"></i><span>Qayta yiğiladigan keşlar</span><em>14,6 GB</em></li><li class="on"><i class="tick"></i><span>Tugagan iş nusxalari</span><em>7,2 GB</em></li><li><i class="tick"></i><span>Eski katta videolar</span><em>11,3 GB</em></li></ul><div class="meter"></div><p>21,4 GB böş edi<span>Yana 6,8 GB kerak</span></p></div>` },
+    title: w('AI yordamçi reja tuzadi', 'ИИ-помощник составит план', 'The AI assistant makes a plan'), text: w('Yangi, sinov bosqiçida. Claude, OpenAI yoki Gemini kalitingiz bilan işlaydi.', 'Функция новая, пока пробная. Работает с вашим ключом Claude, OpenAI или Gemini.', 'New and still on trial. Works with your own Claude, OpenAI or Gemini key.'),
+    extra: `<div class="plan"><b>${w('Videoga 50 GB joy kerak', 'Нужно 50 ГБ для видео', 'I need 50 GB for a video')}</b><ul><li class="on"><i class="tick"></i><span>${w('Qayta yiğiladigan keşlar', 'Кэш, который соберётся', 'Caches that rebuild')}</span><em>${size('14.6')}</em></li><li class="on"><i class="tick"></i><span>${w('Tugagan iş nusxalari', 'Копии готовой работы', 'Copies of finished work')}</span><em>${size('7.2')}</em></li><li><i class="tick"></i><span>${w('Eski katta videolar', 'Старые большие видео', 'Old large videos')}</span><em>${size('11.3')}</em></li></ul><div class="meter"></div><p>${w('21,4 GB böş edi', 'Свободно 21,4 ГБ', '21.4 GB free now')}<span>${w('Yana 6,8 GB kerak', 'Нужно ещё 6,8 ГБ', '6.8 GB more needed')}</span></p></div>` },
   alive: { shape: 'wide alive', colors: ['#3a58b8', '#0c1846'],
-    title: 'Har bir Macʼning öz lagani',
-    text: '12 milliondan ortiq naqşdan biri sizniki. Disk toza turgani sari gullaydi, disk tölsa, çang bosadi. Rasmini yoki qisqa videosini döstlarga yuborasiz.',
+    title: w('Har bir Macʼning öz lagani', 'У каждого Mac своя тарелка', 'Every Mac has a plate of its own'),
+    text: w('12 milliondan ortiq naqşdan biri sizniki. Disk toza turgani sari gullaydi, disk tölsa, çang bosadi. Rasmini yoki qisqa videosini döstlarga yuborasiz.', 'Один узор из более чем 12 миллионов — ваш. Пока на диске чисто, он цветёт, а когда диск заполнится, тарелка запылится. Её можно отправить друзьям картинкой или коротким видео.', 'One pattern out of more than 12 million is yours. It blooms while the disk stays clean, and gathers dust when the disk fills up. Send it to friends as a picture or a short video.'),
     extra: ['young', 'mine', 'middle'].map(k => `<div class="plate" data-place="${k}"><canvas data-mac="${k}"></canvas></div><p class="age" data-place="${k}"><b>${nameOf(MACS[k].naqsh)}</b>${MACS[k].age}</p>`).join('') },
   developer: { style: 'developer', shape: 'left', colors: ['#6152b4', '#281d5c'],
-    title: 'Dasturçi axlati', text: 'Xcode, simulyatorlar, Docker va paketlardan qolgan fayllar. Faqat qayta yiğiladigani belgilanadi.' },
+    title: w('Dasturçi axlati', 'Что осталось от разработки', 'What coding leaves behind'), text: w('Xcode, simulyatorlar, Docker va paketlardan qolgan fayllar. Faqat qayta yiğiladigani belgilanadi.', 'Файлы Xcode, симуляторов, Docker и пакетов. Отмечается только то, что соберётся заново.', 'Files piled up by Xcode, simulators, Docker and packages. Only what can be rebuilt gets ticked.') },
   map: { style: 'map', shape: 'wide whole', colors: ['#2f78aa', '#0a3352'],
-    title: 'Diskda nima qança joy oladi',
-    text: 'Har bir papka lagandagi bir bölak: qança katta bölsa, şunça köp joy olgan. Bosib içiga kirasiz. Oq çinni hali böş joy.' },
+    title: w('Diskda nima qança joy oladi', 'Чем занят ваш диск', 'What fills your disk'),
+    text: w('Har bir papka lagandagi bir bölak: qança katta bölsa, şunça köp joy olgan. Bosib içiga kirasiz. Oq çinni hali böş joy.', 'Каждая папка — часть тарелки: чем она больше, тем больше места занято. Выберите папку, чтобы войти внутрь. Белый фарфор — свободное место.', 'Each folder is a piece of the plate: the bigger it is, the more space it takes. Pick a folder to go inside. White china is free space.') },
   copies: { style: 'copies', shape: 'high deep', colors: ['#a94a56', '#52131b'],
-    title: 'Bir xil fayllar', text: 'Nomi har xil, içi bir xil rasm, video va hujjatlar. Bittasi har doim joyida qoladi.',
-    extra: `<ul class="same"><li><i class="lock"></i><span>~/Pictures/Registon.jpg</span><small>joyida qoladi</small></li>
-      <li class="on"><i class="tick"></i><span>~/Pictures/Samarqand/IMG_2041.jpg</span></li><li class="on"><i class="tick"></i><span>~/Downloads/Registon (1).jpg</span></li></ul>` },
+    title: w('Bir xil fayllar', 'Одно и то же, но дважды', 'Files saved more than once'), text: w('Nomi har xil, içi bir xil rasm, video va hujjatlar. Bittasi har doim joyida qoladi.', 'Имена разные, а содержимое одно: фото, видео, документы. Один файл всегда остаётся.', 'Photos, videos and documents saved under different names. One always stays.'),
+    extra: `<ul class="same"><li><i class="lock"></i><span>~/Pictures/${S.photo}.jpg</span><small>${w('joyida qoladi', 'остаётся', 'stays')}</small></li>
+      <li class="on"><i class="tick"></i><span>~/Pictures/${S.city}/IMG_2041.jpg</span></li><li class="on"><i class="tick"></i><span>~/Downloads/${S.photo} (1).jpg</span></li></ul>` },
   menu: { style: 'home', shape: 'wide bar', colors: ['#3a5ac0', '#111f5e'],
-    title: 'Mac nega sekinlaşdi?',
-    text: 'Menyu qatoridagi kiçik lagan sababini bir gap bilan aytadi. Disk, xotira, protsessor, batareya va tarmoq bitta panelda. Unutilib qolgan serverni şu yerdan töxtatasiz.',
-    extra: `<div class="strip"><span><svg viewBox="0 0 18 18" width="18" height="18"><g fill="none" stroke="currentColor"><circle cx="9" cy="9" r="7.6" stroke-width="1.5"/><circle cx="9" cy="9" r="4.3" stroke-width="1.1"/></g><path fill="currentColor" d="M9 9Q10 7.9 9 6.1 8 7.9 9 9zM9 9Q10.1 10 11.9 9 10.1 8 9 9zM9 9Q8 10.1 9 11.9 10 10.1 9 9zM9 9Q7.9 8 6.1 9 7.9 10 9 9z"/></svg>78 GB</span><span>10:45</span></div><div class="screen"><img src="/screens/home-light.webp"></div>` },
+    title: w('Mac nega sekinlaşdi?', 'Почему Mac<br>тормозит?', 'Why has my Mac slowed down?'),
+    text: w('Menyu qatoridagi kiçik lagan sababini bir gap bilan aytadi. Disk, xotira, protsessor, batareya va tarmoq bitta panelda. Unutilib qolgan serverni şu yerdan töxtatasiz.', 'Маленькая тарелка в строке меню назовёт причину одной фразой. Диск, память, процессор, батарея и сеть в одной панели. Забытый сервер можно остановить прямо здесь.', 'The little plate in the menu bar tells you why in one sentence. Disk, memory, processor, battery and network in one panel. Stop a forgotten server right there.'),
+    extra: `<div class="strip"><span><svg viewBox="0 0 18 18" width="18" height="18"><g fill="none" stroke="currentColor"><circle cx="9" cy="9" r="7.6" stroke-width="1.5"/><circle cx="9" cy="9" r="4.3" stroke-width="1.1"/></g><path fill="currentColor" d="M9 9Q10 7.9 9 6.1 8 7.9 9 9zM9 9Q10.1 10 11.9 9 10.1 8 9 9zM9 9Q8 10.1 9 11.9 10 10.1 9 9zM9 9Q7.9 8 6.1 9 7.9 10 9 9z"/></svg>${size(78)}</span><span>10:45</span></div><div class="screen"><img src="/screens/${lang === 'uz' ? '' : lang + '/'}home-light.webp"></div>` },
   junk: { style: 'junk', colors: ['#b66f2c', '#6f380c'], set: '{"dust":0.75,"sweep":0.86}',
-    title: 'Keraksiz fayllar', text: 'Ilovalar özi qayta yaratadigan keş va jurnallar. Oçiq turgan ilovalarnikiga tegilmaydi.' },
+    title: w('Keraksiz fayllar', 'Накопившийся кэш и журналы', 'Piled-up caches and logs'), text: w('Ilovalar özi qayta yaratadigan keş va jurnallar. Oçiq turgan ilovalarnikiga tegilmaydi.', 'Файлы, которые приложения создадут заново. Файлы открытых приложений остаются нетронутыми.', 'Files that apps create again on their own. Files of open apps are left alone.') },
   large: { style: 'large', shape: 'big', colors: ['#934c7e', '#4a183d'],
-    title: 'Katta fayllar', text: '100 MB dan kattalari, uzoq vaqt oçilmaganlari alohida körinadi.' },
+    title: w('Katta fayllar', 'Большие файлы', 'Large files'), text: w('100 MB dan kattalari, uzoq vaqt oçilmaganlari alohida körinadi.', 'Всё, что больше 100 МБ, давно не открытое показано отдельно.', 'Everything over 100 MB, with the long unopened ones apart.') },
   apps: { style: 'apps', shape: 'middle', colors: ['#37875d', '#13452b'],
-    title: 'Ilovani izi bilan öçiriş', text: 'Keşi, sozlamalari va boşqa qoldiqlarini ham topib, ilova bilan birga oladi.' },
+    title: w('Ilovani izi bilan öçiriş', 'Удаление<br>без остатков', 'Remove an app and its traces'), text: w('Keşi, sozlamalari va boşqa qoldiqlarini ham topib, ilova bilan birga oladi.', 'Находит кэш, настройки и другие следы и убирает их вместе с приложением.', 'Finds its caches, settings and other leftovers and takes them along with the app.') },
   search: { style: 'search', shape: 'high', colors: ['#84564e', '#3a1f1b'],
-    title: 'Oddiy gap bilan qidiriş', text: 'Özbekça, rusça yoki inglizça yozasiz, Çinni özi tuşunadi.',
-    extra: `<div class="ask"><b>1 GB dan katta eski videolar</b><ul><li>1 GB dan katta</li><li>Video</li><li>6 oydan beri tegilmagan</li></ul></div>` },
+    title: w('Oddiy gap bilan qidiriş', 'Поиск обычными словами', 'Search in plain words'), text: w('Özbekça, rusça yoki inglizça yozasiz, Çinni özi tuşunadi.', 'На русском, узбекском или английском.', 'Write in English, Uzbek or Russian.'),
+    extra: `<div class="ask"><b>${w('1 GB dan katta eski videolar', 'старые видео больше 1 ГБ', 'old videos over 1 GB')}</b><ul><li>${w('1 GB dan katta', 'Больше 1 ГБ', 'Over 1 GB')}</li><li>${w('Video', 'Видео', 'Video')}</li><li>${w('6 oydan beri tegilmagan', 'Не трогали 6 месяцев', 'Untouched for 6 months')}</li></ul></div>` },
 };
 
 const ART = {
-  hero: () => `<div class="hero">${plate('home', '{"dust":0.62}')}<div class="name">Çinni</div><div class="words"><h1>Çangni artamiz,<br>çinni qoladi</h1><p>Mac uçun bepul tozalaş ilovasi</p></div></div>`,
+  hero: () => `<div class="hero">${plate('home', '{"dust":0.62}')}<div class="name">Çinni</div><div class="words"><h1>${w('Çangni artamiz,<br>çinni qoladi', 'Пыль сметём,<br>фарфор цел', 'The dust goes,<br>the china stays')}</h1><p>${w('Mac uçun bepul tozalaş ilovasi', 'Бесплатная уборка для Mac', 'A free cleaner for your Mac')}</p></div></div>`,
   row: names => `<div class="row">${names.map(n => tile(TILES[n])).join('')}</div>`,
-  button: ([text, width, quiet]) => `<div class="button ${quiet ? 'quiet' : ''}" style="width:${width}px">${text}</div>`,
+  button: ([name, width]) => `<div class="button ${name === 'site' ? 'quiet' : ''}" style="${lang === 'uz' ? `width:${width}px;padding:0` : ''}">${name === 'site' ? w('Saytni oçiş', 'Открыть сайт', 'Open the site') : w('Yuklab oliş', 'Скачать', 'Download')}</div>`,
   window: ([src]) => `<div class="window"><div><img src="${src}"></div></div>`,
 };
 
@@ -281,8 +290,8 @@ const weave = canvas => {
   const cloth = new Ribbon(canvas), box = canvas.parentElement, say = (tag, html, x, y) => { const e = document.createElement(tag); e.innerHTML = html; box.append(e); e.style.transform = `translate(${Math.min(Math.max(20, x - e.offsetWidth / 2), cloth.width - 20 - e.offsetWidth)}px, ${y}px)`; };
   cloth.still = cloth.woven = true; cloth.progress = 1; cloth.light = .42; cloth.draw();
   say('p', `Xcode <b>+${gb(peak.all.xcode)}</b>`, cloth.x(cloth.shown.indexOf(peak)), 6);
-  say('span', '<b>bugun</b>', cloth.x(cloth.days - 1), cloth.height - 22);
-  say('span', `<b>${AHEAD} ${cloth.width < 520 ? 'kun qoldi' : 'kundan keyin töladi'}</b>`, cloth.width, cloth.height - 22);
+  say('span', `<b>${w('bugun', 'сегодня', 'today')}</b>`, cloth.x(cloth.days - 1), cloth.height - 22);
+  say('span', `<b>${cloth.width < 520 ? w(`${AHEAD} kun qoldi`, `ещё ${AHEAD} дней`, `${AHEAD} days left`) : w(`${AHEAD} kundan keyin töladi`, `полон через ${AHEAD} дней`, `full in ${AHEAD} days`)}</b>`, cloth.width, cloth.height - 22);
 };
 /** Muz kartasining qirovi: chetida qalin, yozuv ustida siyrak (saytdagi bilan bir xil). */
 const freeze = canvas => {
@@ -294,11 +303,28 @@ const freeze = canvas => {
   g.addColorStop(0, 'rgb(0 0 0 / .16)'); g.addColorStop(.45, 'rgb(0 0 0 / .30)'); g.addColorStop(1, '#000');
   c.globalCompositeOperation = 'destination-in'; c.fillStyle = g; c.fillRect(0, 0, w, h);
 };
+/** Matn har tilda har xil uzunlikda: lagan, panel va pastdagilar matnga tegib qolsa, pastroqqa suriladi. */
+const makeRoom = phone => {
+  const lines = tile => [...tile.querySelectorAll('.words h2, .words p')].flatMap(e => { const range = document.createRange(); range.selectNodeContents(e); return [...range.getClientRects()]; });
+  for (const tile of root.querySelectorAll('.tile:not(.wide)')) {
+    const p = tile.querySelector('.plate').getBoundingClientRect(), cx = p.x + p.width / 2, cy = p.y + p.height / 2, r = p.width * .49 + 8;
+    const down = Math.max(0, ...lines(tile).map(l => { const dx = Math.min(Math.max(cx, l.left), l.right) - cx; return Math.abs(dx) < r ? l.bottom + Math.sqrt(r * r - dx * dx) - cy : 0; }));
+    if (down) tile.style.setProperty('--y', `${p.y - tile.getBoundingClientRect().y + down}px`);
+  }
+  if (!phone) return;
+  for (const tile of root.querySelectorAll('.bar, .alive')) {
+    const top = tile.getBoundingClientRect().y, parts = tile.matches('.bar') ? ['.screen'] : ['.plate', '.age'], all = parts.flatMap(q => [...tile.querySelectorAll(q)]);
+    const down = Math.max(0, Math.max(...lines(tile).map(l => l.bottom)) + 16 - Math.min(...all.map(e => e.getBoundingClientRect().y)));
+    for (const [e, y] of all.map(e => [e, e.getBoundingClientRect().y - top + down])) Object.assign(e.style, { top: `${y}px`, marginTop: 0 });
+    if (parts[1]) tile.style.height = `${Math.max(...all.map(e => e.getBoundingClientRect().bottom)) - top + 24}px`;
+  }
+};
 window.show = async ({ kind, args = [], dark, phone }) => {
   root.className = `${dark ? 'dark' : ''} ${phone ? 'phone' : ''}`;
   root.innerHTML = ART[kind](args);
-  await Promise.all(['440 50px "Red Hat Display"', '500 20px "Red Hat Display"', '400 17px "Red Hat Text"', '500 15px "Red Hat Text"', '600 17px "Red Hat Text"'].map(f => document.fonts.load(f, 'Çş')));
+  await Promise.all(['440 50px "Red Hat Display"', '500 20px "Red Hat Display"', ...[400, 500, 600].map(v => `${v} 17px "${w('Red Hat Text', 'Google Sans', 'Red Hat Text')}"`), ...lang === 'ru' ? ['440 50px Montserrat', '500 20px Montserrat'] : []].map(f => document.fonts.load(f, 'ÇşЖж')));
   await Promise.all([...root.querySelectorAll('img')].map(i => i.decode()));
+  makeRoom(phone);
   for (const c of root.querySelectorAll('[data-cloth]')) weave(c);
   for (const c of root.querySelectorAll('[data-ice]')) freeze(c);
   if (args.includes('freezer')) { stage.warm('freezer'); await new Promise(r => setTimeout(r, 4000)); }

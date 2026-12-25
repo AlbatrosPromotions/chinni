@@ -2747,19 +2747,19 @@ Khorezm
 Шахрисабзский
 Shahrisabz
 
-Rişton kulolları ranglarida: lojuvard, firuza va jigarrang.
+Rişton kulollari ranglarida: lojuvard, firuza va jigarrang.
 В цветах риштанских гончаров: кобальт, бирюза и коричневый.
 In the colours of Rishtan potters: cobalt, turquoise and brown.
 
-Ğijduvon kulolları ranglarida: töq jigarrang, yaşil va sariq.
+Ğijduvon kulollari ranglarida: töq jigarrang, yaşil va sariq.
 В цветах гиждуванских гончаров: тёмно-коричневый, зелёный и жёлтый.
 In the colours of Gijduvan potters: dark brown, green and yellow.
 
-Xorazm kulolları ranglarida: töq kök, havorang va firuza.
+Xorazm kulollari ranglarida: töq kök, havorang va firuza.
 В цветах хорезмских гончаров: синий, голубой и бирюза.
 In the colours of Khorezm potters: deep blue, light blue and turquoise.
 
-Şahrisabz kulolları ranglarida: qizil, sariq va kök.
+Şahrisabz kulollari ranglarida: qizil, sariq va kök.
 В цветах шахрисабзских гончаров: красный, жёлтый и синий.
 In the colours of Shahrisabz potters: red, yellow and blue.
 
@@ -2779,7 +2779,7 @@ lolasi
 тюльпан
 tulip
 
-qöçqorağı
+qöçqoragi
 бараний рог
 ram’s horn
 

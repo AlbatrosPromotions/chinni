@@ -10,7 +10,7 @@ import Testing
             return "\(n.name.text(in: .uz)) \(n.isSecondMix) \(n.wall) \(n.well) \(n.heart) \(n.ground) \(n.edge) \(n.between) \(n.fold) \(n.lobes)"
         }
         #expect(say("0") == "Rişton bodomi true marjon yulduz tulip none scallops dots 10 32")
-        #expect(say("A1B2") == "Ğijduvon qöçqorağı false islimi gulbarg swirl wall beads drop 8 32")
+        #expect(say("A1B2") == "Ğijduvon qöçqoragi false islimi gulbarg swirl wall beads drop 8 32")
         #expect(say("no identifier") == "Rişton paxtasi false zanjira yulduz tulip well scallops star 10 40")
     }
 
