@@ -2347,17 +2347,9 @@ Yordamçingizni\nulang
 Подключите\nпомощника
 Connect your\nassistant
 
-Claude, OpenAI yoki Gemini hisobingizdagi kalitni qöying. Çinni kalitsiz ham töliq işlaydi.
-Вставьте ключ из своего аккаунта Claude, OpenAI или Gemini. Без ключа Çinni тоже работает полностью.
-Paste a key from your own Claude, OpenAI or Gemini account. Çinni works fully without one, too.
-
 API kalit
 API-ключ
 API key
-
-API kalitni şu yerga qöying
-Вставьте сюда API-ключ
-Paste the API key here
 
 Tekşirilmoqda
 Проверяю
@@ -2394,10 +2386,6 @@ This does not look like a key. Copy all of it, without spaces.
 Kalit oliş
 Взять ключ
 Get a key
-
-bir savol %@
-вопрос %1
-%1 a question
 
 Max, Ultra va Team obunasiga oylik API puli kiradi, uni claude.ai sozlamalarida yoqiş kerak.
 В подписки Max, Ultra и Team входит ежемесячная сумма на API, её нужно включить в настройках claude.ai.
@@ -3866,5 +3854,37 @@ Why is the disk full?
 Asosiy
 Основные
 General
+
+Kalitsiz ham Çinni töliq işlaydi
+Çinni полностью работает и без ключа
+Çinni works fully without a key too
+
+Kalit oling
+Возьмите ключ
+Get a key
+
+bir savol narxi
+цена вопроса
+per question
+
+Şu yerga qöying
+Вставьте сюда
+Paste it here
+
+Şu Macʼda turadi, faqat egasiga yuboriladi
+Хранится на этом Mac, уходит только владельцу
+Stays on this Mac, goes only to its issuer
+
+Max obunasida bor
+Входит в Max
+Included with Max
+
+Alohida tölanadi
+Отдельная оплата
+Paid separately
+
+Tekin darajasi bor
+Можно бесплатно
+Has a free tier
 """#
 }
