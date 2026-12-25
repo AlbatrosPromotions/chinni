@@ -24,7 +24,6 @@ struct BarRoot: View {
         .clipShape(RoundedRectangle(cornerRadius: BarFrame.corner, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: BarFrame.corner, style: .continuous).strokeBorder(.primary.opacity(0.10), lineWidth: 0.5) }
         .font(.ui(.note))
-        .environment(\.palette, Palette(OwnPlate.shared.style.calm))
         .environment(\.locale, Format.locale)
     }
 }
@@ -286,18 +285,17 @@ private struct BarTile<Mark: View>: View {
 /// The tile's own action, small enough to sit in its last line.
 private struct DeedLink: View {
     let deed: Deed
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
     @State private var hovering = false
     var body: some View {
         Button(action: deed.act) {
             Text(deed.label)
                 .font(.ui(.small, .semibold)).lineLimit(1).truncationMode(.middle)
-                .foregroundStyle(hovering ? AnyShapeStyle(.white) : AnyShapeStyle(palette.mark(scheme)))
+                .foregroundStyle(hovering ? AnyShapeStyle(.white) : AnyShapeStyle(Palette.mark(scheme)))
                 .padding(.horizontal, 8)
                 .frame(height: 21)
-                .background(palette.mark(scheme).opacity(hovering ? 0 : 0.13), in: Capsule())
-                .background(palette.glaze.opacity(hovering ? 1 : 0), in: Capsule())
+                .background(Palette.mark(scheme).opacity(hovering ? 0 : 0.13), in: Capsule())
+                .background(Palette.glaze.opacity(hovering ? 1 : 0), in: Capsule())
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)

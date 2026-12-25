@@ -189,7 +189,7 @@ final class MapModel {
                     if let family { color = tint(family, [0, 0.26, 0.46, 0.60][min(3, depth)] + (i % 2 == 0 ? 0 : 0.07)) }
                     else if isTrunk { color = MapScene.ink }
                     else if !hasTrunk, i < MapScene.glazes.count { color = MapScene.glazes[i] }
-                    else { color = tint(MapScene.ink, 0.30 + 0.12 * Float(plain % 3)); plain += 1 }
+                    else { color = tint(MapScene.clay, 0.12 * Float(plain % 3)); plain += 1 }
                 }
                 out.append(Placed(node: child, isTail: false, ring: ring, from: at, to: at + span, color: color))
                 fill(child, ring: ring + 1, from: at, to: at + span, family: isTrunk ? nil : family ?? color, depth: isTrunk ? 0 : depth + 1)

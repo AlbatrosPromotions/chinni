@@ -20,7 +20,7 @@ struct PlanView: View {
             .frame(maxWidth: 600, alignment: .leading)
             .frame(minHeight: 96, alignment: .bottomLeading)
             .padding(.top, 48).padding(.bottom, 18).padding(.leading, 6)
-            .padding(.trailing, 230)
+            .padding(.trailing, 116)
             if let plan = a.plan, !plan.steps.isEmpty {
                 ScrollView {
                     VStack(spacing: 0) {
@@ -54,7 +54,6 @@ struct PlanView: View {
 /// Free room now, the room the ticked rows would add, and the mark to reach.
 private struct GoalMeter: View {
     let goal: Int64, free: Int64, picked: Int64
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -64,8 +63,8 @@ private struct GoalMeter: View {
                 let whole = geo.size.width, now = whole * min(1, Double(free) / Double(max(1, goal))), more = whole * min(1, Double(free + picked) / Double(max(1, goal)))
                 ZStack(alignment: .leading) {
                     Capsule().fill(.primary.opacity(0.10))
-                    Capsule().fill(palette.mark(scheme).opacity(0.45)).frame(width: max(6, more))
-                    Capsule().fill(palette.mark(scheme)).frame(width: max(6, now))
+                    Capsule().fill(Palette.mark(scheme).opacity(0.45)).frame(width: max(6, more))
+                    Capsule().fill(Palette.mark(scheme)).frame(width: max(6, now))
                 }
             }
             .frame(height: 6)
@@ -73,7 +72,7 @@ private struct GoalMeter: View {
                 Text(tr("Hozir \(Format.size(free)) böş, maqsad \(Format.size(goal))"))
                 Spacer()
                 Text(isEnough ? tr("Maqsadga yetadi") : tr("Yana \(Format.size(goal - free - picked)) kerak"))
-                    .font(.ui(.note, .semibold, digits: true)).foregroundStyle(isEnough ? AnyShapeStyle(palette.mark(scheme)) : AnyShapeStyle(.primary))
+                    .font(.ui(.note, .semibold, digits: true)).foregroundStyle(isEnough ? AnyShapeStyle(Palette.mark(scheme)) : AnyShapeStyle(.primary))
             }
             .font(.ui(.note, digits: true)).foregroundStyle(.soft).contentTransition(.numericText())
         }
@@ -280,7 +279,6 @@ private struct ActRow<Icon: View>: View {
 
 private struct FollowUp: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
     @FocusState private var focused: Bool
 
@@ -291,9 +289,9 @@ private struct FollowUp: View {
             HStack(spacing: 10) {
                 VStack(spacing: 5) {
                     TextField(tr("Savol"), text: $a.question, prompt: Text(tr("Yana nima deysiz?")))
-                        .textFieldStyle(.plain).font(.ui(.strong)).focused($focused).tint(palette.mark(scheme))
+                        .textFieldStyle(.plain).font(.ui(.strong)).focused($focused).tint(Palette.mark(scheme))
                         .onSubmit { a.start() }
-                    Rectangle().fill(palette.mark(scheme).opacity(focused ? 0.75 : 0.25)).frame(height: 1.5)
+                    Rectangle().fill(Palette.mark(scheme).opacity(focused ? 0.75 : 0.25)).frame(height: 1.5)
                 }
                 .frame(minWidth: 200)
                 // Beside the field while it is empty; the field takes their room once something is written.
@@ -305,7 +303,7 @@ private struct FollowUp: View {
                 }
                 Button { a.start() } label: {
                     Image(systemName: "arrow.up").font(.system(size: 13, weight: .bold)).foregroundStyle(.white).frame(width: 30, height: 30)
-                        .background(palette.glaze, in: Circle())
+                        .background(Palette.glaze, in: Circle())
                 }
                 .buttonStyle(.plain)
                 .opacity(a.question.isEmpty ? 0.35 : 1).disabled(a.question.isEmpty)

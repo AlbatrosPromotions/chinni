@@ -87,14 +87,6 @@ extension PlateStyle {
         self.init(motif: Self.ownMotif, glaze: c.main, accent: c.second, flower: c.third, body: c.body, naqsh: n)
     }
     static let ownMotif = 10
-
-    /// For the panel, where every bar is a reading: red or brown ones would look like a warning beside the orange that is one.
-    var calm: PlateStyle {
-        func isWarm(_ c: SIMD3<Float>) -> Bool { c.x > max(c.y, c.z) }
-        var s = self
-        if isWarm(glaze) { s.glaze = isWarm(accent) ? Self.home.glaze : accent }
-        return s
-    }
 }
 
 extension Naqsh {

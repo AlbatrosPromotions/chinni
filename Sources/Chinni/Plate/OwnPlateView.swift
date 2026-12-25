@@ -66,7 +66,6 @@ struct PlateDoor: View {
 private struct PlateCaption: View {
     let isLit: Bool
     @Environment(AppModel.self) private var model
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -74,7 +73,7 @@ private struct PlateCaption: View {
         HStack(spacing: 6) {
             Text(life.isWiped ? model.own.naqsh.name.text : tr("Öz naqşingiz çang ostida")).font(.ui(.body, .medium))
             if let word = life.isWiped ? PlateText.brief(life) : nil { Text(word).font(.ui(.body)).foregroundStyle(.soft) }
-            Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).foregroundStyle(isLit ? AnyShapeStyle(palette.mark(scheme)) : AnyShapeStyle(.faint))
+            Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).foregroundStyle(isLit ? AnyShapeStyle(Palette.mark(scheme)) : AnyShapeStyle(.faint))
                 .offset(x: isLit ? 2 : 0)
         }
         .padding(.horizontal, 14)
@@ -131,7 +130,7 @@ struct OwnPlateView: View {
                         if life.isFresh {
                             Button(tr("Ulaşiş")) { model.isSharingPlate = true }
                                 .buttonStyle(GlazeButtonStyle())
-                                .popover(isPresented: $model.isSharingPlate, arrowEdge: .trailing) { ShareSheet(own: own).environment(\.palette, Palette(own.style)) }
+                                .popover(isPresented: $model.isSharingPlate, arrowEdge: .trailing) { ShareSheet(own: own) }
                         } else {
                             Button(tr("Tekşiriş")) { model.scan(.home) }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
                         }
@@ -165,8 +164,6 @@ private struct RingRow: View {
     let ring: PlateRing
     let words: (name: Phrase, meaning: Phrase)
     @Environment(AppModel.self) private var model
-    @Environment(\.palette) private var palette
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let isLit = model.plateRing == ring
@@ -192,10 +189,9 @@ private struct RingRow: View {
 private struct RingMark: View {
     let ring: PlateRing
     let isLit: Bool
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
     var body: some View {
-        let ink = palette.mark(scheme)
+        let ink = Palette.mark(scheme)
         ZStack {
             Circle().strokeBorder(ink.opacity(ring == .rim ? 1 : 0.22), lineWidth: ring == .rim ? 4.5 : 1)
             Circle().inset(by: 6).strokeBorder(ink.opacity(ring == .wall ? 1 : 0.22), lineWidth: ring == .wall ? 3.5 : 1)
@@ -210,12 +206,11 @@ private struct RingMark: View {
 /// From the first bud to the gold: five steps on one stem.
 private struct GrowthLine: View {
     let life: PlateLife
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
     @State private var grown = false
 
     var body: some View {
-        let stages = PlateLife.Stage.allCases, at = life.stage?.rawValue ?? 0, ink = palette.mark(scheme)
+        let stages = PlateLife.Stage.allCases, at = life.stage?.rawValue ?? 0, ink = Palette.mark(scheme)
         VStack(spacing: 7) {
             GeometryReader { geo in
                 let step = (geo.size.width - 22) / CGFloat(stages.count - 1)
@@ -266,13 +261,12 @@ private struct StageMark: View {
     let stage: PlateLife.Stage
     let isReached: Bool
     let isCurrent: Bool
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let ink = isReached ? palette.mark(scheme) : Color(white: scheme == .dark ? 0.34 : 0.74)
+        let ink = isReached ? Palette.mark(scheme) : Color(white: scheme == .dark ? 0.34 : 0.74)
         ZStack {
-            Circle().fill(scheme == .dark ? Color(red: 0.07, green: 0.09, blue: 0.14) : Color(red: 0.95, green: 0.955, blue: 0.965))
+            Circle().fill(Ground(light: 0.962, dark: 0.080))
             Canvas { c, size in
                 let m = CGPoint(x: size.width / 2, y: size.height / 2)
                 let petals = [1, 2, 3, 6, 8][stage.rawValue], open = [0, 0.55, 0.62, 1.05, 0.79][stage.rawValue], long = [6.4, 7.0, 7.8, 7.8, 8.4][stage.rawValue]

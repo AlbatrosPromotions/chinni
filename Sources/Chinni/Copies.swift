@@ -144,18 +144,17 @@ private struct CopyLine: View {
 /// The file's own picture, with the corners of its copies showing behind it.
 private struct Pile: View {
     let url: URL
-    @Environment(\.colorScheme) private var scheme
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
         ZStack {
             ForEach([2, 1], id: \.self) { i in
-                shape.fill(scheme == .dark ? Color(red: 0.15, green: 0.17, blue: 0.24) : Color(red: 0.93, green: 0.935, blue: 0.945))
+                shape.fill(Ground(light: 0.935, dark: 0.200))
                     .overlay { shape.strokeBorder(.primary.opacity(0.10)) }
                     .offset(x: Double(i) * 4, y: Double(i) * -4)
             }
             Thumbnail(url: url)
                 .frame(width: 56, height: 56)
-                .background(scheme == .dark ? Color(red: 0.11, green: 0.13, blue: 0.19) : .white)
+                .background(.dialog)
                 .clipShape(shape)
                 .overlay { shape.strokeBorder(.primary.opacity(0.12)) }
         }

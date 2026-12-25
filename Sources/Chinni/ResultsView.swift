@@ -24,7 +24,7 @@ struct ResultsHeader: View {
         .padding(.top, 50)
         .padding(.bottom, 20)
         // Room for the plate resting in the corner.
-        .padding(.trailing, 230)
+        .padding(.trailing, 116)
     }
 }
 
@@ -33,10 +33,10 @@ struct Panel: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
         content
-            .background(scheme == .dark ? Color(red: 0.075, green: 0.092, blue: 0.150) : Color(red: 0.995, green: 0.995, blue: 0.992), in: shape)
+            .background(.sheet, in: shape)
             .clipShape(shape)
             .overlay { shape.strokeBorder(scheme == .dark ? .white.opacity(0.09) : .black.opacity(0.05)) }
-            .shadow(color: .black.opacity(scheme == .dark ? 0.30 : 0.08), radius: 22, y: 10)
+            .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.045), radius: 10, y: 3)
     }
 }
 
@@ -140,7 +140,7 @@ private struct ConfirmClean: ViewModifier {
                 isPresented = false
                 app.clean(section)
             } cancel: { isPresented = false }
-            .environment(\.palette, Palette(section.style))
+            .presentationBackground(.dialog)
         }
         #if DEBUG
         .onAppear {
@@ -180,7 +180,7 @@ struct ConfirmSheet: View {
                             }
                             Spacer()
                             if item.verdict == .review {
-                                Image(systemName: "exclamationmark.circle").foregroundStyle(.orange).accessibilityLabel(tr("Diqqat"))
+                                Image(systemName: "exclamationmark.circle.fill").font(.system(size: 12)).foregroundStyle(Warn()).accessibilityLabel(tr("Diqqat"))
                             }
                             Text(Format.size(item.size)).font(.ui(.note, digits: true)).foregroundStyle(.soft)
                         }
@@ -217,14 +217,13 @@ struct Tick: View {
     /// Some of what it stands for is ticked, some is not.
     var isMixed = false
     var enabled = true
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(isOn ? palette.glaze : .clear)
+                .fill(isOn ? Palette.glaze : .clear)
             RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .strokeBorder(isOn ? palette.mark(scheme).opacity(0.6) : .primary.opacity(enabled ? 0.28 : 0.10), lineWidth: 1.2)
+                .strokeBorder(isOn ? Palette.mark(scheme).opacity(0.6) : .primary.opacity(enabled ? 0.28 : 0.10), lineWidth: 1.2)
             Image(systemName: !enabled ? "lock.fill" : isMixed ? "minus" : "checkmark")
                 .font(.system(size: enabled ? 10 : 8, weight: .bold))
                 .foregroundStyle(enabled ? AnyShapeStyle(.white) : AnyShapeStyle(.faint))
@@ -300,9 +299,12 @@ struct NoteLine: View {
     var body: some View {
         // Large files are always the person's choice, so a warning on every row would say nothing.
         let warns = item.verdict != .safe && item.kind != .largeFile
-        Text(item.note.text)
+        HStack(spacing: 5) {
+            if warns { Image(systemName: "exclamationmark.circle.fill").font(.system(size: 11)).foregroundStyle(Warn()).accessibilityHidden(true) }
+            Text(item.note.text)
+        }
             .font(.ui(.note))
-            .foregroundStyle(warns ? AnyShapeStyle(Warn()) : AnyShapeStyle(.soft))
+            .foregroundStyle(.soft)
             .lineLimit(1)
             .truncationMode(.middle)
     }
@@ -318,7 +320,6 @@ struct Warn: ShapeStyle {
 struct GroupHeader: View {
     let model: SectionModel
     let group: RowGroup
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let quick = group.quick
@@ -336,7 +337,7 @@ struct GroupHeader: View {
         }
         .padding(.horizontal, 20)
         .frame(height: 46)
-        .background(scheme == .dark ? Color(red: 0.090, green: 0.108, blue: 0.170) : Color(red: 0.975, green: 0.977, blue: 0.982))
+        .background(.heading)
     }
 }
 
@@ -445,7 +446,7 @@ struct HomeRow: View {
             HStack(spacing: 16) {
                 Image(systemName: model.section.symbol)
                     .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(Palette(model.section.style).mark(scheme))
+                    .foregroundStyle(Palette.mark(scheme))
                     .frame(width: 30)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(model.section.title).font(.ui(.lead, .semibold))

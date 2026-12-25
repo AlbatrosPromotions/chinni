@@ -188,7 +188,6 @@ private struct SearchField: View {
     let size: CGFloat
     var focused: FocusState<Bool>.Binding
     @Environment(AppModel.self) private var app
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -199,7 +198,7 @@ private struct SearchField: View {
                     .textFieldStyle(.plain)
                     .display(fitting: size)
                     .focused(focused)
-                    .tint(palette.mark(scheme))
+                    .tint(Palette.mark(scheme))
                     .autocorrectionDisabled()
                     .onSubmit { app.readForSearch() }
                     .onExitCommand { app.ask("") }
@@ -213,7 +212,7 @@ private struct SearchField: View {
                 }
             }
             Rectangle()
-                .fill(palette.mark(scheme).opacity(focused.wrappedValue ? 0.75 : 0.25))
+                .fill(Palette.mark(scheme).opacity(focused.wrappedValue ? 0.75 : 0.25))
                 .frame(height: 1.5)
                 .animation(.easeOut(duration: 0.2), value: focused.wrappedValue)
         }

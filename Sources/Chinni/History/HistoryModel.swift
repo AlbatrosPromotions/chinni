@@ -81,12 +81,12 @@ final class HistoryModel {
 
     // MARK: Colours
 
-    /// Where the colour of an owner lies in `inks`. The biggest six have a glaze each, everyone else is clay.
+    /// Where the colour of an owner lies in `inks`. The biggest six have a blue each, everyone else is grey.
     func ink(of owner: DiskOwner) -> Int { Self.ink(of: owner, in: ribbon) }
     static func ink(of owner: DiskOwner, in ribbon: Ribbon) -> Int {
         if owner.isVague { return inks.count - 1 }
         guard let i = ribbon.owners.firstIndex(of: owner) else { return inks.count - 2 }
         return i < MapScene.glazes.count ? i : MapScene.glazes.count + (i - MapScene.glazes.count) % 3
     }
-    static let inks: [SIMD3<Float>] = MapScene.glazes + [[0.345, 0.420, 0.515], [0.560, 0.440, 0.390], [0.250, 0.300, 0.380], [0.500, 0.470, 0.430], [0.700, 0.675, 0.630]]
+    static let inks: [SIMD3<Float>] = MapScene.glazes + [[0.430, 0.465, 0.520], [0.590, 0.615, 0.655], [0.340, 0.375, 0.430], [0.520, 0.545, 0.585], [0.690, 0.705, 0.730]]
 }

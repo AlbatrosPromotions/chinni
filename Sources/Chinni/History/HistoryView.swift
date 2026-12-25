@@ -73,7 +73,7 @@ private struct HistoryHeader: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 44)
         // Room for the plate resting in the corner.
-        .padding(.trailing, 232)
+        .padding(.trailing, 116)
         // Even with short words the name of a day must stay clear of the plate's lower rim.
         .frame(minHeight: Self.height, alignment: .top)
         .animation(.easeOut(duration: 0.2), value: h.isRefreshing)
@@ -253,6 +253,7 @@ private struct HistoryList: View {
 }
 
 private struct HistoryRow: View {
+    @Environment(\.colorScheme) private var scheme
     let model: HistoryModel
     let sum: DiskSum
     let most: Int64
@@ -262,7 +263,7 @@ private struct HistoryRow: View {
     var body: some View {
         let place = sum.place, cleaner = place.flatMap { MapModel.cleaner($0.home(app.workspace), home: app.workspace.home.path, isOwn: sum.owner.isPlace) }
         HStack(spacing: 12) {
-            Cypress().fill(color).frame(width: 11, height: 22).accessibilityHidden(true)
+            Cypress().fill(color).stroke(.white.opacity(scheme == .dark ? 0.45 : 0), lineWidth: 1).frame(width: 11, height: 22).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(HistoryText.name(sum.owner)).font(.ui(.body, .medium)).lineLimit(1).truncationMode(.middle)
                 Text(detail).font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).truncationMode(.middle)
@@ -310,10 +311,7 @@ private struct HistoryRow: View {
         }
     }
 
-    private var color: Color {
-        let c = HistoryModel.inks[model.ink(of: sum.owner)]
-        return Color(.sRGB, red: Double(c.x), green: Double(c.y), blue: Double(c.z))
-    }
+    private var color: Color { Color(HistoryModel.inks[model.ink(of: sum.owner)]) }
     private var detail: String {
         let when = model.picked == nil && sum.added > 0 && sum.owner != .small ? HistoryText.most(on: sum.peak) : nil
         return [HistoryText.about(sum.owner) ?? (sum.place == "~" ? nil : sum.place), when].compactMap(\.self).joined(separator: ", ")

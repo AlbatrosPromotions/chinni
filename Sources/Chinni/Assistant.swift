@@ -26,10 +26,9 @@ struct AssistantView: View {
 /// A line under the words instead of a box around them.
 private struct Underline: View {
     let isOn: Bool
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
     var body: some View {
-        Rectangle().fill(palette.mark(scheme).opacity(isOn ? 0.75 : 0.25)).frame(height: 1.5)
+        Rectangle().fill(Palette.mark(scheme).opacity(isOn ? 0.75 : 0.25)).frame(height: 1.5)
             .animation(.easeOut(duration: 0.2), value: isOn)
     }
 }
@@ -152,7 +151,6 @@ private struct ConnectView: View {
 private struct ProviderRow: View {
     let provider: AIProvider
     let isMatch: Bool
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
     @State private var hovering = false
 
@@ -167,7 +165,7 @@ private struct ProviderRow: View {
                         Text(tr("Kalit oliş")).font(.ui(.note, .medium)).lineLimit(1).fixedSize()
                         Image(systemName: "arrow.up.right").font(.system(size: 9, weight: .bold)).offset(x: hovering ? 1 : 0, y: hovering ? -1 : 0)
                     }
-                    .foregroundStyle(palette.mark(scheme))
+                    .foregroundStyle(Palette.mark(scheme))
                 }
                 Text(note).font(.ui(.small)).lineSpacing(2).foregroundStyle(.soft).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
             }
@@ -199,7 +197,6 @@ private struct AskView: View {
     let model: SectionModel
     let width: CGFloat
     @Environment(AppModel.self) private var app
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
     @FocusState private var focused: Bool
     private static let examples: [Phrase] = ["Videoga 50 GB joy kerak", "Mac nega sekin?", "Qaysi ilovalar menga kerak emas?", "Tugagan loyihalardan nima qoldi?"]
@@ -220,7 +217,7 @@ private struct AskView: View {
                         .display(fitting: blank ? min(42, width * 0.046) : 28)
                         .lineLimit(1...5)
                         .focused($focused)
-                        .tint(palette.mark(scheme))
+                        .tint(Palette.mark(scheme))
                         .onSubmit { a.start() }
                     Underline(isOn: focused)
                 }
@@ -311,7 +308,6 @@ private struct ModelLine: View {
 private struct AnswerComing: View {
     let model: SectionModel
     @Environment(AppModel.self) private var app
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -335,7 +331,7 @@ private struct AnswerComing: View {
                 VStack(alignment: .leading, spacing: 9) {
                     ForEach(Array(d.titles.enumerated()), id: \.offset) { _, title in
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
-                            RoundedRectangle(cornerRadius: 1).fill(palette.mark(scheme)).frame(width: 10, height: 2).offset(y: -4)
+                            RoundedRectangle(cornerRadius: 1).fill(Palette.mark(scheme)).frame(width: 10, height: 2).offset(y: -4)
                             Text(title).font(.ui(.body, .medium)).lineLimit(2).transaction { $0.animation = nil }.geometryGroup()
                         }
                         .transition(.opacity.combined(with: .offset(y: 8)))
@@ -377,7 +373,7 @@ private struct ReviewView: View {
             }
             .frame(maxWidth: 560, alignment: .leading)
             .padding(.top, 48).padding(.bottom, 20).padding(.leading, 6)
-            .padding(.trailing, 230)
+            .padding(.trailing, 116)
             ScrollView {
                 if isText { ExactText() } else {
                     LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
@@ -415,7 +411,6 @@ private struct TopicHeader: View {
     let topic: MacFacts.Topic
     let rows: [MacFacts.Row]
     @Environment(AppModel.self) private var app
-    @Environment(\.colorScheme) private var scheme
     var body: some View {
         let on = rows.count(where: app.assistant.goes)
         Button { app.assistant.toggle(rows) } label: {
@@ -430,7 +425,7 @@ private struct TopicHeader: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .background(scheme == .dark ? Color(red: 0.090, green: 0.108, blue: 0.170) : Color(red: 0.975, green: 0.977, blue: 0.982))
+        .background(.heading)
         .accessibilityAddTraits(on > 0 ? .isSelected : [])
     }
     static func title(_ t: MacFacts.Topic) -> String {

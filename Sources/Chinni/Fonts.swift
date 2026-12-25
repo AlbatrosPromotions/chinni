@@ -65,7 +65,6 @@ extension ShapeStyle where Self == Grey {
 
 /// Words that do something. They have the colour of the buttons, so nobody takes them for plain text.
 struct WordButtonStyle: ButtonStyle {
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
     @Environment(\.isEnabled) private var isEnabled
     @State private var hovering = false
@@ -73,7 +72,7 @@ struct WordButtonStyle: ButtonStyle {
         configuration.label
             .fontWeight(.medium)
             // Nearer to white in the dark, where the deep glazes of some sections would sink into the room.
-            .foregroundStyle(scheme == .dark ? palette.bright.mix(with: .white, by: 0.4) : palette.glaze)
+            .foregroundStyle(scheme == .dark ? Palette.bright.mix(with: .white, by: 0.4) : Palette.glaze)
             .underline(hovering)
             .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.6 : 1)
             .contentShape(Rectangle())

@@ -20,6 +20,12 @@ Shrift bitta: macOS ning oʻz shrifti (San Francisco), uch tilda ham. Ilova ichi
 - Qator nomi `.body`, uning izohi `.note`, tor joydagi izoh `.small`.
 - Kulrang matnga `.soft`, belgi va tugma ishoralariga `.faint`. SwiftUI ning `.secondary` va `.tertiary` ranglari matnga ishlatilmaydi: yorugʻ oynada kontrasti 3,9:1, oʻqish uchun kamida 4,5:1 kerak. `.soft` 5,9:1 dan yuqori. macOS da "kontrastni oshirish" yoqilsa, ikkalasi yana toʻqlashadi.
 - Bosiladigan soʻz `.buttonStyle(.words)`: tugma rangida, sichqoncha tegsa tagiga chiziladi. Oddiy matndek turgan tugma qoʻshilmaydi.
+
+## Rang
+- Butun ilovada bitta moviy (`Palette`): tugma, belgi, oʻlchov chizigʻi. Boʻlimga qarab almashmaydi. `glaze` oq yozuv ostiga, `mark(scheme)` belgi va chiziqqa. Toʻq sariq (`Warn`) faqat ogohlantirish uchun, roʻyxatda u kichik belgi, matnning oʻzi kulrang.
+- Bitta narsaning qismlari (xotira, disk xaritasi, disk tarixi) ham moviyning och-toʻqlari: eng kattasi eng toʻqi. `MapScene.glazes` va `Palette.part` pogʻonalari palitra tekshirgichidan oʻtgan, birortasini oʻzgartirsang, hammasini qayta tekshir.
+- Boʻlim laganlari oq-moviy (`PlateStyle.section`), faqat naqshi har xil. Rang-barang boʻlib faqat shu Macʼning oʻz lagani qoladi.
+- Fon va varaqlar `.sheet`, `.heading`, `.dialog` (`Ground`). Yangi `Color(red:…)` yozilmaydi.
 - Sanaydigan va ustundagi raqamga `digits: true` (bir xil kenglik), aks holda sanayotgan raqam titraydi.
 - GitHub sahifasi rasmlari hali eski shriftda, ularning fayllari `docs/readme/fonts` da.
 
@@ -202,7 +208,7 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Tekstura kanallari: asos (3 boʻyoq va zarhal), barglar (2 boʻyoq, niqob, zarhal qachon boshlanishi), gullar (3 boʻyoq, niqob), tugʻilish (barg va gul har nuqtada qachon chiqishi, oʻzi qachon boshlanishi).
 - Barg yoki gul yo bor, yo yoʻq: yarim ochilgan holda qolmaydi (`PlateRenderer.kept`, `goal`, `front`). `OwnArt.settled` chegarani ikki boshlanish oʻrtasiga suradi, aks holda kichraytirilgan teksturada qoʻshni gul chetidan nuqtalar chiqadi.
 - Boshqa boʻlimlarning lagani oʻzgarmagan. `PlateStyle.home` README va ilova bilan keladigan panel rasmlari uchun qolgan. Ilova belgisining lagani alohida tanlangan: Rişton anori, sakkiz qirrali yulduz (`DebugTools.iconPlate`).
-- Menyu qatori Metal ishlatmaydi: `BarArt` asosiy ilovadan (`--plate-art`) toʻrt rasm chizdiradi, ular `~/Library/Caches/<id>/Plate` da turadi. Ular yoʻq boʻlsa, ilova bilan kelgani koʻrsatiladi. Panelda qizil va jigarrang sir oʻrniga sokin rang olinadi (`PlateStyle.calm`), chunki toʻq sariq u yerda ogohlantirish.
+- Menyu qatori Metal ishlatmaydi: `BarArt` asosiy ilovadan (`--plate-art`) toʻrt rasm chizdiradi, ular `~/Library/Caches/<id>/Plate` da turadi. Ular yoʻq boʻlsa, ilova bilan kelgani koʻrsatiladi.
 - Ulashish: `PlateCard` rasm (1080×1350) va video (7,6 soniya, H.264) yasaydi. Yozuvda naqsh nomi, toza kunlar va sayt manzili bor, xolos.
 - `chinni://plate` lagan sahifasini ochadi.
 - Sinash (DEBUG): `CHINNI_PLATE=12|dusty|new` (kunlar, saqlanmaydi), `CHINNI_NAQSH=soʻz` (boshqa Macʼning lagani), `CHINNI_WALK=home:plate|share|film|ring0`, `--naqsh varaq.png` (koʻp lagan bir varaqda; `RIM`, `WALL`, `BLOOMS` va boshqalar bilan), `--card papka` (`FILM=1`, `DARK=1`), `--glyphs fayl.png`.

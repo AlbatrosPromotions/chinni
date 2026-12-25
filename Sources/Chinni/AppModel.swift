@@ -671,18 +671,21 @@ final class AppModel {
         t.sweep = m.phase == .cleaning || m.phase == .done ? m.sweep : 0
         t.scanning = m.phase == .scanning
         t.spinning = m.phase == .scanning || m.phase == .cleaning
-        t.dust = place == .intro ? 0.62 : 0.80
+        t.dust = place == .intro ? 0.20 : 0.28
         // Lighter here, or the inscription could not be read.
-        if current == .search { t.dust = place == .intro ? 0.40 : 0.55 }
+        if current == .search { t.dust = place == .intro ? 0.18 : 0.26 }
         if current == .home {
             // The plate of this Mac tells the truth: its dust is the disk's. What a scan finds shows on it too.
+            // The thickest still lets the ornament through.
             let found = Self.safeParts.reduce(0) { $0 + self[$1].selectedSize }
-            t.dust = own.life.dust
-            if place == .scanning { t.dust = max(t.dust, 0.45) }
-            if [.results, .cleaning, .done].contains(place), found > 0 || place != .results { t.dust = max(t.dust, 0.45 + 0.35 * min(1, Double(found) / 10e9)) }
+            t.dust = own.life.dust * 0.5
+            if place == .scanning { t.dust = max(t.dust, 0.30) }
+            if [.results, .cleaning, .done].contains(place), found > 0 || place != .results { t.dust = max(t.dust, 0.26 + 0.20 * min(1, Double(found) / 10e9)) }
             t.bloom = own.life.bloom
             if isOpen { t.focus = own.life.isWiped ? plateRing?.span : nil }
         }
+        // So small, more dust than this is only dirt.
+        if place == .results { t.dust = min(t.dust, 0.14) }
         if current == .assistant { aimAssistant(&t, m) }
         if current == .freezer { aimFreezer(&t, m) }
         if current == .map {
@@ -711,9 +714,9 @@ final class AppModel {
             t.radius = f.radius
             at(side + f.center.x, f.center.y)
         case .results:
-            // Tucked behind the top edge of the panel.
-            t.radius = 104
-            at(w - 156, 84)
+            // Small and whole beside the number, clear of the panel.
+            t.radius = 42
+            at(w - 28 - 46, 90)
         }
         return t
     }
@@ -724,7 +727,7 @@ extension AppModel {
     private func aimAssistant(_ t: inout PlateTarget, _ m: SectionModel) {
         t.scanning = [.gather, .waiting].contains(assistant.stage) && [.intro, .scanning].contains(m.phase)
         t.spinning = t.scanning || m.phase == .cleaning
-        t.dust = m.phase == .intro || m.phase == .scanning ? 0.50 : 0.80
+        t.dust = m.phase == .intro || m.phase == .scanning ? 0.20 : 0.28
         guard assistant.stage == .plan, m.phase != .intro else { return }
         let share = planShare
         t.isResting = m.phase == .results

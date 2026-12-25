@@ -127,7 +127,7 @@ fragment float4 ribbonFragment(Full in [[stage_in]], constant Uniforms &u [[buff
     float2 f = fold(p.x, u);
     float left = u.cloth.x, right = u.cloth.z, front = left + min(u.woven, u.days) * u.pitch;
     front = min(front, right);
-    float3 ivory = mix(float3(0.945, 0.918, 0.860), float3(0.900, 0.872, 0.815), u.dark);
+    float3 ivory = mix(float3(0.955, 0.950, 0.938), float3(0.905, 0.900, 0.890), u.dark);
     float2 q = float2(p.x, p.y - f.x);
     float top = u.cloth.y, bottom = u.cloth.w, high = bottom - top;
     const float strand = 2;

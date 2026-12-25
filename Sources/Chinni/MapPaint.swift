@@ -28,15 +28,17 @@ struct MapScene: Equatable {
     var isOrnament = false
     static func == (a: MapScene, b: MapScene) -> Bool { a.stamp == b.stamp }
 
-    /// Glazes in the order folders get them, biggest first. Neighbours stay apart for colour-blind eyes too
-    /// (checked with a palette validator), and white lettering stays readable on all of them.
+    /// Blues in the order folders get them: the bigger the folder, the deeper the blue. The steps of lightness
+    /// (checked with a palette validator) keep neighbours apart for colour-blind eyes too, and skip the middle one that carries no lettering well.
     static let glazes: [SIMD3<Float>] = [
-        [0.122, 0.310, 0.690], [0.710, 0.416, 0.078], [0.000, 0.537, 0.482],
-        [0.722, 0.235, 0.149], [0.478, 0.310, 0.690], [0.310, 0.490, 0.165],
+        [0.037, 0.210, 0.462], [0.065, 0.279, 0.594], [0.136, 0.358, 0.698],
+        [0.298, 0.500, 0.815], [0.402, 0.578, 0.853], [0.510, 0.656, 0.882],
     ]
-    /// Bare clay, for what has no folder of its own.
-    static let clay: SIMD3<Float> = [0.640, 0.615, 0.575]
+    /// Unpainted grey, for what has no folder of its own.
+    static let clay: SIMD3<Float> = [0.600, 0.620, 0.650]
     static let ink: SIMD3<Float> = [0.150, 0.225, 0.330]
+    /// Lettering that can be read on a tile of this colour.
+    static func isPale(_ c: SIMD3<Float>) -> Bool { 0.2126 * pow(c.x, 2.2) + 0.7152 * pow(c.y, 2.2) + 0.0722 * pow(c.z, 2.2) > 0.25 }
     static let porcelain: SIMD3<Float> = [0.930, 0.915, 0.880]
 
     /// The rings follow the thrown shape: two in the well and on its wall, two on the rim.
@@ -47,7 +49,7 @@ struct MapScene: Equatable {
         var tiles: [MapTile] = []
         for (ring, count) in [8, 16, 32, 64].enumerated() {
             for i in 0..<count {
-                let hue = glazes[(i * 8 / count) % 2 == 0 ? 0 : 2]
+                let hue = glazes[(i * 8 / count) % 2 == 0 ? 0 : 3]
                 tiles.append(MapTile(id: -1_000_000_000 - ring * 1_000 - i, from: Float(i) / Float(count), to: Float(i + 1) / Float(count),
                                      inner: rings[ring].lowerBound, outer: rings[ring].upperBound,
                                      color: hue + (porcelain - hue) * (Float(ring) * 0.16 + (i % 2 == 0 ? 0 : 0.12))))

@@ -196,8 +196,7 @@ private struct Inscriptions: View {
                 let middle = CGFloat(ring.lowerBound + ring.upperBound) / 2 * radius
                 let room = (p.to - p.from) * 2 * .pi * middle - 16
                 guard room > 34 else { continue }
-                let isPale = [.free, .system, .shared, .small].contains(p.node.kind)
-                let ink: Color = isPale ? Color(red: 0.11, green: 0.14, blue: 0.20) : .white
+                let ink: Color = MapScene.isPale(p.color) ? Color(red: 0.05, green: 0.08, blue: 0.14) : .white
                 let thick = CGFloat(ring.upperBound - ring.lowerBound) * radius
                 let size = min(12.5, thick * 0.30)
                 let turn = (p.from + p.to) / 2
@@ -296,6 +295,7 @@ private struct MapList: View {
 }
 
 private struct MapRow: View {
+    @Environment(\.colorScheme) private var scheme
     let model: MapModel
     let node: DiskNode
     let whole: Int64
@@ -337,8 +337,8 @@ private struct MapRow: View {
     private var swatch: some View {
         let c = model.color(of: node), shape = RoundedRectangle(cornerRadius: 3.5, style: .continuous)
         return shape
-            .fill(c.map { Color(.sRGB, red: Double($0.x), green: Double($0.y), blue: Double($0.z)) } ?? .primary.opacity(0.12))
-            .overlay { shape.strokeBorder(.black.opacity(node.kind == .free ? 0.18 : 0.08)) }
+            .fill(c.map(Color.init) ?? .primary.opacity(0.12))
+            .overlay { shape.strokeBorder(scheme == .dark ? .white.opacity(0.40) : .black.opacity(node.kind == .free ? 0.18 : 0.08)) }
             .frame(width: 12, height: 12)
     }
 }

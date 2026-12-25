@@ -289,7 +289,6 @@ extension Watch {
 /// The switch with its plain-language promise.
 struct WatchSwitch: View {
     @Environment(Watch.self) private var watch
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -299,7 +298,7 @@ struct WatchSwitch: View {
             }
             .toggleStyle(.switch)
             .controlSize(.small)
-            .tint(palette.mark(scheme))
+            .tint(Palette.mark(scheme))
             Text(detail)
                 .font(.ui(.note))
                 .lineSpacing(2)
@@ -331,7 +330,6 @@ extension Watch {
 /// The same promise about the whole disk, and the diary behind it.
 struct FillingSwitch: View {
     @Environment(Watch.self) private var watch
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
     @AppStorage(DiaryWork.off) private var isOff = false
 
@@ -355,7 +353,7 @@ struct FillingSwitch: View {
             Toggle(isOn: isOn) { Text(title).font(.ui(.body, .medium)).padding(.trailing, 4) }
                 .toggleStyle(.switch)
                 .controlSize(.small)
-                .tint(palette.mark(scheme))
+                .tint(Palette.mark(scheme))
             Text(detail).font(.ui(.note)).lineSpacing(2).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
         }
     }
