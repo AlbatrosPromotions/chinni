@@ -65,13 +65,8 @@ public enum TreeWalker {
 
     /// Bytes that come back when this one file goes. Clones made by APFS share the rest.
     static func reclaimable(_ path: String, allocated: Int64) -> Int64 {
-        var list = attrlist()
-        list.bitmapcount = u_short(ATTR_BIT_MAP_COUNT)
-        list.forkattr = attrgroup_t(ATTR_CMNEXT_PRIVATESIZE)
-        return withUnsafeTemporaryAllocation(byteCount: 16, alignment: 8) { b in
-            guard getattrlist(path, &list, b.baseAddress!, 16, UInt32(FSOPT_ATTR_CMN_EXTENDED | FSOPT_NOFOLLOW)) == 0 else { return allocated }
-            return min(allocated, b.baseAddress!.loadUnaligned(fromByteOffset: 4, as: Int64.self))
-        }
+        guard let own = Clones.look(path), own.mayShare else { return allocated }
+        return min(allocated, own.bytes)
     }
 
     /// Reclaimable space on disk: hard links count once, blocks shared with clones do not count.

@@ -95,7 +95,7 @@ public struct DiskMapScanner: Sendable {
         let census = Census(skipping: guarded, days: days, meter: ProgressMeter(progress))
         for place in places { census.add(place) }
         if days != nil, workspace.trashOverride == nil { census.add(URL(filePath: Self.assets), isHidden: true) }
-        try census.run(helpers: isQuiet ? 0 : max(3, min(7, ProcessInfo.processInfo.activeProcessorCount - 3)))
+        try census.run(helpers: isQuiet ? 0 : Readers.most - 1)
         return census
     }
 }
@@ -182,16 +182,12 @@ private final class Census: Sendable {
         }
     }
 
-    /// Plain threads, for the reason given in `BulkMeasure`.
     func run(helpers count: Int) throws {
+        Readers.sit()
         let helpers = DispatchGroup()
-        for _ in 0..<count {
-            helpers.enter()
-            let thread = Thread { self.work(ownsTask: false); helpers.leave() }
-            thread.qualityOfService = .userInitiated
-            thread.start()
-        }
+        for _ in 0..<count { _ = Readers.help(.userInitiated, helpers) { self.work(ownsTask: false) } }
         work(ownsTask: true)
+        Readers.leave()
         helpers.wait()
         try Task.checkCancellation()
     }

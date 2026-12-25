@@ -281,6 +281,19 @@ final class Sandbox {
         #expect(abs(m.newest.timeIntervalSinceNow) < 60)
     }
 
+    /// macOS answers "0 bytes of its own" for files it has compressed, although their space comes back.
+    @Test func compressedFilesCount() throws {
+        let s = try Sandbox(), from = s.workspace.home.appending(path: "plain"), to = s.workspace.home.appending(path: "pressed")
+        try s.fm.createDirectory(at: from, withIntermediateDirectories: true)
+        try Data((0..<400_000).map { "\($0 % 977) " }.joined().utf8).write(to: from.appending(path: "a.txt"))
+        let p = try Process.run(URL(filePath: "/usr/bin/ditto"), arguments: ["--hfsCompression", "--noclone", from.path, to.path])
+        p.waitUntilExit()
+        var st = stat()
+        #expect(lstat(to.appending(path: "a.txt").path, &st) == 0 && st.st_flags & UInt32(UF_COMPRESSED) != 0 && st.st_blocks > 0)
+        #expect(try TreeWalker.measure(to).size == Int64(st.st_blocks) * 512)
+        #expect(try TreeWalker.measure(to.appending(path: "a.txt")).size == Int64(st.st_blocks) * 512)
+    }
+
     @Test func clonesCountOnlyWhatTheirRemovalFrees() throws {
         let s = try Sandbox(), a = try s.file("a/original", bytes: 4_000_000)
         #expect(try TreeWalker.measure(a.deletingLastPathComponent()).size >= 4_000_000)

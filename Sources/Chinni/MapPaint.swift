@@ -103,8 +103,7 @@ final class MapPainter {
     private static func texture(_ device: MTLDevice, _ side: Int, filled: Bool = false) -> MTLTexture? {
         let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: side, height: side, mipmapped: false)
         d.usage = [.renderTarget, .shaderRead]
-        // Intel Macs cannot share textures between the processor and the graphics card.
-        d.storageMode = !filled ? .private : device.hasUnifiedMemory ? .shared : .managed
+        d.storageMode = filled ? .shared : .private
         return device.makeTexture(descriptor: d)
     }
 

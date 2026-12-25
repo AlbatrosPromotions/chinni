@@ -23,41 +23,38 @@ final class BulkMeasure: Sendable {
     }
 
     func run() throws -> TreeWalker.Measure {
-        // Most folders are small and finish right here. Only big trees are worth helpers.
-        // Helpers are plain threads: blocking a Swift task on a dispatch queue can starve both pools.
-        work(limit: 200, ownsTask: true)
+        Readers.sit()
         let helpers = DispatchGroup()
-        if shared.withLock({ !$0.pending.isEmpty && !$0.cancelled }) {
-            for _ in 0..<3 {
-                helpers.enter()
-                let thread = Thread { self.work(limit: .max, ownsTask: false); helpers.leave() }
-                thread.qualityOfService = .utility
-                thread.start()
-            }
-            work(limit: .max, ownsTask: true)
-        }
+        work(helpers)
+        Readers.leave()
         helpers.wait()
         try Task.checkCancellation()
         return shared.withLock { $0.total }
     }
 
-    private func work(limit: Int, ownsTask: Bool) {
+    /// With a group this is the thread that began. It alone knows of the task being cancelled, calls for help and waits to the end.
+    /// Helpers go home as soon as nothing is left to pick up, so that their seat is free for another folder.
+    private func work(_ helpers: DispatchGroup?) {
         let capacity = 128 * 1024
         let buffer = UnsafeMutableRawPointer.allocate(byteCount: capacity, alignment: 16)
         defer { buffer.deallocate() }
-        enum Next { case folder(String), wait, stop }
+        enum Next { case folder(String, waiting: Int), wait, stop }
         var done = 0
-        while done < limit {
-            if ownsTask, Task.isCancelled { shared.withLock { $0.cancelled = true } }
+        while true {
+            if helpers != nil, Task.isCancelled { shared.withLock { $0.cancelled = true } }
             let next: Next = shared.withLock { s in
                 if s.cancelled { return .stop }
-                if let f = s.pending.popLast() { s.active += 1; return .folder(f) }
-                return s.active == 0 ? .stop : .wait
+                if let f = s.pending.popLast() { s.active += 1; return .folder(f, waiting: s.pending.count) }
+                return s.active == 0 || helpers == nil ? .stop : .wait
             }
             switch next {
             case .stop: return
             case .wait: usleep(300)
-            case .folder(let path): read(path, buffer, capacity); done += 1
+            case .folder(let path, let waiting):
+                // Most folders are small and finish right here. Only big trees are worth helpers.
+                if let helpers, done >= 200, done % 32 == 0, waiting > 8 { _ = Readers.help(.utility, helpers) { self.work(nil) } }
+                read(path, buffer, capacity)
+                done += 1
             }
         }
     }
@@ -103,7 +100,8 @@ final class BulkMeasure: Sendable {
         list.commonattr = attrgroup_t(truncatingIfNeeded: ATTR_CMN_RETURNED_ATTRS) | attrgroup_t(ATTR_CMN_NAME) | attrgroup_t(ATTR_CMN_DEVID)
             | attrgroup_t(ATTR_CMN_OBJTYPE) | attrgroup_t(ATTR_CMN_MODTIME) | attrgroup_t(ATTR_CMN_FILEID) | (arrivals ? attrgroup_t(ATTR_CMN_ADDEDTIME) : 0)
         list.fileattr = attrgroup_t(ATTR_FILE_LINKCOUNT) | attrgroup_t(ATTR_FILE_ALLOCSIZE)
-        list.forkattr = attrgroup_t(ATTR_CMNEXT_PRIVATESIZE) | attrgroup_t(ATTR_CMNEXT_CLONEID)
+        // The private size is two thirds of the whole work when asked of every file, so only possible clones are asked.
+        list.forkattr = attrgroup_t(ATTR_CMNEXT_EXT_FLAGS)
 
         while true {
             let count = getattrlistbulk(fd, &list, buffer, capacity, UInt64(FSOPT_ATTR_CMN_EXTENDED))
@@ -134,14 +132,31 @@ final class BulkMeasure: Sendable {
                 if returned.fileattr & attrgroup_t(ATTR_FILE_LINKCOUNT) != 0 { e.links = take(UInt32.self) }
                 if returned.fileattr & attrgroup_t(ATTR_FILE_ALLOCSIZE) != 0 { e.bytes = take(Int64.self) }
                 // Blocks shared with a clone stay on disk, so only private ones count as reclaimable.
-                if returned.forkattr & attrgroup_t(ATTR_CMNEXT_PRIVATESIZE) != 0 {
+                if e.bytes > 0, returned.forkattr & attrgroup_t(ATTR_CMNEXT_EXT_FLAGS) != 0, take(UInt64.self) & UInt64(EF_MAY_SHARE_BLOCKS) != 0,
+                   let own = Clones.look(e.name, in: fd) {
                     let all = e.bytes
-                    e.bytes = min(all, take(Int64.self))
+                    e.bytes = min(all, own.bytes)
                     e.shared = all - e.bytes
+                    e.clone = own.clone
                 }
-                if returned.forkattr & attrgroup_t(ATTR_CMNEXT_CLONEID) != 0 { e.clone = take(UInt64.self) }
                 each(e)
             }
+        }
+    }
+}
+
+/// What only a file that may be a clone has to be asked. For files macOS has compressed the private size is always 0,
+/// although deleting them frees their space, so it must not be believed without `EF_MAY_SHARE_BLOCKS`.
+enum Clones {
+    /// The name is looked up in the open folder, or is a whole path when there is none.
+    static func look(_ name: String, in folder: Int32 = AT_FDCWD) -> (bytes: Int64, clone: UInt64, mayShare: Bool)? {
+        var list = attrlist()
+        list.bitmapcount = u_short(ATTR_BIT_MAP_COUNT)
+        list.forkattr = attrgroup_t(ATTR_CMNEXT_PRIVATESIZE) | attrgroup_t(ATTR_CMNEXT_CLONEID) | attrgroup_t(ATTR_CMNEXT_EXT_FLAGS)
+        return withUnsafeTemporaryAllocation(byteCount: 32, alignment: 8) { b in
+            guard getattrlistat(folder, name, &list, b.baseAddress!, 32, UInt(FSOPT_ATTR_CMN_EXTENDED | FSOPT_NOFOLLOW)) == 0 else { return nil }
+            func at<T>(_ i: Int, _ type: T.Type) -> T { b.baseAddress!.loadUnaligned(fromByteOffset: i, as: type) }
+            return (at(4, Int64.self), at(12, UInt64.self), at(20, UInt64.self) & UInt64(EF_MAY_SHARE_BLOCKS) != 0)
         }
     }
 }

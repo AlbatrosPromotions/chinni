@@ -54,8 +54,7 @@ final class OwnArt {
     private func texture(_ bytes: [UInt8], _ side: Int) -> MTLTexture? {
         let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: side, height: side, mipmapped: true)
         d.usage = .shaderRead
-        // Intel Macs cannot share textures between the processor and the graphics card.
-        d.storageMode = device.hasUnifiedMemory ? .shared : .managed
+        d.storageMode = .shared
         let t = device.makeTexture(descriptor: d)
         t?.replace(region: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0, withBytes: bytes, bytesPerRow: side * 4)
         return t
