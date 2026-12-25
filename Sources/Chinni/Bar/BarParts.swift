@@ -14,13 +14,12 @@ struct Meter: View {
     let share: Double
     var isWarning = false
     var height: CGFloat = 4
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
                 Capsule().fill(.primary.opacity(0.10))
-                Capsule().fill(isWarning ? AnyShapeStyle(Warn()) : AnyShapeStyle(palette.mark(scheme)))
+                Capsule().fill(isWarning ? AnyShapeStyle(Warn()) : AnyShapeStyle(Palette.mark(scheme)))
                     .frame(width: max(height, geo.size.width * min(1, max(0, share))))
             }
         }
@@ -39,7 +38,6 @@ struct Curve: View {
     /// Room for this many points; fewer stand at the right end, where now is.
     var room = 180
     var probe: Binding<Int?>?
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -55,7 +53,7 @@ struct Curve: View {
                 area.addLine(to: CGPoint(x: size.width, y: size.height))
                 area.addLine(to: CGPoint(x: start, y: size.height))
                 area.closeSubpath()
-                let ink = palette.mark(scheme)
+                let ink = Palette.mark(scheme)
                 context.fill(area, with: .linearGradient(Gradient(colors: [ink.opacity(0.22), ink.opacity(0.03)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
                 context.stroke(line, with: .color(ink), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
                 if let i = probe?.wrappedValue, points.indices.contains(i) {
@@ -82,15 +80,16 @@ struct Curve: View {
 
 /// Parts of a whole beside each other, with a gap of the surface between them.
 struct Shares: View {
-    struct Part: Identifiable { let id: String; let bytes: Int64; let color: Color }
+    struct Part: Identifiable { let id: String; let bytes: Int64 }
     let parts: [Part]
     let total: Int64
+    @Environment(\.colorScheme) private var scheme
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             GeometryReader { geo in
                 HStack(spacing: 2) {
-                    ForEach(parts) { p in
-                        Rectangle().fill(p.color).frame(width: max(2, (geo.size.width - CGFloat(parts.count) * 2) * CGFloat(p.bytes) / CGFloat(max(1, total))))
+                    ForEach(Array(parts.enumerated()), id: \.element.id) { i, p in
+                        Rectangle().fill(Palette.part(i, scheme)).frame(width: max(2, (geo.size.width - CGFloat(parts.count) * 2) * CGFloat(p.bytes) / CGFloat(max(1, total))))
                     }
                     Rectangle().fill(.primary.opacity(0.10))
                 }
@@ -98,9 +97,9 @@ struct Shares: View {
             }
             .frame(height: 12)
             VStack(spacing: 7) {
-                ForEach(parts) { p in
+                ForEach(Array(parts.enumerated()), id: \.element.id) { i, p in
                     HStack(spacing: 8) {
-                        RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(p.color).frame(width: 9, height: 9)
+                        RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Palette.part(i, scheme)).frame(width: 9, height: 9)
                         Text(p.id).font(.ui(.body))
                         Spacer(minLength: 8)
                         Text(Format.memory(p.bytes)).font(.ui(.body, digits: true)).foregroundStyle(.soft)
@@ -109,10 +108,6 @@ struct Shares: View {
             }
         }
         .animation(.spring(duration: 0.7), value: parts.map(\.bytes))
-    }
-    static func color(_ i: Int) -> Color {
-        let c = MapScene.glazes[i % MapScene.glazes.count]
-        return Color(.sRGB, red: Double(c.x), green: Double(c.y), blue: Double(c.z))
     }
 }
 
@@ -212,14 +207,13 @@ private struct Spot: ViewModifier {
     let open: (() -> Void)?
     let deed: (() -> Void)?
     @Environment(BarModel.self) private var model
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
         let isAt = model.cursor == id
         content
             .background {
                 RoundedRectangle(cornerRadius: corner, style: .continuous).fill(.primary.opacity(hovering || isAt ? 0.045 : 0))
-                    .overlay { if isAt { RoundedRectangle(cornerRadius: corner, style: .continuous).strokeBorder(palette.mark(scheme), lineWidth: 1.5) } }
+                    .overlay { if isAt { RoundedRectangle(cornerRadius: corner, style: .continuous).strokeBorder(Palette.mark(scheme), lineWidth: 1.5) } }
                     .padding(.horizontal, inset.width).padding(.vertical, inset.height)
             }
             .animation(.easeOut(duration: 0.15), value: hovering)
@@ -331,14 +325,13 @@ struct Answers: View {
 /// What has just been done, with a tick that draws the eye once.
 struct Said: View {
     let word: BarModel.Word
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
     @State private var bounce = 0
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 7) {
             Image(systemName: word.isDone ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(word.isDone ? AnyShapeStyle(palette.mark(scheme)) : AnyShapeStyle(Warn()))
+                .foregroundStyle(word.isDone ? AnyShapeStyle(Palette.mark(scheme)) : AnyShapeStyle(Warn()))
                 .symbolEffect(.bounce, value: bounce)
             Text(word.text).font(.ui(.note, .medium)).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
         }
@@ -354,7 +347,6 @@ struct SmallButton: View {
     /// The arrow keys are at it.
     var isAt = false
     let action: () -> Void
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
     @State private var hovering = false
     var body: some View {
@@ -364,8 +356,8 @@ struct SmallButton: View {
                 .foregroundStyle(isStrong ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
                 .padding(.horizontal, 11)
                 .frame(height: 28)
-                .background(isStrong ? AnyShapeStyle(palette.glaze.opacity(hovering ? 0.86 : 1)) : AnyShapeStyle(.primary.opacity(hovering ? 0.13 : 0.07)), in: Capsule())
-                .overlay { if isAt { Capsule().strokeBorder(palette.mark(scheme), lineWidth: 1.5).padding(-3) } }
+                .background(isStrong ? AnyShapeStyle(Palette.glaze.opacity(hovering ? 0.86 : 1)) : AnyShapeStyle(.primary.opacity(hovering ? 0.13 : 0.07)), in: Capsule())
+                .overlay { if isAt { Capsule().strokeBorder(Palette.mark(scheme), lineWidth: 1.5).padding(-3) } }
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)

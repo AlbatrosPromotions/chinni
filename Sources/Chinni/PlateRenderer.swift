@@ -37,22 +37,18 @@ struct PlateStyle: Equatable {
     var body: SIMD3<Float> = [0.968, 0.958, 0.932]
     var naqsh: Naqsh?
 
-    static let home = PlateStyle(motif: 0, glaze: [0.070, 0.190, 0.560], accent: [0.120, 0.560, 0.620])
-    static let worktrees = PlateStyle(motif: 1, glaze: [0.020, 0.400, 0.440], accent: [0.080, 0.190, 0.500])
-    static let junk = PlateStyle(motif: 2, glaze: [0.560, 0.290, 0.070], accent: [0.100, 0.400, 0.380])
-    static let large = PlateStyle(motif: 3, glaze: [0.330, 0.110, 0.270], accent: [0.780, 0.480, 0.140])
-    static let apps = PlateStyle(motif: 4, glaze: [0.110, 0.360, 0.230], accent: [0.120, 0.250, 0.560])
-    static let developer = PlateStyle(motif: 6, glaze: [0.225, 0.170, 0.470], accent: [0.760, 0.380, 0.150])
-    static let copies = PlateStyle(motif: 7, glaze: [0.500, 0.120, 0.170], accent: [0.130, 0.330, 0.420])
-    /// Olive over cobalt, with leaves that answer each other round the rim.
-    static let assistant = PlateStyle(motif: 9, glaze: [0.265, 0.315, 0.085], accent: [0.105, 0.215, 0.560])
-    /// Winter sky and rowan berries: six-pointed crystals, because snow has no other.
-    static let freezer = PlateStyle(motif: 12, glaze: [0.165, 0.330, 0.480], accent: [0.660, 0.130, 0.170])
-    static let map = PlateStyle(motif: 8, glaze: [0.030, 0.300, 0.480], accent: [0.780, 0.500, 0.120])
-    /// The pomegranate red and saffron of abr silk, with thirty days round the rim.
-    static let history = PlateStyle(motif: 11, glaze: [0.560, 0.095, 0.330], accent: [0.830, 0.540, 0.130])
-    /// Black slip and tomato red, after the inscribed Samanid plates of Afrasiab: this one is about words.
-    static let search = PlateStyle(motif: 5, glaze: [0.215, 0.125, 0.115], accent: [0.640, 0.170, 0.090])
+    /// Blue on white, every section with an ornament of its own. Only the plate of this Mac (`init(_: Naqsh)`) has other colours.
+    static func section(_ motif: Int) -> PlateStyle { PlateStyle(motif: motif, glaze: [0.080, 0.215, 0.520], accent: [0.300, 0.470, 0.700]) }
+    static let home = section(0), worktrees = section(1), junk = section(2), large = section(3), apps = section(4), developer = section(6), copies = section(7)
+    /// Words round the rim, after the inscribed Samanid plates of Afrasiab.
+    static let search = section(5)
+    static let map = section(8)
+    /// Leaves that answer each other round the rim.
+    static let assistant = section(9)
+    /// Thirty days round the rim.
+    static let history = section(11)
+    /// Six-pointed crystals, because snow has no other.
+    static let freezer = section(12)
 }
 
 private struct Uniforms {

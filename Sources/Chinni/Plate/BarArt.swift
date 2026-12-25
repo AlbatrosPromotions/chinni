@@ -60,7 +60,7 @@ final class BarArt {
         return URL.cachesDirectory.appending(path: BarControl.mainID).appending(path: "Plate")
     }
     /// Goes up when the drawing itself changes.
-    private static var owner: String { "2-\(OwnPlate.shared.naqsh.hand)-" }
+    private static var owner: String { "3-\(OwnPlate.shared.naqsh.hand)-" }
     private static var mark: String { owner + "\(Int((OwnPlate.shared.life.bloom * 100).rounded()))" }
     private static var painted: String? { try? String(contentsOf: folder.appending(path: "painted"), encoding: .utf8) }
 
@@ -85,7 +85,7 @@ final class BarArt {
             r.dark = dark
             for l in Layer.allCases {
                 let size = BarFrame.size, at = BarRoom.plate, data = NSMutableData()
-                let t = PlateTarget(center: CGPoint(x: at.x / size.width, y: at.y / size.height), radius: BarRoom.radius, dust: l == .dust ? 0.9 : 0, style: style, bloom: bloom)
+                let t = PlateTarget(center: CGPoint(x: at.x / size.width, y: at.y / size.height), radius: BarRoom.radius, dust: l == .dust ? 0.45 : 0, style: style, bloom: bloom)
                 guard let art = r.still(t, size: size, scale: 2), let out = CGImageDestinationCreateWithData(data, "public.heic" as CFString, 1, nil) else { return false }
                 CGImageDestinationAddImage(out, art, [kCGImageDestinationLossyCompressionQuality: 0.82] as CFDictionary)
                 guard CGImageDestinationFinalize(out), data.write(to: folder.appending(path: file(l, dark: dark)), atomically: true) else { return false }

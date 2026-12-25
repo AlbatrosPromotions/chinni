@@ -167,14 +167,13 @@ private struct KindPicker: View {
 /// The message itself, as it will arrive: the person writes inside it, and what Çinni adds stands below in the same card.
 private struct MessageCard: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
     @FocusState private var focused: Bool
 
     var body: some View {
         @Bindable var f = app.feedback
         VStack(alignment: .leading, spacing: 0) {
-            Text(f.draft.heading).font(.ui(.note, .semibold)).foregroundStyle(palette.mark(scheme))
+            Text(f.draft.heading).font(.ui(.note, .semibold)).foregroundStyle(Palette.mark(scheme))
                 .contentTransition(.opacity)
                 .padding(.horizontal, 16).padding(.top, 14)
             // The hidden text gives the height, and the editor scrolls once it is full.
@@ -189,7 +188,7 @@ private struct MessageCard: View {
                         // With a mouse macOS would keep a scroller standing here all the time.
                         .scrollIndicators(.never)
                         .focused($focused)
-                        .tint(palette.mark(scheme))
+                        .tint(Palette.mark(scheme))
                         // The editor keeps five points on each side for itself.
                         .padding(.horizontal, -5)
                         .accessibilityLabel(tr("Xabar matni"))

@@ -42,7 +42,6 @@ private struct FamilyTab: View {
     let order: Int
     let marker: Namespace.ID
     let action: () -> Void
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var hovering = false
@@ -61,8 +60,8 @@ private struct FamilyTab: View {
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
                         Capsule().fill(.primary.opacity(0.08))
-                        line(share, in: geo.size.width).fill(palette.mark(scheme).opacity(0.32))
-                        line(ticked, in: geo.size.width).fill(palette.mark(scheme))
+                        line(share, in: geo.size.width).fill(Palette.mark(scheme).opacity(0.32))
+                        line(ticked, in: geo.size.width).fill(Palette.mark(scheme))
                     }
                 }
                 .frame(height: 3)
@@ -74,7 +73,7 @@ private struct FamilyTab: View {
             .background {
                 if isCurrent {
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(palette.mark(scheme).opacity(scheme == .dark ? 0.20 : 0.11))
+                        .fill(Palette.mark(scheme).opacity(scheme == .dark ? 0.20 : 0.11))
                         .matchedGeometryEffect(id: "kind", in: marker)
                 } else if hovering {
                     RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.primary.opacity(0.045))

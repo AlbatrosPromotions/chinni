@@ -254,12 +254,9 @@ fragment float4 plateFragment(Full in [[stage_in]], constant Uniforms &u [[buffe
     float2 q = (pt - u.center) / u.radius;
     q.y = -q.y;
 
-    // Room: calm, tinted by the plate's own glaze.
-    float3 lightRoom = mix(float3(0.972, 0.970, 0.962), float3(0.880, 0.902, 0.930), smoothstep(0.0, 1.15, uv.y * 0.75 + uv.x * 0.4));
-    float3 darkRoom = mix(float3(0.066, 0.085, 0.150), float3(0.022, 0.030, 0.062), smoothstep(0.0, 1.1, uv.y * 0.8 + uv.x * 0.25));
-    float halo = exp(-dot(q, q) * 0.33);
-    lightRoom = mix(lightRoom, mix(float3(1), u.glaze.rgb, 0.10), halo * 0.55);
-    darkRoom += u.glaze.rgb * halo * 0.30;
+    // Room: one quiet ground for every section.
+    float3 lightRoom = mix(float3(0.968, 0.970, 0.974), float3(0.950, 0.953, 0.960), smoothstep(0.0, 1.15, uv.y * 0.75 + uv.x * 0.4));
+    float3 darkRoom = mix(float3(0.086, 0.092, 0.106), float3(0.066, 0.071, 0.084), smoothstep(0.0, 1.1, uv.y * 0.8 + uv.x * 0.25));
     float3 color = mix(lightRoom, darkRoom, u.dark);
 
     float cosf_ = cos(u.flip), sinf_ = sin(u.flip);
@@ -269,7 +266,7 @@ fragment float4 plateFragment(Full in [[stage_in]], constant Uniforms &u [[buffe
     float2 sh = (q - float2(0.03, -0.16)) / float2(mix(0.35, 1.0, squeeze), 1);
     float sd = max(0.0, length(sh) - 0.72);
     float shadow = exp(-sd * sd * 16) * mix(0.30, 0.62, u.dark) * u.fade;
-    color *= 1 - shadow * mix(float3(0.95, 0.80, 0.62), float3(1), u.dark);
+    color *= 1 - shadow * mix(float3(0.92, 0.84, 0.72), float3(1), u.dark);
 
     float2 s = q;
     s.x /= squeeze;
@@ -368,7 +365,7 @@ fragment float4 plateFragment(Full in [[stage_in]], constant Uniforms &u [[buffe
         float behind = fract(u.time * 0.36 - t01);
         float beam = exp(-behind * 5.0) * smoothstep(0.0, 0.012, behind) * u.scan;
         cover *= 1 - 0.72 * beam;
-        float3 dustColor = mix(float3(0.70, 0.655, 0.585), float3(0.56, 0.515, 0.455), grain) * (0.84 + 0.30 * speck);
+        float3 dustColor = mix(float3(0.73, 0.712, 0.680), float3(0.61, 0.592, 0.560), grain) * (0.84 + 0.30 * speck);
         lit = mix(lit, dustColor * (0.46 + 0.62 * diffuse), cover * 0.90);
 
         // Ice: needles run in from the lip, and hoar thickens behind them.

@@ -208,12 +208,11 @@ extension Updates: SPUUserDriver {
 struct UpdateNote: View {
     let version: String
     let open: () -> Void
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
     @State private var hovering = false
 
     var body: some View {
-        let mark = palette.mark(scheme)
+        let mark = Palette.mark(scheme)
         Button(action: open) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(tr("Çinni \(version) çiqdi")).font(.ui(.note, .semibold)).foregroundStyle(mark)
@@ -391,7 +390,6 @@ private struct UpdateProgress: View {
 
 private struct UpdateSteps: View {
     let current: Int
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -409,7 +407,7 @@ private struct UpdateSteps: View {
         HStack(spacing: 6) {
             Image(systemName: n < current ? "checkmark.circle.fill" : n == current ? "circle.inset.filled" : "circle")
                 .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(n <= current ? AnyShapeStyle(palette.mark(scheme)) : AnyShapeStyle(.faint))
+                .foregroundStyle(n <= current ? AnyShapeStyle(Palette.mark(scheme)) : AnyShapeStyle(.faint))
                 .contentTransition(.symbolEffect(.replace))
             Text(name).font(.ui(.note, n == current ? .semibold : .regular)).foregroundStyle(n == current ? AnyShapeStyle(.primary) : AnyShapeStyle(.soft))
         }
@@ -418,14 +416,13 @@ private struct UpdateSteps: View {
         .accessibilityAddTraits(n == current ? .isSelected : [])
     }
     private func thread(before n: Int) -> some View {
-        Capsule().fill(n <= current ? AnyShapeStyle(palette.mark(scheme).opacity(0.6)) : AnyShapeStyle(.quaternary)).frame(height: 1)
+        Capsule().fill(n <= current ? AnyShapeStyle(Palette.mark(scheme).opacity(0.6)) : AnyShapeStyle(.quaternary)).frame(height: 1)
     }
 }
 
 /// The same thin line as the disk meter. Without a value it shimmers.
 private struct ProgressLine: View {
     let done: Double?
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -434,12 +431,12 @@ private struct ProgressLine: View {
             Capsule().fill(.primary.opacity(0.10))
                 .overlay(alignment: .leading) {
                     if let done {
-                        Capsule().fill(palette.mark(scheme)).frame(width: geo.size.width * done)
+                        Capsule().fill(Palette.mark(scheme)).frame(width: geo.size.width * done)
                             .animation(.easeOut(duration: 0.25), value: done)
                     } else {
                         TimelineView(.animation(paused: still)) { t in
                             let x = still ? 0.5 : (sin(t.date.timeIntervalSinceReferenceDate * 2.4) + 1) / 2
-                            Capsule().fill(palette.mark(scheme)).frame(width: geo.size.width * 0.28)
+                            Capsule().fill(Palette.mark(scheme)).frame(width: geo.size.width * 0.28)
                                 .offset(x: geo.size.width * 0.72 * x)
                         }
                     }

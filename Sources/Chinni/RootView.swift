@@ -37,9 +37,8 @@ struct RootView: View {
         }
         .ignoresSafeArea()
         .font(.ui(.body))
-        .sheet(isPresented: $updates.isShown) { UpdateSheet().environment(\.palette, Palette(model.current.style)) }
-        .sheet(isPresented: $feedback.isShown) { FeedbackSheet().environment(\.palette, Palette(model.current.style)) }
-        .environment(\.palette, Palette(model.current.style))
+        .sheet(isPresented: $updates.isShown) { UpdateSheet().presentationBackground(.dialog) }
+        .sheet(isPresented: $feedback.isShown) { FeedbackSheet().presentationBackground(.dialog) }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.refresh()
             watch.refresh()
@@ -144,7 +143,6 @@ struct SidebarRow: View {
     let height: CGFloat
     let marker: Namespace.ID
     let action: () -> Void
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
     @State private var hovering = false
 
@@ -154,7 +152,7 @@ struct SidebarRow: View {
                 Image(systemName: section.symbol)
                     .font(.system(size: 13, weight: .medium))
                     .frame(width: 20)
-                    .foregroundStyle(isCurrent ? AnyShapeStyle(palette.mark(scheme)) : AnyShapeStyle(.soft))
+                    .foregroundStyle(isCurrent ? AnyShapeStyle(Palette.mark(scheme)) : AnyShapeStyle(.soft))
                 Text(section.title)
                     .font(.ui(.body, isCurrent ? .semibold : .regular))
                     .lineLimit(1)
@@ -196,7 +194,6 @@ struct DiskMeter: View {
     var forecast = DiskHistory.Forecast.steady
     var open: () -> Void = {}
     @State private var hovering = false
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -207,7 +204,7 @@ struct DiskMeter: View {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(.primary.opacity(0.10))
-                    Capsule().fill(palette.mark(scheme))
+                    Capsule().fill(Palette.mark(scheme))
                         .frame(width: geo.size.width * CGFloat(disk.used) / CGFloat(max(1, disk.total)))
                 }
             }

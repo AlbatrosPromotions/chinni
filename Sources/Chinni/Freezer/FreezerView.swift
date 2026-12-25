@@ -39,7 +39,7 @@ struct FreezerView: View {
         .onDisappear { f.settled() }
         .sheet(isPresented: $asking) {
             FreezeSheet(items: f.picked) { asking = false; app.freezePicked() } cancel: { asking = false }
-                .environment(\.palette, Palette(.freezer))
+            .presentationBackground(.dialog)
         }
         #if DEBUG
         .onAppear { if ProcessInfo.processInfo.environment["CHINNI_CONFIRM"] != nil { f.selection = Set((f.projects ?? []).filter { $0.blocked == nil && $0.age != .recent }.map(\.id)); asking = true } }
@@ -125,7 +125,6 @@ private struct Shelf: View {
 private struct AgeHeader: View {
     let group: FreezerModel.Group
     @Environment(AppModel.self) private var app
-    @Environment(\.colorScheme) private var scheme
     var body: some View {
         let free = group.items.filter { $0.blocked == nil }, all = !free.isEmpty && free.allSatisfy { app.freezer.selection.contains($0.id) }
         HStack(spacing: 10) {
@@ -140,7 +139,7 @@ private struct AgeHeader: View {
         }
         .padding(.horizontal, 20)
         .frame(height: 46)
-        .background(scheme == .dark ? Color(red: 0.090, green: 0.108, blue: 0.170) : Color(red: 0.975, green: 0.977, blue: 0.982))
+        .background(.heading)
     }
 }
 
@@ -156,7 +155,7 @@ private struct ProjectRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name).font(.ui(.body, .medium)).lineLimit(1).truncationMode(.middle)
                 Text(item.blocked?.text ?? [item.kind, item.place].compactMap { $0 }.joined(separator: " · "))
-                    .font(.ui(.note)).foregroundStyle(item.blocked == nil ? AnyShapeStyle(.soft) : AnyShapeStyle(Warn())).lineLimit(1).truncationMode(.middle)
+                    .font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).truncationMode(.middle)
             }
             Spacer(minLength: 12)
             RevealButton(url: item.url).opacity(hovering ? 1 : 0)
@@ -210,7 +209,6 @@ private struct FreezeSheet: View {
     let items: [OldProject]
     let confirm: () -> Void
     let cancel: () -> Void
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -255,7 +253,7 @@ private struct FreezeSheet: View {
     }
     private func stage(_ symbol: String, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Image(systemName: symbol).font(.system(size: 13, weight: .medium)).foregroundStyle(palette.mark(scheme)).frame(width: 20)
+            Image(systemName: symbol).font(.system(size: 13, weight: .medium)).foregroundStyle(Palette.mark(scheme)).frame(width: 20)
             Text(text).font(.ui(.body)).foregroundStyle(.soft).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -271,7 +269,7 @@ struct FreezingView: View {
             Text(f.isStopping ? tr("Töxtatilmoqda") : what(f.step)).font(.ui(.body)).foregroundStyle(.soft).padding(.top, 8).contentTransition(.opacity).opacity(f.current == nil ? 0 : 1)
             HStack(spacing: 12) {
                 GeometryReader { g in
-                    Capsule().fill(.primary.opacity(0.10)).overlay(alignment: .leading) { Capsule().fill(Palette(.freezer).glaze.gradient).frame(width: max(4, g.size.width * f.share)) }
+                    Capsule().fill(.primary.opacity(0.10)).overlay(alignment: .leading) { Capsule().fill(Palette.glaze.gradient).frame(width: max(4, g.size.width * f.share)) }
                 }
                 .frame(width: 230, height: 4)
                 Text(f.share.formatted(.percent.precision(.fractionLength(0)).locale(Format.locale))).font(.ui(.note, .medium, digits: true)).foregroundStyle(.soft).frame(width: 44, alignment: .leading)

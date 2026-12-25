@@ -40,7 +40,7 @@ struct BarPage: View {
 
     /// The plate steps back while there is something to read.
     private var room: some View {
-        (scheme == .dark ? Color(red: 0.045, green: 0.058, blue: 0.108) : Color(red: 0.938, green: 0.944, blue: 0.950))
+        scheme == .dark ? Color(red: 0.080, green: 0.086, blue: 0.100) : Color(red: 0.958, green: 0.961, blue: 0.967)
     }
 
     @ViewBuilder private var content: some View {
@@ -223,10 +223,10 @@ private struct MemoryPage: View {
         Lead(number: p.number, unit: p.unit, note: tr("band, jami \(Format.memory(m.total)). \(BarText.pressure(m.pressure))."))
         Relief(step: Diagnosis.relief(v.signs))
         Shares(parts: [
-            .init(id: tr("Ilovalar"), bytes: m.apps, color: Shares.color(0)),
-            .init(id: tr("macOS özi"), bytes: m.wired, color: Shares.color(1)),
-            .init(id: tr("Siqib qöyilgan"), bytes: m.compressed, color: Shares.color(2)),
-            .init(id: tr("Keş, kerak bölsa böşaydi"), bytes: m.cached, color: Shares.color(4)),
+            .init(id: tr("Ilovalar"), bytes: m.apps),
+            .init(id: tr("macOS özi"), bytes: m.wired),
+            .init(id: tr("Siqib qöyilgan"), bytes: m.compressed),
+            .init(id: tr("Keş, kerak bölsa böşaydi"), bytes: m.cached),
         ], total: m.total)
         Facts { Fact(name: tr("Diskka köçirilgan"), value: Format.memory(m.swap), isWarning: m.swap > m.total / 2) }
         Caption(tr("Eng köp olganlar"))
@@ -268,7 +268,6 @@ private struct ProcessorPage: View {
 /// Every core as a small column.
 private struct CoreBars: View {
     let cores: [Double]
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -277,7 +276,7 @@ private struct CoreBars: View {
             HStack(alignment: .bottom, spacing: 5) {
                 ForEach(cores.indices, id: \.self) { i in
                     Capsule().fill(.primary.opacity(0.10))
-                        .overlay(alignment: .bottom) { Capsule().fill(palette.mark(scheme)).frame(height: max(5, 24 * cores[i])) }
+                        .overlay(alignment: .bottom) { Capsule().fill(Palette.mark(scheme)).frame(height: max(5, 24 * cores[i])) }
                         .clipShape(Capsule())
                         .frame(width: 5, height: 24)
                 }
@@ -527,7 +526,6 @@ private struct GadgetPage: View {
 
 private struct SettingsPage: View {
     @Environment(BarModel.self) private var model
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         Caption(tr("Kataklar"))
@@ -545,7 +543,7 @@ private struct SettingsPage: View {
         Toggle(isOn: Binding(get: { model.startsAtLogin }, set: { model.setLogin($0) })) {
             Text(tr("Mac yonganda özi çiqsin")).frame(maxWidth: .infinity, alignment: .leading)
         }
-        .toggleStyle(.switch).controlSize(.small).tint(palette.mark(scheme))
+        .toggleStyle(.switch).controlSize(.small).tint(Palette.mark(scheme))
         Hairline()
         VStack(alignment: .leading, spacing: 9) {
             SmallButton(title: tr("Menyu qatoridan olib taşlaş")) { BarControl.remove() }
@@ -557,7 +555,6 @@ private struct SettingsPage: View {
 private struct Choice: View {
     let text: String, isOn: Bool, id: String
     let action: () -> Void
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
     @State private var hovering = false
     var body: some View {
@@ -565,7 +562,7 @@ private struct Choice: View {
             HStack {
                 Text(text).font(.ui(.body, isOn ? .semibold : .regular))
                 Spacer()
-                if isOn { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(palette.mark(scheme)) }
+                if isOn { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(Palette.mark(scheme)) }
             }
             .frame(height: 32).contentShape(Rectangle())
         }
@@ -586,7 +583,6 @@ private struct OrderList<T: Hashable>: View {
     let set: (T, Bool) -> Void
     /// Puts the first where the second stands.
     let move: (T, T) -> Void
-    @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
     @State private var held: T?
     @State private var pull: CGFloat = 0
@@ -602,7 +598,7 @@ private struct OrderList<T: Hashable>: View {
                         .accessibilityHidden(true)
                     Text(title(item)).opacity(isOn(item) ? 1 : 0.5)
                     Spacer(minLength: 0)
-                    Toggle(title(item), isOn: Binding(get: { isOn(item) }, set: { set(item, $0) })).labelsHidden().toggleStyle(.switch).controlSize(.mini).tint(palette.mark(scheme))
+                    Toggle(title(item), isOn: Binding(get: { isOn(item) }, set: { set(item, $0) })).labelsHidden().toggleStyle(.switch).controlSize(.mini).tint(Palette.mark(scheme))
                 }
                 .frame(height: step)
                 .background(.primary.opacity(held == item ? 0.07 : 0), in: RoundedRectangle(cornerRadius: 8, style: .continuous))

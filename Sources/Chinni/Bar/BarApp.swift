@@ -184,7 +184,7 @@ private final class BarView: NSHostingView<AnyView> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
-/// The plate at the size of a menu bar icon: the flower of this Mac in its well, open as wide as on the big plate, and dust on the rim.
+/// The plate at the size of a menu bar icon: the lip and the flower of this Mac, open as wide as on the big plate, with dust on the rim.
 @MainActor enum PlateGlyph {
     private static var made: [Look: NSImage] = [:]
 
@@ -218,9 +218,7 @@ private final class BarView: NSHostingView<AnyView> {
         c.setFillColor(.black)
         c.setLineWidth(1.5 * s)
         c.strokeEllipse(in: circle(7.6))
-        c.setLineWidth(1.1 * s)
-        c.strokeEllipse(in: circle(4.3))
-        let long = [2.0, 2.5, 2.95][min(3, max(1, look.size)) - 1] * s, wide = (look.petals > 5 ? 0.78 : look.petals == 3 ? 1.35 : 1.0) * s
+        let long = [3.7, 4.3, 4.9][min(3, max(1, look.size)) - 1] * s, wide = (look.petals > 5 ? 1.30 : look.petals == 3 ? 2.2 : 1.65) * s
         for i in 0..<look.petals {
             c.saveGState()
             c.translateBy(x: m.x, y: m.y)
@@ -243,7 +241,7 @@ private final class BarView: NSHostingView<AnyView> {
             c.fillPath()
             c.restoreGState()
         }
-        if look.heart == .round { c.fillEllipse(in: circle(0.62)) }
+        if look.heart == .round { c.fillEllipse(in: circle(1.0)) }
         // Dust lies on the rim, a little more with each step.
         let specks: [(turn: CGFloat, r: CGFloat, size: CGFloat)] = [
             (0.10, 6.0, 0.62), (0.47, 5.9, 0.52), (0.78, 6.0, 0.6),

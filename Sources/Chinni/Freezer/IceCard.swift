@@ -94,7 +94,7 @@ struct IceCard: View {
             shape.fill(LinearGradient(colors: dark ? [Color(red: 0.180, green: 0.285, blue: 0.400), Color(red: 0.095, green: 0.160, blue: 0.255)]
                                       : [Color(red: 0.800, green: 0.890, blue: 0.955), Color(red: 0.640, green: 0.775, blue: 0.885)], startPoint: .topLeading, endPoint: .bottomTrailing))
                 .opacity(0.25 + 0.75 * ice)
-                .background(dark ? Color(red: 0.075, green: 0.092, blue: 0.150) : Color(red: 0.995, green: 0.995, blue: 0.992), in: shape)
+                .background(.sheet, in: shape)
                 .animation(.easeOut(duration: 0.4), value: ice)
             // Light lying across the block.
             LinearGradient(stops: [.init(color: .white.opacity(0), location: 0.30), .init(color: .white.opacity(dark ? 0.07 : 0.30), location: 0.36),
@@ -193,7 +193,7 @@ struct IceCard: View {
                         .buttonStyle(.plain).help(tr("Töxtatiş")).accessibilityLabel(tr("Töxtatiş"))
                 }
                 GeometryReader { g in
-                    Capsule().fill(.primary.opacity(0.12)).overlay(alignment: .leading) { Capsule().fill(Palette(.freezer).mark(scheme)).frame(width: g.size.width * p.share) }
+                    Capsule().fill(.primary.opacity(0.12)).overlay(alignment: .leading) { Capsule().fill(Palette.mark(scheme)).frame(width: g.size.width * p.share) }
                 }
                 .frame(height: 4)
                 .animation(.easeOut(duration: 0.2), value: p.share)
@@ -203,7 +203,7 @@ struct IceCard: View {
             Text(tr("Soliştirilmoqda")).font(.ui(.note, .medium)).padding(.leading, 4)
             Spacer()
         case .back(let url, _):
-            Image(systemName: "checkmark.circle.fill").font(.system(size: 15)).foregroundStyle(Palette(.freezer).mark(scheme)).transition(.scale.combined(with: .opacity))
+            Image(systemName: "checkmark.circle.fill").font(.system(size: 15)).foregroundStyle(Palette.mark(scheme)).transition(.scale.combined(with: .opacity))
             Spacer()
             Button(tr("Finderʼda körsatiş")) { NSWorkspace.shared.activateFileViewerSelecting([url]) }.buttonStyle(IceButtonStyle())
         default:

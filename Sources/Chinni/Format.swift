@@ -54,27 +54,40 @@ enum Format {
     }
 }
 
-/// Colours follow the plate: porcelain, ink, and the glaze of the current section.
-struct Palette: Equatable {
-    var glaze: Color
-    var bright: Color
+/// One porcelain blue for everything that can be pressed or shows how much. Orange is kept for warnings (`Warn`),
+/// and only the plate of this Mac has colours of its own.
+enum Palette {
+    /// A ground for white lettering, in both looks.
+    static let glaze = Color(.sRGB, red: 0.105, green: 0.300, blue: 0.640)
+    /// The same blue for lettering and small marks on a dark ground.
+    static let bright = Color(.sRGB, red: 0.520, green: 0.690, blue: 0.980)
+    static func mark(_ scheme: ColorScheme) -> Color { scheme == .dark ? bright : glaze }
 
-    init(_ style: PlateStyle) {
-        let g = style.glaze
-        glaze = Color(.sRGB, red: Double(g.x), green: Double(g.y), blue: Double(g.z))
-        // The same hue lifted for small marks on the dark room.
-        func lift(_ v: Float) -> Double { Double(v) * 0.55 + 0.42 }
-        bright = Color(.sRGB, red: lift(g.x), green: lift(g.y), blue: lift(g.z))
-    }
-    func mark(_ scheme: ColorScheme) -> Color { scheme == .dark ? bright : glaze }
+    /// Parts of one whole, the biggest first: the stronger the blue, the bigger the part.
+    static func part(_ i: Int, _ scheme: ColorScheme) -> Color { Color((scheme == .dark ? partsDark : partsLight)[min(3, i)]) }
+    private static let partsLight: [SIMD3<Float>] = [[0.055, 0.245, 0.524], [0.166, 0.388, 0.730], [0.333, 0.525, 0.825], [0.520, 0.663, 0.885]]
+    private static let partsDark: [SIMD3<Float>] = [[0.688, 0.801, 0.976], [0.471, 0.649, 0.927], [0.289, 0.499, 0.826], [0.172, 0.359, 0.649]]
 }
 
-extension EnvironmentValues {
-    @Entry var palette = Palette(.home)
+extension Color {
+    init(_ c: SIMD3<Float>) { self.init(.sRGB, red: Double(c.x), green: Double(c.y), blue: Double(c.z)) }
+}
+
+/// Grounds that things lie on: a sheet of rows, and the heading of a group in it.
+struct Ground: ShapeStyle {
+    var light: Double, dark: Double
+    func resolve(in e: EnvironmentValues) -> Color {
+        e.colorScheme == .dark ? Color(red: dark - 0.007, green: dark, blue: dark + 0.017) : Color(red: light - 0.002, green: light, blue: light + 0.003)
+    }
+}
+extension ShapeStyle where Self == Ground {
+    static var sheet: Ground { Ground(light: 0.996, dark: 0.125) }
+    static var heading: Ground { Ground(light: 0.972, dark: 0.142) }
+    /// A question on top of everything, lighter than what it covers.
+    static var dialog: Ground { Ground(light: 0.997, dark: 0.172) }
 }
 
 struct GlazeButtonStyle: ButtonStyle {
-    @Environment(\.palette) private var palette
     @Environment(\.isEnabled) private var isEnabled
     @State private var hovering = false
 
@@ -85,13 +98,7 @@ struct GlazeButtonStyle: ButtonStyle {
             .padding(.horizontal, 24)
             .frame(height: 42)
             .background {
-                Capsule().fill(palette.glaze)
-                    .overlay { Capsule().fill(.white.opacity(hovering ? 0.12 : 0)) }
-                    .overlay {
-                        Capsule().strokeBorder(
-                            LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0.05)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
-                    }
-                    .shadow(color: palette.glaze.opacity(isEnabled ? 0.35 : 0), radius: hovering ? 14 : 9, y: 5)
+                Capsule().fill(Palette.glaze).overlay { Capsule().fill(.white.opacity(hovering ? 0.12 : 0)) }
             }
             .opacity(isEnabled ? 1 : 0.4)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
