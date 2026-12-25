@@ -4183,8 +4183,12 @@ Töxtatib çiqiş
 Остановить и выйти
 Stop and Quit
 
-Töxtatildi. Qolgan %@ ta narsa joyida turibdi
-Остановлено. Осталось на месте: %1
-Stopped. %1 {1:item is|items are} still in place
+Qolgan %@ ta narsa joyida turibdi
+Осталось на месте: %1
+%1 {1:item is|items are} still in place
+
+%@ tadan %@ tasi tayyor
+Готово %2 из %1
+%2 of %1 done
 """#
 }

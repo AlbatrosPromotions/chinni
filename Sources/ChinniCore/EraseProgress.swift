@@ -1,38 +1,40 @@
 import Darwin
 import Foundation
 
-/// How far the erasing has come. Never runs ahead of the work: an item counts in full only once it is gone.
+/// How far a clean-up or an erasing has come. Never runs ahead of the work: an item counts in full only once it is gone.
 public struct EraseProgress: Sendable, Equatable {
     public let total: Int64
     public let count: Int
     public fileprivate(set) var finished = 0
-    /// What is being erased at the moment.
+    /// What is being moved or erased at the moment.
     public fileprivate(set) var name = ""
     fileprivate var before: Int64 = 0, size: Int64 = 0, current: Int64 = 0
 
     public var bytes: Int64 { min(total, before + min(size, current)) }
+    public var isOver: Bool { finished >= count }
     public var done: Double {
-        guard finished < count else { return 1 }
+        guard !isOver else { return 1 }
         // Things without a size still move it.
         return total > 0 ? Double(bytes) / Double(total) : Double(finished) / Double(max(1, count))
     }
 }
 
-/// Written by the erasing thread, read by the screen, and the way to ask for a stop.
+/// Written by the work, read by the screen, and the way to ask for a stop. Moving to the Trash is counted by items, erasing by files as well.
 public final class EraseMeter: @unchecked Sendable {
     private let lock = NSLock()
     private var state: EraseProgress
     private var isStopped = false
     private var guess: EraseGuess
 
-    public init(_ removed: [Removed], at now: TimeInterval) {
-        state = EraseProgress(total: removed.reduce(0) { $0 + max(0, $1.item.size) }, count: removed.count)
+    public init(_ items: [CleanItem], at now: TimeInterval) {
+        state = EraseProgress(total: items.reduce(0) { $0 + max(0, $1.size) }, count: items.count)
         guess = EraseGuess(at: now)
     }
+    public convenience init(_ removed: [Removed], at now: TimeInterval) { self.init(removed.map(\.item), at: now) }
 
     public var progress: EraseProgress { lock.withLock { state } }
-    /// The item under way is finished first: half of a folder left in the Trash would look as if it could be put back.
-    public func stop() { lock.withLock { isStopped = true } }
+    /// The item under way is finished first: half of a folder left in the Trash would look as if it could be put back. What was over already is not stopped.
+    public func stop() { lock.withLock { if state.finished < state.count { isStopped = true } } }
     public var wasStopped: Bool { lock.withLock { isStopped } }
 
     /// Asked by the screen a few times a second. Nil while it would be a guess.
@@ -42,7 +44,7 @@ public final class EraseMeter: @unchecked Sendable {
         lock.withLock { state.name = item.name; state.size = max(0, item.size); state.current = 0 }
     }
     func add(_ bytes: Int64) { lock.withLock { state.current += bytes } }
-    /// What could not be erased is over too, or the line would never reach its end.
+    /// What could not be moved or erased is over too, or the line would never reach its end.
     public func end() {
         lock.withLock { state.before += state.size; state.size = 0; state.current = 0; state.finished += 1 }
     }

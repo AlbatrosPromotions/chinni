@@ -122,6 +122,8 @@ struct Outcome: Equatable {
     var removed: [Removed] = []
     var failures: [RemovalFailure] = []
     var erased = false
+    /// Ended by the person before all of it was done.
+    var wasStopped = false
     /// Of those moved to the Trash, the ones no longer in it.
     var gone: Set<String> = []
     /// Free space before the erasing and after it, as macOS counts it.
@@ -156,8 +158,6 @@ final class SectionModel: Identifiable {
     var phase = Phase.intro
     var progress = ScanProgress()
     var sweep = 0.0
-    /// The clean-up ends after the item it is at.
-    @ObservationIgnored var isStopping = false
     private(set) var groups: [RowGroup] = []
     private(set) var apps: [InstalledApp] = []
     private(set) var found: Int64 = 0
@@ -166,9 +166,9 @@ final class SectionModel: Identifiable {
     var selection: Set<String> = [] { didSet { recount() } }
     var outcome = Outcome()
     var notice: Phrase?
-    /// There while things from here are being erased from the Trash.
-    var eraser: EraseMeter?
-    var isErasing: Bool { eraser != nil }
+    /// There while things from here are being moved to the Trash or erased from it.
+    var meter: EraseMeter?
+    var isErasing: Bool { phase == .done && meter != nil }
     /// The one kind of things the person is looking at. nil shows all.
     var family: AgentFamily?
     struct Share: Identifiable, Equatable { var id: AgentFamily, size: Int64 }
@@ -343,7 +343,7 @@ final class AppModel {
     }
     /// What is under way is finished, the rest stays where it is.
     func stopWork() {
-        for m in sections.values { m.isStopping = true; m.eraser?.stop() }
+        for m in sections.values { m.meter?.stop() }
         freezer.stop()
     }
 
@@ -697,14 +697,17 @@ final class AppModel {
         guard !items.isEmpty, model.phase == .results else { return }
         let remover = Remover(workspace, git: git, runningApps: { Self.runningApps() })
         model.sweep = 0.02
+        let meter = EraseMeter(items, at: Self.uptime)
+        model.meter = meter
         model.phase = .cleaning
-        model.isStopping = false
         beginWork()
         model.task = Task {
             defer { endWork() }
             var outcome = Outcome(), gone: Set<String> = []
             let began = Date()
-            for (i, item) in items.enumerated() where !model.isStopping {
+            for (i, item) in items.enumerated() where !meter.wasStopped {
+                meter.begin(item)
+                defer { meter.end() }
                 do {
                     let r = try await Task.detached(priority: .userInitiated) { try await remover.moveToTrash(item) }.value
                     outcome.removed.append(r)
@@ -718,7 +721,8 @@ final class AppModel {
                 // The broom never outruns the work, and never jumps ahead of the eye.
                 model.sweep = min(Double(i + 1) / Double(items.count), max(0.02, Date().timeIntervalSince(began) / 2.8))
             }
-            while model.sweep < 1 {
+            // After a stop the plate stays swept as far as the work came.
+            while model.sweep < 1, meter.progress.isOver {
                 try? await Task.sleep(for: .milliseconds(16))
                 model.sweep = min(1, Date().timeIntervalSince(began) / 2.8)
             }
@@ -732,9 +736,11 @@ final class AppModel {
                 map.isStale = true
                 if let disk = DiskSpace.current(at: workspace.home) { own.wipe(disk) }
             }
-            model.outcome = outcome
             let left = items.count - gone.count - outcome.failures.count
-            model.notice = left > 0 ? "Töxtatildi. Qolgan \(left) ta narsa joyida turibdi" : nil
+            outcome.wasStopped = left > 0
+            model.outcome = outcome
+            model.notice = left > 0 ? "Qolgan \(left) ta narsa joyida turibdi" : nil
+            model.meter = nil
             model.phase = .done
             gleam += 1
             refresh()
@@ -750,7 +756,7 @@ final class AppModel {
         let remover = Remover(workspace, git: git, runningApps: { Self.runningApps() })
         beginWork()
         let meter = EraseMeter(removed, at: Self.uptime)
-        model.eraser = meter
+        model.meter = meter
         model.notice = nil
         let home = workspace.home, before = model.outcome.room?.before ?? DiskSpace.current(at: home)?.free
         Task {
@@ -766,7 +772,7 @@ final class AppModel {
                 try? await Task.sleep(for: .milliseconds(700))
                 return (gone, failed)
             }.value
-            model.eraser = nil
+            model.meter = nil
             refresh()
             guard model.phase == .done, model.outcome.removed == all else { return }
             model.outcome.gone.formUnion(gone)

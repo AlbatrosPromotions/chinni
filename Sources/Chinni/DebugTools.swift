@@ -242,7 +242,7 @@ import SwiftUI
             model.eraseTrashed(section); model.eraseTrashed(section)
             print("erasing:", m.isErasing); fflush(stdout)
             // `:halt` presses "Töxtatiş" after two seconds.
-            if step == "halt" { try? await Task.sleep(for: .seconds(2)); m.eraser?.stop() }
+            if step == "halt" { try? await Task.sleep(for: .seconds(2)); m.meter?.stop() }
             while m.isErasing { try? await Task.sleep(for: .milliseconds(20)) }
         }
         print("items:", there.count, "erased:", m.outcome.erased, "notice:", m.notice?.text ?? "-", "left:", there.filter { FileManager.default.fileExists(atPath: $0.path) }.count); fflush(stdout)

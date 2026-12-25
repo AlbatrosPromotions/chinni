@@ -209,7 +209,8 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Release yigʻma va eski versiyalar odatdagidek oldinga chiqadi. Yangilanish sinovi shunday: avval foydalanuvchidan vaqt soʻra.
 - Yigʻish xato bersa, eski nusxani ishga tushirma: skriptda yigʻishdan keyin toʻxtash boʻlsin.
 
-## Savatdan oʻchirishning borishi (`Sources/ChinniCore/EraseProgress.swift`)
+## Tozalash va oʻchirishning borishi (`Sources/ChinniCore/EraseProgress.swift`)
+- Savatga koʻchirish ham, Savatdan oʻchirish ham bitta `EraseMeter` dan foydalanadi (`SectionModel.meter`), ekrani ham bitta (`WorkProgress`). Koʻchirish narsama-narsa sanaladi, oʻchirish fayl-fayl. Toʻxtatish faqat `meter.stop()` orqali, `Task.cancel()` emas.
 - `Eraser` `removefile` bilan oʻchiradi va har fayldan keyin `EraseMeter` ga xabar beradi. Boshqa nomi (hard link) bor fayl sanalmaydi: joyi boʻshamaydi.
 - Narsa toʻliq faqat oʻchib boʻlgach sanaladi, chiziq ishdan oldinga oʻtib ketmaydi.
 - "Töxtatiş" hozirgi narsani oxirigacha oʻchiradi: yarmi oʻchgan papka Savatda butundek koʻrinmasin.

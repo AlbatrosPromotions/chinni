@@ -191,11 +191,22 @@ struct ScanningView: View {
 
 struct CleaningView: View {
     let model: SectionModel
+    /// Most clean-ups are over in a blink, and figures that flash by tell nothing.
+    @State private var meter: EraseMeter?
+
     var body: some View {
         UnderPlate {
             Text(tr("Supurilmoqda")).display(.huge)
-            Text(tr("Fayllar Savatga köçirilmoqda"))
-                .font(.ui(.body)).foregroundStyle(.soft).padding(.top, 8)
+            if let meter {
+                WorkProgress(meter: meter) { tr("\($0.count) tadan \($0.finished) tasi tayyor") }.transition(.opacity)
+            } else {
+                Text(tr("Fayllar Savatga köçirilmoqda")).font(.ui(.body)).foregroundStyle(.soft).padding(.top, 8).transition(.opacity)
+            }
+        }
+        .task {
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled, let m = model.meter, !m.progress.isOver else { return }
+            withAnimation(.easeInOut(duration: 0.25)) { meter = m }
         }
     }
 }
@@ -208,7 +219,7 @@ struct DoneView: View {
     var body: some View {
         let o = model.outcome
         GeometryReader { geo in
-            Group { if let meter = model.eraser { ErasingView(meter: meter) } else { result(o) } }
+            Group { if let meter = model.meter { ErasingView(meter: meter) } else { result(o) } }
                 .frame(maxWidth: 540)
                 .frame(maxWidth: .infinity)
                 .padding(.top, geo.size.height * 0.645)
@@ -223,7 +234,7 @@ struct DoneView: View {
 
     private func result(_ o: Outcome) -> some View {
             VStack(spacing: 0) {
-                Text(o.removed.isEmpty ? tr("Heç narsa köçirilmadi") : tr("Çinnidek toza")).display(.huge)
+                Text(o.wasStopped && !o.erased ? tr("Töxtatildi") : o.removed.isEmpty ? tr("Heç narsa köçirilmadi") : tr("Çinnidek toza")).display(.huge)
                 if !o.removed.isEmpty {
                     Text(summary(o))
                         .font(.ui(.strong))
@@ -231,6 +242,8 @@ struct DoneView: View {
                         .multilineTextAlignment(.center)
                         .padding(.top, 10)
                 }
+                // Right under what was done: what was not.
+                if let notice = model.notice { Text(notice.text).font(.ui(.body)).multilineTextAlignment(.center).padding(.top, 6) }
                 HStack(spacing: 12) {
                     if !o.erased, !o.trashed.isEmpty {
                         // What cannot be brought back never wears the colour of the usual next step.
@@ -244,24 +257,30 @@ struct DoneView: View {
                 } else if o.removed.contains(where: { if case .worktree = $0.item.kind { true } else { false } }) {
                     WatchOffer().padding(.top, 20)
                 }
-                if let notice = model.notice {
-                    Text(notice.text).font(.ui(.note)).multilineTextAlignment(.center).padding(.top, 14)
-                }
                 if !o.failures.isEmpty { FailureList(failures: o.failures).padding(.top, 16) }
             }
     }
 }
 
-/// While things are erased from the Trash: how much, how many, what now, and that leaving the page does not stop it.
 private struct ErasingView: View {
     let meter: EraseMeter
-    @State private var isStopping = false
-
     var body: some View {
         VStack(spacing: 0) {
             Text(tr("Savatdan öçirilmoqda")).display(.huge)
-            TimelineView(.periodic(from: .now, by: 0.2)) { _ in
-                let p = meter.progress, size = Format.progress(p.bytes, of: p.total)
+            WorkProgress(meter: meter) { tr("\($0.count) tadan \($0.finished) tasi öçdi") }
+        }
+    }
+}
+
+/// While things are moved to the Trash or erased from it: how much, how many, what now, and that leaving the page does not stop it.
+private struct WorkProgress: View {
+    let meter: EraseMeter
+    let counted: (EraseProgress) -> String
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.2)) { _ in
+            let p = meter.progress, size = Format.progress(p.bytes, of: p.total), isStopping = meter.wasStopped
+            VStack(spacing: 0) {
                 VStack(spacing: 0) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(size.done).display(.large)
@@ -271,7 +290,7 @@ private struct ErasingView: View {
                     }
                     ProgressLine(done: p.done).padding(.top, 8)
                     HStack {
-                        Text(tr("\(p.count) tadan \(p.finished) tasi öçdi"))
+                        Text(counted(p))
                         Spacer(minLength: 12)
                         if let s = meter.secondsLeft(at: AppModel.uptime) { Text(s < 60 ? tr("\(s) soniya qoldi") : tr("\(Int((Double(s) / 60).rounded(.up))) daqiqa qoldi")) }
                     }
@@ -283,15 +302,15 @@ private struct ErasingView: View {
                 .monospacedDigit()
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.updatesFrequently)
+                .frame(width: 400)
+                Button(tr("Töxtatiş")) { meter.stop() }
+                    .buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction).disabled(isStopping || p.isOver)
+                    .padding(.top, 18)
+                Text(isStopping ? tr("Hozirgi narsa tugagaç töxtaydi") : tr("Boşqa bölimga ötsangiz ham davom etadi"))
+                    .font(.ui(.note)).foregroundStyle(.soft).padding(.top, 10)
             }
-            .frame(width: 400)
-            .padding(.top, 14)
-            Button(tr("Töxtatiş")) { isStopping = true; meter.stop() }
-                .buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction).disabled(isStopping)
-                .padding(.top, 18)
-            Text(isStopping ? tr("Hozirgi narsa tugagaç töxtaydi") : tr("Boşqa bölimga ötsangiz ham davom etadi"))
-                .font(.ui(.note)).foregroundStyle(.soft).padding(.top, 10)
         }
+        .padding(.top, 14)
     }
 }
 
