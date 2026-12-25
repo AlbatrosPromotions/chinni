@@ -3,7 +3,7 @@ import ChinniCore
 import Observation
 
 enum Section: String, CaseIterable, Identifiable {
-    case search, assistant, home, agents, developer, junk, large, copies, apps, freezer, map
+    case search, assistant, home, agents, developer, junk, large, copies, apps, freezer, map, history
     var id: String { rawValue }
 
     /// Not built yet, so the sidebar leaves them out. Take a section out of here once it works.
@@ -25,6 +25,7 @@ enum Section: String, CaseIterable, Identifiable {
         case .apps: tr("Ilovalar")
         case .freezer: tr("Muzlatgiç")
         case .map: tr("Disk xaritasi")
+        case .history: tr("Disk tarixi")
         }
     }
     var symbol: String {
@@ -40,6 +41,7 @@ enum Section: String, CaseIterable, Identifiable {
         case .apps: "square.grid.2x2"
         case .freezer: "snowflake"
         case .map: "chart.pie"
+        case .history: "calendar"
         }
     }
     var headline: String {
@@ -55,6 +57,7 @@ enum Section: String, CaseIterable, Identifiable {
         case .apps: tr("Ilovani izi bilan\nöçiriş")
         case .freezer: tr("Eski loyihalar\nmuzda kutadi")
         case .map: tr("Diskda nima\nqança joy oladi")
+        case .history: tr("Disk nega\ntölib qoldi?")
         }
     }
     var intro: String {
@@ -70,6 +73,7 @@ enum Section: String, CaseIterable, Identifiable {
         case .apps: tr("Ilova bilan birga uning keş, sozlama va boşqa qoldiqlarini ham topadi.")
         case .freezer: tr("Uzoq tegilmagan loyihalar siqilib, bitta faylga joylanadi. Git tarixi va saqlanmagan işlar aynan qoladi, kerak bölganda loyiha bir bosişda joyiga qaytadi.")
         case .map: tr("Har bir papka lagandagi bir bölak: qança katta bölsa, şunça köp joy olgan. Bosib içiga kirasiz, heç narsa öçmaydi.")
+        case .history: tr("Oxirgi 30 kun fayllar diskka tuşgan sanadan tiklanadi, keyin Çinni har kunni özi yozib boradi: kim, qaysi kuni, qança joy oldi. Heç narsa öçmaydi.")
         }
     }
     @MainActor var style: PlateStyle {
@@ -85,6 +89,7 @@ enum Section: String, CaseIterable, Identifiable {
         case .apps: .apps
         case .freezer: .freezer
         case .map: .map
+        case .history: .history
         }
     }
 }
@@ -254,6 +259,7 @@ final class AppModel {
     var isSharingPlate = false
     let search = SearchModel()
     let map = MapModel()
+    let history = HistoryModel()
     let assistant = AssistantModel()
     let freezer = FreezerModel()
     /// Parts read at least once since the app opened.
@@ -267,7 +273,10 @@ final class AppModel {
         #if DEBUG
         // A pretend Mac for trying the app without touching real files.
         if let path = ProcessInfo.processInfo.environment["CHINNI_SANDBOX"] {
-            workspace = .sandbox(URL(filePath: path))
+            var pretend = Workspace.sandbox(URL(filePath: path))
+            // Pretend files, but the Trash of macOS itself: `CHINNI_REAL_TRASH=1`.
+            if ProcessInfo.processInfo.environment["CHINNI_REAL_TRASH"] != nil { pretend.trashOverride = nil }
+            workspace = pretend
         } else { workspace = .live }
         #else
         workspace = .live
@@ -277,6 +286,7 @@ final class AppModel {
         search.workspace = workspace
         assistant.app = self
         refresh()
+        Task { await openHistory() }
     }
 
     subscript(_ s: Section) -> SectionModel { sections[s]! }
@@ -301,7 +311,7 @@ final class AppModel {
 
     func refresh() {
         disk = DiskSpace.current(at: workspace.home)
-        if let disk { own.look(at: disk) }
+        if let disk { own.look(at: disk); history.look(at: BarStore().history, total: disk.total) }
         lookIntoFreezer()
         fullAccess = Self.hasFullAccess()
         if fullAccess { UserDefaults.standard.removeObject(forKey: AccessNote.asked) }
@@ -369,8 +379,8 @@ final class AppModel {
         let report = counter()
         switch section {
         case .home, .search, .assistant: return
-        case .map:
-            map.show(try await DiskMapScanner(workspace, fullAccess: Self.hasFullAccess()).scan(disk: DiskSpace.current(at: workspace.home), progress: report))
+        case .map, .history:
+            try await readDisk(for: section, progress: report)
             return
         case .agents:
             async let traces = AgentScanner(workspace, runningApps: running).scan(progress: counter())
@@ -399,6 +409,34 @@ final class AppModel {
         }
         read.insert(section)
         refreshSearch()
+    }
+
+    /// One walk over the disk serves both the map and the history.
+    private func readDisk(for section: Section, isQuiet: Bool = false, progress: @escaping ProgressHandler) async throws {
+        let scanner = DiskMapScanner(workspace, fullAccess: Self.hasFullAccess())
+        guard let disk = DiskSpace.current(at: workspace.home) else {
+            if section == .map { map.show(try await scanner.scan(disk: nil, progress: progress)) }
+            return
+        }
+        let workspace = workspace, since = history.diary.since()
+        let found = try await Task.detached(priority: isQuiet ? .utility : .userInitiated) { try await scanner.read(since: since, disk: disk, isQuiet: isQuiet, progress: progress) }.value
+        if section == .map { map.show(found.map) }
+        let kept = try await DiaryWork.write((found.reading, found.arrivals), in: workspace)
+        // A look that ran behind the finished picture changes its figures, not its place.
+        history.show(kept.diary, levels: kept.levels, total: disk.total, anew: !isQuiet)
+        if self[.history].phase == .intro { self[.history].phase = .results }
+    }
+
+    private func openHistory() async {
+        await history.open(in: workspace, id: BarControl.mainID)
+        if !history.isEmpty, self[.history].phase == .intro { self[.history].phase = .results }
+    }
+
+    /// Looks again without taking the known days off the screen: when asked, or when the last look is some hours old.
+    func refreshHistory(always: Bool = false) {
+        guard self[.history].phase == .results, !history.isRefreshing else { return }
+        guard always || -(history.diary.lastRead ?? .distantPast).timeIntervalSinceNow > 4 * 3600 else { return }
+        history.refresh { [self] in try? await readDisk(for: .history, isQuiet: !always) { _ in } }
     }
 
     /// Turns one scanner's running totals into steps, so several can add up in one counter.
@@ -481,10 +519,17 @@ final class AppModel {
     func follow(_ url: URL) {
         guard url.scheme == BarControl.scheme else { return }
         if url.host() == "plate" { showPlate(); return }
+        if url.host() == "history" { showHistory(); return }
         let section: Section? = switch url.host() { case "check": .home; case "map": .map; default: nil }
         guard let section else { return }
         current = section
         if [.intro, .results].contains(self[section].phase) { scan(section) }
+    }
+
+    /// The known days come up at once; only an empty diary has to be begun.
+    func showHistory() {
+        current = .history
+        if history.isEmpty, self[.history].phase == .intro { scan(.history) } else { refreshHistory() }
     }
 
     /// Only when nothing is under way in "Umumiy".
@@ -499,7 +544,7 @@ final class AppModel {
         let model = self[section]
         model.task?.cancel()
         if section == .search { return }
-        model.phase = (section == .map ? map.isEmpty : section == .freezer ? freezer.isEmpty : model.items.isEmpty) ? .intro : .results
+        model.phase = (section == .map ? map.isEmpty : section == .history ? history.isEmpty : section == .freezer ? freezer.isEmpty : model.items.isEmpty) ? .intro : .results
     }
 
     // MARK: Cleaning

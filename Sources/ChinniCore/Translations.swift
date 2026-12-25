@@ -3159,6 +3159,10 @@ qisqardi, %@ ta loyiha muzda
 выиграно сжатием, во льду %1 {1:проект|проекта|проектов}
 saved by compression, %1 {1:project|projects} on ice
 
+Muzda loyiha qolmadi
+Во льду проектов не осталось
+No projects left on ice
+
 Muzlatadigan loyiha yöq
 Замораживать нечего
 Nothing to freeze
@@ -3326,5 +3330,229 @@ Something needs a look
 Qolganining asli Savatda turibdi.
 Оригиналы остальных ещё в Корзине.
 The other originals are still in the Trash.
+
+Disk tarixi
+История диска
+Disk history
+
+Disk nega\ntölib qoldi?
+Почему диск\nзаполнился?
+Why did my\ndisk fill up?
+
+Oxirgi 30 kun fayllar diskka tuşgan sanadan tiklanadi, keyin Çinni har kunni özi yozib boradi: kim, qaysi kuni, qança joy oldi. Heç narsa öçmaydi.
+Последние 30 дней восстановятся по датам, когда файлы попали на диск. Дальше Çinni сам записывает каждый день: кто, когда и сколько места занял. Ничего не удаляется.
+The last 30 days are restored from the dates files reached the disk. After that Çinni writes down each day by itself: who took how much, and when. Nothing is deleted.
+
+Oxirgi haftada kim qöşdi
+Кто прибавил за неделю
+Who added most this week
+
+Kim qöşganini köriş
+Кто занял место
+See who added it
+
+Disk tölişidan oldin ogohlantirsin
+Предупредить, пока диск не заполнился
+Warn me before the disk is full
+
+Yakşanba kuni
+В воскресенье
+On Sunday
+
+Duşanba kuni
+В понедельник
+On Monday
+
+Seşanba kuni
+Во вторник
+On Tuesday
+
+Çorşanba kuni
+В среду
+On Wednesday
+
+Payşanba kuni
+В четверг
+On Thursday
+
+Juma kuni
+В пятницу
+On Friday
+
+Şanba kuni
+В субботу
+On Saturday
+
+%@ kuni
+%1
+On %1
+
+bugun, %@
+сегодня, %1
+today, %1
+
+yakşanba
+воскресенье
+Sunday
+
+duşanba
+понедельник
+Monday
+
+seşanba
+вторник
+Tuesday
+
+çorşanba
+среда
+Wednesday
+
+payşanba
+четверг
+Thursday
+
+juma
+пятница
+Friday
+
+şanba
+суббота
+Saturday
+
+iPhone nusxalari
+Копии iPhone
+iPhone backups
+
+Fotolar
+Фото
+Photos
+
+Mail
+Почта
+Mail
+
+Messages
+Сообщения
+Messages
+
+Xotiradan köçgani
+Вытеснено из памяти
+Moved out of memory
+
+Mayda narsalar
+Мелочи
+Small things
+
+AI agentlar oçgan nusxalar
+Копии проектов, созданные ИИ-агентами
+Copies made by AI agents
+
+macOS xotiradan diskka köçirgan qism
+То, что macOS перенесла из памяти на диск
+What macOS moved from memory to the disk
+
+Bir neça nusxa birga işlatadigan joy
+Место, общее для нескольких копий
+Space that several copies share
+
+Yangilanişlar, vaqtinçalik fayllar va oçilmaydigan papkalar
+Обновления, временные файлы и закрытые папки
+Updates, temporary files and folders that cannot be opened
+
+Har biri 20 MB dan kiçik özgarişlar
+Изменения меньше 20 МБ каждое
+Changes smaller than 20 MB each
+
+%@ %@\n%@ yozgan
+%1 записано\n%3: %2
+%1 %2\nwrote %3
+
+%@ %@\n%@ qöşdi
+%1 прибавилось\n%3: %2
+%1 %2\nadded %3
+
+%@ %@\nqöşildi: %@
+%1 прибавилось\n%2: %3
+%1 %2\nwas added: %3
+
+Oxirgi %@ kunda %@\nqöşildi: %@
+За {1:последний|последние|последние} %1 {1:день|дня|дней}\n+%2: %3
+In the last %1 {1:day|days}\n%2 was added: %3
+
+Oxirgi kunlarda\nkatta özgariş yöq
+За последние дни\nбольших перемен нет
+No big changes\nin recent days
+
+Kuniga örtaça %@ qöşilyapti. Şunday ketsa, disk %@ kundan keyin, %@ kuni töladi.
+В среднем прибавляется %1 в день. При таком темпе диск заполнится через %2 {2:день|дня|дней}, %3.
+About %1 is added a day. At this pace the disk is full in %2 {2:day|days}, on %3.
+
+%@, disk töladi
+%1, диск полон
+%1, disk full
+
+Hamma kunlar
+Все дни
+All days
+
+Bu kuni sezilarli özgariş bölmagan
+В этот день заметных перемен не было
+Nothing much changed on this day
+
+eng köpi %@ kuni
+больше всего %1
+most on %1
+
+%@gaça tiklangan
+до %1 восстановлено
+restored up to %1
+
+%@gaça bölgan kunlar fayllar diskka tuşgan sanadan tiklandi. Undan oldin öçirilganlari körinmaydi, keyingi kunlar esa aniq ölçanadi.
+Дни до %1 восстановлены по датам, когда файлы попали на диск. Удалённое раньше не видно, а следующие дни измеряются точно.
+Days before %1 were restored from the dates files reached the disk. What was deleted earlier is not visible; later days are measured exactly.
+
+Bugungi holat ölçanyapti
+Измеряем сегодняшний день
+Measuring today
+
+Diskning oxirgi %@ kuni
+{1:Последний|Последние|Последние} %1 {1:день|дня|дней} диска
+The disk’s last %1 {1:day|days}
+
+Bugun töladi
+Заполнится сегодня
+Full today
+
+Disk nega töldi
+Почему диск заполнился
+Why the disk filled up
+
+Disk %@ kunda töladi
+Места хватит на %1 {1:день|дня|дней}
+Disk full in %1 {1:day|days}
+
+Disk bugun töladi
+Диск заполнится сегодня
+Disk full today
+
+Har kuni yozib borsin
+Записывать каждый день
+Write down every day
+
+Ikki hafta qolganda bitta xabar keladi: neça kun qolgani va kim eng köp joy olayotgani. Haftasiga köpi bilan bir marta.
+Когда останется две недели, придёт одно уведомление: сколько дней осталось и кто занимает больше всего. Не чаще раза в неделю.
+One notice when two weeks are left: how many days remain and who takes the most space. Once a week at most.
+
+Kuniga bir marta diskni jimgina ölçaydi. Yozuv faqat şu Macʼda turadi, içida papka nomlari va hajmlari bor.
+Раз в день тихо измеряет диск. Запись хранится только на этом Mac, в ней имена папок и их размеры.
+Measures the disk quietly once a day. The record stays on this Mac only and holds folder names and their sizes.
+
+Kuniga örtaça %@ qöşilyapti. Kim qöşayotganini körsataman.
+В среднем прибавляется %1 в день. Покажу, кто занимает место.
+About %1 is added a day. I’ll show you who is adding it.
+
+Kuniga örtaça %@ qöşilyapti. Oxirgi haftada eng köpi: %@, %@.
+В среднем прибавляется %1 в день. Больше всего за неделю: %2, %3.
+About %1 is added a day. Most this week: %2, %3.
 """#
 }

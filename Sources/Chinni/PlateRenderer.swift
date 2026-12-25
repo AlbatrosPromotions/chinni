@@ -49,6 +49,8 @@ struct PlateStyle: Equatable {
     /// Winter sky and rowan berries: six-pointed crystals, because snow has no other.
     static let freezer = PlateStyle(motif: 12, glaze: [0.165, 0.330, 0.480], accent: [0.660, 0.130, 0.170])
     static let map = PlateStyle(motif: 8, glaze: [0.030, 0.300, 0.480], accent: [0.780, 0.500, 0.120])
+    /// The pomegranate red and saffron of abr silk, with thirty days round the rim.
+    static let history = PlateStyle(motif: 11, glaze: [0.560, 0.095, 0.330], accent: [0.830, 0.540, 0.130])
     /// Black slip and tomato red, after the inscribed Samanid plates of Afrasiab: this one is about words.
     static let search = PlateStyle(motif: 5, glaze: [0.215, 0.125, 0.115], accent: [0.640, 0.170, 0.090])
 }

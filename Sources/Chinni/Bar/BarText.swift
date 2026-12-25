@@ -113,9 +113,10 @@ import Foundation
         case .processor: tr("Protsessor töla band")
         case .housekeeping: tr("macOS özi işlayapti")
         case .lowPower: tr("Quvvat tejalyapti")
+        case .filling(let days, _): Watch.title(filling: days)
         }
     }
-    static func reason(_ d: Diagnosis?, _ v: Vitals?) -> String {
+    static func reason(_ d: Diagnosis?, _ v: Vitals?, grower: DiskSum? = nil) -> String {
         guard let d, let v else { return tr("Bir soniya.") }
         let who: String? = switch d.step {
         case .stop(let l): tr("\(l.count) ta unutilgan server")
@@ -143,6 +144,7 @@ import Foundation
             case .update: tr("macOS yangilaniş ustida işlayapti. Özi tugaydi, kutiş kifoya.")
             case .cloud: tr("iCloud fayllarni moslayapti. Özi tugaydi, kutiş kifoya.")
             }
+        case .filling(_, let perDay): return Watch.text(perDay: perDay, who: grower)
         case .lowPower: return tr("Batareya uzoqroq yetsin deb Mac sekinroq işlayapti.")
         }
     }
@@ -150,6 +152,7 @@ import Foundation
         switch s {
         case .none, .wait: nil
         case .clean: tr("Joy böşatiş")
+        case .history: tr("Kim qöşganini köriş")
         case .close(let p): tr("\(name(p))ni yopiş")
         case .stop(let l): l.count == 1 ? tr("\(String(l[0].port))-portni töxtatiş") : tr("\(l.count) ta serverni töxtatiş")
         case .look: tr("Loyihalarni köriş")

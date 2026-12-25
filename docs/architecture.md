@@ -77,7 +77,7 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - Savat hajmini asosiy ilova sanaydi (`--trash-size`), chunki toʻliq disk ruxsati unda. Kirishda ochilishni ham u roʻyxatga oladi (`--bar-login`). Ikkalasi `OwnName` orqali, oʻz nomidan ishga tushadi.
 - Disk qachon toʻlishi kunlik boʻsh joydan hisoblanadi, kamida 5 kun kerak. Katta tozalash boʻlgan kunlar hisobga kirmaydi.
 - Internet tezligi faqat bosilganda, macOSʼning `networkQuality` vositasi bilan oʻlchanadi.
-- Sinash (DEBUG): `--vitals` hamma qiymatni yozadi. `CHINNI_BAR=home|disk|… .build/debug/Chinni --bar` panelni boshqa oynalar ortida ochadi, `CHINNI_BAR_DEMO=calm|busy|full` soxta maʼlumot beradi, `CHINNI_BAR_PLAY="move 90 370; click"` haqiqiy sichqonchaga tegmasdan bosib koʻradi. Tayyor nusxada `CHINNI_BAR_TRY="click; wait 5; esc"` menyudagi belgining oʻzini bosadi.
+- Sinash (DEBUG): `--vitals` hamma qiymatni yozadi. `CHINNI_BAR=home|disk|… .build/debug/Chinni --bar` panelni boshqa oynalar ortida ochadi, `CHINNI_BAR_DEMO=calm|busy|full|filling` soxta maʼlumot beradi, `CHINNI_BAR_PLAY="move 90 370; click"` haqiqiy sichqonchaga tegmasdan bosib koʻradi. Tayyor nusxada `CHINNI_BAR_TRY="click; wait 5; esc"` menyudagi belgining oʻzini bosadi.
 - Kirishda ochilish faqat Developer ID bilan imzolangan nusxada ishlaydi. Mahalliy imzoda macOS "Operation not permitted" deydi, panel esa ochilaveradi.
 
 ## Dasturchi axlati (`DeveloperScanner`, `DeveloperTools`)
@@ -138,9 +138,23 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Hajm: 96 ta tasodifiy boʻlak (hajmga qarab tanlangan) siqib koʻriladi. Koʻrsatilgan raqam taxmin, "~" bilan. Klon fayllar hisobga kirmaydi, chunki ular joy boʻshatmaydi.
 - Muzlatgich papkasi `SafetyGuard` da `.thawed` dan boshqa hamma turga yopiq, katta fayllar, bir xil fayllar va qidiruv ham uni oʻtkazib yuboradi.
 - Qaytarib boʻlmaydigan narsa muzlatishdan oldin rad etiladi: yoʻli juda uzun fayl, yozishni taqiqlagan ACL, odam aʼzo boʻlmagan guruhga alohida huquq bergan fayl.
-- Toʻliq disk ruxsati boʻlmasa, macOS Savat roʻyxatini yopadi, lekin dastur oʻzi koʻchirgan papkani oʻqiy va qaytara oladi. Bu kichik alohida dastur bilan sinalgan (2026-12-25, macOS 27.3), Çinnining oʻzi bilan emas.
+- Toʻliq disk ruxsati boʻlmasa, macOS Savat roʻyxatini yopadi, lekin dastur oʻzi koʻchirgan papkani oʻqiy va qaytara oladi. Shu ruxsatsiz, haqiqiy Savat bilan Çinnining oʻzida sinalgan (2026-12-25, macOS 27.3): kichik sinov loyihasi muzlatildi, asli Savatdan oʻchirildi, loyiha arxivdan aynan qaytdi. Asl oʻzgargan boʻlsa Savatdan joyiga qaytarish esa faqat sandbox va testlarda. Takrorlash: `CHINNI_SANDBOX` yoniga `CHINNI_REAL_TRASH=1`, dastur boshqa bundle id bilan.
 - Olinmaydigan loyihalar: hozir ishlatilayotgan, tashqarida worktreeʼsi bor yoki boshqasining git tarixi unga tayangan, iCloud papkasidagi, siqishdan foyda yoʻq.
 - Ayoz (`Frost`) bir marta hisoblanadi: igna qachon paydo boʻlishi (`birth`) saqlanadi, laganda ham, kartada ham faqat `frost` 0…1 oʻzgaradi. Kartaning naqshi loyiha nomidan chiqadi, doim bir xil.
+
+## Disk tarixi (`Sources/ChinniCore/History`, `Sources/Chinni/History`)
+- Savol bitta: "disk nega toʻldi?". Disk xaritasi bilan bitta oʻqishdan chiqadi (`DiskMapScanner.read`), shuning uchun ikkalasi bir marta kezadi va bir xil son beradi.
+- Birinchi kundanoq tarix bor: APFS har fayl papkaga qachon kelganini saqlaydi (`ATTR_CMN_ADDEDTIME`). Undan oxirgi 30 kun tiklanadi (`Arrival`, `isTraced`). Oʻchirilgan narsadan iz qolmaydi, oyna buni ochiq aytadi va birinchi kun "yozgan" deydi, "qoʻshdi" demaydi.
+- Keyingi kunlar aniq: ikki oʻqish orasidagi farq kim qancha oʻsganini, kelish sanasi va kunlik boʻsh joy qaysi kuni ekanini aytadi (`DiskDiary.note`). Ochilmagan papka "yoʻqoldi" deb hisoblanmaydi.
+- Kimniki ekanini `DiskOwners` yoʻldan topadi: dastur, loyiha papkasi, worktree, fotolar. Nomaʼlumi "macOS va boshqalar" boʻlib qoladi va javobga chiqmaydi (`isVague`).
+- Yozuv: `Application Support/uz.chinni.app` da bitta fayl, faqat shu Macʼda. Unga faqat `DiaryKeeper` orqali yoziladi: ilova, menyu qatori va `--watch` bir vaqtda yozsa ham sahifa yoʻqolmaydi.
+- Kuniga bir marta oʻqiladi (`DiaryRule`: 20 soat, batareyada 72). Menyu qatori asosiy ilovani `--diary` bilan chaqiradi, chunki toʻliq disk ruxsati unda. Odam boʻlimni bir marta ochmaguncha va ruxsat boʻlmasa oʻqilmaydi. "Har kuni yozib borsin" oʻchirilsa ham.
+- Bashorat `DiskHistory.forecast` dan. Bitta katta oʻrnatish surʼat hisoblanmaydi. 14 kundan uzogʻi faqat soʻz bilan aytiladi (`Ribbon.sight`).
+- Ogohlantirish (`FillWatch`, `Watch`): odam yoqsa, 14 kun qolganda bitta xabar, haftasiga koʻpi bilan bir marta; uch kun qolganda yana bitta. Panelda `Diagnosis.Cause.filling` boshqa muammo boʻlmasa chiqadi.
+- Tasma (`Ribbon`, `RibbonShader`): har kun bitta sarv, balandligi GB ga aniq mutanosib, butun oy bitta oʻlchovda. Ketgani yuqoridan ichi boʻsh osilib turadi, tiklangan kunlar chiziqli. Oʻngdagi toʻqilmagan iplar qolgan kunlar, gʻoʻlacha disk toʻladigan kun. Oʻrinlar bitta joyda, `RibbonFrame` da.
+- Metalʼda `thread` band soʻz. Tasma toʻqilib boʻlgach chizish toʻxtaydi, sichqoncha kelsa yana uygʻonadi.
+- Hech narsa oʻchirmaydi. Tozalay oladigan boʻlimga havola beradi (`MapModel.cleaner`).
+- Sinash (DEBUG): `CHINNI_WALK=history:demo|first|day|lit|steady` uydirma oy bilan. `--history` haqiqiy diskni oʻqib, birinchi sahifani yozib beradi, hech narsa saqlamaydi. Panel: `CHINNI_BAR_DEMO=filling`.
 
 ## AI yordamchi (`Sources/ChinniCore/Assistant`, `Assistant*.swift`)
 - Yoʻl: savol → Çinni bilganlarini yigʻadi (`MacFacts`) → odam nima ketishini koʻradi va belgidan chiqaradi → `AIClient` → `Plan.read` → roʻyxat → odatdagi tasdiq, `Remover`, `SafetyGuard`. AI hech narsani oʻchirmaydi, yopmaydi va belgilamaydi.

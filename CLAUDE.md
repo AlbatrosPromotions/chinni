@@ -25,6 +25,7 @@ Tanishlarga tekin tarqatiladi. Nomi "chinnidek toza" iborasidan; har boʻlimning
 - `Sources/ChinniCore/Naqsh.swift`, `PlateLife.swift`, `Sources/Chinni/Plate`: har Macʼning oʻz lagani (naqsh, gullash va chang, chizish, sahifasi, ulashish). Naqsh tanlovlari tartibini oʻzgartirma
 - `Sources/ChinniCore/SmartSearch.swift`: gapni tushunish va qidirish. `Sources/Chinni/Search.swift`: qidiruv oynasi
 - `Sources/ChinniCore/DiskMap.swift`, `Sources/Chinni/Map*.swift`: disk xaritasi (oʻlchash, boʻlaklarni chizish, oyna)
+- `Sources/ChinniCore/History`, `Sources/Chinni/History`: disk tarixi (kim, qaysi kuni, qancha joy olgani; bashorat; tasma)
 - `Sources/ChinniCore/CopyScanner.swift`, `Sources/Chinni/Copies.swift`: bir xil fayllar (topish, oʻchirishdan oldingi tekshiruv, rasmli roʻyxat)
 - `Sources/ChinniCore/Vitals`, `Sources/Chinni/Bar`: menyu qatoridagi panel (oʻlchash, sabab topish, panel oynasi)
 - `Sources/ChinniCore/Assistant`, `Sources/Chinni/Assistant*.swift`: AI yordamchi (soʻrov, nima yuborilishi, rejani tekshirish, oyna). Kalitsiz sinash: `scripts/pretend-ai.py`

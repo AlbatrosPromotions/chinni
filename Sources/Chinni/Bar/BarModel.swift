@@ -30,6 +30,8 @@ final class BarModel {
     private(set) var moments: [Moment] = []
     private(set) var downs: [Double] = []
     private(set) var history: DiskHistory
+    /// Who added most to the disk in the last week.
+    private(set) var growers: [DiskSum] = []
     private(set) var trash: Int64?
     private(set) var speed = Speed.unknown
     private(set) var awakeUntil: Date?
@@ -124,9 +126,21 @@ final class BarModel {
             history.note(free, on: DiskHistory.day())
             store.history = history
             lookAtPlate(for: true)
+            keepDiary()
         }
         lookAtPlate()
         changed?()
+    }
+
+    @ObservationIgnored private var isKeeping = false
+    /// Once a day the main app is asked to write down who took the space. It reads quietly, so nobody notices.
+    private func keepDiary() {
+        guard !isKeeping, store.isDiaryDue else { return }
+        isKeeping = true
+        Task {
+            await BarControl.keepDiary()
+            isKeeping = false
+        }
     }
 
     /// Dust and flowers as the main window shows them.
@@ -158,6 +172,9 @@ final class BarModel {
             slowAt = .now
             Task { [weak self, monitor] in self?.slow = await monitor.slow() }
             Task { [weak self] in self?.trash = await BarControl.trashSize() }
+            Task { [weak self] in
+                self?.growers = await Task.detached(priority: .utility) { FillWatch.growers(DiaryWork.keeper(in: .live).load()) }.value
+            }
         }
     }
 
@@ -175,6 +192,10 @@ final class BarModel {
             isWiped = true
             say(tr("\(Format.size(new - old)) joy böşadi"))
         }
+        // The monitor sees only this moment; how fast the disk fills is known here.
+        var v = v
+        v.signs.forecast = history.forecast(total: v.disk?.total ?? 0)
+        v.diagnosis = .of(v.signs)
         vitals = v
         self.isWhole = isWhole
         guard isWhole else { return }
@@ -184,10 +205,11 @@ final class BarModel {
     }
 
     #if DEBUG
-    func pose(_ v: Vitals, slow: Slow, history: DiskHistory, trash: Int64, moments: [Moment], downs: [Double]) {
+    func pose(_ v: Vitals, slow: Slow, history: DiskHistory, trash: Int64, moments: [Moment], downs: [Double], growers: [DiskSum]) {
         isPretending = true
+        self.history = history; self.growers = growers
         show(v, isWhole: true)
-        self.slow = slow; self.history = history; self.trash = trash; self.moments = moments; self.downs = downs
+        self.slow = slow; self.trash = trash; self.moments = moments; self.downs = downs
     }
     /// Does to the made-up Mac what the answer would do to a real one.
     private func pretend(toDo work: Question.Work) {
@@ -247,6 +269,7 @@ final class BarModel {
         switch step {
         case .none, .wait: break
         case .clean: BarControl.openMain("check")
+        case .history: BarControl.openMain("history")
         case .close(let p): ask(quit: p)
         case .stop(let l): ask(stop: l, id: "forgotten")
         case .look(let b): go(.work); opened = b.id
@@ -429,7 +452,7 @@ extension DiskSpace {
 /// Kept with the main app's own settings, so both see the same.
 @MainActor struct BarStore {
     nonisolated(unsafe) private let d: UserDefaults
-    init() { d = BarControl.isHelper ? UserDefaults(suiteName: BarControl.mainID) ?? .standard : .standard }
+    nonisolated init() { d = BarControl.isHelper ? UserDefaults(suiteName: BarControl.mainID) ?? .standard : .standard }
 
     /// The person wants it in the menu bar.
     var wanted: Bool {
@@ -471,9 +494,10 @@ extension DiskSpace {
         get { d.string(forKey: "bar.version") }
         nonmutating set { d.set(newValue, forKey: "bar.version") }
     }
+    var isDiaryDue: Bool { DiaryWork.isDue(d) }
     /// What the daily look at worktrees last found, in bytes.
     var pile: Int64 { Int64(d.integer(forKey: "watch.pile")) }
-    var history: DiskHistory {
+    nonisolated var history: DiskHistory {
         get {
             let flat = d.array(forKey: "disk.history") as? [Int] ?? []
             return DiskHistory(stride(from: 0, to: flat.count - 1, by: 2).map { .init(day: flat[$0], free: Int64(flat[$0 + 1])) })

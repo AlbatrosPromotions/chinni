@@ -165,6 +165,14 @@ private struct DiskPage: View {
                      from: BarText.daysAgo(today - first.day), to: BarText.daysAgo(0)) { BarText.moment(days[$0], today: today) }
             }
         }
+        if !model.growers.isEmpty {
+            Caption(tr("Oxirgi haftada kim qöşdi"))
+            VStack(spacing: 2) {
+                ForEach(model.growers.prefix(3)) { g in
+                    RunRow(id: "grower-\(g.owner.word)", name: HistoryText.name(g.owner), value: HistoryText.added(g.net), deeds: [Deed(tr("Disk tarixi")) { BarControl.openMain("history") }]) { Tag(symbol: symbol(g.owner)) }
+                }
+            }
+        }
         Caption(tr("Nima joy olyapti"))
         VStack(spacing: 2) {
             if model.store.pile > 0 {
@@ -181,6 +189,20 @@ private struct DiskPage: View {
                 Fact(name: tr("Özi haqida xabari"), value: h.warns ? tr("Muammo bor, nusxa oling") : tr("Soğlom"), isWarning: h.warns)
             }
         }
+    }
+}
+
+private func symbol(_ o: DiskOwner) -> String {
+    switch o {
+    case .program: "app.dashed"
+    case .worktrees: "arrow.triangle.branch"
+    case .backups: "iphone"
+    case .photos: "photo"
+    case .mail: "envelope"
+    case .messages: "message"
+    case .trash: "trash"
+    case .swap: "memorychip"
+    case .place, .shared, .system, .small: "folder"
     }
 }
 

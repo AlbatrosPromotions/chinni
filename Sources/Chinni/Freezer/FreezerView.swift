@@ -9,7 +9,12 @@ struct FreezerView: View {
     var body: some View {
         let f = app.freezer, m = app[.freezer]
         VStack(spacing: 0) {
-            ResultsHeader(bytes: f.inside.isEmpty ? gain(f) : f.saved, caption: caption(f), rescan: f.projects == nil ? nil : { app.scan(.freezer) })
+            if f.inside.isEmpty, f.projects == nil {
+                // Nobody has looked for projects yet, so there is no number to show.
+                Text(tr("Muzda loyiha qolmadi")).display(32).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 50).padding(.bottom, 20).padding(.trailing, 230)
+            } else {
+                ResultsHeader(bytes: f.inside.isEmpty ? gain(f) : f.saved, caption: caption(f), rescan: f.projects == nil ? nil : { app.scan(.freezer) })
+            }
             if !f.frozen.isEmpty { Shelf().padding(.bottom, 18) }
             if let projects = f.projects {
                 if projects.isEmpty { nothing } else {

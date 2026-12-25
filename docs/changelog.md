@@ -2,6 +2,9 @@
 
 ## Keyingi versiya
 - Muzlatgich: uzoq tegilmagan loyihalar oʻchirilmasdan bitta faylga siqiladi, git tarixi, saqlanmagan ishlar, ruxsat va havolalar bilan. Asli faqat arxiv baytma-bayt tekshirilgandan keyin Savatga koʻchadi. Kerak boʻlganda bir bosishda joyiga qaytadi, Çinni boʻlmasa macOS oʻzi ochadi.
+- Disk tarixi: "disk nega toʻldi?" degan savolga aniq javob ("Seshanba kuni Xcode 14,2 GB qoʻshdi"). Oxirgi 30 kun abr atlasi koʻrinishidagi tasmada: har kun bitta sarv, balandligi oʻsha kuni qoʻshilgan joy. Kunga yoki dasturga bosilsa, faqat oʻshaniki yorishadi.
+- Tarix birinchi kundanoq bor: oxirgi 30 kun fayllar diskka tushgan sanadan tiklanadi, keyingi kunlar aniq oʻlchanadi.
+- Bashorat: shu surʼatda disk necha kunda va qaysi sanada toʻlishi ilovada, menyu qatoridagi panelda va, yoqilsa, ikki hafta oldin xabar boʻlib aytiladi. Panelda oxirgi haftada kim eng koʻp qoʻshgani ham bor.
 - Jonli lagan: har bir Macʼning oʻz oʻzbek naqshi bor va u hech qachon oʻzgarmaydi. Birinchi tozalashda chang ostidan chiqadi, disk toza tursa oʻttiz kun davomida gullaydi, disk toʻlsa yana chang bosadi. "Umumiy"dagi laganga bosilsa, naqsh qaysi maktabdan ekani va har gulning maʼnosi koʻrinadi.
 - Laganni doʻstlarga rasm yoki 7 soniyalik video qilib yuborish mumkin. Ichida Mac va fayllar haqida hech narsa yoʻq.
 - Menyu qatoridagi belgi va panelda ham shu Macʼning lagani turadi.

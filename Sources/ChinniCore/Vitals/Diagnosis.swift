@@ -12,6 +12,8 @@ public struct Diagnosis: Sendable, Equatable {
         /// The disk has almost no room, and macOS needs some to breathe.
         case disk
         case processor
+        /// Nothing hurts yet, but at this pace the disk is full in so many days.
+        case filling(days: Int, perDay: Int64)
         /// macOS is busy with work that ends by itself.
         case housekeeping(Chore)
         /// The person asked for this.
@@ -21,6 +23,8 @@ public struct Diagnosis: Sendable, Equatable {
     public enum Step: Sendable, Equatable {
         case none, wait
         case clean
+        /// See who has been taking the space.
+        case history
         /// Close this program, or look into it when closing is not simple.
         case close(Program)
         /// End these servers, forgotten for days.
@@ -44,6 +48,7 @@ extension Diagnosis {
         public var memory = MemoryState()
         public var thermal = ProcessInfo.ThermalState.nominal
         public var disk: DiskSpace?
+        public var forecast = DiskHistory.Forecast.steady
         public var lowPower = false
         public var programs: [Program] = []
         public var benches: [Bench] = []
@@ -90,6 +95,8 @@ extension Diagnosis {
         }
         // Room was short a while ago, and what was moved out has to come back piece by piece.
         if s.memory.swap > s.memory.total / 2, s.memory.total > 0 { return Diagnosis(cause: .memory, step: relief(s), culprit: byMemory) }
+        // Last of what matters: it can wait until tomorrow, but not until the disk is full.
+        if case .fills(let days, let perDay) = s.forecast, days <= FillWatch.sight { return Diagnosis(cause: .filling(days: days, perDay: perDay), step: .history) }
         if s.lowPower { return Diagnosis(cause: .lowPower) }
         return Diagnosis(cause: .fine)
     }
