@@ -112,4 +112,42 @@ import Testing
         let m = try #require(r.moment(at: .now)), me = try #require(Ledger.coalition(of: getpid()))
         #expect(m.programs.contains { $0.cpu > 0.3 } && me > 0)
     }
+
+    // MARK: The chart
+
+    private func second(_ at: Double, _ load: Double, span: Double = 1, frozen: Bool = false) -> Second {
+        var s = Second()
+        s.at = Date(timeIntervalSinceReferenceDate: at); s.load = load; s.span = span; s.isFrozen = frozen
+        return s
+    }
+
+    @Test func aChartLosesNoPeakAndShowsWhereTheMacSlept() {
+        let now = Date(timeIntervalSinceReferenceDate: 1000)
+        // Nothing between 960 and 980.
+        let all = (900...1000).filter { !(960..<980).contains($0) }.map { second(Double($0) + 0.5, $0 == 991 ? 0.9 : 0.1) }
+        let c = Second.columns(all, width: 10, count: 10, now: now, by: \.load)
+        #expect(c.count == 10)
+        #expect(c[8]?.load == 0.9)
+        #expect(c[6] == nil)
+        #expect(c[0]?.load == 0.1)
+        // A second later the peak is still one column of the same height.
+        let later = Second.columns(all, width: 10, count: 10, now: now.addingTimeInterval(9), by: \.load)
+        #expect(later == c)
+    }
+
+    @Test func aFreezeFillsAllItsColumns() {
+        let c = Second.columns([second(989, 0.2), second(997.5, 0.6, span: 6, frozen: true), second(998.5, 1)], width: 2, count: 10, now: Date(timeIntervalSinceReferenceDate: 1000), by: \.load)
+        #expect(c.map { $0?.isFrozen ?? false } == [false, false, false, false, true, true, true, true, false, false])
+    }
+
+    @Test func aPressNearAPeakMeansThePeak() {
+        var c: [Second?] = (0..<40).map { second(Double($0), $0 == 20 ? 0.9 : 0.3) }
+        #expect(c.meant(at: 17, within: 5, by: \.load) == 20)
+        #expect(c.meant(at: 10, within: 5, by: \.load) == 10)
+        c[23] = second(23, 0.5, frozen: true)
+        #expect(c.meant(at: 19, within: 5, by: \.load) == 23)
+        for i in 0..<30 { c[i] = nil }
+        #expect(c.meant(at: 3, within: 5, by: \.load) == 30)
+        #expect([Second?](repeating: nil, count: 5).meant(at: 2, within: 5, by: \.load) == nil)
+    }
 }

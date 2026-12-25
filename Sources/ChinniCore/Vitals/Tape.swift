@@ -21,6 +21,40 @@ public struct Second: Sendable, Equatable, Identifiable {
     public var disk: Double { read + written }
     public var network: Double { down + up }
     public init() {}
+
+    /// The same time in `count` equal columns for a chart, the last one being now. Each column holds its highest second, so that no peak gets lost,
+    /// or its freeze. A second that lasted longer fills every column it covers; where the Mac slept a column stays empty.
+    /// Columns stand still in time: as the chart moves on, a peak keeps its shape.
+    public static func columns(_ all: [Second], width: Double, count: Int, now: Date = .now, by value: (Second) -> Double) -> [Second?] {
+        var out = [Second?](repeating: nil, count: count)
+        let end = Int((now.timeIntervalSinceReferenceDate / width).rounded(.down))
+        for s in all {
+            // An ordinary second belongs to one column, though it may touch two.
+            let isLong = s.span > 1.5, ended = s.at.timeIntervalSinceReferenceDate, to = isLong ? ended : ended - s.span / 2, from = isLong ? ended - s.span : to
+            let a = max(0, Int((from / width).rounded(.down)) - end + count - 1), b = min(count - 1, Int((to / width).rounded(.down)) - end + count - 1)
+            guard a <= b else { continue }
+            for i in a...b {
+                guard let old = out[i] else { out[i] = s; continue }
+                if s.isFrozen != old.isFrozen ? s.isFrozen : value(s) > value(old) { out[i] = s }
+            }
+        }
+        return out
+    }
+}
+
+extension [Second?] {
+    /// Where a press at column `i` leads. Nobody hits a peak two points wide, so a freeze or a clear peak close by is what was meant.
+    public func meant(at i: Int, within reach: Int, by value: (Second) -> Double) -> Int? {
+        guard !isEmpty else { return nil }
+        let i = Swift.min(count - 1, Swift.max(0, i)), near = indices.filter { abs($0 - i) <= reach && self[$0] != nil }
+        let closest = near.min { abs($0 - i) < abs($1 - i) }
+        if let frozen = near.filter({ self[$0]!.isFrozen }).min(by: { abs($0 - i) < abs($1 - i) }) { return frozen }
+        guard let closest, let top = near.max(by: { (value(self[$0]!), -abs($0 - i)) < (value(self[$1]!), -abs($1 - i)) }) else {
+            // Nothing was written down there: the nearest time that was.
+            return indices.filter { self[$0] != nil }.min { abs($0 - i) < abs($1 - i) }
+        }
+        return value(self[top]!) > value(self[closest]!) * 1.25 ? top : closest
+    }
 }
 
 /// One such second together with who was at work in it.
@@ -70,6 +104,8 @@ struct Tape {
         /// Below zero when the Mac does not say.
         var watts: Float
         var isFrozen = false
+        /// macOS itself said that memory had run out.
+        var isShort = false
         /// Who did it since the last frame that has this. nil while everything was calm and nobody was asked.
         var shares: [Share]?
     }
@@ -148,7 +184,7 @@ struct Tape {
     }
 
     static func strain(_ f: Frame) -> Moment.Strain {
-        if f.swapped > 150_000_000 { return .memory }
+        if f.swapped > 150_000_000 || f.isShort { return .memory }
         if f.load > 0.85 { return .processor }
         // A freeze has a reason even when no figure is at its limit: the nearest one is named.
         guard f.isFrozen else { return .none }

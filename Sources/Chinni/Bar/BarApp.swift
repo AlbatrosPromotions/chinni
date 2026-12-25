@@ -178,7 +178,7 @@ final class BarPanel: NSPanel {
 
     /// Escape goes back one step, and closes from the first page.
     override func cancelOperation(_ sender: Any?) {
-        if model.question != nil { model.question = nil } else if model.page != nil { model.back() } else { onClose?() }
+        if model.question != nil { model.question = nil } else if model.pin != nil { model.hold(nil) } else if model.page != nil { model.back() } else { onClose?() }
     }
 }
 

@@ -1791,6 +1791,74 @@ Now
 %1 назад
 %1 ago
 
+%@ grafigi
+График за %1
+Chart of the last %1
+
+Grafikni bosing: oşa paytda kim işlagani çiqadi.
+Нажмите на график, и станет видно, что работало в тот момент.
+Click the chart to see what was running at that moment.
+
+Hozirga qaytiş
+К текущему моменту
+Back to now
+
+Oşa paytni köriş
+Показать этот момент
+Show that moment
+
+Mac %@ soniya qotdi
+Mac завис на %1 {1:секунду|секунды|секунд}
+Your Mac froze for %1 {1:second|seconds}
+
+Protsessorni eng köp %@ band qilgan edi: %@.
+Больше всего процессор занимало %1: %2.
+%1 was using most of the processor: %2.
+
+Xotira yetmay qoldi. %@ bir daqiqada yana %@ olib qöydi.
+Не хватило памяти. За минуту %1 заняло ещё %2.
+Memory ran out. %1 took another %2 within a minute.
+
+Xotira yetmay qoldi. Eng köpi %@ da edi: %@.
+Не хватило памяти. Больше всего занимало %1: %2.
+Memory ran out. %1 was holding the most: %2.
+
+Diskni eng köp %@ işlatgan edi: %@.
+Больше всего диск нагружало %1: %2.
+%1 was using the disk the most: %2.
+
+Sababi bu raqamlarda körinmaydi: protsessor ham, xotira ham yetarli edi.
+По этим цифрам причина не видна: процессора и памяти хватало.
+These figures do not show why: there was enough processor and memory.
+
+Oşa paytda hamma dastur tinç edi.
+В тот момент все программы были спокойны.
+Every app was quiet at that moment.
+
+Oşa paytda eng köp olganlar
+Кто занимал больше всего в тот момент
+Who held the most at that moment
+
+Oşa paytda eng köp işlatganlar
+Кто нагружал больше всего в тот момент
+Who used the most at that moment
+
+Oşa paytda protsessorni band qilganlar
+Кто занимал процессор в тот момент
+Who used the processor at that moment
+
+bir daqiqada +%@
++%1 за минуту
++%1 within a minute
+
+hozir yopiq
+сейчас закрыто
+not open now
+
+Disk qançalik işlayapti
+Как работает диск
+How busy the disk is
+
 eng köp %@
 больше всех %1
 mostly %1

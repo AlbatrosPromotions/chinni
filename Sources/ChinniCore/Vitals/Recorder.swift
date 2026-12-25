@@ -39,13 +39,17 @@ public final class Recorder: @unchecked Sendable {
         return tape.withLock { t in t.nearest(to: now + time.timeIntervalSinceNow).map { Self.moment(t, $0, now: now) } }
     }
 
+    /// The same for a second that `series` gave.
+    public func moment(of s: Second) -> Moment? { moment(at: s.at.addingTimeInterval(-min(s.span, 1) / 2)) }
+
     /// When the Mac did not answer, newest first.
     public func freezes(last seconds: Double) -> [Freeze] {
         let now = Clock.now
         return tape.withLock { t in
             let recent = t.tail(seconds, now: now)
             return recent.indices.reversed().filter { recent[$0].isFrozen }.map { i in
-                let m = Self.moment(t, i, now: now), length = Double(recent[i].span)
+                // It began somewhere in the second before the look that did not come, so half of that second is the best guess.
+                let m = Self.moment(t, i, now: now), length = Double(recent[i].span) - 0.5
                 return Freeze(began: m.second.at.addingTimeInterval(-length), length: length, moment: m)
             }
         }
@@ -132,6 +136,7 @@ public final class Recorder: @unchecked Sendable {
         f.swapped = rate(r.swapped, last.swapped)
         // Right after sleep everything is slow and nobody wonders.
         if slept > 1 { calmSince = r.awake + 10 }
+        f.isShort = Kernel.isShort
         f.isFrozen = pace == 1 && last.pace == 1 && slept <= 1 && r.awake > calmSince && awake > 1 + Self.patience
 
         flowing = Double(f.down + f.up)

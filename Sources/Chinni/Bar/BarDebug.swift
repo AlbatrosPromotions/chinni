@@ -232,17 +232,47 @@ extension BarModel {
             return DiskHistory.Day(day: today - 23 + i, free: free + before + wobble)
         }
         let growers = [(DiskOwner.program("Xcode"), 14.2), (.worktrees, 6.1), (.place("~/Movies"), 4.4), (.program("Docker"), 2.3)].map { DiskSum(owner: $0, added: Int64($1 * 1e9), removed: 0, peak: today - 3, place: nil) }
-        let base = busy ? 0.62 : 0.10
-        let wave = (0..<180).map { (i: Int) -> Moment in
-            let x = Double(i), slowly = 0.14 * sin(x / 9), quickly = 0.08 * sin(x / 2.3), late = busy && i > 120 ? 0.2 : 0
-            let who = v.programs[i > 120 ? 0 : i > 70 ? 3 : 1]
-            return Moment(at: Date(timeIntervalSinceNow: Double(i - 179) * 20), load: min(1, max(0.02, base + slowly + quickly + late)), busiest: who)
+        let seconds = BarDebug.hour(busy: busy, frozen: mood == "frozen")
+        pose(v, slow: slow, history: DiskHistory(days), trash: 12 * gb, seconds: seconds, moment: { BarDebug.moment($0, of: v) }, growers: growers)
+    }
+}
+
+extension BarDebug {
+    /// An hour that never was. `frozen` has the Mac stand still twenty seconds ago.
+    static func hour(busy: Bool, frozen: Bool) -> [Second] {
+        (0..<3600).compactMap { i -> Second? in
+            let ago = Double(3599 - i), x = Double(i)
+            var s = Second()
+            s.at = Date(timeIntervalSinceNow: -ago)
+            let rough = 0.030 * sin(x * 1.7) + 0.022 * sin(x * 0.61) + 0.015 * sin(x * 2.9), slow = 0.05 * sin(x / 47) + 0.04 * sin(x / 171)
+            func hill(_ at: Double, _ wide: Double, _ high: Double) -> Double { high * exp(-pow((ago - at) / wide, 2)) }
+            s.load = 0.13 + slow + rough + hill(168, 9, 0.44) + hill(905, 40, 0.5) + hill(2350, 70, 0.35) + (busy ? 0.55 : 0)
+            var memory = 9.6e9 + 2.4e8 * sin(x / 80) + 1.6e9 * max(0, min(1, (900 - ago) / 300))
+            s.read = max(0, 4e6 + 3e6 * sin(x / 3.1)) + hill(168, 7, 2.4e8); s.written = max(0, 2e6 * sin(x / 5.3)) + hill(420, 12, 1.2e8)
+            s.down = max(0, 1.6e6 + 1.3e6 * sin(x / 6) + 8e5 * sin(x / 1.9)) + hill(95, 12, 2.1e7); s.up = 1.4e5
+            if frozen {
+                // The look that should have come in between never did.
+                if ago > 20, ago < 23 { return nil }
+                if ago >= 20, ago < 34 { s.load = 0.97 - 0.02 * abs(sin(x)); memory += 2.6e9; s.read += 3.1e8 }
+                if ago < 20 { memory += 2.4e9 * exp(-(20 - ago) / 9); s.load += 0.5 * exp(-(20 - ago) / 3) }
+                if ago == 20 { s.isFrozen = true; s.span = 3; s.swapped = 0 }
+            }
+            s.load = min(1, max(0.02, s.load)); s.memory = Int64(memory); s.watts = 5 + 34 * s.load
+            return s
         }
-        let flow = (0..<90).map { (i: Int) -> Double in
-            let x = Double(i), slowly = 1.7e6 * sin(x / 6), quickly = 9e5 * sin(x / 1.9)
-            return max(0, 2e6 + slowly + quickly)
+    }
+    static func moment(_ s: Second, of v: Vitals) -> Moment {
+        func program(_ pid: pid_t, _ name: String, _ bundle: String, _ cpu: Double, _ memory: Double, disk: Double = 0, net: Double = 0, inside: [String] = [], grown: Double = 0, tool: Tool? = nil, isSystem: Bool = false) -> Program {
+            var p = Program(id: .init(pid: pid, start: 1), name: name, bundle: bundle, cpu: cpu * s.load * 10, memory: Int64(memory * 1e9), isSystem: isSystem, tool: tool)
+            p.disk = s.disk * disk; p.network = s.network * net; p.inside = inside; p.grown = Int64(grown * 1e9)
+            return p
         }
-        pose(v, slow: slow, history: DiskHistory(days), trash: 12 * gb, moments: wave, downs: flow, growers: growers)
+        let hard = s.load > 0.5
+        let all = [program(14, "Xcode", "/Applications/Xcode.app", hard ? 0.71 : 0.12, hard ? 4.0 : 1.4, disk: 0.78, inside: hard ? ["swift"] : [], grown: hard ? 2.6 : 0),
+                   program(12, "Safari", "/Applications/Safari.app", hard ? 0.09 : 0.34, 2.6, disk: 0.05, net: 0.86), program(16, "WindowServer", "", hard ? 0.06 : 0.18, 0.4, isSystem: true),
+                   program(11, "claude", "", 0.05, 1.9, disk: 0.04, net: 0.10, tool: .claude), program(1, "kernel_task", "", 0.05, 0.6, disk: 0.09, isSystem: true),
+                   program(15, "Music", "/System/Applications/Music.app", 0.02, 0.4, net: 0.04), program(99, "Preview", "/System/Applications/Preview.app", 0.01, 0.3)]
+        return Moment(second: s, strain: s.load > 0.85 ? .processor : .none, programs: all)
     }
 }
 

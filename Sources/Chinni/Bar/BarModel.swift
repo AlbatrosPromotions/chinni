@@ -3,7 +3,7 @@ import ChinniCore
 import Observation
 import SwiftUI
 
-/// What the menu bar knows and does. While the panel is closed it takes one light look every twenty seconds.
+/// What the menu bar knows and does. While the panel is closed the recorder goes on writing down every second, and once in twenty seconds the icon is brought up to date.
 @MainActor @Observable
 final class BarModel {
     enum Page: String, CaseIterable { case disk, memory, processor, battery, network, work, awake, gadgets, settings }
@@ -19,16 +19,23 @@ final class BarModel {
     }
     /// One line about what has just been done.
     struct Word: Equatable { var text: String, isDone = true, step: Diagnosis.Step? }
-    /// The processor twenty seconds long, and who used it most.
-    struct Moment: Equatable { var at: Date, load: Double, busiest: Program? }
+    /// How far back a chart goes, in seconds.
+    enum Stretch: Double, CaseIterable { case minutes = 300, hour = 3600 }
     enum Speed: Equatable { case unknown, measuring(since: Date), known(SpeedTest), failed }
 
     private(set) var vitals: Vitals?
     private(set) var slow: Slow?
     private(set) var glance = Glance()
-    /// The last hour.
-    private(set) var moments: [Moment] = []
-    private(set) var downs: [Double] = []
+    /// Goes on every second while the panel is open, and the charts with it.
+    private(set) var now = Date.now
+    /// The past second the person is looking at, and who was at work in it. nil is the present.
+    private(set) var pin: Second?
+    private(set) var past: Moment?
+    /// The last time the Mac did not answer, as far back as the charts go.
+    private(set) var freeze: Freeze?
+    var stretch = Stretch.minutes { didSet { beat() } }
+    /// The arrow keys move the held second by so many columns.
+    var steps = 0
     private(set) var history: DiskHistory
     /// Who added most to the disk in the last week.
     private(set) var growers: [DiskSum] = []
@@ -68,14 +75,17 @@ final class BarModel {
     /// Rows of the open page the keyboard can reach, top to bottom.
     @ObservationIgnored var rows: [String] = []
     @ObservationIgnored private let monitor = Monitor()
+    @ObservationIgnored private let recorder = Recorder()
     @ObservationIgnored private let stay = StayAwake()
     @ObservationIgnored private var watching: Task<Void, Never>?
+    @ObservationIgnored private var beating: Task<Void, Never>?
     @ObservationIgnored private var resting: Task<Void, Never>?
     @ObservationIgnored private var fading: Task<Void, Never>?
     @ObservationIgnored private var notedAt = Date.distantPast
     @ObservationIgnored private var slowAt = Date.distantPast
     #if DEBUG
     @ObservationIgnored var isPretending = false
+    @ObservationIgnored private var madeUp: (seconds: [Second], moment: (Second) -> Moment)?
     #endif
 
     static let allTiles: [Page] = [.disk, .memory, .processor, .battery, .network, .work]
@@ -127,6 +137,12 @@ final class BarModel {
     // MARK: Looking
 
     func rest() {
+        recorder.start()
+        // Nobody can feel a freeze while the screen is dark.
+        let center = NSWorkspace.shared.notificationCenter
+        for (name, isDark) in [(NSWorkspace.screensDidSleepNotification, true), (NSWorkspace.screensDidWakeNotification, false)] {
+            center.addObserver(forName: name, object: nil, queue: nil) { [recorder] _ in recorder.rest(isDark) }
+        }
         resting = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.lookBriefly()
@@ -137,8 +153,6 @@ final class BarModel {
 
     private func lookBriefly() async {
         glance = await monitor.glance(withChip: beside == .heat)
-        moments.append(Moment(at: .now, load: glance.load, busiest: glance.busiest))
-        if moments.count > 180 { moments.removeFirst(moments.count - 180) }
         if let free = glance.disk?.free, -notedAt.timeIntervalSinceNow > 1800 {
             notedAt = .now
             history = store.history
@@ -174,6 +188,14 @@ final class BarModel {
         lookAtPlate(for: true)
         page = nil; question = nil; word = nil; cursor = nil; isWiped = false; wipes = []
         awakeUntil = stay.isHolding ? stay.until : nil
+        pin = nil; past = nil; stretch = .minutes
+        beating?.cancel()
+        beating = Task { [weak self] in
+            while !Task.isCancelled {
+                self?.beat()
+                try? await Task.sleep(for: .seconds(1), tolerance: .milliseconds(50))
+            }
+        }
         watching?.cancel()
         watching = Task { [weak self, monitor] in
             monitor.begin()
@@ -201,9 +223,54 @@ final class BarModel {
     func close() {
         watching?.cancel()
         watching = nil
+        beating?.cancel()
+        beating = nil
         isWhole = false
-        downs = []
         frames = [:]
+    }
+
+    // MARK: Looking back
+
+    /// The last seconds, oldest first. Whoever reads them is drawn anew every second.
+    func seconds(_ last: Double) -> [Second] {
+        let now = now
+        #if DEBUG
+        if let madeUp { return madeUp.seconds.filter { now.timeIntervalSince($0.at) <= last } }
+        #endif
+        return recorder.series(last: last)
+    }
+    func moment(of s: Second) -> Moment? {
+        #if DEBUG
+        if let madeUp { return madeUp.moment(s) }
+        #endif
+        return recorder.moment(of: s)
+    }
+
+    private func beat() {
+        #if DEBUG
+        if let madeUp { freeze = madeUp.seconds.last { $0.isFrozen }.map { Freeze(began: $0.at.addingTimeInterval(-$0.span), length: $0.span - 0.5, moment: madeUp.moment($0)) }; return }
+        #endif
+        now = .now
+        freeze = recorder.freezes(last: stretch.rawValue).first
+        // Who was at work in the last seconds may be known only a little later.
+        if let pin, -pin.at.timeIntervalSinceNow < 15 { past = recorder.moment(of: pin) }
+    }
+
+    /// Stops at a second that has passed, or goes back to the present.
+    func hold(_ s: Second?) {
+        question = nil
+        pin = s
+        past = s.flatMap(moment)
+    }
+
+    /// The app as it is now, if it is still open and may be closed from here.
+    func running(_ p: Program) -> Program? {
+        guard !p.isSystem, p.tool == nil, !p.bundle.isEmpty else { return nil }
+        #if DEBUG
+        if isPretending { return vitals?.programs.first { $0.id == p.id } }
+        #endif
+        guard let app = NSRunningApplication(processIdentifier: p.id.pid), !app.isTerminated, app.bundleURL?.path == p.bundle else { return nil }
+        return vitals?.programs.first { $0.id == p.id } ?? p
     }
 
     func show(_ v: Vitals, isWhole: Bool) {
@@ -219,17 +286,19 @@ final class BarModel {
         vitals = v
         self.isWhole = isWhole
         guard isWhole else { return }
-        downs = (downs + [v.network.down]).suffix(90)
         if let until = awakeUntil, until < .now { awakeUntil = nil }
         changed?()
     }
 
     #if DEBUG
-    func pose(_ v: Vitals, slow: Slow, history: DiskHistory, trash: Int64, moments: [Moment], downs: [Double], growers: [DiskSum]) {
+    func pose(_ v: Vitals, slow: Slow, history: DiskHistory, trash: Int64, seconds: [Second], moment: @escaping (Second) -> Moment, growers: [DiskSum]) {
         isPretending = true
         self.history = history; self.growers = growers
         show(v, isWhole: true)
-        self.slow = slow; self.trash = trash; self.moments = moments; self.downs = downs
+        self.slow = slow; self.trash = trash
+        madeUp = (seconds, moment)
+        now = .now
+        beat()
     }
     /// Does to the made-up Mac what the answer would do to a real one.
     private func pretend(toDo work: Question.Work) {
@@ -253,19 +322,22 @@ final class BarModel {
 
     // MARK: Going around
 
-    func go(_ page: Page, from spot: String? = nil) {
+    /// With `second` the page opens at that moment.
+    func go(_ page: Page, from spot: String? = nil, at second: Second? = nil) {
         origin = frames[spot ?? page.rawValue]
         question = nil
         cursor = nil
         rows = []
         opened = nil
         word = nil
+        hold(second)
         self.page = page
     }
     func back() {
         question = nil
         cursor = nil
         page = nil
+        hold(nil)
     }
 
     // MARK: Asking first
@@ -447,6 +519,7 @@ final class BarModel {
             }
             return
         }
+        if cursor == "chart", k == .left || k == .right { steps += k == .right ? 1 : -1; return }
         let all = page == nil ? spots : rows, tileCount = page == nil ? shownTiles.count : 0
         guard let at = cursor.flatMap({ all.firstIndex(of: $0) }) else {
             if k == .left, page != nil { back() } else { cursor = all.first }

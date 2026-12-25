@@ -314,12 +314,31 @@ import Foundation
 
     // MARK: Charts under the pointer
 
-    static func when(_ m: BarModel.Moment) -> String {
-        let past = -m.at.timeIntervalSinceNow
-        return past < 60 ? tr("Hozir") : tr("\(span(past)) oldin")
+    static func ago(_ d: Date) -> String { secondsAgo(Int(-d.timeIntervalSinceNow)) }
+    static func clock(_ d: Date) -> String { d.formatted(.dateTime.hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits).second(.twoDigits).locale(Format.locale)) }
+    static func who(_ m: Moment?) -> String { m?.busiest { $0.cpu > 0.1 ? $0.cpu : 0 }.first.map { tr("eng köp \(name($0))") } ?? tr("heç kim band qilmagan") }
+    static func held(_ s: Second) -> String { "\(ago(s.at)), \(clock(s.at))" }
+    static func froze(_ length: Double) -> String { tr("Mac \(max(1, Int(length.rounded()))) soniya qotdi") }
+
+    /// What happened in that second, in a sentence or two. Nothing when nothing happened.
+    static func story(_ m: Moment, _ measure: Measure) -> String? {
+        if m.second.isFrozen { return froze(m.second.span - 0.5) + ". " + reason(m) }
+        return blame(m) ?? (m.busiest(by: measure.weight).isEmpty ? tr("Oşa paytda hamma dastur tinç edi.") : nil)
     }
-    static func who(_ m: BarModel.Moment) -> String { m.busiest.map { tr("eng köp \(name($0))") } ?? tr("heç kim band qilmagan") }
-    static func moment(_ m: BarModel.Moment) -> String { "\(when(m)): \(percent(m.load)), \(who(m))" }
+    /// Why the Mac stood still.
+    static func reason(_ m: Moment) -> String { blame(m) ?? tr("Sababi bu raqamlarda körinmaydi: protsessor ham, xotira ham yetarli edi.") }
+    /// The page that says most about it.
+    static func page(_ m: Moment) -> BarModel.Page { switch m.strain { case .memory: .memory; case .disk: .disk; default: .processor } }
+    private static func blame(_ m: Moment) -> String? {
+        switch m.strain {
+        case .processor: m.culprit.map { tr("Protsessorni eng köp \(name($0)) band qilgan edi: \(Measure.processor.text($0)).") }
+        case .memory: m.culprit.map { p in
+            p.grown > 500_000_000 ? tr("Xotira yetmay qoldi. \(name(p)) bir daqiqada yana \(Format.memory(p.grown)) olib qöydi.") : tr("Xotira yetmay qoldi. Eng köpi \(name(p)) da edi: \(Format.memory(p.memory)).")
+        }
+        case .disk: m.culprit.map { tr("Diskni eng köp \(name($0)) işlatgan edi: \(speed($0.disk)).") }
+        case .none: nil
+        }
+    }
     static func daysAgo(_ n: Int) -> String { n <= 0 ? tr("Bugun") : n == 1 ? tr("Keça") : tr("\(n) kun oldin") }
     static func moment(_ d: DiskHistory.Day, today: Int) -> String { tr("\(daysAgo(today - d.day)): \(Format.size(d.free)) böş") }
     static func secondsAgo(_ s: Int) -> String { s < 2 ? tr("Hozir") : s < 60 ? tr("\(s) soniya oldin") : tr("\(span(Double(s))) oldin") }

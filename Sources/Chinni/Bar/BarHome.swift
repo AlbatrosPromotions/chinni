@@ -120,9 +120,9 @@ struct BarHome: View {
 private struct BarHeadline: View {
     @Environment(BarModel.self) private var model
     var body: some View {
-        let v = model.isWhole ? model.vitals : nil, d = v?.diagnosis
+        let v = model.isWhole ? model.vitals : nil, d = v?.diagnosis, freeze = model.freeze
         VStack(alignment: .leading, spacing: 0) {
-            Text(BarText.title(d))
+            Text(freeze.map { BarText.froze($0.length) } ?? BarText.title(d))
                 .display(.medium)
                 .contentTransition(.opacity)
                 .fixedSize(horizontal: false, vertical: true)
@@ -142,6 +142,13 @@ private struct BarHeadline: View {
                         if let step = word.step, let label = BarText.step(step) { SmallButton(title: label, isStrong: true) { model.take(step) } }
                     }
                     .transition(.opacity.combined(with: .offset(y: -6)))
+                } else if let freeze {
+                    // Whoever opens the panel now most likely wants to know this.
+                    VStack(alignment: .leading, spacing: 11) {
+                        Text(BarText.ago(freeze.moment.second.at) + ". " + BarText.reason(freeze.moment)).lineSpacing(1).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
+                        SmallButton(title: tr("Oşa paytni köriş"), isStrong: true) { model.go(BarText.page(freeze.moment), at: freeze.moment.second) }
+                    }
+                    .transition(.opacity)
                 } else {
                     VStack(alignment: .leading, spacing: 11) {
                         Text(BarText.reason(d, v, grower: model.growers.first)).lineSpacing(1).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
@@ -155,6 +162,7 @@ private struct BarHeadline: View {
         }
         .padding(.top, 20)
         .animation(.easeOut(duration: 0.25), value: d?.cause)
+        .animation(.easeOut(duration: 0.25), value: freeze?.length)
         .animation(.snappy(duration: 0.28), value: model.question)
         .animation(.snappy(duration: 0.28), value: model.word)
     }
@@ -164,8 +172,16 @@ private struct BarHeadline: View {
 
 private struct BarTiles: View {
     @Environment(BarModel.self) private var model
-    @State private var hour: Int?
-    @State private var minutes: Int?
+    @State private var load: Int?
+    @State private var flow: Int?
+
+    /// A press close to a peak means the peak, as on the page it leads to.
+    private func meant(_ i: Int?, _ all: [Second], _ m: Measure) -> Second? {
+        let columns = all.map(Optional.some)
+        return i.flatMap { columns.meant(at: $0, within: 5, by: m.value) }.map { all[$0] }
+    }
+    /// Two seconds to a point.
+    private func points(_ m: Measure) -> [Second] { Second.columns(model.seconds(300), width: 2, count: 150, now: model.now, by: m.value).compactMap(\.self) }
 
     var body: some View {
         let all = model.shownTiles
@@ -198,21 +214,21 @@ private struct BarTiles: View {
                 Meter(share: v.map { Double($0.memory.used) / Double(max(1, $0.memory.total)) } ?? 0, isWarning: v?.memory.pressure == .critical)
             }
         case .processor:
-            let then = hour.flatMap { model.moments.indices.contains($0) ? model.moments[$0] : nil }
-            BarTile(page: page, title: then.map(BarText.when), alert: v.flatMap(BarText.alert(processor:)), figure: ("\(Int(((then?.load ?? model.load) * 100).rounded()))", "%"),
-                    note: then.map { BarText.who($0) } ?? BarText.processor(v), deed: hour == nil ? deed(v.map { Diagnosis.calm($0.signs) }) : nil) {
-                Curve(values: model.moments.map(\.load), probe: $hour)
+            let all = points(.processor), then = load.flatMap { all.indices.contains($0) ? all[$0] : nil }
+            BarTile(page: page, title: then.map { BarText.ago($0.at) }, second: meant(load, all, .processor), alert: v.flatMap(BarText.alert(processor:)), figure: ("\(Int(((then?.load ?? model.load) * 100).rounded()))", "%"),
+                    note: then.map { BarText.who(model.moment(of: $0)) } ?? BarText.processor(v), deed: then == nil ? deed(v.map { Diagnosis.calm($0.signs) }) : nil) {
+                Curve(values: all.map(\.load), room: 150, probe: $load)
             }
         case .battery:
             BarTile(page: page, alert: v?.battery.flatMap(BarText.alert), figure: v?.battery.map { ("\($0.charge)", "%") }, deed: Deed(tr("Quvvatni tejaş")) { BarControl.openSettings(.battery) }) {
                 Meter(share: Double(v?.battery?.charge ?? 0) / 100, isWarning: v?.battery.map { $0.charge <= 15 && !$0.isPluggedIn } ?? false)
             }
         case .network:
-            let then = minutes.flatMap { model.downs.indices.contains($0) ? model.downs[$0] : nil }
-            BarTile(page: page, title: minutes.map { BarText.secondsAgo((model.downs.count - 1 - $0) * 2) }, alert: v?.network.security == .open ? tr("himoyasiz") : nil, figure: (model.isWhole ? then ?? v?.network.down : nil).map(BarText.speedParts),
+            let all = points(.network), then = flow.flatMap { all.indices.contains($0) ? all[$0] : nil }
+            BarTile(page: page, title: then.map { BarText.ago($0.at) }, second: meant(flow, all, .network), alert: v?.network.security == .open ? tr("himoyasiz") : nil, figure: (then?.down ?? (model.isWhole ? v?.network.down : nil)).map(BarText.speedParts),
                     note: v.map { BarText.link($0.network) } ?? BarText.none,
-                    deed: minutes == nil ? Deed(tr("Tezlikni ölçaş")) { model.go(.network); model.measureSpeed() } : nil, helpsAlert: false) {
-                Curve(values: model.downs, ceiling: nil, room: 90, probe: $minutes)
+                    deed: then == nil ? Deed(tr("Tezlikni ölçaş")) { model.go(.network); model.measureSpeed() } : nil, helpsAlert: false) {
+                Curve(values: all.map(\.down), ceiling: nil, room: 150, probe: $flow)
             }
         default:
             let idle = model.forgotten
@@ -233,6 +249,8 @@ private struct BarTiles: View {
 private struct BarTile<Mark: View>: View {
     let page: BarModel.Page
     var title: String?
+    /// The past second the pointer is at in the chart. A click there leads to that second.
+    var second: Second?
     /// What is wrong, in two or three words. With it the way out is shown at once.
     var alert: String?
     let figure: (number: String, unit: String)?
@@ -252,7 +270,7 @@ private struct BarTile<Mark: View>: View {
         // The sentence at the top may offer the same step already.
         let offered = model.isWhole ? model.vitals.flatMap { BarText.step($0.diagnosis.step) } : nil
         let isLit = deed != nil && (isNear || (alert != nil && helpsAlert && deed?.label != offered))
-        Button { model.go(page) } label: {
+        Button { model.go(page, at: second) } label: {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6) {
                     Text(title ?? BarText.title(page)).font(.ui(.note, digits: true)).foregroundStyle(.soft).lineLimit(1).layoutPriority(1)
