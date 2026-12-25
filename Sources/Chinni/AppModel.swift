@@ -3,18 +3,19 @@ import ChinniCore
 import Observation
 
 enum Section: String, CaseIterable, Identifiable {
-    case search, home, worktrees, developer, junk, large, copies, apps, map
+    case search, assistant, home, worktrees, developer, junk, large, copies, apps, map
     var id: String { rawValue }
 
     /// Not built yet, so the sidebar leaves them out. Take a section out of here once it works.
     static let unfinished: Set<Section> = []
     static var shown: [Section] { allCases.filter { !unfinished.contains($0) } }
     /// A little air after this row: the list reads as "everything", "what to clean", "where it all is".
-    var endsBlock: Bool { self == .search || self == .home || self == .apps }
+    var endsBlock: Bool { self == .assistant || self == .home || self == .apps }
 
     var title: String {
         switch self {
         case .search: tr("Qidiruv")
+        case .assistant: tr("Yordamçi")
         case .home: tr("Umumiy")
         case .worktrees: tr("Worktreeʼlar")
         case .developer: tr("Dasturçi axlati")
@@ -28,6 +29,7 @@ enum Section: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .search: "magnifyingglass"
+        case .assistant: "text.bubble"
         case .home: "circle.circle"
         case .worktrees: "arrow.triangle.branch"
         case .developer: "hammer"
@@ -41,6 +43,7 @@ enum Section: String, CaseIterable, Identifiable {
     var headline: String {
         switch self {
         case .search: tr("Nimani qidiramiz?")
+        case .assistant: tr("Nima qilamiz?")
         case .home: tr("Çangni artamiz,\nçinni qoladi")
         case .worktrees: tr("Claude qoldirgan\niş nusxalari")
         case .developer: tr("Dasturlaşdan\nqolgan çiqindi")
@@ -54,6 +57,7 @@ enum Section: String, CaseIterable, Identifiable {
     var intro: String {
         switch self {
         case .search: tr("Oddiy gap bilan yozing: nima, qança katta, qaçondan beri kerak emas.")
+        case .assistant: tr("Muammoni öz sözingiz bilan ayting. Yordamçi Çinni bilganlariga qarab reja tuzadi, tanlaş va tasdiqlaş sizda qoladi.")
         case .home: tr("Worktreeʼlar, keş, katta fayllar va ilovalarni bir yöla körib çiqadi. Siz tasdiqlamagunça heç narsa öçmaydi.")
         case .worktrees: tr("Har bir worktree içida saqlanmagan yoki yuborilmagan iş bor-yöqligi tekşiriladi. Faqat bexatarlari belgilanadi.")
         case .developer: tr("Xcode, simulyator, Docker va npm qoldiqlari. Faqat qayta yiğiladigan yoki yuklanadiganlari belgilanadi.")
@@ -67,6 +71,7 @@ enum Section: String, CaseIterable, Identifiable {
     var style: PlateStyle {
         switch self {
         case .search: .search
+        case .assistant: .assistant
         case .home: .home
         case .worktrees: .worktrees
         case .developer: .developer
@@ -224,6 +229,7 @@ final class AppModel {
     var gleam = 0
     let search = SearchModel()
     let map = MapModel()
+    let assistant = AssistantModel()
     /// Parts read at least once since the app opened.
     private(set) var read: Set<Section> = []
     /// Clean-ups and erasures under way. The app must not restart for an update until this is zero.
@@ -241,6 +247,7 @@ final class AppModel {
         sections = Dictionary(uniqueKeysWithValues: Section.allCases.map { ($0, SectionModel($0)) })
         self[.search].phase = .intro
         search.workspace = workspace
+        assistant.app = self
         refresh()
     }
 
@@ -326,7 +333,7 @@ final class AppModel {
             }
         }
         switch section {
-        case .home, .search: return
+        case .home, .search, .assistant: return
         case .map:
             map.show(try await DiskMapScanner(workspace, fullAccess: Self.hasFullAccess()).scan(disk: DiskSpace.current(at: workspace.home), progress: report))
             return
@@ -367,7 +374,7 @@ final class AppModel {
     // MARK: Search
 
     var unread: [Section] { Self.parts.filter { !read.contains($0) } }
-    var isReading: Bool { ([.home, .search] + Self.parts).contains { self[$0].phase == .scanning } }
+    var isReading: Bool { ([.home, .search, .assistant] + Self.parts).contains { self[$0].phase == .scanning } }
 
     func ask(_ sentence: String) {
         search.text = sentence
@@ -390,23 +397,36 @@ final class AppModel {
 
     /// Reads whatever has not been read yet. Results appear part by part.
     func readForSearch() {
-        let model = self[.search], parts = unread
-        guard !parts.isEmpty, !isReading, model.phase == .intro || model.phase == .results else { return }
-        model.notice = nil
-        model.progress = ScanProgress()
+        let model = self[.search]
+        guard !unread.isEmpty, !isReading, model.phase == .intro || model.phase == .results else { return }
         model.phase = .scanning
         model.task = Task {
-            do {
-                try await withThrowingTaskGroup(of: Void.self) { group in
-                    for part in parts { group.addTask { try await self.fill(part, reportingTo: model) } }
-                    try await group.waitForAll()
-                }
-            } catch is CancellationError {
-            } catch { model.notice = .plain(error.localizedDescription) }
-            for part in parts where read.contains(part) && self[part].phase == .intro { self[part].phase = .results }
-            if unread.isEmpty, self[.home].phase == .intro { self[.home].phase = .results }
+            await readUnread(reportingTo: model)
             model.phase = search.isBlank ? .intro : .results
         }
+    }
+
+    /// The same for the assistant, which waits for it. If another section is reading already, its lists are worth waiting for.
+    func readRest(for section: Section) async {
+        while isReading, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
+        guard !unread.isEmpty, !Task.isCancelled else { return }
+        self[section].phase = .scanning
+        await readUnread(reportingTo: self[section])
+    }
+
+    private func readUnread(reportingTo model: SectionModel) async {
+        let parts = unread
+        model.notice = nil
+        model.progress = ScanProgress()
+        do {
+            try await withThrowingTaskGroup(of: Void.self) { group in
+                for part in parts { group.addTask { try await self.fill(part, reportingTo: model) } }
+                try await group.waitForAll()
+            }
+        } catch is CancellationError {
+        } catch { model.notice = .plain(error.localizedDescription) }
+        for part in parts where read.contains(part) && self[part].phase == .intro { self[part].phase = .results }
+        if unread.isEmpty, self[.home].phase == .intro { self[.home].phase = .results }
     }
 
     /// Where the notification leads: a fresh look, unless something is under way there.
@@ -509,6 +529,11 @@ final class AppModel {
             model.phase = search.isBlank ? .intro : .results
             return
         }
+        // Back to the plan: what is done is marked there, the rest still waits.
+        if section == .assistant {
+            model.phase = .results
+            return
+        }
         let left = section == .home ? Self.parts.contains { !self[$0].items.isEmpty } : !model.items.isEmpty
         model.phase = left ? .results : .intro
     }
@@ -518,7 +543,7 @@ final class AppModel {
     func plate(for size: CGSize) -> PlateTarget {
         let m = self[current]
         // Search keeps its plate where the sentence put it, reading or not.
-        let place: Phase = current == .search && m.phase == .scanning ? (search.isBlank ? .intro : .results) : m.phase
+        let place: Phase = m.phase != .scanning ? m.phase : current == .search ? (search.isBlank ? .intro : .results) : current == .assistant ? .intro : .scanning
         var t = PlateTarget()
         t.style = current.style
         t.gleam = gleam
@@ -528,6 +553,7 @@ final class AppModel {
         t.dust = place == .intro ? 0.62 : 0.80
         // Lighter here, or the inscription could not be read.
         if current == .search { t.dust = place == .intro ? 0.40 : 0.55 }
+        if current == .assistant { aimAssistant(&t, m) }
         if current == .map {
             t.scene = place == .results ? map.scene : .ornament
             t.lit = map.lit
@@ -556,6 +582,31 @@ final class AppModel {
             at(w - 156, 84)
         }
         return t
+    }
+}
+
+extension AppModel {
+    /// While a plan is on screen, the plate shows how far it is: every ticked row wipes a little more of it.
+    private func aimAssistant(_ t: inout PlateTarget, _ m: SectionModel) {
+        t.scanning = [.gather, .waiting].contains(assistant.stage) && [.intro, .scanning].contains(m.phase)
+        t.spinning = t.scanning || m.phase == .cleaning
+        t.dust = m.phase == .intro || m.phase == .scanning ? 0.50 : 0.80
+        guard assistant.stage == .plan, m.phase != .intro else { return }
+        let share = planShare
+        t.isResting = m.phase == .results
+        t.sweep = m.phase == .results ? share : m.phase == .done ? m.sweep : share + (1 - share) * m.sweep
+    }
+
+    /// Room there is and room the ticked rows would give, out of what was asked for. Without a goal: ticked out of proposed.
+    /// A plan about what is running gets cleaner with every step that is done.
+    var planShare: Double {
+        let m = self[.assistant]
+        if m.found == 0, let plan = assistant.plan {
+            let all = plan.steps.reduce(0) { n, s in switch s.kind { case .quit(let p): n + p.count; case .stop(let l): n + l.count; default: n } }
+            return all == 0 ? 1 : 0.3 + 0.7 * Double(assistant.acts.values.count { $0 == .done }) / Double(all)
+        }
+        if let goal = assistant.plan?.goal, goal > 0 { return min(1, Double((disk?.free ?? 0) + m.selectedSize) / Double(goal)) }
+        return m.found > 0 ? Double(m.selectedSize) / Double(m.found) : 0
     }
 }
 

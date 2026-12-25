@@ -10,6 +10,8 @@ struct PlateTarget: Equatable {
     var scanning = false
     /// 0 is untouched, 1 is fully swept.
     var sweep: Double = 0
+    /// The sweep may stop anywhere and go back. Dust flies only while it moves.
+    var isResting = false
     var spinning = false
     /// Increase to send one gleam across the glaze.
     var gleam = 0
@@ -31,6 +33,8 @@ struct PlateStyle: Equatable {
     static let apps = PlateStyle(motif: 4, glaze: [0.110, 0.360, 0.230], accent: [0.120, 0.250, 0.560])
     static let developer = PlateStyle(motif: 6, glaze: [0.225, 0.170, 0.470], accent: [0.760, 0.380, 0.150])
     static let copies = PlateStyle(motif: 7, glaze: [0.500, 0.120, 0.170], accent: [0.130, 0.330, 0.420])
+    /// Olive over cobalt, with leaves that answer each other round the rim.
+    static let assistant = PlateStyle(motif: 9, glaze: [0.265, 0.315, 0.085], accent: [0.105, 0.215, 0.560])
     static let map = PlateStyle(motif: 8, glaze: [0.030, 0.300, 0.480], accent: [0.780, 0.500, 0.120])
     /// Black slip and tomato red, after the inscribed Samanid plates of Afrasiab: this one is about words.
     static let search = PlateStyle(motif: 5, glaze: [0.215, 0.125, 0.115], accent: [0.640, 0.170, 0.090])
@@ -132,7 +136,7 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
             painter.aim(scene, lit: t.lit, instantly: reduceMotion)
             heart.target = scene.isOrnament ? 1 : 0
         }
-        if t.sweep == 0 { sweep.value = 0; sweep.velocity = 0 }
+        if t.sweep == 0, !t.isResting { sweep.value = 0; sweep.velocity = 0 }
         if t.gleam > gleamsSeen { gleamsSeen = t.gleam; gleam = 0 }
         if t.style != next {
             next = t.style
@@ -225,6 +229,7 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
         e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         if sweep.value > 0.0001, !reduceMotion {
             e.setRenderPipelineState(grains)
+            if target.isResting { u.fade *= Float(min(1, abs(sweep.velocity) * 5)) }
             e.setVertexBytes(&u, length: length, index: 0)
             e.setFragmentBytes(&u, length: length, index: 0)
             e.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: Self.grainCount)

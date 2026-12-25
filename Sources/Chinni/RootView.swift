@@ -81,7 +81,7 @@ struct Sidebar: View {
 
     private func size(of section: Section) -> Int64? {
         let m = model[section]
-        return section != .home && section != .search && !m.items.isEmpty ? m.found : nil
+        return ![.home, .search, .assistant].contains(section) && !m.items.isEmpty ? m.found : nil
     }
 }
 
@@ -139,8 +139,8 @@ struct SidebarRow: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.88)
                 Spacer(minLength: 4)
-                if section == .search {
-                    Text("⌘F").font(.ui(11)).foregroundStyle(.tertiary).accessibilityHidden(true)
+                if section == .search || section == .assistant {
+                    Text(section == .search ? "⌘F" : "⌘K").font(.ui(11)).foregroundStyle(.tertiary).accessibilityHidden(true)
                 }
                 if let size {
                     Text(Format.size(size))

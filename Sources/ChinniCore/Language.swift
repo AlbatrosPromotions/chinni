@@ -67,6 +67,13 @@ public struct Phrase: Sendable, Hashable, ExpressibleByStringInterpolation {
     public init(stringInterpolation s: StringInterpolation) { key = s.key; pieces = s.pieces; isPlain = false }
     private init(plain: String) { key = plain; pieces = []; isPlain = true }
     public static func plain(_ name: String) -> Phrase { Phrase(plain: name) }
+    private init(key: String, pieces: [Piece]) { self.key = key; self.pieces = pieces; isPlain = false }
+    /// The same sentence with "…" in place of every name in it.
+    var withNamesHidden: Phrase {
+        isPlain ? .plain("…") : Phrase(key: key, pieces: pieces.map { p in
+            switch p { case .text: .text("…"); case .number: p; case .phrase(let q): .phrase(q.withNamesHidden) }
+        })
+    }
 
     public struct StringInterpolation: StringInterpolationProtocol {
         var key = "", pieces: [Piece] = []

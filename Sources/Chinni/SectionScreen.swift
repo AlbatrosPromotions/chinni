@@ -9,6 +9,8 @@ struct SectionScreen: View {
             // One view for the whole search, so the field keeps the keyboard while things move around it.
             if model.section == .search, [.intro, .scanning, .results].contains(model.phase) {
                 SearchView(model: model).transition(.phase)
+            } else if model.section == .assistant, [.intro, .scanning, .results].contains(model.phase) {
+                AssistantView(model: model).transition(.phase)
             } else {
                 switch model.phase {
                 case .intro: IntroView(model: model).transition(.phase)
@@ -28,7 +30,7 @@ struct SectionScreen: View {
     }
 }
 
-private extension AnyTransition {
+extension AnyTransition {
     static var phase: AnyTransition {
         .asymmetric(insertion: .opacity.combined(with: .offset(y: 16)).animation(.easeOut(duration: 0.5).delay(0.22)),
                     removal: .opacity.animation(.easeIn(duration: 0.15)))
@@ -66,7 +68,7 @@ struct IntroView: View {
 }
 
 /// Lines are stacked by hand, because `Text` cannot set them closer than the font asks.
-private struct Headline: View {
+struct Headline: View {
     let text: String
     let size: CGFloat
     var body: some View {
