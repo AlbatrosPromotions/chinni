@@ -16,7 +16,7 @@ public struct AIClient: Sendable {
     private final class Strict: NSObject, URLSessionTaskDelegate {
         func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest) async -> URLRequest? { nil }
     }
-    private static func session() -> URLSession {
+    static func session() -> URLSession {
         let c = URLSessionConfiguration.ephemeral
         c.urlCache = nil
         c.httpCookieStorage = nil

@@ -262,6 +262,7 @@ final class AppModel {
     let history = HistoryModel()
     let assistant = AssistantModel()
     let freezer = FreezerModel()
+    let feedback = FeedbackModel()
     /// Parts read at least once since the app opened.
     private(set) var read: Set<Section> = []
     /// Clean-ups and erasures under way. The app must not restart for an update until this is zero.
@@ -525,6 +526,8 @@ final class AppModel {
         current = section
         if [.intro, .results].contains(self[section].phase) { scan(section) }
     }
+
+    func showFeedback() { feedback.open(at: current, fullAccess: fullAccess) }
 
     /// The known days come up at once; only an empty diary has to be begun.
     func showHistory() {

@@ -3554,5 +3554,101 @@ About %1 is added a day. I’ll show you who is adding it.
 Kuniga örtaça %@ qöşilyapti. Oxirgi haftada eng köpi: %@, %@.
 В среднем прибавляется %1 в день. Больше всего за неделю: %2, %3.
 About %1 is added a day. Most this week: %2, %3.
+
+Fikr
+Отзыв
+Feedback
+
+Fikr bildiriş
+Оставить отзыв
+Send feedback
+
+Fikr bildiriş…
+Оставить отзыв…
+Send Feedback…
+
+Fikringizni yozing
+Напишите, что думаете
+Tell me what you think
+
+Xato
+Ошибка
+Bug
+
+Taklif
+Идея
+Idea
+
+Boşqa gap
+Другое
+Something else
+
+Nima qilayotgan edingiz va nima bölib qoldi?
+Что вы делали и что пошло не так?
+What were you doing, and what went wrong?
+
+Nima qöşilsa yoki özgarsa, sizga qulay bölardi?
+Что добавить или изменить, чтобы вам было удобнее?
+What could be added or changed to make it easier for you?
+
+Nima yoqdi, nima tuşunarsiz, nima ortiqça?
+Что понравилось, что непонятно, что лишнее?
+What do you like, what is unclear, what is too much?
+
+Xabar matni
+Текст сообщения
+Message text
+
+Bu qatorlarsiz yuboriş
+Отправить без этих строк
+Send without these lines
+
+Bu qatorlarni ham qöşiş
+Добавить и эти строки
+Add these lines too
+
+Bölim: %@
+Раздел: %1
+Section: %1
+
+Töliq disk ruxsati bor
+Полный доступ к диску есть
+Has full disk access
+
+Fikringiz yetib bordi
+Ваш отзыв дошёл
+Your feedback has arrived
+
+Rahmat! Javob oliş yoki ekran rasmini körsatiş uçun Telegramda davom eting. Ismingiz faqat şunda körinadi.
+Спасибо! Чтобы получить ответ или показать снимок экрана, продолжите в Telegram. Только тогда будет видно ваше имя.
+Thank you! To get an answer or show a screenshot, continue in Telegram. Your name is seen only then.
+
+Xato, taklif yoki savol: hammasini Çinni muallifi özi öqiydi.
+Ошибка, идея или вопрос: всё читает сам автор Çinni.
+A bug, an idea or a question: the author of Çinni reads them all.
+
+Xabar aynan şu körinişda ketadi. Ismingiz, fayl va papka nomlari qöşilmaydi.
+Уйдёт ровно то, что вы видите: без вашего имени и без имён файлов.
+Sent exactly as you see it, without your name or any file names.
+
+Matn %@ harfga uzun. Biroz qisqartiring.
+Текст длиннее на %1 {1:символ|символа|символов}. Сократите его немного.
+The text is %1 {1:character|characters} too long. Shorten it a little.
+
+Internetga ulanib bölmadi. Matn joyida turibdi, keyinroq yana yuboring.
+Нет связи с интернетом. Текст на месте, отправьте его позже.
+Could not reach the internet. Your text is still here, send it again later.
+
+Hozir qabul qilinmadi. Matn joyida turibdi, bir daqiqadan keyin yana yuboring.
+Отправить не удалось. Текст на месте, попробуйте через минуту.
+Could not send it just now. Your text is still here, try again in a minute.
+
+Telegramda davom etiş
+Продолжить в Telegram
+Continue in Telegram
+
+Yuborilmoqda
+Отправляется
+Sending
 """#
 }

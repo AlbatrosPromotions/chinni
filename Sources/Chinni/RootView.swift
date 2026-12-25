@@ -9,6 +9,7 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var updates = updates
+        @Bindable var feedback = model.feedback
         GeometryReader { geo in
             ZStack(alignment: .topLeading) {
                 PlateView(target: model.plate(for: geo.size), pointer: pointer)
@@ -37,6 +38,7 @@ struct RootView: View {
         .ignoresSafeArea()
         .font(.ui(13))
         .sheet(isPresented: $updates.isShown) { UpdateSheet().environment(\.palette, Palette(model.current.style)) }
+        .sheet(isPresented: $feedback.isShown) { FeedbackSheet().environment(\.palette, Palette(model.current.style)) }
         .environment(\.palette, Palette(model.current.style))
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.refresh()
@@ -52,9 +54,10 @@ struct Sidebar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack {
+            HStack(spacing: 6) {
                 Text("Çinni").display(25, isName: true)
                 Spacer(minLength: 0)
+                if FeedbackModel.address != nil { FeedbackButton() }
                 LanguageMenu()
             }
             .padding(.leading, 12)

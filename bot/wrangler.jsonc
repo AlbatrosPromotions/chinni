@@ -1,0 +1,12 @@
+{
+  "name": "chinni-fikr",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // Nothing anybody writes is kept in Cloudflare's logs.
+  "observability": { "enabled": false },
+  "ratelimits": [
+    { "name": "PER_PERSON", "namespace_id": "4101", "simple": { "limit": 5, "period": 60 } },
+    { "name": "ALTOGETHER", "namespace_id": "4102", "simple": { "limit": 30, "period": 60 } }
+  ]
+}

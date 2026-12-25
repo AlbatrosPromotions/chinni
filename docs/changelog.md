@@ -1,5 +1,8 @@
 # Tarix
 
+## 0.7.1 (tayyorlanmoqda)
+- Fikr bildirish: ilova nomi yonidagi "Fikr" tugmasi (Yordam menyusida ham). Xato, taklif yoki savol yoziladi, xabar qanday ketishi oʻsha oynaning oʻzida koʻrinadi. U Telegram bot orqali muallifga boradi, odamning ismi va fayllari haqida hech narsa qoʻshilmaydi. Javobni Telegramda olsa boʻladi.
+
 ## 0.7.0 (2026-12-25)
 - Muzlatgich: uzoq tegilmagan loyihalar oʻchirilmasdan bitta faylga siqiladi, git tarixi, saqlanmagan ishlar, ruxsat va havolalar bilan. Asli faqat arxiv baytma-bayt tekshirilgandan keyin Savatga koʻchadi. Kerak boʻlganda bir bosishda joyiga qaytadi, Çinni boʻlmasa macOS oʻzi ochadi.
 - Disk tarixi: "disk nega toʻldi?" degan savolga aniq javob ("Seshanba kuni Xcode 14,2 GB qoʻshdi"). Oxirgi 30 kun abr atlasi koʻrinishidagi tasmada: har kun bitta sarv, balandligi oʻsha kuni qoʻshilgan joy. Kunga yoki dasturga bosilsa, faqat oʻshaniki yorishadi.
