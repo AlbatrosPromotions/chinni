@@ -261,7 +261,7 @@ public struct CopyScanner: Sendable {
 
     // MARK: Groups
 
-    public static let pictures: Phrase = "Suratlar", videos: Phrase = "Videolar"
+    public static let pictures: Phrase = "Rasmlar", videos: Phrase = "Videolar"
     /// Pictures and videos come first: that is what people keep twice.
     public static let order: [Phrase] = [pictures, videos, "Ovoz va musiqa", "Hujjatlar", "Arxiv va örnatuvçilar", "Boşqa fayllar"]
 

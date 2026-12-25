@@ -336,7 +336,7 @@ private struct SpeedCard: View {
             switch model.speed {
             case .unknown:
                 SmallButton(title: tr("Internet tezligini ölçaş"), isStrong: true) { model.measureSpeed() }
-                Text(tr("20 soniyaça oladi va bir necha yuz MB yuklaydi.")).font(.ui(12)).foregroundStyle(.secondary)
+                Text(tr("20 soniyaça oladi va bir neça yuz MB yuklaydi.")).font(.ui(12)).foregroundStyle(.secondary)
             case .measuring(let since):
                 Text(tr("Internet tezligini ölçayapman.")).font(.ui(13, .medium))
                 TimelineView(.periodic(from: since, by: 0.5)) { t in Meter(share: min(0.96, t.date.timeIntervalSince(since) / 20)) }
