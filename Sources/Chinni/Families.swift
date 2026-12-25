@@ -51,11 +51,11 @@ private struct FamilyTab: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(.ui(12, isCurrent ? .semibold : .regular))
-                    .foregroundStyle(isCurrent ? .primary : .secondary)
+                    .font(.ui(.note, isCurrent ? .semibold : .regular))
+                    .foregroundStyle(isCurrent ? AnyShapeStyle(.primary) : AnyShapeStyle(.soft))
                     .lineLimit(1).minimumScaleFactor(0.8)
                 Text(Format.size(size))
-                    .font(.ui(14, .semibold, digits: true))
+                    .font(.ui(.strong, .semibold, digits: true))
                     .contentTransition(.numericText())
                     .lineLimit(1).minimumScaleFactor(0.8)
                 GeometryReader { geo in

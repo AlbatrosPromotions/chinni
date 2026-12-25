@@ -39,17 +39,16 @@ private struct MapHeader: View {
         HStack(spacing: 2) {
             ForEach(crumbs(map.path)) { crumb in
                 if crumb.id != 0 {
-                    Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).foregroundStyle(.tertiary)
+                    Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).foregroundStyle(.faint)
                 }
                 CrumbButton(title: crumb.title, isLast: crumb.isLast) { map.go(to: crumb.node) }
                     .layoutPriority(crumb.isLast ? 1 : 0)
             }
             Spacer(minLength: 16)
-            if map.isStale { Text(MapText.stale).font(.ui(12)).foregroundStyle(.secondary).padding(.trailing, 10) }
+            if map.isStale { Text(MapText.stale).font(.ui(.note)).foregroundStyle(.soft).padding(.trailing, 10) }
             Button(MapText.rescan) { app.scan(.map) }
-                .buttonStyle(.link)
-                .font(.ui(13))
-                .foregroundStyle(.primary)
+                .buttonStyle(.words)
+                .font(.ui(.body))
                 .fixedSize()
         }
         .lineLimit(1)
@@ -75,8 +74,8 @@ private struct CrumbButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.ui(14, isLast ? .semibold : .regular))
-                .foregroundStyle(isLast || hovering ? .primary : .secondary)
+                .font(.ui(.strong, isLast ? .semibold : .regular))
+                .foregroundStyle(isLast || hovering ? AnyShapeStyle(.primary) : AnyShapeStyle(.soft))
                 .truncationMode(.middle)
                 .padding(.horizontal, 7)
                 .frame(height: 28)
@@ -155,15 +154,15 @@ private struct MapHeart: View {
         let bytes = isDisk ? node.size - (node.children.first { $0.kind == .free }?.size ?? 0) : place?.isTail == true ? tail(place!) : node.size
         VStack(spacing: 1) {
             Text(place?.isTail == true ? "\(MapText.name(node)): …" : MapText.name(node))
-                .font(.ui(12, .semibold))
+                .font(.ui(.note, .semibold))
                 .lineLimit(2)
                 .truncationMode(.middle)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: radius * 1.5)
             BigSize(bytes: bytes, size: min(30, radius * 0.40))
             Text(caption(node, place: place, bytes: bytes))
-                .font(.ui(11))
-                .foregroundStyle(.secondary)
+                .font(.ui(.small))
+                .foregroundStyle(.soft)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: radius * 1.6)
@@ -204,8 +203,8 @@ private struct Inscriptions: View {
                 let turn = (p.from + p.to) / 2
                 // The lower half reads from the outside, so no word stands on its head.
                 let flips = turn > 0.25 && turn < 0.75
-                let name = glyphs(MapText.name(p.node), .ui(size, .semibold), ink, room, context)
-                let amount = glyphs(Format.size(p.node.size), .ui(size * 0.86), ink.opacity(0.9), room, context, mayCut: false)
+                let name = glyphs(MapText.name(p.node), .ui(fitting: size, .semibold), ink, room, context)
+                let amount = glyphs(Format.size(p.node.size), .ui(fitting: size * 0.86), ink.opacity(0.9), room, context, mayCut: false)
                 guard !name.isEmpty else { continue }
                 let gap = size * 0.62
                 write(name, turn: turn, radius: amount.isEmpty ? middle : middle + (flips ? -gap : gap), flips: flips, context)
@@ -282,8 +281,8 @@ private struct MapList: View {
     private func footer(@ViewBuilder _ label: () -> some View, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack { label() }
-                .font(.ui(12))
-                .foregroundStyle(.secondary)
+                .font(.ui(.note))
+                .foregroundStyle(.soft)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 18)
@@ -307,13 +306,13 @@ private struct MapRow: View {
         HStack(spacing: 11) {
             swatch
             VStack(alignment: .leading, spacing: 1) {
-                Text(MapText.name(node)).font(.ui(13, .medium)).lineLimit(1).truncationMode(.middle).minimumScaleFactor(0.85)
-                Text(MapText.share(Double(node.size) / Double(max(1, whole)))).font(.ui(11, digits: true)).foregroundStyle(.secondary)
+                Text(MapText.name(node)).font(.ui(.body, .medium)).lineLimit(1).truncationMode(.middle).minimumScaleFactor(0.85)
+                Text(MapText.share(Double(node.size) / Double(max(1, whole)))).font(.ui(.small, digits: true)).foregroundStyle(.soft)
             }
             Spacer(minLength: 6)
             if hovering, let url = node.url { RevealButton(url: url) }
-            Text(Format.size(node.size)).font(.ui(13, .medium, digits: true)).fixedSize()
-            Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.tertiary)
+            Text(Format.size(node.size)).font(.ui(.body, .medium, digits: true)).fixedSize()
+            Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.faint)
                 .opacity(node.canOpen ? 1 : 0)
                 .offset(x: hovering ? 2 : 0)
         }

@@ -109,7 +109,7 @@ final class PlateCard {
 
 private struct CardMark: View {
     var body: some View {
-        Text("Çinni").display(23, isName: true).padding(.top, 30).frame(maxHeight: .infinity, alignment: .top)
+        Text("Çinni").display(.medium).padding(.top, 30).frame(maxHeight: .infinity, alignment: .top)
     }
 }
 
@@ -121,9 +121,9 @@ private struct CardWords: View {
     }
     var body: some View {
         VStack(spacing: 0) {
-            Text(name).display(40).lineLimit(1).minimumScaleFactor(0.6)
-            Text(line).font(.ui(16)).foregroundStyle(.secondary).padding(.top, 7)
-            Text(PlateCard.address).font(.ui(13, .medium)).foregroundStyle(.secondary).padding(.top, 25)
+            Text(name).display(.giant).lineLimit(1).minimumScaleFactor(0.6)
+            Text(line).font(.ui(.lead)).foregroundStyle(.soft).padding(.top, 7)
+            Text(PlateCard.address).font(.ui(.body, .medium)).foregroundStyle(.soft).padding(.top, 25)
         }
         .padding(.horizontal, 30)
         .padding(.bottom, 32)

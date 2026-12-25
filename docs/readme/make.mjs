@@ -47,7 +47,7 @@ const page = await browser.newPage({ viewport: { width: 1000, height: 1000 }, de
 page.on('pageerror', e => { console.error(e.message); process.exitCode = 1; });
 await page.route('http://readme.local/**', route => {
   const p = new URL(route.request().url()).pathname;
-  const file = p.startsWith('/fonts/') ? path.join(repo, 'Resources', 'Fonts', path.basename(p)) : p.startsWith('/screens/') ? path.join(here, p) : path.join(here, 'art.html');
+  const file = p.startsWith('/fonts/') || p.startsWith('/screens/') ? path.join(here, p) : path.join(here, 'art.html');
   route.fulfill({ path: file });
 });
 if (process.env.SITE) await page.route('https://albatrospromotions.github.io/chinni/**', route => route.fulfill({ path: path.join(process.env.SITE, path.basename(new URL(route.request().url()).pathname)), headers: { 'access-control-allow-origin': '*' } }));

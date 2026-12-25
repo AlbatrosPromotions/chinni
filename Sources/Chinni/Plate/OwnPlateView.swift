@@ -72,9 +72,9 @@ private struct PlateCaption: View {
     var body: some View {
         let life = model.own.life
         HStack(spacing: 6) {
-            Text(life.isWiped ? model.own.naqsh.name.text : tr("Öz naqşingiz çang ostida")).font(.ui(13, .medium))
-            if let word = life.isWiped ? PlateText.brief(life) : nil { Text(word).font(.ui(13)).foregroundStyle(.secondary) }
-            Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).foregroundStyle(isLit ? AnyShapeStyle(palette.mark(scheme)) : AnyShapeStyle(.tertiary))
+            Text(life.isWiped ? model.own.naqsh.name.text : tr("Öz naqşingiz çang ostida")).font(.ui(.body, .medium))
+            if let word = life.isWiped ? PlateText.brief(life) : nil { Text(word).font(.ui(.body)).foregroundStyle(.soft) }
+            Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).foregroundStyle(isLit ? AnyShapeStyle(palette.mark(scheme)) : AnyShapeStyle(.faint))
                 .offset(x: isLit ? 2 : 0)
         }
         .padding(.horizontal, 14)
@@ -118,14 +118,14 @@ struct OwnPlateView: View {
                 if life.isWiped {
                     Headline(text: "\(own.naqsh.school.name.text)\n\(own.naqsh.rim.ofSchool.text)", size: big)
                     Text(own.naqsh.school.story.text)
-                        .font(.ui(14)).lineSpacing(4).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .font(.ui(.strong)).lineSpacing(4).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 14)
                     VStack(spacing: 0) { ForEach(PlateRing.allCases, id: \.self) { RingRow(ring: $0, words: $0.words(own.naqsh)) } }
                         .padding(.leading, -10)
                         .padding(.top, 18)
                     GrowthLine(life: life).padding(.top, 22)
                     Text(PlateText.whole(life))
-                        .font(.ui(13)).lineSpacing(3).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .font(.ui(.body)).lineSpacing(3).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 12)
                     HStack(spacing: 10) {
                         if life.isFresh {
@@ -143,7 +143,7 @@ struct OwnPlateView: View {
                 } else {
                     Headline(text: tr("Öz naqşingiz\nçang ostida"), size: big)
                     Text(tr("Har bir Macʼning öz lagani bor: \(Naqsh.kinds / 1_000_000) milliondan ortiq naqşdan biri. Sizniki birinçi tozalaşdan keyin yuzaga çiqadi, disk toza turgani sari gullaydi."))
-                        .font(.ui(14)).lineSpacing(4).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .font(.ui(.strong)).lineSpacing(4).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 16)
                     HStack(spacing: 10) {
                         Button(tr("Tekşiriş")) { model.scan(.home) }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
@@ -173,8 +173,8 @@ private struct RingRow: View {
         HStack(alignment: .center, spacing: 12) {
             RingMark(ring: ring, isLit: isLit)
             VStack(alignment: .leading, spacing: 1) {
-                Text(words.name.text).font(.ui(13, .semibold))
-                Text(words.meaning.text).font(.ui(12)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.85)
+                Text(words.name.text).font(.ui(.body, .semibold))
+                Text(words.meaning.text).font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).minimumScaleFactor(0.85)
             }
             Spacer(minLength: 0)
         }
@@ -236,13 +236,13 @@ private struct GrowthLine: View {
                 let step = (geo.size.width - 22) / CGFloat(stages.count - 1), last = stages.count - 1
                 ForEach(stages.filter { $0.rawValue == at || $0.rawValue == last && at < last - 1 }, id: \.self) { s in
                     let edge: Alignment = s.rawValue == 0 ? .leading : s.rawValue == last ? .trailing : .center
-                    Text(s.name.text).foregroundStyle(s.rawValue == at ? .primary : .secondary).fixedSize()
+                    Text(s.name.text).foregroundStyle(s.rawValue == at ? AnyShapeStyle(.primary) : AnyShapeStyle(.soft)).fixedSize()
                         .frame(width: 22, alignment: edge)
                         .offset(x: step * CGFloat(s.rawValue))
                 }
             }
             .frame(height: 14)
-            .font(.ui(11, .medium))
+            .font(.ui(.small, .medium))
         }
         .opacity(life.isFresh ? 1 : 0.55)
         .animation(.easeInOut(duration: 1.1).delay(0.25), value: grown)
@@ -299,13 +299,13 @@ struct PlateNews: View {
     @Environment(AppModel.self) private var model
     var body: some View {
         HStack(spacing: 8) {
-            Text(tr("Laganingizning naqşi çiqdi: \(model.own.naqsh.name).")).foregroundStyle(.secondary)
+            Text(tr("Laganingizning naqşi çiqdi: \(model.own.naqsh.name).")).foregroundStyle(.soft)
             Button(tr("Köriş")) {
                 model.finish(model.current)
                 withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.showPlate() }
             }
-            .buttonStyle(.link).foregroundStyle(.primary)
+            .buttonStyle(.words)
         }
-        .font(.ui(13))
+        .font(.ui(.body))
     }
 }

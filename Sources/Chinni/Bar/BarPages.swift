@@ -11,7 +11,7 @@ struct BarPage: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
                 IconButton(symbol: "chevron.left", label: tr("Orqaga")) { model.back() }.padding(.leading, -8)
-                Text(BarText.title(page)).display(20).accessibilityAddTraits(.isHeader)
+                Text(BarText.title(page)).display(.small).accessibilityAddTraits(.isHeader)
             }
             .padding(.horizontal, BarFrame.gutter)
             .frame(height: 58)
@@ -21,6 +21,7 @@ struct BarPage: View {
                         if let word = model.word { Said(word: word).transition(.opacity.combined(with: .offset(y: -6))) }
                         content
                     }
+                    .font(.ui(.body))
                     .padding(.horizontal, BarFrame.gutter)
                     .padding(.bottom, 22)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -39,7 +40,7 @@ struct BarPage: View {
 
     /// The plate steps back while there is something to read.
     private var room: some View {
-        (scheme == .dark ? Color(red: 0.045, green: 0.058, blue: 0.108) : Color(red: 0.938, green: 0.944, blue: 0.950)).opacity(0.965)
+        (scheme == .dark ? Color(red: 0.045, green: 0.058, blue: 0.108) : Color(red: 0.938, green: 0.944, blue: 0.950))
     }
 
     @ViewBuilder private var content: some View {
@@ -66,11 +67,11 @@ private struct Lead: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .firstTextBaseline, spacing: 5) {
-                Text(number).display(40, digits: true).contentTransition(.numericText())
-                Text(unit).display(20).foregroundStyle(.secondary)
+                Text(number).display(.giant, digits: true).contentTransition(.numericText())
+                Text(unit).display(.small).foregroundStyle(.soft)
             }
             .animation(.snappy(duration: 0.3), value: number)
-            Text(note).foregroundStyle(.secondary).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+            Text(note).foregroundStyle(.soft).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
     }
@@ -81,7 +82,7 @@ private struct Plain: View {
     var isQuiet = false
     init(_ text: String, isQuiet: Bool = false) { self.text = text; self.isQuiet = isQuiet }
     var body: some View {
-        Text(text).foregroundStyle(isQuiet ? .secondary : .primary).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+        Text(text).foregroundStyle(isQuiet ? AnyShapeStyle(.soft) : AnyShapeStyle(.primary)).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -100,9 +101,9 @@ private struct Told: View {
             Curve(values: values, ceiling: ceiling, floor: floor, room: room, probe: $at).frame(height: height)
             ZStack(alignment: .leading) {
                 if let at, values.indices.contains(at) {
-                    Text(say(at)).font(.ui(12, .medium, digits: true)).lineLimit(1).truncationMode(.middle)
+                    Text(say(at)).font(.ui(.note, .medium, digits: true)).lineLimit(1).truncationMode(.middle)
                 } else {
-                    HStack { Text(from); Spacer(); Text(to) }.font(.ui(11.5, digits: true)).foregroundStyle(.secondary)
+                    HStack { Text(from); Spacer(); Text(to) }.font(.ui(.small, digits: true)).foregroundStyle(.soft)
                 }
             }
             .frame(height: 16)
@@ -209,7 +210,7 @@ private func symbol(_ o: DiskOwner) -> String {
 private struct Tag: View {
     let symbol: String
     var body: some View {
-        Image(systemName: symbol).font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+        Image(systemName: symbol).font(.system(size: 11, weight: .medium)).foregroundStyle(.soft)
             .frame(width: 22, height: 22).background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             .accessibilityHidden(true)
     }
@@ -271,7 +272,7 @@ private struct CoreBars: View {
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(tr("Yadrolar")).foregroundStyle(.secondary)
+            Text(tr("Yadrolar")).foregroundStyle(.soft)
             Spacer(minLength: 0)
             HStack(alignment: .bottom, spacing: 5) {
                 ForEach(cores.indices, id: \.self) { i in
@@ -343,7 +344,7 @@ private struct NetworkPage: View {
         if model.slow?.firewall == false {
             VStack(alignment: .leading, spacing: 9) {
                 Text(tr("Himoya devori begona kompyuterlardan keladigan ulanişlarni tösadi. Kafe yoki aeroport Wi‑Fi tarmoğida foydali."))
-                    .font(.ui(12.5)).foregroundStyle(.secondary).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+                    .font(.ui(.note)).foregroundStyle(.soft).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
                 SmallButton(title: tr("Sozlamani oçiş")) { BarControl.openSettings(.firewall) }
             }
         }
@@ -358,9 +359,9 @@ private struct SpeedCard: View {
             switch model.speed {
             case .unknown:
                 SmallButton(title: tr("Internet tezligini ölçaş"), isStrong: true) { model.measureSpeed() }
-                Text(tr("20 soniyaça oladi va bir neça yuz MB yuklaydi.")).font(.ui(12)).foregroundStyle(.secondary)
+                Text(tr("20 soniyaça oladi va bir neça yuz MB yuklaydi.")).font(.ui(.note)).foregroundStyle(.soft)
             case .measuring(let since):
-                Text(tr("Internet tezligini ölçayapman.")).font(.ui(13, .medium))
+                Text(tr("Internet tezligini ölçayapman.")).font(.ui(.note, .medium))
                 TimelineView(.periodic(from: since, by: 0.5)) { t in Meter(share: min(0.96, t.date.timeIntervalSince(since) / 20)) }
             case .known(let s):
                 HStack(alignment: .top, spacing: 24) {
@@ -379,10 +380,10 @@ private struct SpeedCard: View {
     private func figure(_ p: (number: String, unit: String), _ what: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(p.number).display(23, digits: true)
-                Text(p.unit).font(.ui(11.5, .medium)).foregroundStyle(.secondary)
+                Text(p.number).display(.medium, digits: true)
+                Text(p.unit).font(.ui(.small, .medium)).foregroundStyle(.soft)
             }
-            Text(what).font(.ui(11.5)).foregroundStyle(.secondary)
+            Text(what).font(.ui(.small)).foregroundStyle(.soft)
         }
         .accessibilityElement(children: .combine)
     }
@@ -407,7 +408,7 @@ private struct WorkPage: View {
                            open: b.tools.isEmpty ? nil : { if isOpen { open.remove(b.id) } else { open.insert(b.id) } }) {
                         Tag(symbol: b.folder == Bench.simulators ? "iphone" : b.folder == Bench.containers ? "shippingbox" : b.sessions > 0 ? "sparkle" : "folder")
                             .overlay(alignment: .leading) {
-                                if !b.tools.isEmpty { Image(systemName: "chevron.right").font(.system(size: 7, weight: .bold)).foregroundStyle(.tertiary).rotationEffect(.degrees(isOpen ? 90 : 0)).offset(x: -11) }
+                                if !b.tools.isEmpty { Image(systemName: "chevron.right").font(.system(size: 7, weight: .bold)).foregroundStyle(.faint).rotationEffect(.degrees(isOpen ? 90 : 0)).offset(x: -11) }
                             }
                     }
                     if isOpen {
@@ -430,7 +431,7 @@ private struct WorkPage: View {
                 ForEach(v.listeners) { l in
                     RunRow(id: "port-\(l.id)", name: [BarText.name(l), l.project].compactMap(\.self).joined(separator: ", "), detail: BarText.detail(l), value: Format.memory(l.memory),
                            isWarning: l.isForgotten(), deeds: deeds(l)) {
-                        Text(String(l.port)).font(.ui(12, .medium, digits: true)).frame(width: 40, height: 22)
+                        Text(String(l.port)).font(.ui(.note, .medium, digits: true)).frame(width: 40, height: 22)
                             .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                     }
                 }
@@ -451,10 +452,10 @@ private struct AwakePage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let until = model.awakeUntil {
-                Text(BarText.holding(until)).font(.ui(13, .medium))
+                Text(BarText.holding(until)).font(.ui(.note, .medium))
                 SmallButton(title: tr("Endi uxlasin"), isStrong: true) { model.letSleep() }
             } else {
-                Text(tr("Mac uxlamay turişi kerakmi?")).font(.ui(13, .medium))
+                Text(tr("Mac uxlamay turişi kerakmi?")).font(.ui(.note, .medium))
                 HStack(spacing: 8) {
                     SmallButton(title: tr("1 soat")) { model.stayAwake(1) }
                     SmallButton(title: tr("4 soat")) { model.stayAwake(4) }
@@ -535,7 +536,7 @@ private struct SettingsPage: View {
         Caption(tr("Qatorlar"))
         OrderList(items: model.lines, title: BarText.title, isOn: { !model.hidden.contains("line-" + $0.rawValue) },
                   set: { model.setShown("line-" + $0.rawValue, $1) }, move: { model.move($0, before: $1) })
-        Text(tr("Joyini almaştiriş uçun çap çetidan uşlab torting.")).font(.ui(12)).foregroundStyle(.secondary)
+        Text(tr("Joyini almaştiriş uçun çap çetidan uşlab torting.")).font(.ui(.note)).foregroundStyle(.soft)
         Caption(tr("Lagan yonida turadigan son"))
         VStack(alignment: .leading, spacing: 0) {
             ForEach(BarModel.Beside.allCases, id: \.self) { b in Choice(text: BarText.title(b), isOn: model.beside == b, id: "beside-" + b.rawValue) { model.beside = b } }
@@ -548,7 +549,7 @@ private struct SettingsPage: View {
         Hairline()
         VStack(alignment: .leading, spacing: 9) {
             SmallButton(title: tr("Menyu qatoridan olib taşlaş")) { BarControl.remove() }
-            Text(tr("Keyin Çinni menyusidan qaytarsa böladi.")).font(.ui(12)).foregroundStyle(.secondary)
+            Text(tr("Keyin Çinni menyusidan qaytarsa böladi.")).font(.ui(.note)).foregroundStyle(.soft)
         }
     }
 }
@@ -562,11 +563,11 @@ private struct Choice: View {
     var body: some View {
         Button(action: action) {
             HStack {
-                Text(text).font(.ui(13, isOn ? .semibold : .regular))
+                Text(text).font(.ui(.body, isOn ? .semibold : .regular))
                 Spacer()
                 if isOn { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(palette.mark(scheme)) }
             }
-            .frame(height: 30).contentShape(Rectangle())
+            .frame(height: 32).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .spot(id, hovering: hovering, inset: CGSize(width: -7, height: 0), open: action)
@@ -595,7 +596,7 @@ private struct OrderList<T: Hashable>: View {
         VStack(spacing: 0) {
             ForEach(items, id: \.self) { item in
                 HStack(spacing: 10) {
-                    Image(systemName: "line.3.horizontal").font(.system(size: 11, weight: .medium)).foregroundStyle(held == item ? .primary : .tertiary)
+                    Image(systemName: "line.3.horizontal").font(.system(size: 11, weight: .medium)).foregroundStyle(held == item ? AnyShapeStyle(.primary) : AnyShapeStyle(.faint))
                         .frame(width: 24, height: step).contentShape(Rectangle())
                         .gesture(DragGesture(minimumDistance: 2, coordinateSpace: .named("order")).onChanged { drag(item, to: $0.location.y) }.onEnded { _ in withAnimation(.snappy(duration: 0.25)) { held = nil; pull = 0 } })
                         .accessibilityHidden(true)

@@ -39,7 +39,7 @@ private struct Trouble: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 7) {
             Image(systemName: "exclamationmark.circle").font(.system(size: 12, weight: .semibold))
-            Text(text.text).font(.ui(13, .medium)).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+            Text(text.text).font(.ui(.body, .medium)).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(Warn())
         .accessibilityElement(children: .combine)
@@ -55,14 +55,13 @@ private struct ArrowRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                Text(text).font(.ui(13, .medium)).lineLimit(1)
-                Image(systemName: symbol).font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                Text(text).font(.ui(.body, .medium)).lineLimit(1)
+                Image(systemName: symbol).font(.system(size: 10, weight: .semibold))
                     .opacity(hovering ? 1 : 0).offset(x: hovering ? 0 : -5)
             }
             .frame(height: 32)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.words)
         .onHover { hovering = $0 }
         .animation(.easeOut(duration: 0.15), value: hovering)
     }
@@ -80,12 +79,12 @@ private struct ConnectView: View {
         VStack(alignment: .leading, spacing: 0) {
             Headline(text: tr("Yordamçingizni\nulang"), size: min(42, width * 0.046))
             Text(tr("Claude, OpenAI yoki Gemini hisobingizdagi kalitni qöying. Çinni kalitsiz ham töliq işlaydi."))
-                .font(.ui(14)).lineSpacing(4).foregroundStyle(.secondary)
+                .font(.ui(.strong)).lineSpacing(4).foregroundStyle(.soft)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 14)
             VStack(alignment: .leading, spacing: 6) {
                 SecureField(tr("API kalit"), text: $a.pasted, prompt: Text(tr("API kalitni şu yerga qöying")))
-                    .textFieldStyle(.plain).font(.ui(15)).focused($focused)
+                    .textFieldStyle(.plain).font(.ui(.lead)).focused($focused)
                     .disabled(a.isChecking)
                     .onSubmit { a.connect() }
                 Underline(isOn: focused)
@@ -125,7 +124,7 @@ private struct ConnectView: View {
                 case .key(let p): note(tr("Bu \(p.name) kaliti."), isGood: true)
                 case .unknown:
                     HStack(spacing: 6) {
-                        Text(tr("Bu kimning kaliti?")).font(.ui(12)).foregroundStyle(.secondary)
+                        Text(tr("Bu kimning kaliti?")).font(.ui(.note)).foregroundStyle(.soft)
                         ForEach(AIProvider.allCases) { p in
                             Button(p.name) { a.owner = p }
                                 .buttonStyle(QuietButtonStyle())
@@ -144,31 +143,33 @@ private struct ConnectView: View {
     private func note(_ s: String, isGood: Bool = false) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             if isGood { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)) }
-            Text(s).font(.ui(12, isGood ? .semibold : .regular)).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+            Text(s).font(.ui(.note, isGood ? .semibold : .regular)).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
         }
-        .foregroundStyle(isGood ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+        .foregroundStyle(isGood ? AnyShapeStyle(.primary) : AnyShapeStyle(.soft))
     }
 }
 
 private struct ProviderRow: View {
     let provider: AIProvider
     let isMatch: Bool
+    @Environment(\.palette) private var palette
+    @Environment(\.colorScheme) private var scheme
     @State private var hovering = false
 
     var body: some View {
         Button { NSWorkspace.shared.open(provider.keysPage) } label: {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
-                    Text(provider.name).font(.ui(13, .semibold))
-                    Text(price).font(.ui(12, digits: true)).foregroundStyle(.secondary).lineLimit(1).fixedSize()
+                    Text(provider.name).font(.ui(.body, .semibold)).fixedSize()
+                    Text(price).font(.ui(.small, digits: true)).foregroundStyle(.soft).lineLimit(1).minimumScaleFactor(0.85)
                     Spacer(minLength: 6)
                     HStack(spacing: 5) {
-                        Text(tr("Kalit oliş")).font(.ui(12, .medium)).lineLimit(1).fixedSize()
+                        Text(tr("Kalit oliş")).font(.ui(.note, .medium)).lineLimit(1).fixedSize()
                         Image(systemName: "arrow.up.right").font(.system(size: 9, weight: .bold)).offset(x: hovering ? 1 : 0, y: hovering ? -1 : 0)
                     }
-                    .foregroundStyle(hovering ? .primary : .secondary)
+                    .foregroundStyle(palette.mark(scheme))
                 }
-                Text(note).font(.ui(11)).lineSpacing(2).foregroundStyle(.secondary).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                Text(note).font(.ui(.small)).lineSpacing(2).foregroundStyle(.soft).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
             }
             .padding(.vertical, 9)
             .contentShape(Rectangle())
@@ -209,14 +210,14 @@ private struct AskView: View {
         VStack(alignment: .leading, spacing: 0) {
             Spacer(minLength: 40)
             if working {
-                Text(a.asked).display(28).lineLimit(5).fixedSize(horizontal: false, vertical: true)
+                Text(a.asked).display(.large).lineLimit(5).fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 AnswerComing(model: model).padding(.top, 20)
             } else {
                 VStack(alignment: .leading, spacing: 4) {
                     TextField(tr("Savol"), text: $a.question, prompt: Text(Section.assistant.headline), axis: .vertical)
                         .textFieldStyle(.plain)
-                        .display(blank ? min(42, width * 0.046) : 28)
+                        .display(fitting: blank ? min(42, width * 0.046) : 28)
                         .lineLimit(1...5)
                         .focused($focused)
                         .tint(palette.mark(scheme))
@@ -230,7 +231,7 @@ private struct AskView: View {
                 if blank {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(Section.assistant.intro)
-                            .font(.ui(14)).lineSpacing(4).foregroundStyle(.secondary)
+                            .font(.ui(.strong)).lineSpacing(4).foregroundStyle(.soft)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 14).padding(.bottom, 16)
                         ForEach(Self.examples, id: \.self) { e in ArrowRow(text: e.text) { a.start(e.text) } }
@@ -284,15 +285,15 @@ private struct ModelLine: View {
                 ForEach(a.connected) { p in Button(tr("\(p.name) kalitini öçiriş…"), role: .destructive) { parting = p } }
             } label: {
                 HStack(spacing: 5) {
-                    Text([a.provider?.name, a.model.name].compactMap(\.self).joined(separator: " ")).font(.ui(12, .medium))
+                    Text([a.provider?.name, a.model.name].compactMap(\.self).joined(separator: " ")).font(.ui(.note, .medium))
                     Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold))
                 }
-                .foregroundStyle(hovering ? .primary : .secondary)
+                .foregroundStyle(hovering ? AnyShapeStyle(.primary) : AnyShapeStyle(.soft))
                 .contentShape(Rectangle())
             }
             .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
             .onHover { hovering = $0 }
-            Text(cost).font(.ui(12, digits: true)).foregroundStyle(.secondary).lineLimit(1)
+            Text(cost).font(.ui(.note, digits: true)).foregroundStyle(.soft).lineLimit(1)
         }
         .confirmationDialog(tr("\(parting?.name ?? "") kaliti Keychainʼdan öçirilsinmi?"), isPresented: Binding(get: { parting != nil }, set: { if !$0 { parting = nil } })) {
             Button(tr("Kalitni öçiriş"), role: .destructive) { if let p = parting { a.forget(p) } }
@@ -328,14 +329,14 @@ private struct AnswerComing: View {
                 }
             } else {
                 // New words just appear. Faded in, each piece would show the old and the new text on top of each other.
-                Text(d.answer).font(.ui(15)).lineSpacing(5).fixedSize(horizontal: false, vertical: true)
+                Text(d.answer).font(.ui(.lead)).lineSpacing(5).fixedSize(horizontal: false, vertical: true)
                     .transaction { $0.animation = nil }
                     .geometryGroup()
                 VStack(alignment: .leading, spacing: 9) {
                     ForEach(Array(d.titles.enumerated()), id: \.offset) { _, title in
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
                             RoundedRectangle(cornerRadius: 1).fill(palette.mark(scheme)).frame(width: 10, height: 2).offset(y: -4)
-                            Text(title).font(.ui(13, .medium)).lineLimit(2).transaction { $0.animation = nil }.geometryGroup()
+                            Text(title).font(.ui(.body, .medium)).lineLimit(2).transaction { $0.animation = nil }.geometryGroup()
                         }
                         .transition(.opacity.combined(with: .offset(y: 8)))
                     }
@@ -348,7 +349,7 @@ private struct AnswerComing: View {
         .animation(.easeOut(duration: 0.25), value: d)
     }
     private func status(_ s: String) -> some View {
-        Text(s).font(.ui(14, digits: true)).foregroundStyle(.secondary).contentTransition(.numericText())
+        Text(s).font(.ui(.strong, digits: true)).foregroundStyle(.soft).contentTransition(.numericText())
             .transition(.asymmetric(insertion: .opacity, removal: .identity))
     }
 }
@@ -363,16 +364,16 @@ private struct ReviewView: View {
         let a = app.assistant, going = a.going.count
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
-                Text(tr("\(a.provider?.name ?? "")ʼga şular ketadi")).display(30).accessibilityAddTraits(.isHeader)
+                Text(tr("\(a.provider?.name ?? "")ʼga şular ketadi")).display(.large).accessibilityAddTraits(.isHeader)
                 Text(a.fresh > 0 ? tr("Oldin körsatilmagan \(a.fresh) ta yangi qator bor. Keraksizini belgidan çiqaring.")
                      : tr("Papka va ilova nomlari, hajmi, sanasi. Fayllarning içi ham, nomi ham yuborilmaydi. Keraksizini belgidan çiqaring."))
-                    .font(.ui(13)).lineSpacing(3).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.ui(.body)).lineSpacing(3).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 16) {
                     Button(isText ? tr("Röyxat bilan köriş") : tr("Aynan matnini köriş")) { isText.toggle() }
                     if !a.scope.load { Button(tr("Mac holatini ham qöşiş")) { a.widen(load: true) } }
                     if !a.scope.space { Button(tr("Disk röyxatlarini ham qöşiş")) { a.widen(space: true) } }
                 }
-                .buttonStyle(.link).font(.ui(13)).foregroundStyle(.primary)
+                .buttonStyle(.words).font(.ui(.body))
             }
             .frame(maxWidth: 560, alignment: .leading)
             .padding(.top, 48).padding(.bottom, 20).padding(.leading, 6)
@@ -392,7 +393,7 @@ private struct ReviewView: View {
             .modifier(Panel())
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(tr("\(going) ta qator ketadi")).font(.ui(14, .semibold, digits: true)).contentTransition(.numericText())
+                    Text(tr("\(going) ta qator ketadi")).font(.ui(.strong, .semibold, digits: true)).contentTransition(.numericText())
                     ModelLine(price: a.estimate)
                 }
                 Spacer()
@@ -420,8 +421,8 @@ private struct TopicHeader: View {
         Button { app.assistant.toggle(rows) } label: {
             HStack(spacing: 13) {
                 Tick(isOn: on > 0, isMixed: on < rows.count)
-                Text(Self.title(topic)).font(.ui(13, .semibold))
-                Text(on == rows.count ? tr("\(on) ta") : tr("\(rows.count) tadan \(on) tasi")).font(.ui(12, digits: true)).foregroundStyle(.secondary)
+                Text(Self.title(topic)).font(.ui(.body, .semibold))
+                Text(on == rows.count ? tr("\(on) ta") : tr("\(rows.count) tadan \(on) tasi")).font(.ui(.note, digits: true)).foregroundStyle(.soft)
                 Spacer()
             }
             .padding(.horizontal, 20)
@@ -455,12 +456,12 @@ private struct FactRow: View {
         let on = app.assistant.goes(row)
         HStack(spacing: 13) {
             Tick(isOn: on)
-            Text(row.label.text).font(.ui(13, .medium)).lineLimit(1).truncationMode(.middle)
-            if let place = row.place { Text(place).font(.ui(12)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle) }
+            Text(row.label.text).font(.ui(.body, .medium)).lineLimit(1).truncationMode(.middle)
+            if let place = row.place { Text(place).font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).truncationMode(.middle) }
             Spacer(minLength: 12)
-            if let ago = Format.ago(row.used) { Text(ago).font(.ui(12)).foregroundStyle(.secondary).fixedSize() }
+            if let ago = Format.ago(row.used) { Text(ago).font(.ui(.note)).foregroundStyle(.soft).fixedSize() }
             if let size = row.size {
-                Text(row.isMemory ? Format.memory(size) : Format.size(size)).font(.ui(12, .medium, digits: true)).frame(width: 72, alignment: .trailing)
+                Text(row.isMemory ? Format.memory(size) : Format.size(size)).font(.ui(.note, .medium, digits: true)).frame(width: 72, alignment: .trailing)
             }
         }
         .opacity(on ? 1 : 0.45)
@@ -484,10 +485,10 @@ private struct ExactText: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(ask.message).textSelection(.enabled)
             Divider().padding(.vertical, 8)
-            Text(tr("Har savolga qöşiladigan yöriqnoma")).font(.ui(12, .semibold))
-            Text(ask.rules).textSelection(.enabled).foregroundStyle(.secondary)
+            Text(tr("Har savolga qöşiladigan yöriqnoma")).font(.ui(.note, .semibold))
+            Text(ask.rules).textSelection(.enabled).foregroundStyle(.soft)
         }
-        .font(.ui(12)).lineSpacing(4)
+        .font(.ui(.note)).lineSpacing(4)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)
     }
