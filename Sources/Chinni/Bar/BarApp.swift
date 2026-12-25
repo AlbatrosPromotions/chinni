@@ -144,7 +144,7 @@ final class BarPanel: NSPanel {
             model.key(key)
             return
         }
-        if event.type == .mouseMoved || event.type == .leftMouseDown { model.cursor = model.question == nil ? nil : model.cursor }
+        if event.type == .mouseMoved || event.type == .leftMouseDown, model.cursor != nil, model.question == nil { model.cursor = nil }
         super.sendEvent(event)
     }
     private static let keys: [UInt16: BarModel.Key] = [126: .up, 125: .down, 123: .left, 124: .right, 36: .enter, 76: .enter, 49: .space]

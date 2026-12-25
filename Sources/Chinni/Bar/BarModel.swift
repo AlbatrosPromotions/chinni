@@ -278,9 +278,9 @@ final class BarModel {
 
     private func quit(_ p: Program) async {
         let name = BarText.name(p)
-        // An app is asked the way ⌘Q asks it, so it can still offer to save.
+        // An app is asked the way ⌘Q asks it, so it can still offer to save. If that is refused, nothing harsher follows.
         guard let app = NSRunningApplication(processIdentifier: p.id.pid), app.bundleURL?.path == p.bundle, app.terminate() else {
-            await end([p.id], p.memory)
+            say(tr("macOS buni töxtatişga ruxsat bermadi"), isDone: false)
             return
         }
         say(tr("\(name) yopilyapti"))

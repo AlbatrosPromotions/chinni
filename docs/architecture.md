@@ -63,6 +63,20 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - Faqat xabar beradi. Bu yoʻldan `Remover` chaqirilmasin.
 - Sinash: boshqa id bilan DEBUG yigʻma, `CHINNI_SANDBOX` va `CHINNI_TRIAL=9,1000` (boʻsh, jami GB), `--watch`. `CHINNI_WATCH=on|off|status|opened` launchd bilan gaplashadi. Ilova `/private/tmp` da tursa, macOS xabarga ruxsat bermaydi. Sinov nusxasini `dist/sinov.noindex` ga qoʻy: nomi `.noindex` bilan tugagan papka Spotlightʼga tushmaydi. Sinovdan keyin agentni oʻchirib, nusxani olib tashla.
 
+## Menyu qatori (`Sources/ChinniCore/Vitals`, `Sources/Chinni/Bar`)
+- Alohida kichik ilova: `Chinni.app/Contents/Library/LoginItems/ChinniMenu.app`. Ichidagi dastur `Chinni` ning nusxasi, qaysi biri ekanini bundle id aytadi (`….menu`, `BarControl.isHelper`). Shrift va rasmlarni asosiy ilovadan oʻqiydi. Versiya farq qilsa, asosiy ilova uni qayta ochadi.
+- Yopiq turganda 20 soniyada bir yengil qarash (`Monitor.glance`), ochilganda 2 soniyada bir toʻliq (`look`), sekin narsalar (batareya salomatligi, SSD, Bluetooth) bir daqiqada koʻpi bilan bir marta (`slow`). Metal ishlatilmaydi: lagan oldindan chizilgan rasm (`Resources/Bar`). `BarFrame.size` yoki lagan joyi oʻzgarsa: `.build/debug/Chinni --bar-art Resources/Bar`.
+- Hujjatsiz funksiyalar (harorat, ventilyator, SSD) ishlash paytida `dlsym` bilan topiladi. Topilmasa, qiymat koʻrsatilmaydi, ilova yiqilmaydi.
+- Sozlamalar asosiy ilovaning `UserDefaults` ida (`bar.*`, `disk.history`), til ham oʻsha yerdan.
+- Hech narsa soʻramasdan toʻxtatilmaydi. Ilovaga ⌘Q kabi yopilish soʻrovi, boshqa jarayonga SIGTERM (`Stopper`); majburlab oʻldirish yoʻq. Pid boshlangan vaqti bilan birga solishtiriladi. Tizim jarayonlari va boshqa foydalanuvchiniki rad etiladi.
+- "Unutilgan" server: bir kundan beri ochiq, hech kim ulanmagan, maʼlumotlar bazasi yoki Docker emas, uni launchd yoki boshqa dastur ushlab turmaydi va Herd/Valet sayti unga yoʻnaltirilmagan (`Keepers`). launchd ushlab turganini SIGTERM toʻxtata olmaydi, qayta yonadi: unga `launchctl bootout` ishlatiladi va keyingi kirishda yana yonishi aytiladi.
+- Claude va boshqa vositalar ilova sifatida yopish uchun taklif qilinmaydi: ish yarmida qoladi. Loyiha sahifasida alohida, ogohlantirish bilan toʻxtatiladi.
+- Paneldan fayl oʻchirilmaydi. Tozalash tugmasi asosiy ilovani ochadi (`chinni://check`, `chinni://map`), u faqat tekshiradi. Savat ham faqat ochiladi.
+- Savat hajmini asosiy ilova sanaydi (`--trash-size`), chunki toʻliq disk ruxsati unda. Kirishda ochilishni ham u roʻyxatga oladi (`--bar-login`). Ikkalasi `OwnName` orqali, oʻz nomidan ishga tushadi.
+- Disk qachon toʻlishi kunlik boʻsh joydan hisoblanadi, kamida 5 kun kerak. Katta tozalash boʻlgan kunlar hisobga kirmaydi.
+- Internet tezligi faqat bosilganda, macOSʼning `networkQuality` vositasi bilan oʻlchanadi.
+- Sinash (DEBUG): `--vitals` hamma qiymatni yozadi. `CHINNI_BAR=home|disk|… .build/debug/Chinni --bar` panelni boshqa oynalar ortida ochadi, `CHINNI_BAR_DEMO=calm|busy|full` soxta maʼlumot beradi, `CHINNI_BAR_PLAY="move 90 370; click"` haqiqiy sichqonchaga tegmasdan bosib koʻradi.
+
 ## Dasturchi axlati (`DeveloperScanner`, `DeveloperTools`)
 - Joylar `places(in:)` jadvalida. `SafetyGuard` faqat shu joyning oʻzini yoki bevosita ichidagisini oʻtkazadi, chuqurrogʻini va havolani yoʻq.
 - Belgilanadi (`.safe`): vosita oʻzi qayta yaratadigan yoki yuklaydigan kesh. Belgilanmaydi (`.review`): arxiv, emulyator, simulyator, model, sinov brauzeri, nimaligi nomaʼlum `.cache/*`.
