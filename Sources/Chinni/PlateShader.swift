@@ -57,13 +57,13 @@ static float leaf(float r, float a, float n, float rc, float len, float wid) {
 
 // Returns main paint in x and accent paint in y.
 static float2 ornament(float r, float a, int motif, float aa) {
-    float n = motif == 0 ? 8 : motif == 1 ? 12 : motif == 2 ? 10 : motif == 3 ? 9 : motif == 4 ? 16 : motif == 6 ? 11 : motif == 7 ? 14 : motif == 8 ? 6 : 7;
+    float n = motif == 0 ? 8 : motif == 1 ? 12 : motif == 2 ? 10 : motif == 3 ? 9 : motif == 4 ? 16 : motif == 6 ? 11 : motif == 7 ? 14 : motif == 8 ? 6 : motif == 9 ? 10 : 7;
     float main = 0, second = 0;
 
     // Girih star in the well: chords of one circle, each tangent to an inner one.
     if (r < 0.48) {
         float2 p = r * float2(cos(a), sin(a));
-        float skip = motif == 0 || motif == 8 ? 2 : motif == 4 || motif == 7 ? 5 : motif == 1 || motif == 6 ? 4 : 3;
+        float skip = motif == 0 || motif == 8 ? 2 : motif == 4 || motif == 7 ? 5 : motif == 1 || motif == 6 || motif == 9 ? 4 : 3;
         float c = 0.476 * cos(M_PI_F * skip / n), strands = 1e3;
         for (float j = 0; j < n; j++) {
             float b = 2 * M_PI_F * j / n + M_PI_F * skip / n;
@@ -110,6 +110,27 @@ static float2 ornament(float r, float a, int motif, float aa) {
         }
         if (loops[k] > 0) main = max(main, ink(abs(length(float2(r - 0.806, x)) - 0.0250) - 0.0080, aa));
         if (stems[k] == 0 && loops[k] == 0) second = max(second, ink(length(float2(r - 0.880, x)) - 0.0125, aa));
+        return float2(main, second);
+    }
+
+    if (motif == 9) {
+        // Rim: pairs of curved pepper leaves, one asking and one answering, with a drop passed between them.
+        float pairs = 12, s = 2 * M_PI_F / pairs, w = wedge(a, pairs);
+        float2 p = float2(r * (abs(w) - s * 0.25), r - 0.836);
+        // Bent like a comma: the tip leans towards the partner, on the other side for every second pair.
+        float turnabout = fract(round(a / s) * 0.5 + 0.25) < 0.5 ? 1 : -1;
+        p.y *= turnabout;
+        float t = clamp(p.y / 0.088, -1.0, 1.0);
+        float bend = -0.034 * t * t * sign(t) - 0.010 * t;
+        float width = 0.040 * sqrt(max(0.0, 1 - t * t)) * (1 - 0.42 * t);
+        float d = max(abs(p.x - bend) - width, abs(p.y) - 0.088);
+        main = max(main, ink(abs(d) - 0.0034, aa));
+        main = max(main, ink(max(d + 0.0145, -(abs(p.x - bend) - 0.0024)), aa));
+        second = max(second, ink(length(float2(r * w, r - 0.836 - 0.058 * turnabout)) - 0.0105, aa));
+        second = max(second, ink(length(float2(r * w, r - 0.836 + 0.004 * turnabout)) - 0.0062, aa));
+        float gap = r * (s * 0.5 - abs(w));
+        main = max(main, ink(abs(gap) - 0.0110 * (1 - pow((r - 0.836) / 0.082, 2.0)), aa) * step(abs(r - 0.836), 0.082));
+        second = max(second, ink(length(float2(gap, r - 0.836 + 0.100 * turnabout)) - 0.0075, aa));
         return float2(main, second);
     }
 

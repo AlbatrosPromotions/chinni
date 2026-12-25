@@ -1,6 +1,7 @@
 # Tarix
 
 ## Keyingi versiya
+- AI yordamchi (⌘K): muammo oddiy gap bilan aytiladi, Claude, OpenAI yoki Gemini odamning oʻz kaliti bilan reja tuzadi. Nima yuborilishi oldindan koʻrinadi, tanlash va tasdiqlash odamda qoladi. Kalitsiz ham ilova toʻliq ishlaydi.
 - Toʻliq disk ruxsati berilgani bilan ishlamasa, yozuv nima qilishni aytadi (roʻyxatdan olib, qayta qoʻshish).
 - AI agentlar boʻlimi (oldingi Worktreeʼlar): Claude Code, Cursor, Codex, Windsurf, Antigravity va boshqalardan qolgan worktree, kesh, eski versiya, suhbat, vaqtinchalik fayl va modellar bir joyda, turlarga ajratilgan. Suhbat va modellar oldindan belgilanmaydi, kirish kalitlari, sozlama va xotira roʻyxatga ham chiqmaydi.
 - Codex, Cursor, Grok va Windsurf yaratgan worktreeʼlar ham agentniki deb taniladi.

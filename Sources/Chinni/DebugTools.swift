@@ -58,11 +58,17 @@ import SwiftUI
         let window = NSApp.windows.first { $0.canBecomeMain }
         window?.orderBack(nil)
         if let size = env["CHINNI_SIZE"]?.split(separator: "x").compactMap({ Double($0) }), size.count == 2 { window?.setContentSize(NSSize(width: size[0], height: size[1])) }
+        // A picture without anything lit up under the person's own pointer.
+        if let window, window.frame.contains(NSEvent.mouseLocation) { window.setFrameOrigin(NSPoint(x: NSEvent.mouseLocation.x + 24, y: window.frame.minY)) }
         let step = walk.count > 1 ? walk[1] : "intro"
         try? await Task.sleep(for: .seconds(0.5))
         model.current = section
         if section == .search {
             await driveSearch(model, step: String(step), sentence: env["CHINNI_QUERY"] ?? "")
+            return
+        }
+        if section == .assistant {
+            await driveAssistant(model, step: String(step), env)
             return
         }
         if section == .map, step != "intro" {
@@ -171,6 +177,51 @@ import SwiftUI
         model.clean(.search)
     }
 
+    /// `assistant:connect`, `:ask`, `:typed`, `:review`, `:send`, `:plan`, `:picked`, `:done`, `:keys`, with `scripts/pretend-ai.py` answering.
+    /// `CHINNI_TIMES=150` makes a pretend Mac's small files look like a real one's.
+    private static func driveAssistant(_ model: AppModel, step: String, _ env: [String: String]) async {
+        let a = model.assistant, section = model[.assistant]
+        func wait(_ stage: AssistantModel.Stage) async { for _ in 0..<600 where a.stage != stage { try? await Task.sleep(for: .milliseconds(50)) } }
+        if step == "connect" { a.addKey(); a.pasted = env["CHINNI_PASTE"] ?? ""; if env["CHINNI_PRESS"] != nil { a.connect() }; return }
+        guard step != "ask" else { return }
+        if let times = env["CHINNI_TIMES"].flatMap(Double.init), env["CHINNI_SANDBOX"] != nil {
+            func grown(_ i: CleanItem) -> CleanItem {
+                CleanItem(url: i.url, kind: i.kind, name: i.name, group: i.group, note: i.note, size: Int64(Double(i.size) * times), lastUsed: i.lastUsed, verdict: i.verdict, preselected: i.preselected)
+            }
+            await model.readRest(for: .assistant)
+            section.phase = .intro
+            for part in AppModel.parts {
+                var apps = model[part].apps
+                for n in apps.indices { apps[n].app = grown(apps[n].app); apps[n].leftovers = apps[n].leftovers.map(grown) }
+                model[part].show(model[part].items.map(grown), apps: apps)
+            }
+            model.disk = DiskSpace(total: 494_000_000_000, free: 21_400_000_000)
+        }
+        if step == "keys" { await typeQuestion(model); return }
+        let question = (env["CHINNI_QUERY"] ?? "Videoga 50 GB joy kerak").replacing("_", with: " ")
+        a.question = question
+        guard step != "typed" else { return }
+        a.start()
+        await wait(.review)
+        guard step != "review" else { return }
+        try? await Task.sleep(for: .seconds(env["CHINNI_SLOWLY"] == nil ? 0.5 : 2.5))
+        a.send()
+        guard step != "send" else { return }
+        await wait(.plan)
+        guard step != "plan" else { return }
+        try? await Task.sleep(for: .seconds(1.6))
+        // One by one, the way a hand would do it.
+        for i in section.items where i.verdict == .review && !section.selection.contains(i.id) && i.parentID == nil {
+            if case .leftover = i.kind { continue }
+            if let app = section.apps.first(where: { $0.app.id == i.id }) { section.toggle(app) } else { section.toggle(i) }
+            try? await Task.sleep(for: .seconds(0.9))
+        }
+        for case .quit(let all) in a.plan?.steps.map(\.kind) ?? [] where env["CHINNI_VITALS"] != nil { all.forEach(a.quit) }
+        guard step == "done", env["CHINNI_SANDBOX"] != nil else { return }
+        try? await Task.sleep(for: .seconds(1))
+        model.clean(.assistant)
+    }
+
     /// Sends real key events to this app's own window: ⌘F from another section, the sentence, Return, then Escape.
     private static func typeKeys(_ model: AppModel, _ sentence: String) async {
         guard let window = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeKey }) else { return }
@@ -196,6 +247,41 @@ import SwiftUI
         window.sendEvent(key("\u{1b}", code: 53))
         try? await Task.sleep(for: .seconds(0.5))
         say("after escape: '\(model.search.text)', phase \(model[.search].phase)")
+    }
+
+    /// The same for the assistant: ⌘K, a question, Return, Escape, and the question is still there.
+    private static func typeQuestion(_ model: AppModel) async {
+        guard let window = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeKey }) else { return }
+        func key(_ s: String, code: UInt16 = 0, _ flags: NSEvent.ModifierFlags = []) -> NSEvent {
+            NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: window.windowNumber, context: nil,
+                             characters: s, charactersIgnoringModifiers: s, isARepeat: false, keyCode: code)!
+        }
+        func press(_ e: NSEvent) { if !window.performKeyEquivalent(with: e) { window.sendEvent(e) } }
+        func say(_ s: String) { FileHandle.standardError.write(Data((s + "\n").utf8)) }
+        let a = model.assistant
+        model.current = .junk
+        try? await Task.sleep(for: .seconds(1))
+        say("cmd-k handled: \(NSApp.mainMenu?.performKeyEquivalent(with: key("k", code: 40, .command)) ?? false)")
+        try? await Task.sleep(for: .seconds(1))
+        say("section: \(model.current.rawValue), keyboard: \(window.firstResponder.map { String(describing: type(of: $0)) } ?? "none")")
+        for c in "Mac sekin" { window.sendEvent(key(String(c))); try? await Task.sleep(for: .milliseconds(30)) }
+        say("typed: \(a.question), stage \(a.stage), keyboard kept: \(window.firstResponder is NSText)")
+        press(key("\r", code: 36))
+        for _ in 0..<200 where a.stage != .review { try? await Task.sleep(for: .milliseconds(50)) }
+        try? await Task.sleep(for: .seconds(0.6))
+        say("after return: \(a.stage), asked: \(a.asked)")
+        press(key("\u{1b}", code: 53))
+        try? await Task.sleep(for: .seconds(0.6))
+        say("after escape: \(a.stage), question kept: \(a.question)")
+        a.start()
+        for _ in 0..<200 where a.stage != .review { try? await Task.sleep(for: .milliseconds(50)) }
+        try? await Task.sleep(for: .seconds(0.6))
+        press(key("\r", code: 36))
+        try? await Task.sleep(for: .seconds(0.6))
+        say("return sends: \(a.stage)")
+        press(key("\u{1b}", code: 53))
+        try? await Task.sleep(for: .seconds(0.6))
+        say("escape hangs up: \(a.stage), question kept: \(a.question)")
     }
 
     /// A believable disk with nobody's real folders on it.

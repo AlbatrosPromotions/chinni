@@ -70,6 +70,11 @@ struct ChinniApp: App {
                     model.search.focus += 1
                 }
                 .keyboardShortcut("f")
+                Button(model.say("Yordamçi")) {
+                    withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.current = .assistant }
+                    model.assistant.focus += 1
+                }
+                .keyboardShortcut("k")
             }
             CommandGroup(after: .appInfo) {
                 Picker(model.say("Til"), selection: Binding(get: { model.language }, set: { model.speak($0) })) {

@@ -168,6 +168,34 @@ extension BarModel {
     /// A Mac that does not exist, for pictures that may be shown to others.
     func pretend(_ mood: String) {
         asksAboutLogin = false
+        let busy = mood == "busy", gb: Int64 = 1_000_000_000, v = BarDebug.vitals(mood)
+        var slow = Slow()
+        slow.health = BatteryHealth(capacity: 91, needsService: false)
+        slow.drive = DriveHealth(worn: 4, written: 38_400 * gb, warns: false)
+        slow.gadgets = [Gadget(id: "1", name: "AirPods Pro", kind: .headphones, charge: 64, caseCharge: 80), Gadget(id: "2", name: "Magic Mouse", kind: .mouse, charge: 41),
+                        Gadget(id: "3", name: "Zaxira disk", kind: .disk, space: DiskSpace(total: 2000 * gb, free: 640 * gb), volume: URL(filePath: "/Volumes/zaxira"))]
+        slow.firewall = true
+        let today = DiskHistory.day(), free = v.disk?.free ?? 0
+        let days = (0..<24).map { (i: Int) -> DiskHistory.Day in
+            let before = Int64(23 - i) * 41 * gb / 10, wobble = Int64(i * 7 % 5) * gb
+            return DiskHistory.Day(day: today - 23 + i, free: free + before + wobble)
+        }
+        let base = busy ? 0.62 : 0.10
+        let wave = (0..<180).map { (i: Int) -> Moment in
+            let x = Double(i), slowly = 0.14 * sin(x / 9), quickly = 0.08 * sin(x / 2.3), late = busy && i > 120 ? 0.2 : 0
+            let who = v.programs[i > 120 ? 0 : i > 70 ? 3 : 1]
+            return Moment(at: Date(timeIntervalSinceNow: Double(i - 179) * 20), load: min(1, max(0.02, base + slowly + quickly + late)), busiest: who)
+        }
+        let flow = (0..<90).map { (i: Int) -> Double in
+            let x = Double(i), slowly = 1.7e6 * sin(x / 6), quickly = 9e5 * sin(x / 1.9)
+            return max(0, 2e6 + slowly + quickly)
+        }
+        pose(v, slow: slow, history: DiskHistory(days), trash: 12 * gb, moments: wave, downs: flow)
+    }
+}
+
+extension BarDebug {
+    static func vitals(_ mood: String) -> Vitals {
         var v = Vitals()
         let gb: Int64 = 1_000_000_000
         func program(_ pid: pid_t, _ name: String, _ bundle: String, _ cpu: Double, _ memory: Double, _ power: Double, tool: Tool? = nil, project: String? = nil, isSystem: Bool = false) -> Program {
@@ -202,28 +230,7 @@ extension BarModel {
         if busy { s.memory.pressure = .calm }
         v.signs = s
         v.diagnosis = .of(s)
-        var slow = Slow()
-        slow.health = BatteryHealth(capacity: 91, needsService: false)
-        slow.drive = DriveHealth(worn: 4, written: 38_400 * gb, warns: false)
-        slow.gadgets = [Gadget(id: "1", name: "AirPods Pro", kind: .headphones, charge: 64, caseCharge: 80), Gadget(id: "2", name: "Magic Mouse", kind: .mouse, charge: 41),
-                        Gadget(id: "3", name: "Zaxira disk", kind: .disk, space: DiskSpace(total: 2000 * gb, free: 640 * gb), volume: URL(filePath: "/Volumes/zaxira"))]
-        slow.firewall = true
-        let today = DiskHistory.day(), free = v.disk?.free ?? 0
-        let days = (0..<24).map { (i: Int) -> DiskHistory.Day in
-            let before = Int64(23 - i) * 41 * gb / 10, wobble = Int64(i * 7 % 5) * gb
-            return DiskHistory.Day(day: today - 23 + i, free: free + before + wobble)
-        }
-        let base = busy ? 0.62 : 0.10
-        let wave = (0..<180).map { (i: Int) -> Moment in
-            let x = Double(i), slowly = 0.14 * sin(x / 9), quickly = 0.08 * sin(x / 2.3), late = busy && i > 120 ? 0.2 : 0
-            let who = v.programs[i > 120 ? 0 : i > 70 ? 3 : 1]
-            return Moment(at: Date(timeIntervalSinceNow: Double(i - 179) * 20), load: min(1, max(0.02, base + slowly + quickly + late)), busiest: who)
-        }
-        let flow = (0..<90).map { (i: Int) -> Double in
-            let x = Double(i), slowly = 1.7e6 * sin(x / 6), quickly = 9e5 * sin(x / 1.9)
-            return max(0, 2e6 + slowly + quickly)
-        }
-        pose(v, slow: slow, history: DiskHistory(days), trash: 12 * gb, moments: wave, downs: flow)
+        return v
     }
 }
 #endif

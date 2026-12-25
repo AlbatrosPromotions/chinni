@@ -212,6 +212,8 @@ extension CleanItem {
 
 struct Tick: View {
     let isOn: Bool
+    /// Some of what it stands for is ticked, some is not.
+    var isMixed = false
     var enabled = true
     @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
@@ -221,7 +223,7 @@ struct Tick: View {
                 .fill(isOn ? palette.glaze : .clear)
             RoundedRectangle(cornerRadius: 6, style: .continuous)
                 .strokeBorder(isOn ? palette.mark(scheme).opacity(0.6) : .primary.opacity(enabled ? 0.28 : 0.10), lineWidth: 1.2)
-            Image(systemName: enabled ? "checkmark" : "lock.fill")
+            Image(systemName: !enabled ? "lock.fill" : isMixed ? "minus" : "checkmark")
                 .font(.system(size: enabled ? 10 : 8, weight: .bold))
                 .foregroundStyle(enabled ? AnyShapeStyle(.white) : AnyShapeStyle(.tertiary))
                 .scaleEffect(isOn || !enabled ? 1 : 0.3)
@@ -272,7 +274,7 @@ struct ItemRow: View {
             Spacer(minLength: 12)
             if !item.skipsTrash { RevealButton(url: item.url).opacity(hovering ? 1 : 0) }
             if let ago = Format.ago(item.lastUsed) {
-                Text(ago).font(.ui(12)).foregroundStyle(.secondary).frame(width: 84, alignment: .trailing)
+                Text(ago).font(.ui(12)).foregroundStyle(.secondary).lineLimit(1).fixedSize().frame(minWidth: 84, alignment: .trailing)
             }
             Text(Format.size(item.size)).font(.ui(13, .medium, digits: true)).frame(width: 72, alignment: .trailing)
         }
