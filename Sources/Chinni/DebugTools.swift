@@ -168,11 +168,26 @@ import SwiftUI
             try? await Task.sleep(for: .seconds(1))
             withAnimation(.spring(duration: 0.38, bounce: 0.14)) { model[.agents].family = model[.agents].families[n - 1].id }
         }
-        guard step == "clean" || step == "done", env["CHINNI_SANDBOX"] != nil else { return }
+        guard ["clean", "done", "erase", "emptied"].contains(step), env["CHINNI_SANDBOX"] != nil else { return }
         // Nothing is ticked by itself in these two.
         if step == "clean", section == .large || section == .apps { model[section].selection = Set(model[section].items.filter { $0.verdict != .blocked }.map(\.id)) }
         try? await Task.sleep(for: .seconds(1))
         model.clean(section)
+        // `:erase` presses "Savatdan ham öçiriş" twice, `:emptied` empties the pretend Trash behind its back.
+        guard step == "erase" || step == "emptied" else { return }
+        let m = model[section]
+        while m.phase != .done { try? await Task.sleep(for: .milliseconds(50)) }
+        let there = m.outcome.trashed.compactMap(\.trashed)
+        try? await Task.sleep(for: .seconds(2))
+        if step == "emptied" {
+            for url in there { try? FileManager.default.removeItem(at: url) }
+            model.refresh()
+        } else {
+            model.eraseTrashed(section); model.eraseTrashed(section)
+            print("erasing:", m.isErasing)
+            while m.isErasing { try? await Task.sleep(for: .milliseconds(20)) }
+        }
+        print("items:", there.count, "erased:", m.outcome.erased, "notice:", m.notice?.text ?? "-", "left:", there.filter { FileManager.default.fileExists(atPath: $0.path) }.count); fflush(stdout)
     }
 
     /// `CHINNI_KEYS=down,down,space` presses keys in the window once the walk had time to end.

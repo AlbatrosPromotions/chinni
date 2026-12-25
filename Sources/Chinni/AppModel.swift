@@ -122,9 +122,11 @@ struct Outcome: Equatable {
     var removed: [Removed] = []
     var failures: [RemovalFailure] = []
     var erased = false
+    /// Of those moved to the Trash, the ones no longer in it.
+    var gone: Set<String> = []
     var bytes: Int64 { removed.reduce(0) { $0 + $1.item.size } }
     /// What can still be taken back.
-    var trashed: [Removed] { removed.filter { $0.trashed != nil } }
+    var trashed: [Removed] { removed.filter { $0.trashed != nil && !gone.contains($0.item.id) } }
 }
 
 /// One group of rows, already sorted, so views never sort while drawing.
@@ -159,6 +161,8 @@ final class SectionModel: Identifiable {
     var selection: Set<String> = [] { didSet { recount() } }
     var outcome = Outcome()
     var notice: Phrase?
+    private(set) var isErasing = false
+    func erasing(_ on: Bool) { isErasing = on }
     /// The one kind of things the person is looking at. nil shows all.
     var family: AgentFamily?
     struct Share: Identifiable, Equatable { var id: AgentFamily, size: Int64 }
@@ -388,6 +392,18 @@ final class AppModel {
         if let disk { own.look(at: disk); history.look(at: BarStore().history, total: disk.total) }
         lookIntoFreezer()
         lookAtAccess()
+        lookIntoTrash()
+    }
+
+    /// The Trash may have been emptied in Finder while a finish screen waits, and then nothing is left to erase or to complain about.
+    private func lookIntoTrash() {
+        for (section, model) in sections where section != .freezer && model.phase == .done && !model.isErasing {
+            let left = model.outcome.trashed, gone = left.filter(\.isGone)
+            guard !gone.isEmpty else { continue }
+            model.outcome.gone.formUnion(gone.map(\.item.id))
+            model.notice = nil
+            if gone.count == left.count { model.outcome.erased = true }
+        }
     }
 
     /// Also asked every few seconds while somebody is giving the access, so that the note goes by itself.
@@ -696,21 +712,30 @@ final class AppModel {
 
     /// Erases from the Trash only what this app just put there.
     func eraseTrashed(_ section: Section) {
-        let model = self[section], removed = model.outcome.trashed
+        let model = self[section], removed = model.outcome.trashed, all = model.outcome.removed
+        guard !model.isErasing, !removed.isEmpty else { return }
         let remover = Remover(workspace, git: git, runningApps: { Self.runningApps() })
         working += 1
+        model.erasing(true)
+        model.notice = nil
         Task {
             defer { working -= 1 }
             let failed = await Task.detached(priority: .userInitiated) {
                 removed.filter { r in (try? remover.erase(r)) == nil }
             }.value
+            model.erasing(false)
+            refresh()
+            // "Tayyor" was pressed meanwhile, and this screen is about something else now.
+            guard model.phase == .done, model.outcome.removed == all else { return }
+            model.outcome.gone.formUnion(Set(removed.map(\.item.id)).subtracting(failed.map(\.item.id)))
             if failed.isEmpty {
                 model.outcome.erased = true
                 gleam += 1
             } else {
-                model.notice = "\(failed.count) tasini Savatdan öçirib bölmadi. Savatni Finderʼda böşating yoki Çinniga töliq disk ruxsatini bering."
+                model.notice = Self.access() == .missing
+                    ? "\(failed.count) tasini Savatdan öçirib bölmadi. Savatni Finderʼda böşating yoki Çinniga töliq disk ruxsatini bering."
+                    : "\(failed.count) tasini Savatdan öçirib bölmadi. Birozdan keyin qayta urinib köring yoki Savatni Finderʼda böşating."
             }
-            refresh()
         }
     }
 
