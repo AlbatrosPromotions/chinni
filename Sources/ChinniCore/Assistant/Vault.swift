@@ -5,7 +5,8 @@ import Security
 public struct Vault: Sendable {
     private let service: String
     public init(service: String) { self.service = service }
-    public static let live = Vault(service: "uz.chinni.assistant")
+    /// Named after the app itself, so that a test copy with another bundle id never touches the installed Çinni's key.
+    public static let live = Vault(service: "\(Bundle.main.bundleIdentifier ?? "uz.chinni.app").assistant")
 
     private func query(_ p: AIProvider) -> [CFString: Any] {
         [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: p.rawValue, kSecAttrSynchronizable: false]

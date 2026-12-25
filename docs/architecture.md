@@ -113,7 +113,7 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - Yuboriladigani: papka va ilova nomi, hajm, sana, holat. Fayl nomi va mazmuni yuborilmaydi: fayl oʻrniga turi va papkasi ketadi, izohdagi ism `Phrase.withoutNames` bilan yashiriladi. Uy papkasi `~`. Koʻp qator boʻlsa mayda qismi yigʻiladi (`MacFacts.most`).
 - Bir papka ikki qatorda turishi mumkin (kesh va ilova qoldigʻi). Rejada bir marta sanaladi, birinchi tilga olingan qadamda.
 - Bir xil fayllar rejadan oʻchirilmaydi, faqat oʻz boʻlimi ochiladi: oxirgi nusxani saqlash tekshiruvi oʻsha yerda.
-- Kalit: `Vault`, Keychain, iCloud bilan sinxronlanmaydi. Faqat soʻrov yuborilayotganda oʻqiladi, faqat oʻz egasining manziliga ketadi (yoʻnaltirish rad etiladi), jurnalga va sozlamaga yozilmaydi. Sinovda (`CHINNI_SANDBOX`, `CHINNI_AI_URL`) haqiqiy Keychainʼga tegilmaydi.
+- Kalit: `Vault`, Keychain (nomi bundle id boʻyicha, sinov nusxasi oʻzinikini saqlaydi), iCloud bilan sinxronlanmaydi. Faqat soʻrov yuborilayotganda oʻqiladi, faqat oʻz egasining manziliga ketadi (yoʻnaltirish rad etiladi), jurnalga va sozlamaga yozilmaydi. Sinovda (`CHINNI_SANDBOX`, `CHINNI_AI_URL`) haqiqiy Keychainʼga tegilmaydi.
 - Narx taxminiy: yuborishdan oldin harflardan, javobdan keyin provayder aytgan token sonidan (`Spending`, oylik jami `ai.spent`). Model va narxlar `AIProvider.models` da, 2026-12-25 da rasmiy hujjatlardan olingan. Yangi versiyadan oldin tekshir.
 - Yangi provayder: `AIProvider` ga holat, `AIWire` ga soʻrov va hodisalarni oʻqish. Qolgan qismi bilmaydi.
 - Claude Opus va Sonnet soʻrovida server tomondagi zaxira model yoqilgan: soʻrov rad etilsa, boshqa Claude modeli davom ettiradi (`AIEvent.restart`).
