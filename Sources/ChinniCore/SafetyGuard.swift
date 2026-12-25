@@ -57,6 +57,14 @@ public struct SafetyGuard: Sendable {
         guard item.verdict != .blocked else { throw SafetyError.protectedPlace }
 
         let home = workspace.home
+        // What lies in the freezer is the only copy of somebody's work. One kind may go: a copy whose project is back.
+        if case .thawed = item.kind {
+            guard url.deletingLastPathComponent().path == Workspace.real(workspace.freezer).path, !name.hasPrefix(".") else { throw SafetyError.outsideAllowedArea }
+            guard (st.st_mode & S_IFMT) == S_IFDIR else { throw SafetyError.protectedPlace }
+            return
+        }
+        let freezer = Workspace.real(workspace.freezer)
+        guard url.path != freezer.path, !Self.isInside(url, freezer), !Self.isInside(freezer, url) else { throw SafetyError.protectedPlace }
         switch item.kind {
         case .junk:
             guard JunkScanner.roots(in: workspace).contains(where: { Self.isInside(url, $0.url) })
@@ -100,7 +108,12 @@ public struct SafetyGuard: Sendable {
         case .agent:
             guard AgentScanner.spot(of: url, in: workspace) != nil else { throw SafetyError.outsideAllowedArea }
             guard (st.st_mode & S_IFMT) != S_IFLNK else { throw SafetyError.protectedPlace }
-        case .tool, .pieces: break
+        case .project:
+            guard Self.isInside(url, home) else { throw SafetyError.outsideAllowedArea }
+            let relative = url.path.dropFirst(home.path.count + 1).split(separator: "/").map(String.init)
+            guard relative.first != "Library", !relative.contains(where: { $0.hasPrefix(".") }), relative.count > 1 || !ProjectScanner.ordinary.contains(relative[0]),
+                  (st.st_mode & S_IFMT) == S_IFDIR, url.path == item.url.path else { throw SafetyError.protectedPlace }
+        case .tool, .pieces, .thawed: break
         }
     }
 

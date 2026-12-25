@@ -140,6 +140,7 @@ final class SearchModel {
         case .copy: "Bir xil fayllar"
         case .application: "Ilovalar"
         case .leftover: "Ilova qoldiqlari"
+        case .project, .thawed: "Loyihalar"
         }
     }
 }

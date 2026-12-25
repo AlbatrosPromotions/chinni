@@ -23,7 +23,7 @@ public struct LargeFileScanner: Sendable {
     public func scan(progress: @escaping ProgressHandler) async throws -> [CleanItem] {
         let meter = ProgressMeter(progress)
         let top = (try? FileManager.default.contentsOfDirectory(at: workspace.home, includingPropertiesForKeys: nil)) ?? []
-        let starts = top.filter { !$0.lastPathComponent.hasPrefix(".") && $0.lastPathComponent != "Library" }
+        let starts = top.filter { !$0.lastPathComponent.hasPrefix(".") && $0.lastPathComponent != "Library" && $0.lastPathComponent != workspace.freezer.lastPathComponent }
         let now = Date()
         let found = try await concurrentMap(starts) { start -> [CleanItem] in
             var items: [CleanItem] = []

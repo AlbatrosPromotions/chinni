@@ -101,7 +101,7 @@ public struct CopyScanner: Sendable {
     private func gather(_ start: URL, _ device: dev_t, _ meter: ProgressMeter) throws -> [Found] {
         let name = start.lastPathComponent
         var st = stat()
-        guard !name.hasPrefix("."), name != "Library", lstat(start.path, &st) == 0, st.st_dev == device else { return [] }
+        guard !name.hasPrefix("."), name != "Library", name != Workspace.freezerName, lstat(start.path, &st) == 0, st.st_dev == device else { return [] }
         if st.st_mode & S_IFMT == S_IFREG { return Self.look(at: start.path).map { [$0] } ?? [] }
         guard st.st_mode & S_IFMT == S_IFDIR, !Self.isClosed(name) else { return [] }
         let capacity = 128 * 1024, buffer = UnsafeMutableRawPointer.allocate(byteCount: capacity, alignment: 16)

@@ -11,6 +11,7 @@ import SwiftUI
         if let i = args.firstIndex(of: "--bar-art"), args.count > i + 1 { BarDebug.paint(to: URL(filePath: args[i + 1])); exit(0) }
         if args.contains("--copies") { countCopies() }
         if args.contains("--agents") { countAgents() }
+        if let i = args.firstIndex(where: { $0 == "--muzlat" || $0 == "--erit" }), args.count > i + 1 { freeze(args[i + 1], back: args[i] == "--erit") }
         if let i = args.firstIndex(of: "--naqsh"), args.count > i + 1 { drawPlates(to: URL(filePath: args[i + 1])); exit(0) }
         if let i = args.firstIndex(of: "--glyphs"), args.count > i + 1 { BarDebug.drawGlyphs(to: URL(filePath: args[i + 1])); exit(0) }
         if let i = args.firstIndex(of: "--card"), args.count > i + 1 { drawCard(to: URL(filePath: args[i + 1])) }
@@ -33,6 +34,27 @@ import SwiftUI
             }
             print("sets \(sets.count), files \(items.count), \(Date().timeIntervalSince(began)) s")
             exit(0)
+        }
+        dispatchMain()
+    }
+
+    /// `--muzlat Projects/dokon` and `--erit dokon` without a window, to be killed at any moment. Only inside a sandbox.
+    private static func freeze(_ name: String, back: Bool) -> Never {
+        guard let path = ProcessInfo.processInfo.environment["CHINNI_SANDBOX"] else { fatalError("CHINNI_SANDBOX") }
+        let space = Workspace.sandbox(URL(filePath: path).resolvingSymlinksInPath())
+        Task.detached {
+            let freezer = Freezer(space), remover = Remover(space, git: nil, runningApps: { [] })
+            freezer.tidy()
+            do {
+                if back {
+                    guard let f = freezer.list().first(where: { $0.name == name }) else { print("?"); exit(2) }
+                    print(try await freezer.thaw(f, remover: remover).url.path)
+                } else {
+                    guard let p = try await ProjectScanner(space).scan(progress: { _ in }).first(where: { $0.url.path.hasSuffix("/" + name) }) else { print("?"); exit(2) }
+                    print(try await freezer.freeze(p, remover: remover).0.archive.path)
+                }
+                exit(0)
+            } catch { print(error); exit(1) }
         }
         dispatchMain()
     }

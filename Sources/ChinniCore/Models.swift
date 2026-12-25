@@ -36,6 +36,10 @@ public struct CleanItem: Identifiable, Sendable, Equatable {
         case copy(Twin)
         /// Has no file to move: its own program deletes it at once, past the Trash.
         case tool(ToolJob)
+        /// The original of a project whose frozen copy has just been proven.
+        case project(Frozen)
+        /// A frozen copy whose project is back in its place.
+        case thawed(Freezer.Proof)
     }
 
     public var id: String { if case .pieces(let p) = kind { p.id } else { url.path } }
