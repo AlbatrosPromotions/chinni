@@ -3,7 +3,7 @@
 # OUT=folder, INFO=plist and CONFIG=debug let the update test build throwaway copies.
 set -euo pipefail
 cd "${0:A:h}/.."
-VERSION="${VERSION:-0.8.1}"
+VERSION="${VERSION:-0.8.2}"
 flags=(-c "${CONFIG:-release}" --arch arm64)
 swift build "${flags[@]}" --product Chinni
 products="$(swift build "${flags[@]}" --show-bin-path)"

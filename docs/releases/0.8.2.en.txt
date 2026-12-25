@@ -1,0 +1,4 @@
+Erasing from the Trash now shows everything: how many GB out of the total, how many items, and what is being erased now
+You can stop it: the current item is finished, and the rest stays in the Trash
+When it is done, you see how much free space there was and how much there is now
+The app menu has one Settings item, and the items macOS adds are in Çinni's language too
