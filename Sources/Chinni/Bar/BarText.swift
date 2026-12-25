@@ -132,11 +132,12 @@ import Foundation
 
     // MARK: The one sentence
 
-    static func title(_ d: Diagnosis?) -> String {
+    /// `m` as the card shows it, so that both use the same word.
+    static func title(_ d: Diagnosis?, _ m: MemoryState?) -> String {
         switch d?.cause {
         case nil: tr("Qarayapman")
         case .fine: tr("Hammasi joyida")
-        case .memory: tr("Xotira yetişmayapti")
+        case .memory: m?.strain == .critical ? tr("Xotira yetişmayapti") : tr("Xotira kam qoldi")
         case .heat: tr("Mac qizib ketgan")
         case .disk: tr("Diskda joy qolmadi")
         case .processor: tr("Protsessor töla band")
@@ -207,7 +208,7 @@ import Foundation
         return d?.isTight == true ? tr("joy kam") : nil
     }
     static func alert(_ m: MemoryState) -> String? {
-        switch m.pressure { case .calm: nil; case .tight: tr("kam qoldi"); case .critical: tr("yetişmayapti") }
+        switch m.strain { case .calm: nil; case .tight: tr("kam qoldi"); case .critical: tr("yetişmayapti") }
     }
     static func alert(processor v: Vitals) -> String? {
         if v.thermal.rawValue >= ProcessInfo.ThermalState.serious.rawValue { return tr("qizigan") }
@@ -300,6 +301,11 @@ import Foundation
     // MARK: Questions before something is stopped
 
     static func ask(_ p: Program) -> String { tr("\(name(p)) yopilsinmi? Saqlanmagan iş bölsa, ilova özi söraydi.") }
+    /// The harsher step, on its button.
+    static func brief(_ q: BarModel.Question) -> String { if case .kill = q.work { tr("Majburan töxtatiş…") } else { tr("Majburan yopiş…") } }
+    static func askForce(_ p: Program) -> String { tr("\(name(p)) majburan yopilsinmi? Saqlanmagan iş yöqoladi.") }
+    /// Chinni erases for good only what it moved there itself, and asks once more in its own window.
+    @MainActor static func erase(_ model: BarModel) -> Deed? { model.waiting > 0 ? Deed(tr("\(Format.size(model.waiting)) böşatiş…")) { BarControl.openMain("trash") } : nil }
     static func ask(_ l: [Listener]) -> String {
         guard l.count == 1, let one = l.first else {
             return tr("\(l.count) ta unutilgan server töxtatilsinmi? \(Format.memory(l.reduce(0) { $0 + $1.memory })) böşaydi, kodga tegilmaydi.")

@@ -176,6 +176,15 @@ public enum Stopper {
         }
     }
 
+    /// For those that were asked and did not go. What they had not written down is lost.
+    public static func force(_ ids: [Running.ID]) {
+        let all = Dictionary(ProcessTable().read(withOthers: false).map { ($0.pid, $0) }, uniquingKeysWith: { $1 })
+        for id in ids {
+            guard let now = all[id.pid], now.id == id, now.isMine, !Program.isSystem(now), id.pid != getpid() else { continue }
+            kill(id.pid, SIGKILL)
+        }
+    }
+
     /// Those still running.
     public static func left(_ ids: [Running.ID]) -> [Running.ID] {
         let all = Set(ProcessTable().read(withOthers: false).map(\.id))
@@ -191,12 +200,19 @@ public struct SpeedTest: Sendable, Equatable {
     public var delay: Double?
     public init(down: Double, up: Double, delay: Double? = nil) { self.down = down; self.up = up; self.delay = delay }
 
+    /// The longest it may take, in seconds.
+    public static let limit = 20
+
+    /// Cancelling the task ends the tool too, and the traffic with it.
     public static func run() async -> SpeedTest? {
-        await withCheckedContinuation { c in
-            DispatchQueue.global(qos: .userInitiated).async {
-                c.resume(returning: Shell.run("/usr/bin/networkQuality", ["-c", "-M", "20"], limit: 40).flatMap { parse(Data($0.utf8)) })
+        let leash = Leash()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { c in
+                DispatchQueue.global(qos: .userInitiated).async {
+                    c.resume(returning: Shell.run("/usr/bin/networkQuality", ["-c", "-M", "\(limit)"], limit: 40, leash: leash).flatMap { parse(Data($0.utf8)) })
+                }
             }
-        }
+        } onCancel: { leash.pull() }
     }
     static func parse(_ json: Data) -> SpeedTest? {
         guard let d = try? JSONSerialization.jsonObject(with: json) as? [String: Any],

@@ -22,6 +22,11 @@ public struct MemoryState: Sendable, Equatable {
     public var swap: Int64 = 0
     public var pressure = Pressure.calm
     public var used: Int64 { apps + wired + compressed }
+    /// How it feels, in one word for the whole panel. Pressure alone comes and goes; together with much memory already on the disk it is felt.
+    public var strain: Pressure {
+        if pressure == .critical { return .critical }
+        return (pressure == .tight && swap > total / 8) || (total > 0 && swap > total / 2) ? .tight : .calm
+    }
     public var free: Int64 { max(0, total - used - cached) }
     public init(total: Int64 = 0, apps: Int64 = 0, wired: Int64 = 0, compressed: Int64 = 0, cached: Int64 = 0, swap: Int64 = 0, pressure: Pressure = .calm) {
         self.total = total; self.apps = apps; self.wired = wired; self.compressed = compressed; self.cached = cached; self.swap = swap; self.pressure = pressure

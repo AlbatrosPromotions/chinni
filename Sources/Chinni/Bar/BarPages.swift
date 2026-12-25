@@ -18,7 +18,17 @@ struct BarPage: View {
             ScrollViewReader { reader in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
-                        if let word = model.word { Said(word: word).transition(.opacity.combined(with: .offset(y: -6))) }
+                        if let word = model.word {
+                            VStack(alignment: .leading, spacing: 10) {
+                                Said(word: word)
+                                if let q = word.harsher {
+                                    if model.question != q { SmallButton(title: BarText.brief(q)) { model.ask(q) } }
+                                    Asking(id: q.id)
+                                }
+                            }
+                            .id("word")
+                            .transition(.opacity.combined(with: .offset(y: -6)))
+                        }
                         content
                     }
                     .font(.ui(.body))
@@ -32,6 +42,8 @@ struct BarPage: View {
                 .scrollIndicators(.never)
                 .overlay(alignment: .bottom) { LinearGradient(colors: [room.opacity(0), room], startPoint: .top, endPoint: .bottom).frame(height: 24).allowsHitTesting(false) }
                 .onPreferenceChange(Reach.self) { ids in MainActor.assumeIsolated { model.rows = ids } }
+                // It is said at the top, wherever the row was that it is about.
+                .onChange(of: model.word) { if model.word != nil { withAnimation(.easeOut(duration: 0.25)) { reader.scrollTo("word", anchor: .top) } } }
                 .onChange(of: model.cursor) { _, id in
                     if let id, model.rows.contains(id) { withAnimation(.easeOut(duration: 0.2)) { reader.scrollTo(id) } }
                 }
@@ -193,7 +205,7 @@ private struct DiskPage: View {
             if model.store.pile > 0 {
                 RunRow(id: "pile", name: tr("Keraksiz loyiha nusxalari"), value: Format.size(model.store.pile), open: { BarControl.openMain("check") }, leads: true) { Tag(symbol: "arrow.triangle.branch") }
             }
-            RunRow(id: "trash", name: tr("Savat"), value: model.trash.map(Format.size) ?? tr("Körişga ruxsat yöq"), open: { BarControl.openTrash() }, leads: true) { Tag(symbol: "trash") }
+            RunRow(id: "trash", name: tr("Savat"), value: model.trash.map(Format.size) ?? tr("Körişga ruxsat yöq"), deeds: [BarText.erase(model)].compactMap(\.self), open: { BarControl.openTrash() }, leads: true) { Tag(symbol: "trash") }
         }
         if let h = model.slow?.drive {
             Caption(tr("SSD holati"))
@@ -235,7 +247,7 @@ private struct MemoryPage: View {
     let v: Vitals
     var body: some View {
         let m = v.memory, p = Format.memoryParts(model.pin?.memory ?? m.used)
-        Lead(number: p.number, unit: p.unit, note: model.pin.map(BarText.held) ?? tr("band, jami \(Format.memory(m.total)). \(BarText.pressure(m.pressure))."))
+        Lead(number: p.number, unit: p.unit, note: model.pin.map(BarText.held) ?? tr("band, jami \(Format.memory(m.total)). \(BarText.pressure(m.strain))."))
         LookBack(measure: .memory)
         if let past = model.past {
             Then(moment: past, measure: .memory)
@@ -388,8 +400,17 @@ private struct SpeedCard: View {
                 SmallButton(title: tr("Internet tezligini ölçaş"), isStrong: true) { model.measureSpeed() }
                 Text(tr("20 soniyaça oladi va bir neça yuz MB yuklaydi.")).font(.ui(.note)).foregroundStyle(.soft)
             case .measuring(let since):
-                Text(tr("Internet tezligini ölçayapman.")).font(.ui(.note, .medium))
-                TimelineView(.periodic(from: since, by: 0.5)) { t in Meter(share: min(0.96, t.date.timeIntervalSince(since) / 20)) }
+                TimelineView(.periodic(from: since, by: 0.5)) { t in
+                    let gone = max(0, t.date.timeIntervalSince(since)), left = SpeedTest.limit - Int(gone)
+                    VStack(alignment: .leading, spacing: 9) {
+                        Text(left > 0 ? tr("Tezlik ölçanmoqda, yana \(left) soniya") : tr("Tezlik ölçanmoqda, natija hisoblanyapti")).font(.ui(.note, .medium, digits: true))
+                        Meter(share: min(0.96, gone / Double(SpeedTest.limit)))
+                    }
+                }
+                HStack(spacing: 12) {
+                    SmallButton(title: tr("Töxtatiş")) { model.stopMeasuring() }
+                    Text(tr("Bir neça yuz MB yuklaydi")).font(.ui(.note)).foregroundStyle(.soft)
+                }
             case .known(let s):
                 HStack(alignment: .top, spacing: 24) {
                     figure(BarText.bits(s.down), tr("yuklab oliş"))
@@ -524,13 +545,13 @@ private struct GadgetPage: View {
         if all.isEmpty { Plain(model.slow == nil ? tr("Qarayapman.") : tr("Hozir heç narsa ulanmagan."), isQuiet: true) }
         VStack(spacing: 4) {
             ForEach(all) { g in
-                RunRow(id: "gadget-" + g.id, name: g.name, detail: detail(g), value: g.charge.map { "\($0)%" } ?? "", isWarning: (g.charge ?? 100) <= 15, deeds: deeds(g)) { Tag(symbol: symbol(g.kind)) }
+                RunRow(id: "gadget-" + g.id, name: g.name, detail: detail(g), value: model.leaving.contains(g.id) ? tr("Uzilmoqda") : g.charge.map { "\($0)%" } ?? "", isWarning: (g.charge ?? 100) <= 15, deeds: deeds(g)) { Tag(symbol: symbol(g.kind)) }
             }
         }
         .animation(.snappy(duration: 0.35), value: all.map(\.id))
     }
     private func deeds(_ g: Gadget) -> [Deed] {
-        guard let volume = g.volume else { return [] }
+        guard let volume = g.volume, !model.leaving.contains(g.id) else { return [] }
         return [Deed(tr("Uziş")) { model.eject(g) }, Deed(tr("Oçiş")) { NSWorkspace.shared.open(volume) }]
     }
     private func detail(_ g: Gadget) -> String? {

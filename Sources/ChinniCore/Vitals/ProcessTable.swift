@@ -165,8 +165,17 @@ final class ProcessTable {
 }
 
 /// Runs one of the system's own tools and gives back what it printed. nil when it fails or takes too long.
+/// Ends a tool that somebody no longer waits for.
+final class Leash: @unchecked Sendable {
+    private let lock = NSLock()
+    private var tool: Foundation.Process?, isPulled = false
+
+    func hold(_ p: Foundation.Process) { lock.withLock { tool = p; if isPulled { p.terminate() } } }
+    func pull() { lock.withLock { isPulled = true; tool?.terminate() } }
+}
+
 enum Shell {
-    static func run(_ tool: String, _ arguments: [String], limit: TimeInterval) -> String? {
+    static func run(_ tool: String, _ arguments: [String], limit: TimeInterval, leash: Leash? = nil) -> String? {
         let p = Foundation.Process(), out = Pipe()
         p.executableURL = URL(filePath: tool)
         p.arguments = arguments
@@ -175,6 +184,7 @@ enum Shell {
         p.standardError = FileHandle.nullDevice
         p.standardInput = FileHandle.nullDevice
         guard (try? p.run()) != nil else { return nil }
+        leash?.hold(p)
         let late = DispatchWorkItem { p.terminate() }
         DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + limit, execute: late)
         let data = (try? out.fileHandleForReading.readToEnd()) ?? Data()

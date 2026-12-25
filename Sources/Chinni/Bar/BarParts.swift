@@ -379,10 +379,14 @@ struct Said: View {
     @State private var bounce = 0
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 7) {
-            Image(systemName: word.isDone ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(word.isDone ? AnyShapeStyle(Palette.mark(scheme)) : AnyShapeStyle(Warn()))
-                .symbolEffect(.bounce, value: bounce)
+            if word.sign == .busy {
+                ProgressView().controlSize(.mini).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4.5 }
+            } else {
+                Image(systemName: word.sign == .done ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(word.sign == .done ? AnyShapeStyle(Palette.mark(scheme)) : AnyShapeStyle(Warn()))
+                    .symbolEffect(.bounce, value: bounce)
+            }
             Text(word.text).font(.ui(.note, .medium)).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
         }
         .onAppear { bounce += 1 }
