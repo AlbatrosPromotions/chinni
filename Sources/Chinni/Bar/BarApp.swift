@@ -56,7 +56,7 @@ final class BarApp: NSObject, NSApplicationDelegate {
         draw()
         model.rest()
         DistributedNotificationCenter.default().addObserver(forName: BarControl.changed, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.model.readSettings(); self?.draw() }
+            MainActor.assumeIsolated { self?.model.readSettings(); self?.panel?.wear(); self?.draw() }
         }
         #if DEBUG
         BarDebug.tryOut(self, item)
@@ -129,11 +129,15 @@ final class BarPanel: NSPanel {
         hasShadow = true
         isReleasedWhenClosed = false
         animationBehavior = .none
+        wear()
         let view = BarView(rootView: AnyView(BarRoot().environment(model)))
         view.sizingOptions = []
         contentView = view
     }
     override var canBecomeKey: Bool { true }
+
+    /// Only the panel: the plate in the menu bar has to stand out against the menu bar, which has a look of its own.
+    func wear() { appearance = LookChoice.current.appearance }
     #if DEBUG
     /// Where the recording's own pointer is; SwiftUI asks for the real one between events.
     var pretended: NSPoint?

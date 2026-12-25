@@ -215,8 +215,9 @@ private struct SearchField: View {
         let search = app.search
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 10) {
-                TextField(tr("Qidiruv"), text: Binding(get: { search.text }, set: { app.ask($0) }), selection: $chosen, prompt: Text(Section.search.headline))
+                TextField(tr("Qidiruv"), text: Binding(get: { search.text }, set: { app.ask($0) }), selection: $chosen, prompt: .noPrompt)
                     .textFieldStyle(.plain)
+                    .hint(Section.search.headline, isShown: search.text.isEmpty)
                     .display(fitting: size)
                     .focused(focused)
                     .tint(Palette.mark(scheme))

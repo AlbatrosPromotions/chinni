@@ -61,6 +61,22 @@ extension ShapeStyle where Self == Grey {
     static var soft: Grey { Grey(light: 0.355, dark: 0.705, strongLight: 0.22, strongDark: 0.86) }
     /// Key hints and marks that only accompany something.
     static var faint: Grey { Grey(light: 0.445, dark: 0.585, strongLight: 0.32, strongDark: 0.76) }
+    /// A button that cannot be pressed now. Plainly off, and still readable: people want to know what it would have done.
+    static var off: Grey { Grey(light: 0.505, dark: 0.505, strongLight: 0.40, strongDark: 0.64) }
+}
+
+extension Text {
+    /// For the `prompt` of a field that wears a `hint`: without one macOS would show the field's name there.
+    static var noPrompt: Text { Text(verbatim: " ") }
+}
+extension View {
+    /// The sample words in an empty field, in a grey that can be read. macOS draws its own so pale that they are lost on white, and ignores any colour given to them.
+    /// Goes right after the field, so that the words take on the font of the field.
+    func hint(_ words: String, isShown: Bool) -> some View {
+        overlay(alignment: .leading) {
+            if isShown { Text(words).lineLimit(1).foregroundStyle(.faint).allowsHitTesting(false).accessibilityHidden(true) }
+        }
+    }
 }
 
 /// Words that do something. They have the colour of the buttons, so nobody takes them for plain text.
@@ -72,9 +88,9 @@ struct WordButtonStyle: ButtonStyle {
         configuration.label
             .fontWeight(.medium)
             // Nearer to white in the dark, where the deep glazes of some sections would sink into the room.
-            .foregroundStyle(scheme == .dark ? Palette.bright.mix(with: .white, by: 0.4) : Palette.glaze)
-            .underline(hovering)
-            .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.6 : 1)
+            .foregroundStyle(!isEnabled ? AnyShapeStyle(.off) : AnyShapeStyle(scheme == .dark ? Palette.bright.mix(with: .white, by: 0.4) : Palette.glaze))
+            .underline(hovering && isEnabled)
+            .opacity(configuration.isPressed ? 0.6 : 1)
             .contentShape(Rectangle())
             .pointed($hovering)
     }

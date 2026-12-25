@@ -103,13 +103,13 @@ struct GlazeButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.ui(.strong, .semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(isEnabled ? AnyShapeStyle(.white) : AnyShapeStyle(.off))
             .padding(.horizontal, 24)
             .frame(height: 42)
+            // Off is grey, not a paler blue: white on pale blue could not be read in the light look.
             .background {
-                Capsule().fill(Palette.glaze).overlay { Capsule().fill(.white.opacity(hovering ? 0.12 : 0)) }
+                Capsule().fill(isEnabled ? AnyShapeStyle(Palette.glaze) : AnyShapeStyle(.primary.opacity(0.07))).overlay { Capsule().fill(.white.opacity(hovering && isEnabled ? 0.12 : 0)) }
             }
-            .opacity(isEnabled ? 1 : 0.4)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.spring(duration: 0.25), value: configuration.isPressed)
             .animation(.easeOut(duration: 0.2), value: hovering)
@@ -124,11 +124,10 @@ struct QuietButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.ui(.body, .medium))
-            .foregroundStyle(.primary.opacity(hovering ? 1 : 0.75))
+            .foregroundStyle(isEnabled ? AnyShapeStyle(.primary.opacity(hovering ? 1 : 0.75)) : AnyShapeStyle(.off))
             .padding(.horizontal, 14)
             .frame(height: 34)
-            .background(.primary.opacity(configuration.isPressed ? 0.12 : hovering ? 0.08 : 0.05), in: Capsule())
-            .opacity(isEnabled ? 1 : 0.4)
+            .background(.primary.opacity(!isEnabled ? 0.025 : configuration.isPressed ? 0.12 : hovering ? 0.08 : 0.05), in: Capsule())
             .animation(.easeOut(duration: 0.15), value: hovering)
             .onHover { hovering = $0 }
             .contentShape(Capsule())

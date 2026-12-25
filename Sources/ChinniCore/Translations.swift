@@ -4191,6 +4191,18 @@ Berilgan
 Есть
 Granted
 
+Mac kabi
+Как на Mac
+Same as Mac
+
+Yoruğ
+Светлый
+Light
+
+Qoronği
+Тёмный
+Dark
+
 Töliq disk ruxsati
 Полный доступ к диску
 Full disk access
