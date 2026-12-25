@@ -234,7 +234,7 @@ public struct ProjectScanner: Sendable {
             for name in (try? FileManager.default.contentsOfDirectory(atPath: worktrees.path)) ?? [] {
                 guard let text = try? String(contentsOf: worktrees.appending(path: "\(name)/gitdir"), encoding: .utf8) else { continue }
                 let link = SafetyGuard.canonical(URL(filePath: text.trimmingCharacters(in: .whitespacesAndNewlines))).path
-                if !link.hasPrefix(inside), FileManager.default.fileExists(atPath: link) { return "Taşqarida unga boğlangan worktree bor: \(name)" }
+                if !link.hasPrefix(inside), FileManager.default.fileExists(atPath: link) { return "Taşqarida uning nusxasi bor: \(name)" }
             }
             if (try? folder.resourceValues(forKeys: [.isUbiquitousItemKey]))?.isUbiquitousItem == true { return "iCloud bilan sinxronlanadi, boşqa qurilmalardan ham yöqolardi" }
             return nil

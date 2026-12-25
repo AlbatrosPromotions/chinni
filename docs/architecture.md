@@ -83,6 +83,7 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - Yopiq turganda 20 soniyada bir yengil qarash (`Monitor.glance`), ochilganda 2 soniyada bir toʻliq (`look`), sekin narsalar (batareya salomatligi, SSD, Bluetooth) bir daqiqada koʻpi bilan bir marta (`slow`). Metal ishlatilmaydi: lagan oldindan chizilgan rasm (`Resources/Bar`). `BarFrame.size` yoki lagan joyi oʻzgarsa: `.build/debug/Chinni --bar-art Resources/Bar`.
 - Hujjatsiz funksiyalar (harorat, ventilyator, SSD) ishlash paytida `dlsym` bilan topiladi. Topilmasa, qiymat koʻrsatilmaydi, ilova yiqilmaydi.
 - Sozlamalar asosiy ilovaning `UserDefaults` ida (`bar.*`, `disk.history`), til ham oʻsha yerdan.
+- Katak tinch turadi: nom, son, chiziq. `alert` (`BarText.alert`) boʻlsa, ikki-uch soʻzi sarlavha yonida, yechimi (`deed`) esa kursorsiz ham koʻrinadi; tepadagi gap oʻsha tugmani allaqachon taklif qilgan boʻlsa, takrorlanmaydi. Yangi `alert` ruscha bilan 144 pt qatorga sigʻsin.
 - Hech narsa soʻramasdan toʻxtatilmaydi. Ilovaga ⌘Q kabi yopilish soʻrovi, boshqa jarayonga SIGTERM (`Stopper`); majburlab oʻldirish yoʻq. Pid boshlangan vaqti bilan birga solishtiriladi. Tizim jarayonlari va boshqa foydalanuvchiniki rad etiladi.
 - "Unutilgan" server: bir kundan beri ochiq, hech kim ulanmagan, maʼlumotlar bazasi yoki Docker emas, uni launchd yoki boshqa dastur ushlab turmaydi va Herd/Valet sayti unga yoʻnaltirilmagan (`Keepers`). launchd ushlab turganini SIGTERM toʻxtata olmaydi, qayta yonadi: unga `launchctl bootout` ishlatiladi va keyingi kirishda yana yonishi aytiladi.
 - Claude va boshqa vositalar ilova sifatida yopish uchun taklif qilinmaydi: ish yarmida qoladi. Loyiha sahifasida alohida, ogohlantirish bilan toʻxtatiladi.
@@ -92,6 +93,9 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - Internet tezligi faqat bosilganda, macOSʼning `networkQuality` vositasi bilan oʻlchanadi.
 - Sinash (DEBUG): `--vitals` hamma qiymatni yozadi. `CHINNI_BAR=home|disk|… .build/debug/Chinni --bar` panelni boshqa oynalar ortida ochadi, `CHINNI_BAR_DEMO=calm|busy|full|filling` soxta maʼlumot beradi, `CHINNI_BAR_PLAY="move 90 370; click"` haqiqiy sichqonchaga tegmasdan bosib koʻradi. Tayyor nusxada `CHINNI_BAR_TRY="click; wait 5; esc"` menyudagi belgining oʻzini bosadi.
 - Kirishda ochilish faqat Developer ID bilan imzolangan nusxada ishlaydi. Mahalliy imzoda macOS "Operation not permitted" deydi, panel esa ochilaveradi.
+
+## Keraksiz fayllar (`JunkScanner`, `AppNames`)
+- `Library/Caches` dagi papka nomi ilovaning ichki nomi. `AppNames` uni odam biladigan nomga aylantiradi: avval oʻrnatilgan ilovalar, keyin maʼlum nomlar roʻyxati, oxirida nomning oʻzidan taxmin. Bu faqat koʻrsatish uchun, oʻchirish yoʻl boʻyicha. Qidiruv papka nomi bilan ham topadi.
 
 ## Dasturchi axlati (`DeveloperScanner`, `DeveloperTools`)
 - Joylar `places(in:)` jadvalida. `SafetyGuard` faqat shu joyning oʻzini yoki bevosita ichidagisini oʻtkazadi, chuqurrogʻini va havolani yoʻq.
@@ -199,6 +203,9 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Sinash (DEBUG, faqat sandbox bilan): `CHINNI_ACCESS=/fayl`, fayl paydo boʻlishi bilan ruxsat "berilgan" boʻladi. `--diary` ham `CHINNI_SANDBOX` ni tushunadi.
 
 ## Yon panel
+- `Section` ekran, qator esa `Section.row`: qidiruv va yordamchi, katta va bir xil fayllar, xarita va tarix bitta qatorda (`pair`), tepadagi `PairSwitch` almashtiradi. Boshqa joydan har doim ekranning oʻziga havola beriladi (`current = .history`). Qatorga bosilsa, oxirgi koʻrilgan ekrani ochiladi, qidiruv qatori esa doim qidiruvni ochadi.
+- "Dasturchilar uchun" qatorlari `DeveloperScanner.isUsed` bitta belgi topsa ham chiqadi: ortiqcha qator zarar qilmaydi, yetishmagani esa diskni toʻldirgan narsani yashiradi. Odam Koʻrinish menyusida oʻzgartirsa, `developer.shown` yoziladi va panel ham shunga qaraydi. Yashirilgan boʻlim "Umumiy" va qidiruvda ham oʻqilmaydi (`AppModel.parts`).
+- "Umumiy"dagi katta son `safeParts` da belgilangan hajmlar yigʻindisi, qatorlar ham shu hajmni koʻrsatadi. Topilgan jami hajm izohda.
 - Eng kichik oyna 980x660. Qatorlar joy yetmasa 34 dan 26 pt gacha zichlashadi. Yangi boʻlim yoki yozuv qoʻshilsa, shu oʻlchamda eng uzun yozuv bilan koʻr: `CHINNI_SIZE=980x660 CHINNI_LANG=ru … Chinni -access.asked YES`. Sigʻmagan panel ilgari tozalash tugmasini oynadan pastga surib yuborgan edi.
 
 ## Jonli lagan (`Naqsh`, `PlateLife`, `Sources/Chinni/Plate`)

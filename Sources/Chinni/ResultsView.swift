@@ -268,6 +268,7 @@ struct ItemRow: View {
         let nested = nested ?? (item.parentID != nil)
         HStack(spacing: 13) {
             Tick(isOn: on, enabled: item.verdict != .blocked)
+            if item.kind == .junk { OwnerIcon(folder: item.url.lastPathComponent) }
             VStack(alignment: .leading, spacing: 2) {
                 Text(nested ? item.name : item.fullName).font(.ui(.body, .medium)).lineLimit(1).truncationMode(.middle)
                 NoteLine(item: item)
@@ -291,6 +292,39 @@ struct ItemRow: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { model.toggle(item) }
+    }
+}
+
+/// The icon of the app a folder in Library belongs to. A folder of an app that is gone gets a plain one.
+private struct OwnerIcon: View {
+    let folder: String
+    var body: some View {
+        Group {
+            if let icon = Self.icon(folder) {
+                Image(nsImage: icon).resizable().interpolation(.high)
+            } else {
+                Image(systemName: "folder").font(.system(size: 12, weight: .medium)).foregroundStyle(.soft)
+                    .frame(width: 24, height: 24)
+                    .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            }
+        }
+        .frame(width: 28, height: 28)
+        .accessibilityHidden(true)
+    }
+
+    /// Asked once per folder; a row is drawn many times while the list moves.
+    @MainActor private static var known: [String: NSImage?] = [:]
+    @MainActor private static func icon(_ folder: String) -> NSImage? {
+        if let found = known[folder] { return found }
+        let parts = folder.split(separator: ".")
+        var icon: NSImage?
+        // "com.app.name.helper" is still that app's.
+        for n in stride(from: parts.count, through: 3, by: -1) where icon == nil {
+            let id = parts.prefix(n).joined(separator: ".")
+            icon = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id).map { NSWorkspace.shared.icon(forFile: $0.path) }
+        }
+        known[folder] = .some(icon)
+        return icon
     }
 }
 
@@ -329,7 +363,7 @@ struct GroupHeader: View {
             Text(tr("\(group.count) ta")).font(.ui(.note)).foregroundStyle(.soft)
             Spacer()
             if !quick.isEmpty {
-                Button(all ? tr("Tanlovni oliş") : !group.sets.isEmpty ? tr("Ortiqçasini tanlaş") : quick.count == group.items.count ? tr("Hammasini tanlaş") : tr("Bexatarlarini tanlaş")) { model.toggleQuick(in: group) }
+                Button(all ? tr("Belgini oliş") : !group.sets.isEmpty ? tr("Ortiqçasini tanlaş") : quick.count == group.items.count ? tr("Hammasini tanlaş") : tr("Bexatarlarini tanlaş")) { model.toggleQuick(in: group) }
                     .buttonStyle(.words)
                     .font(.ui(.note))
             }
@@ -337,7 +371,7 @@ struct GroupHeader: View {
         }
         .padding(.horizontal, 20)
         .frame(height: 46)
-        .background(.heading)
+        .background { Rectangle().fill(.heading) }
     }
 }
 
@@ -402,31 +436,44 @@ struct HomeResults: View {
     @State private var asking = false
 
     var body: some View {
-        let ready = AppModel.safeParts.reduce(0) { $0 + app[$1].selectedSize }
+        let safe = app.safeParts, ready = safe.reduce(0) { $0 + app[$1].selectedSize }
         VStack(spacing: 0) {
-            ResultsHeader(bytes: ready, caption: tr("kamida şunça joy bexatar böşaydi")) { app.scan(.home) }
+            ResultsHeader(bytes: ready, caption: tr("şunça joyni hozir bexatar böşatiş mumkin")) { app.scan(.home) }
             VStack(spacing: 0) {
-                ForEach(AppModel.parts) { part in
-                    HomeRow(model: app[part]) {
-                        withAnimation(.spring(duration: 0.4, bounce: 0.12)) { app.current = part }
-                    }
-                    if part != AppModel.parts.last { Divider().padding(.horizontal, 24) }
-                }
+                // These add up to the number above.
+                rows(safe, isChosen: true)
+                Text(tr("Özingiz tanlaysiz")).font(.ui(.note, .semibold)).foregroundStyle(.soft)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 24).frame(height: 34)
+                    .background { Rectangle().fill(.heading) }
+                    .accessibilityAddTraits(.isHeader)
+                rows(app.parts.filter { !safe.contains($0) }, isChosen: false)
             }
             .modifier(Panel())
             Spacer(minLength: 0)
-            CleanBar(count: AppModel.safeParts.reduce(0) { $0 + app[$1].selection.count }, bytes: ready,
-                     direct: AppModel.safeParts.reduce(0) { $0 + app[$1].selected.count(where: \.skipsTrash) }) { asking = true }
+            CleanBar(count: safe.reduce(0) { $0 + app[$1].selection.count }, bytes: ready,
+                     direct: safe.reduce(0) { $0 + app[$1].selected.count(where: \.skipsTrash) }) { asking = true }
         }
         .padding(.leading, 20)
         .padding(.trailing, 28)
         .padding(.bottom, 20)
         .confirmClean(isPresented: $asking, section: .home)
     }
+
+    private func rows(_ parts: [Section], isChosen: Bool) -> some View {
+        ForEach(parts) { part in
+            HomeRow(model: app[part], isChosen: isChosen) {
+                withAnimation(.spring(duration: 0.4, bounce: 0.12)) { app.current = part }
+            }
+            if part != parts.last { Divider().padding(.horizontal, 24) }
+        }
+    }
 }
 
 struct HomeRow: View {
     let model: SectionModel
+    /// Its number is what will be cleaned, not what was found.
+    let isChosen: Bool
     let open: () -> Void
     @State private var hovering = false
     @Environment(\.colorScheme) private var scheme
@@ -434,10 +481,12 @@ struct HomeRow: View {
     private var detail: String {
         if let notice = model.notice { return notice.text }
         switch model.section {
-        case .agents: return tr("\(model.items.count { $0.parentID == nil }) ta topildi, \(Format.size(model.selectedSize)) bexatar tozalanadi")
-        case .developer, .junk: return tr("\(model.items.count) ta papka, \(model.selection.count) tasi tanlandi")
-        case .large: return tr("\(model.items.count) ta fayl, özingiz tanlaysiz")
-        default: return tr("\(model.apps.count) ta ilova, özingiz tanlaysiz")
+        case .large: return tr("\(model.items.count) ta katta fayl")
+        case .apps: return tr("\(model.apps.count) ta ilova")
+        default:
+            let count = model.items.count { $0.parentID == nil }
+            // The rest is looked at in the section itself.
+            return model.found > model.selectedSize ? tr("\(count) ta topildi, jami \(Format.size(model.found))") : tr("\(count) ta topildi")
         }
     }
 
@@ -453,12 +502,12 @@ struct HomeRow: View {
                     Text(detail).font(.ui(.note)).foregroundStyle(.soft).lineLimit(1)
                 }
                 Spacer()
-                BigSize(bytes: model.found, size: 24)
+                BigSize(bytes: isChosen ? model.selectedSize : model.found, size: isChosen ? 24 : 20).foregroundStyle(isChosen ? AnyShapeStyle(.primary) : AnyShapeStyle(.soft))
                 Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(.faint)
                     .offset(x: hovering ? 3 : 0)
             }
             .padding(.horizontal, 24)
-            .frame(minHeight: 76, maxHeight: 118)
+            .frame(minHeight: 64, maxHeight: 104)
             .background { Rectangle().fill(.primary.opacity(hovering ? 0.035 : 0)) }
             .contentShape(Rectangle())
         }

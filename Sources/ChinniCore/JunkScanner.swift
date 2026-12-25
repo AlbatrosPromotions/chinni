@@ -8,14 +8,14 @@ public struct JunkScanner: Sendable {
         let verdict: Verdict
     }
 
-    static let appCaches: Phrase = "Ilovalar keşi"
-    static let logs: Phrase = "Jurnallar"
+    static let appCaches: Phrase = "Ilovalarning vaqtinça fayllari"
+    static let logs: Phrase = "Eski iş yozuvlari"
 
     static func roots(in w: Workspace) -> [Root] {
         func h(_ p: String) -> URL { w.home.appending(path: p) }
         return [
             Root(url: h("Library/Caches"), group: appCaches, note: "Ilova uni özi qayta yaratadi", verdict: .safe),
-            Root(url: h("Library/Logs"), group: logs, note: "Eski iş yozuvlari", verdict: .safe),
+            Root(url: h("Library/Logs"), group: logs, note: "Ilova işlaş payti yozib borgan", verdict: .safe),
         ]
     }
 
@@ -36,7 +36,7 @@ public struct JunkScanner: Sendable {
             let children = (try? FileManager.default.contentsOfDirectory(at: root.url, includingPropertiesForKeys: nil)) ?? []
             jobs += children.filter { !elsewhere.contains($0.path) }.map { ($0, root) }
         }
-        let running = runningApps
+        let running = runningApps, names = AppNames(workspace)
         let items = try await concurrentMap(jobs) { url, root -> CleanItem? in
             let name = url.lastPathComponent
             // Apple's own caches are managed by the system.
@@ -49,7 +49,7 @@ public struct JunkScanner: Sendable {
                 verdict = .review; note = "Ilova hozir oçiq, avval yoping"
             }
             meter.note(path: url.path, bytes: size, items: 1)
-            return CleanItem(url: url, kind: .junk, name: name, group: root.group, note: note,
+            return CleanItem(url: url, kind: .junk, name: names.name(for: name) ?? name, group: root.group, note: note,
                              size: size, lastUsed: measure.newest == .distantPast ? nil : measure.newest, verdict: verdict, preselected: verdict == .safe)
         }
         return items.compactMap { $0 }.sorted { $0.size > $1.size }

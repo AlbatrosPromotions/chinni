@@ -7,6 +7,11 @@
 - Ranglar tinchlandi: butun ilova va panelda bitta chinni moviysi, toʻq sariq faqat ogohlantirishda. Boʻlim laganlari oq-moviy boʻldi, changi kamaydi, natijalar sahifasida lagan kichik va butun turadi. Har Macʼning oʻz lagani rangini saqlaydi.
 - Disk xaritasi, disk tarixi va xotira sahifasi ham moviyning och-toʻqlarida: qancha katta boʻlsa, shuncha toʻq. Qorongʻi koʻrinishda savol oynalari fondan ajralib turadi.
 - Menyu qatoridagi belgi soddalashdi: bitta halqa va yirikroq gul.
+- Yon menyu 12 tadan 9 taga tushdi. Bir savolga javob beradigan boʻlimlar bitta qatorda, tepasidan almashtiriladi: qidiruv va yordamchi, katta va bir xil fayllar, disk xaritasi va tarixi. AI agentlar, Dasturchi axlati va Muzlatgich "Dasturchilar uchun" sarlavhasi ostida, faqat dasturchi vositalari bor Macʼda chiqadi (Koʻrinish menyusidan yoqib-oʻchirsa ham boʻladi).
+- "Umumiy"da raqamlar jamlanadi: yuqoridagi son pastdagi bexatar qatorlar yigʻindisiga teng, oʻzingiz tanlaydigan narsalar alohida turadi.
+- "Keraksiz fayllar"da `com.tinyspeck.slackmacgap` oʻrniga Slack: har ilova oʻz nomi va belgisi bilan.
+- Kundalik boʻlimlarda texnik soʻzlar oddiyiga almashdi: kesh "vaqtincha fayllar", jurnal "eski ish yozuvlari", worktree "loyiha nusxasi". Qidiruv eski soʻzlarni ham, yangilarini ham tushunadi.
+- Menyu qatoridagi panel tinchroq: hammasi joyida boʻlsa katakda faqat nom, son va chiziq. Muammo boʻlsa, u ikki soʻzda yoziladi va yechim tugmasi darhol koʻrinadi. Uxlatish va sozlamalar belgisi yoniga yozuv qoʻshildi. Loyihalar va portlar faqat dasturchi vositalari bor Macʼda chiqadi.
 - Yangilanish oynasi: necha MB dan qanchasi yuklangani, foizi, tezligi va qolgan vaqti koʻrinadi. Ostida uch bosqich: yuklash, faylni tekshirish, oʻrnatish. Internet jim qolsa yoki tozalash tugashi kutilsa, oyna buni aytadi. Yuklanadigan hajm rozilikdan oldin ham yozilgan.
 
 ## 0.7.1 (2026-12-25)

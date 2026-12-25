@@ -177,17 +177,17 @@ private struct DiskPage: View {
         Caption(tr("Nima joy olyapti"))
         VStack(spacing: 2) {
             if model.store.pile > 0 {
-                RunRow(id: "pile", name: tr("Keraksiz worktreeʼlar"), value: Format.size(model.store.pile), deeds: [Deed(tr("Tozalaş")) { BarControl.openMain("check") }]) { Tag(symbol: "arrow.triangle.branch") }
+                RunRow(id: "pile", name: tr("Keraksiz loyiha nusxalari"), value: Format.size(model.store.pile), deeds: [Deed(tr("Tozalaş")) { BarControl.openMain("check") }]) { Tag(symbol: "arrow.triangle.branch") }
             }
             RunRow(id: "trash", name: tr("Savat"), value: model.trash.map(Format.size) ?? tr("Körişga ruxsat yöq"), deeds: [Deed(tr("Savatni oçiş")) { BarControl.openTrash() }]) { Tag(symbol: "trash") }
         }
         if let h = model.slow?.drive {
             Caption(tr("SSD holati"))
             Facts {
-                Fact(name: tr("Yeyilgani"), value: "\(h.worn)%", isWarning: h.worn >= 90)
+                Fact(name: tr("Umridan işlatilgani"), value: "\(h.worn)%", isWarning: h.worn >= 90)
                 Fact(name: tr("Şu paytgaça yozilgan"), value: Format.size(h.written))
                 if let t = model.vitals?.sensors.drive { Fact(name: tr("Harorati"), value: BarText.degrees(t)) }
-                Fact(name: tr("Özi haqida xabari"), value: h.warns ? tr("Muammo bor, nusxa oling") : tr("Soğlom"), isWarning: h.warns)
+                Fact(name: tr("Umumiy holati"), value: h.warns ? tr("Muammo bor, nusxa oling") : tr("Soğlom"), isWarning: h.warns)
             }
         }
     }
@@ -225,10 +225,10 @@ private struct MemoryPage: View {
         Shares(parts: [
             .init(id: tr("Ilovalar"), bytes: m.apps),
             .init(id: tr("macOS özi"), bytes: m.wired),
-            .init(id: tr("Siqib qöyilgan"), bytes: m.compressed),
-            .init(id: tr("Keş, kerak bölsa böşaydi"), bytes: m.cached),
+            .init(id: tr("Siqib saqlangani"), bytes: m.compressed),
+            .init(id: tr("Kerak bölsa böşaydigani"), bytes: m.cached),
         ], total: m.total)
-        Facts { Fact(name: tr("Diskka köçirilgan"), value: Format.memory(m.swap), isWarning: m.swap > m.total / 2) }
+        Facts { Fact(name: tr("Siğmay, diskka ötgani"), value: Format.memory(m.swap), isWarning: m.swap > m.total / 2) }
         Caption(tr("Eng köp olganlar"))
         ProgramList(programs: Array(v.programs.prefix(8))) { Format.memory($0.memory) }
     }
@@ -529,10 +529,10 @@ private struct SettingsPage: View {
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         Caption(tr("Kataklar"))
-        OrderList(items: model.tiles.filter { $0 != .battery || model.vitals?.battery != nil }, title: BarText.title, isOn: { !model.hidden.contains($0.rawValue) },
+        OrderList(items: model.knownTiles, title: BarText.title, isOn: { !model.hidden.contains($0.rawValue) },
                   set: { model.setShown($0.rawValue, $1) }, move: { model.move($0, before: $1) })
         Caption(tr("Qatorlar"))
-        OrderList(items: model.lines, title: BarText.title, isOn: { !model.hidden.contains("line-" + $0.rawValue) },
+        OrderList(items: model.knownLines, title: BarText.title, isOn: { !model.hidden.contains("line-" + $0.rawValue) },
                   set: { model.setShown("line-" + $0.rawValue, $1) }, move: { model.move($0, before: $1) })
         Text(tr("Joyini almaştiriş uçun çap çetidan uşlab torting.")).font(.ui(.note)).foregroundStyle(.soft)
         Caption(tr("Lagan yonida turadigan son"))

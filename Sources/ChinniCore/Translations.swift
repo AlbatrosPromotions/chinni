@@ -5,7 +5,7 @@ import Foundation
 /// `%1` is the first value; `{1:файл|файла|файлов}` and `{1:file|files}` choose the form that goes with it.
 ///
 /// Words kept the same everywhere: Savat is "Корзина" and "Trash"; bexatar is "безопасно" and "safe"; keş "кэш", "cache";
-/// jurnal "журнал", "log"; qoldiq "остатки", "leftovers"; tekşiriş "проверить", "scan"; tozalaş "очистить", "clean up".
+/// iş yozuvi "запись о работе", "activity record"; loyiha nusxasi "копия проекта", "project copy"; qoldiq "остатки", "leftovers"; tekşiriş "проверить", "scan"; tozalaş "очистить", "clean up".
 /// Worktree, commit, branch, merge, rebase and folder names stay as they are. Russian speaks to the person as "вы".
 enum Translations {
     static let table: [String: [Language: String]] = {
@@ -27,9 +27,9 @@ Umumiy
 Обзор
 Overview
 
-Worktreeʼlar
-Worktree
-Worktrees
+Loyiha nusxalari
+Копии проектов
+Project copies
 
 AI agentlar
 ИИ-агенты
@@ -75,9 +75,9 @@ Dasturlaşdan\nqolgan çiqindi
 Что осталось\nот разработки
 What coding\nleaves behind
 
-Yiğilib qolgan\nkeş va jurnallar
-Накопившийся\nкэш и журналы
-Piled-up\ncaches and logs
+Yiğilib qolgan\nvaqtinça fayllar
+Накопившиеся\nвременные файлы
+Piled-up\ntemporary files
 
 Joyni yeb yotgan\nkatta fayllar
 Большие файлы,\nсъевшие место
@@ -99,13 +99,13 @@ Oddiy gap bilan yozing: nima, qança katta, qaçondan beri kerak emas.
 Напишите обычными словами: что искать, какого размера, как давно не нужно.
 Write it in plain words: what, how big, how long since you needed it.
 
-Worktreeʼlar, keş, katta fayllar va ilovalarni bir yöla körib çiqadi. Siz tasdiqlamagunça heç narsa öçmaydi.
-Проверит сразу worktree, кэш, большие файлы и приложения. Без вашего согласия ничего не удалится.
-Looks through worktrees, caches, large files and apps in one go. Nothing is removed until you agree.
+Keraksiz va katta fayllarni, ilovalar qoldiğini bir yöla körib çiqadi. Siz tasdiqlamagunça heç narsa öçmaydi.
+Разом проверит ненужные и большие файлы и остатки приложений. Без вашего согласия ничего не удалится.
+Looks through junk, large files and what apps left behind in one go. Nothing is removed until you agree.
 
-Claude Code, Cursor, Codex va boşqalardan qolgan worktree, keş, eski suhbat va modellar. Saqlanmagan işingiz bor-yöqligi tekşiriladi, faqat bexatarlari belgilanadi.
-Worktree, кэш, старые чаты и модели от Claude Code, Cursor, Codex и других. Проверяем, нет ли там несохранённой работы, и отмечаем только безопасное.
-Worktrees, caches, old chats and models from Claude Code, Cursor, Codex and others. Checked for unsaved work, and only what is safe gets ticked.
+Claude Code, Cursor, Codex va boşqalardan qolgan loyiha nusxalari (worktree), keş, eski suhbat va modellar. Saqlanmagan işingiz bor-yöqligi tekşiriladi, faqat bexatarlari belgilanadi.
+Копии проектов (worktree), кэш, старые чаты и модели от Claude Code, Cursor, Codex и других. Проверяем, нет ли там несохранённой работы, и отмечаем только безопасное.
+Project copies (worktrees), caches, old chats and models from Claude Code, Cursor, Codex and others. Checked for unsaved work, and only what is safe gets ticked.
 
 Xcode, simulyator, Docker va npm qoldiqlari. Faqat qayta yiğiladigan yoki yuklanadiganlari belgilanadi.
 Остатки Xcode, симулятора, Docker и npm. Отмечает только то, что соберётся или скачается заново.
@@ -123,21 +123,21 @@ Nomi har xil bölsa ham, içi aynan bir xil fayllar topiladi. Bittasi har doim j
 Находит файлы с одинаковым содержимым, даже если имена разные. Один всегда остаётся на месте. Приложение «Фото» и папки проектов не затрагиваются.
 Finds files with the same contents even under different names. One copy always stays. The Photos app and project folders are left alone.
 
-Ilova bilan birga uning keş, sozlama va boşqa qoldiqlarini ham topadi.
-Вместе с приложением находит его кэш, настройки и другие остатки.
-Finds the caches, settings and other leftovers that belong to an app.
+Ilova bilan birga undan qolgan vaqtinça fayl va sozlamalarni ham topadi.
+Вместе с приложением найдёт его временные файлы и настройки.
+Finds an app together with the temporary files and settings it leaves behind.
 
-Bu Macʼda git örnatilmagan, şuning uçun worktreeʼlar tekşirilmadi.
-На этом Mac не установлен git, поэтому worktree не проверялись.
-Git is not installed on this Mac, so worktrees were not checked.
+Bu Macʼda git örnatilmagan, şuning uçun loyiha nusxalari (worktree) tekşirilmadi.
+На этом Mac не установлен git, поэтому копии проектов (worktree) не проверялись.
+Git is not installed on this Mac, so project copies (worktrees) were not checked.
 
 %@ tasini Savatdan öçirib bölmadi. Savatni Finderʼda böşating yoki Çinniga töliq disk ruxsatini bering.
 Не удалось удалить из Корзины: %1. Очистите Корзину в Finder или дайте Çinni полный доступ к диску.
 Could not erase %1 {1:item|items} from the Trash. Empty the Trash in Finder or give Çinni full disk access.
 
-Worktreeʼlar yiğilsa, ogohlantirsin
-Предупреждать, если накопятся worktree
-Warn Me When Worktrees Pile Up
+Loyiha nusxalari yiğilsa, ogohlantirsin
+Предупреждать, если накопятся копии проектов
+Warn Me When Project Copies Pile Up
 
 Yangi versiyani tekşiriş…
 Проверить обновления…
@@ -231,7 +231,7 @@ Show in Finder
 %1 шт.
 %1
 
-Tanlovni oliş
+Belgini oliş
 Снять выбор
 Deselect
 
@@ -251,29 +251,25 @@ Qoldiqlarni körsatiş
 Показать остатки
 Show leftovers
 
-kamida şunça joy bexatar böşaydi
-как минимум столько можно безопасно освободить
-at least this much can be freed safely
+şunça joyni hozir bexatar böşatiş mumkin
+столько можно безопасно освободить сейчас
+can be freed safely right now
 
-%@ ta topildi, %@ bexatar tozalanadi
-Найдено: %1, безопасно очистить %2
-%1 found, %2 safe to clean up
+%@ ta topildi, jami %@
+Найдено: %1, всего %2
+%1 found, %2 in all
 
-%@ ta papka, %@ tasi tanlandi
-%1 {1:папка|папки|папок}, выбрано: %2
-%1 {1:folder|folders}, %2 selected
+Özingiz tanlaysiz
+На ваш выбор
+You choose
 
-%@ ta fayl, özingiz tanlaysiz
-%1 {1:файл|файла|файлов}, выбираете вы
-%1 {1:file|files}, you choose
+%@ ta katta fayl
+%1 {1:большой файл|больших файла|больших файлов}
+%1 large {1:file|files}
 
-%@ ta ilova, özingiz tanlaysiz
-%1 {1:приложение|приложения|приложений}, выбираете вы
-%1 {1:app|apps}, you choose
-
-%@ böş
-Свободно %1
-%1 free
+%@ ta ilova
+%1 {1:приложение|приложения|приложений}
+%1 {1:app|apps}
 
 Disk hajmi %@
 Объём диска %1
@@ -307,9 +303,9 @@ Clear and write again
 старые видео больше 1 ГБ
 old videos over 1 GB
 
-bir oydan beri oçilmagan worktreeʼlar
-worktree, не открытые месяц
-worktrees not opened for a month
+bir oydan beri oçilmagan loyiha nusxalari
+копии проектов, не открытые месяц
+project copies not opened for a month
 
 eng katta 10 ta fayl
 10 самых больших файлов
@@ -583,9 +579,9 @@ Kuting
 Подождите
 Please wait
 
-Worktreeʼlar %@ joy egallab turibdi
-Worktree занимают %1
-Worktrees take up %1
+Loyiha nusxalari %@ joy egallab turibdi
+Копии проектов занимают %1
+Project copies take up %1
 
 Diskda %@ böş joy qoldi.
 На диске осталось %1.
@@ -651,21 +647,21 @@ Hozir oçiq, avval yoping
 Сейчас открыто, сначала закройте
 Open now, close it first
 
-Ilovalar keşi
-Кэш приложений
-App caches
+Ilovalarning vaqtinça fayllari
+Временные файлы приложений
+Temporary app files
 
-Jurnallar
-Журналы
-Logs
+Eski iş yozuvlari
+Старые записи о работе
+Old activity records
 
 Ilova uni özi qayta yaratadi
 Приложение создаст это заново
 The app recreates it on its own
 
-Eski iş yozuvlari
-Старые записи о работе
-Old activity records
+Ilova işlaş payti yozib borgan
+Приложение писало их во время работы
+Written by the app while it was running
 
 Xcode qayta yiğadi
 Xcode соберёт заново
@@ -695,9 +691,9 @@ Topilmadi, allaqaçon öçirilgan
 Не найдено, уже удалено
 Not found, already removed
 
-Bu worktree emas
-Это не worktree
-Not a worktree
+Bu loyiha nusxasi emas
+Это не копия проекта
+Not a project copy
 
 Tekşiruvdan keyin özgargan: %@
 Изменилось после проверки: %1
@@ -743,17 +739,17 @@ Oxirgi %@ yil
 {1:Последний|Последние|Последние} %1 {1:год|года|лет}
 Last %1 {1:year|years}
 
-Worktree
-Worktree
-Worktree
+Loyiha nusxasi
+Копия проекта
+Project copy
 
 Keş
 Кэш
 Cache
 
-Jurnal
-Журнал
-Log
+Iş yozuvi
+Запись о работе
+Activity record
 
 Ilova qoldiği
 Остатки приложений
@@ -851,9 +847,9 @@ Yangisidan boşlab
 Сначала новые
 Newest first
 
-Qayta yiğiladi, worktree joyida qoladi
-Соберётся заново, worktree останется
-Rebuilt when needed, the worktree stays
+Qayta yiğiladi, nusxa joyida qoladi
+Соберётся заново, копия останется
+Rebuilt when needed, the copy stays
 
 Git uni qulflab qöygan
 Git его заблокировал
@@ -1371,10 +1367,6 @@ Ekran xizmati
 Служба экрана
 Screen service
 
-macOS yadrosi
-Ядро macOS
-macOS kernel
-
 macOS xizmatlari
 Службы macOS
 macOS services
@@ -1415,9 +1407,9 @@ Loyihalar
 Проекты
 Projects
 
-Uxlatmayotganlar
-Не дают уснуть
-Keeping it awake
+Mac uxlaşiga xalaqit
+Не дают Mac уснуть
+Keeping the Mac awake
 
 Ulangan qurilmalar
 Устройства
@@ -1527,13 +1519,13 @@ Atigi %@ böş. macOSʼning öziga ham joy yetmayapti.
 Свободно всего %1. Места не хватает даже самой macOS.
 Only %1 left. Even macOS is short of space.
 
-Hamma yadro band, şuning uçun boşqa işlar kutib turibdi.
-Все ядра заняты, остальное ждёт очереди.
-All cores are busy, so other work has to wait.
+Boşqa işlar navbat kutib turibdi.
+Остальное ждёт очереди.
+Other work has to wait its turn.
 
-%@ %@ ta yadrodan %@ tasini band qilgan.
-Занято ядер: %3 из %2. Больше всех грузит %1.
-%3 of %2 cores are used by %1.
+Eng köp olgani: %@, %@.
+Больше всех берёт %1, %2.
+Used most by %1, %2.
 
 Spotlight fayllarni qidiruvga tayyorlayapti. Özi tugaydi, kutiş kifoya.
 Spotlight готовит файлы к поиску. Закончит сам, просто подождите.
@@ -1567,29 +1559,25 @@ Free up space
 Закрыть %1
 Close %1
 
-%@-portni töxtatiş
-Остановить порт %1
-Stop port %1
+Unutilgan dasturni töxtatiş
+Остановить забытый сервер
+Stop the forgotten server
 
-%@ ta serverni töxtatiş
-Остановить %1 {1:сервер|сервера|серверов}
-Stop %1 {1:server|servers}
+%@ ta unutilgan dasturni töxtatiş
+Остановить %1 {1:забытый сервер|забытых сервера|забытых серверов}
+Stop %1 forgotten {1:server|servers}
 
 Loyihalarni köriş
 Посмотреть проекты
 See projects
 
-böş joy
-свободно
-free
+joy kam
+мало места
+low on space
 
-böş, tölmayapti
-свободно, не убывает
-free, holding steady
-
-böş, %@
-%1
-free, %1
+%@ böş
+%1 свободно
+%1 free
 
 Disk qaçon tölişini aytiş uçun yana %@ kun kuzatişim kerak.
 Понаблюдаю ещё %1 {1:день|дня|дней} и скажу, когда диск заполнится.
@@ -1607,25 +1595,25 @@ Yetarli
 Хватает
 Enough left
 
-Siqilgan
-Часть сжата
-Partly compressed
+Kam qoldi
+Остаётся мало
+Running low
 
 Yetişmayapti
 Не хватает
 Low
 
-band, yetarli
-занято, хватает
-used, enough left
+%@ band
+%1 занято
+%1 used
 
-band, siqilgan
-занято, часть сжата
-used, partly compressed
+kam qoldi
+мало
+running low
 
-band, yetişmayapti
-занято, не хватает
-used, running low
+yetişmayapti
+не хватает
+not enough
 
 ventilyator aylanyapti
 вентилятор крутится
@@ -1703,9 +1691,9 @@ Claude is not running
 Claude: %1
 %1 Claude {1:session|sessions}
 
-%@ ta worktree
-%1 worktree
-%1 {1:worktree|worktrees}
+%@ ta nusxa
+%1 {1:копия|копии|копий}
+%1 {1:copy|copies}
 
 %@ şu orqali işlaydi
 Через него работает %1
@@ -1843,9 +1831,9 @@ Nima joy olyapti
 Что занимает место
 What takes up space
 
-Keraksiz worktreeʼlar
-Ненужные worktree
-Unneeded worktrees
+Keraksiz loyiha nusxalari
+Ненужные копии проектов
+Unneeded project copies
 
 Körişga ruxsat yöq
 Нет доступа
@@ -1859,9 +1847,9 @@ SSD holati
 Состояние SSD
 SSD health
 
-Yeyilgani
-Износ
-Wear
+Umridan işlatilgani
+Израсходовано ресурса
+Lifespan used
 
 Şu paytgaça yozilgan
 Записано за всё время
@@ -1871,9 +1859,53 @@ Harorati
 Температура
 Temperature
 
-Özi haqida xabari
-Самодиагностика
-Self-check
+Dasturçilar uçun
+Для разработчиков
+For developers
+
+Dasturçilar uçun bölimlar
+Разделы для разработчиков
+Sections for Developers
+
+Vaqtinça fayl
+Временный файл
+Temporary file
+
+%@ kun yetadi
+на %1 {1:день|дня|дней}
+%1 {1:day|days} left
+
+%@ hafta yetadi
+на %1 {1:неделю|недели|недель}
+%1 {1:week|weeks} left
+
+qizigan
+перегрелся
+too hot
+
+töla band
+занят
+maxed out
+
+tugayapti
+садится
+running out
+
+himoyalangan
+защищён
+protected
+
+himoyasi eski
+защита устарела
+old protection
+
+%@ tasi bekor
+без дела: %1
+%1 idle
+
+Umumiy holati
+Общее состояние
+Overall state
 
 Muammo bor, nusxa oling
 Есть проблема, сделайте копию
@@ -1891,17 +1923,17 @@ macOS özi
 Сама macOS
 macOS itself
 
-Siqib qöyilgan
-Сжато
-Compressed
+Siqib saqlangani
+Хранится сжато
+Kept compressed
 
-Keş, kerak bölsa böşaydi
-Кэш, освободится при необходимости
-Cache, freed when needed
+Kerak bölsa böşaydigani
+Освободится при необходимости
+Freed when needed
 
-Diskka köçirilgan
-Вынесено на диск
-Moved to the disk
+Siğmay, diskka ötgani
+Не поместилось и ушло на диск
+Didn’t fit, moved to the disk
 
 Eng köp olganlar
 Больше всех занимают
@@ -2215,9 +2247,9 @@ Yes
 Открыть Çinni
 Open Çinni
 
-Macʼni uxlatiş
-Усыпить Mac
-Put the Mac to sleep
+Uxlatiş
+Усыпить
+Sleep
 
 Quvvatni tejaş
 Экономия энергии
@@ -3143,9 +3175,9 @@ Boşqa loyiha uning git tarixiga tayanadi: %@
 На его историю git опирается другой проект: %1
 Another project relies on its git history: %1
 
-Taşqarida unga boğlangan worktree bor: %@
-Снаружи есть связанный с ним worktree: %1
-A worktree outside is linked to it: %1
+Taşqarida uning nusxasi bor: %@
+Снаружи есть его копия: %1
+There is a copy of it outside: %1
 
 iCloud bilan sinxronlanadi, boşqa qurilmalardan ham yöqolardi
 Синхронизируется с iCloud и пропал бы с других устройств
@@ -3231,9 +3263,9 @@ Uzoq vaqt oçilmaganlarini topib, qança joy böşaşini aytaman.
 Найду те, что давно не открывали, и скажу, сколько места освободится.
 I will find those not opened for long and say how much room they would free.
 
-muzda ~%@
-во льду ~%1
-on ice ~%1
+siqilsa, %@ böladi
+после сжатия %1
+%1 once pressed
 
 Taxminan %@ böşaydi
 Освободится примерно %1
@@ -3487,9 +3519,9 @@ Messages
 Сообщения
 Messages
 
-Xotiradan köçgani
-Вытеснено из памяти
-Moved out of memory
+Xotiraga siğmagani
+Не поместилось в память
+Didn’t fit in memory
 
 Mayda narsalar
 Мелочи

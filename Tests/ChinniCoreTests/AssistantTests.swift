@@ -265,7 +265,7 @@ private func collect(_ client: AIClient, model: String = "m") async -> (text: St
 private let home = URL(filePath: "/Users/dilnoza")
 private let now = Date(timeIntervalSince1970: 1_798_200_000)
 
-private func item(_ path: String, _ kind: CleanItem.Kind = .junk, group: Phrase = "Ilovalar keşi", note: Phrase = "", gb: Double = 1, days: Double = 10,
+private func item(_ path: String, _ kind: CleanItem.Kind = .junk, group: Phrase = "Ilovalarning vaqtinça fayllari", note: Phrase = "", gb: Double = 1, days: Double = 10,
                   _ verdict: Verdict = .safe, ticked: Bool = false, name: String? = nil) -> CleanItem {
     let url = path.hasPrefix("/") ? URL(filePath: path) : home.appending(path: path)
     return CleanItem(url: url, kind: kind, name: name ?? url.lastPathComponent, group: group, note: note, size: Int64(gb * 1e9),
@@ -279,7 +279,7 @@ private func item(_ path: String, _ kind: CleanItem.Kind = .junk, group: Phrase 
         let tree = item("Projects/dokon/.claude/worktrees/tolov", .worktree(repository: home.appending(path: "Projects/dokon")), group: .plain("dokon"),
                         note: "Saqlanmagan özgarişlar: \(3) ta fayl", gb: 4, .review)
         let cache = item("Projects/dokon/.claude/worktrees/tolov/node_modules", .buildCache(worktree: tree.url), group: .plain("dokon"),
-                         note: "Qayta yiğiladi, worktree joyida qoladi", gb: 1.5, ticked: true)
+                         note: "Qayta yiğiladi, nusxa joyida qoladi", gb: 1.5, ticked: true)
         let busy = item("Projects/dokon/.claude/worktrees/band", .worktree(repository: home.appending(path: "Projects/dokon")), group: .plain("dokon"),
                         note: "Hozir işlatilmoqda", gb: 9, .blocked)
         s.agents = [tree, cache, busy, item("Projects/dokon/.claude/worktrees/env", .worktree(repository: home), group: .plain("dokon"),

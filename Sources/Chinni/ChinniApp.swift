@@ -85,6 +85,7 @@ struct ChinniApp: App {
             }
             CommandGroup(before: .toolbar) {
                 Button(model.say("Laganim")) { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.showPlate() } }.keyboardShortcut("l")
+                Toggle(model.say("Dasturçilar uçun bölimlar"), isOn: Binding(get: { model.showsDeveloper }, set: { on in withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.showDeveloper(on) } }))
             }
             CommandGroup(after: .appInfo) {
                 Picker(model.say("Til"), selection: Binding(get: { model.language }, set: { model.speak($0) })) {
@@ -92,7 +93,7 @@ struct ChinniApp: App {
                 }
                 Toggle(model.say("Menyu qatorida tursin"), isOn: Binding(get: { bar }, set: { bar = $0; BarControl.set($0) }))
                 Toggle(model.say("Disk tölişidan oldin ogohlantirsin"), isOn: Binding(get: { watch.warns }, set: { watch.set($0, .filling) }))
-                Toggle(model.say("Worktreeʼlar yiğilsa, ogohlantirsin"), isOn: Binding(get: { watch.isOn }, set: { watch.set($0) }))
+                Toggle(model.say("Loyiha nusxalari yiğilsa, ogohlantirsin"), isOn: Binding(get: { watch.isOn }, set: { watch.set($0) }))
                 Button(model.say("Yangi versiyani tekşiriş…")) { updates.check() }.disabled(!updates.canCheck || model.working > 0)
             }
         }

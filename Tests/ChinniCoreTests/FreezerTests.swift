@@ -394,7 +394,7 @@ extension Sandbox: @unchecked Sendable {
 
         let outside = s.workspace.home.appending(path: "Projects/repo-fix")
         try s.git.run(["worktree", "add", "-q", "-b", "fix", outside.path], in: repo)
-        #expect(scanner.obstacle(to: repo) == "Taşqarida unga boğlangan worktree bor: \("repo-fix")")
+        #expect(scanner.obstacle(to: repo) == "Taşqarida uning nusxasi bor: \("repo-fix")")
         await #expect(throws: FreezeError.self) { try await s.freezer().freeze(s.project(repo), remover: s.remover()) }
         try s.git.run(["worktree", "remove", outside.path], in: repo)
 

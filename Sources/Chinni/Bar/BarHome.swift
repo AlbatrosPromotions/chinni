@@ -81,7 +81,7 @@ struct BarHome: View {
         case .ports:
             let idle = model.forgotten
             BarRow(line: l, symbol: "point.3.connected.trianglepath.dotted", value: BarText.ports(v, idle: idle.count), isWarning: !idle.isEmpty,
-                   deed: idle.isEmpty ? nil : Deed(BarText.step(.stop(idle)) ?? "") { model.ask(stop: idle, id: "forgotten") }) { model.go(.work, from: "line-ports") }
+                   deed: idle.isEmpty ? nil : Deed(tr("Töxtatiş")) { model.ask(stop: idle, id: "forgotten") }) { model.go(.work, from: "line-ports") }
         case .gadgets:
             let disk = model.slow?.gadgets.first { $0.volume != nil }
             BarRow(line: l, symbol: "headphones", value: BarText.gadgets(model.slow?.gadgets),
@@ -105,8 +105,8 @@ struct BarHome: View {
                 } else {
                     Button { BarControl.openMain("open") } label: { Text(tr("Çinnini oçiş")).font(.ui(.body, .medium)) }.buttonStyle(.words)
                     Spacer(minLength: 0)
-                    IconButton(symbol: "moon", label: tr("Macʼni uxlatiş")) { model.askSleep() }
-                    IconButton(symbol: "slider.horizontal.3", label: BarText.title(BarModel.Page.settings)) { model.go(.settings, from: "foot") }
+                    FootButton(symbol: "moon", label: tr("Uxlatiş")) { model.askSleep() }
+                    FootButton(symbol: "slider.horizontal.3", label: BarText.title(BarModel.Page.settings)) { model.go(.settings, from: "foot") }
                 }
             }
             .padding(.horizontal, BarFrame.gutter)
@@ -188,34 +188,36 @@ private struct BarTiles: View {
         let v = model.vitals
         switch page {
         case .disk:
-            BarTile(page: page, figure: model.disk.map { Format.parts($0.free) }, note: BarText.forecast(model.forecast), deed: Deed(tr("Joy böşatiş")) { model.take(.clean) }) {
+            BarTile(page: page, alert: BarText.alert(disk: model.disk, model.forecast), figure: model.disk.map { let p = Format.parts($0.free); return (p.number, BarText.free(p.unit)) },
+                    deed: Deed(tr("Joy böşatiş")) { model.take(.clean) }) {
                 Meter(share: model.used, isWarning: model.disk.map(\.isTight) ?? false)
             }
         case .memory:
-            BarTile(page: page, figure: v.map { Format.memoryParts($0.memory.used) }, note: v.map { BarText.pressureShort($0.memory.pressure) } ?? BarText.none, deed: deed(v.map { Diagnosis.relief($0.signs) })) {
+            BarTile(page: page, alert: v.flatMap { BarText.alert($0.memory) }, figure: v.map { let p = Format.memoryParts($0.memory.used); return (p.number, BarText.used(p.unit)) },
+                    deed: deed(v.map { Diagnosis.relief($0.signs) })) {
                 Meter(share: v.map { Double($0.memory.used) / Double(max(1, $0.memory.total)) } ?? 0, isWarning: v?.memory.pressure == .critical)
             }
         case .processor:
             let then = hour.flatMap { model.moments.indices.contains($0) ? model.moments[$0] : nil }
-            BarTile(page: page, title: then.map(BarText.when), figure: ("\(Int(((then?.load ?? model.load) * 100).rounded()))", "%"),
+            BarTile(page: page, title: then.map(BarText.when), alert: v.flatMap(BarText.alert(processor:)), figure: ("\(Int(((then?.load ?? model.load) * 100).rounded()))", "%"),
                     note: then.map { BarText.who($0) } ?? BarText.processor(v), deed: hour == nil ? deed(v.map { Diagnosis.calm($0.signs) }) : nil) {
                 Curve(values: model.moments.map(\.load), probe: $hour)
             }
         case .battery:
-            BarTile(page: page, figure: v?.battery.map { ("\($0.charge)", "%") }, note: v?.battery.map(BarText.battery) ?? BarText.none, deed: Deed(tr("Quvvatni tejaş")) { BarControl.openSettings(.battery) }) {
+            BarTile(page: page, alert: v?.battery.flatMap(BarText.alert), figure: v?.battery.map { ("\($0.charge)", "%") }, deed: Deed(tr("Quvvatni tejaş")) { BarControl.openSettings(.battery) }) {
                 Meter(share: Double(v?.battery?.charge ?? 0) / 100, isWarning: v?.battery.map { $0.charge <= 15 && !$0.isPluggedIn } ?? false)
             }
         case .network:
             let then = minutes.flatMap { model.downs.indices.contains($0) ? model.downs[$0] : nil }
-            BarTile(page: page, title: minutes.map { BarText.secondsAgo((model.downs.count - 1 - $0) * 2) }, figure: (model.isWhole ? then ?? v?.network.down : nil).map(BarText.speedParts),
-                    note: v.map { BarText.link($0.network) } ?? BarText.none, isWarning: v?.network.security == .open,
-                    deed: minutes == nil ? Deed(tr("Tezlikni ölçaş")) { model.go(.network); model.measureSpeed() } : nil) {
+            BarTile(page: page, title: minutes.map { BarText.secondsAgo((model.downs.count - 1 - $0) * 2) }, alert: v?.network.security == .open ? tr("himoyasiz") : nil, figure: (model.isWhole ? then ?? v?.network.down : nil).map(BarText.speedParts),
+                    note: v.map { BarText.link($0.network) } ?? BarText.none,
+                    deed: minutes == nil ? Deed(tr("Tezlikni ölçaş")) { model.go(.network); model.measureSpeed() } : nil, helpsAlert: false) {
                 Curve(values: model.downs, ceiling: nil, room: 90, probe: $minutes)
             }
         default:
             let idle = model.forgotten
-            BarTile(page: .work, figure: v.map { ("\($0.benches.count)", Language.current == .uz ? "ta" : "") }, note: v.map(BarText.work) ?? BarText.none,
-                    deed: idle.isEmpty ? nil : Deed(BarText.step(.stop(idle)) ?? "") { model.ask(stop: idle, id: "forgotten") }) {
+            BarTile(page: .work, alert: idle.isEmpty ? nil : tr("\(idle.count) tasi bekor"), figure: v.map { ("\($0.benches.count)", Language.current == .uz ? "ta" : "") },
+                    note: v.map(BarText.work) ?? BarText.none, deed: idle.isEmpty ? nil : Deed(tr("Töxtatiş")) { model.ask(stop: idle, id: "forgotten") }) {
                 Meter(share: v.map { Double($0.benches.reduce(0) { $0 + $1.memory }) / Double(max(1, $0.memory.total)) } ?? 0)
             }
         }
@@ -227,35 +229,45 @@ private struct BarTiles: View {
     }
 }
 
+/// Quiet while all is well: a name, a number and a line. The rest comes under the pointer, or by itself when something is wrong.
 private struct BarTile<Mark: View>: View {
     let page: BarModel.Page
     var title: String?
+    /// What is wrong, in two or three words. With it the way out is shown at once.
+    var alert: String?
     let figure: (number: String, unit: String)?
-    let note: String
-    var isWarning = false
-    /// Takes the place of the note under the pointer.
+    var note = ""
+    /// Takes the place of the note.
     var deed: Deed?
+    /// Whether the deed is the way out of the alert.
+    var helpsAlert = true
     @ViewBuilder let mark: Mark
     @Environment(BarModel.self) private var model
     @State private var hovering = false
 
     var body: some View {
-        let id = page.rawValue, isLit = (hovering || model.cursor == id) && deed != nil
+        let id = page.rawValue, isNear = hovering || model.cursor == id
+        // Under the pointer a chart speaks of a moment that has passed.
+        let alert = title == nil ? alert : nil
+        // The sentence at the top may offer the same step already.
+        let offered = model.isWhole ? model.vitals.flatMap { BarText.step($0.diagnosis.step) } : nil
+        let isLit = deed != nil && (isNear || (alert != nil && helpsAlert && deed?.label != offered))
         Button { model.go(page) } label: {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 0) {
-                    Text(title ?? BarText.title(page)).font(.ui(.note, digits: true)).foregroundStyle(.soft).lineLimit(1)
+                HStack(spacing: 6) {
+                    Text(title ?? BarText.title(page)).font(.ui(.note, digits: true)).foregroundStyle(.soft).lineLimit(1).layoutPriority(1)
                     Spacer(minLength: 0)
+                    if let alert { Text(alert).font(.ui(.small, .semibold)).foregroundStyle(Warn()).lineLimit(1).minimumScaleFactor(0.8) }
                     Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).foregroundStyle(.faint).opacity(hovering ? 1 : 0.7)
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
                     Text(figure?.number ?? BarText.none).display(.medium, digits: true).contentTransition(.numericText())
-                    Text(figure?.unit ?? "").font(.ui(.note, .medium)).foregroundStyle(.soft)
+                    Text(figure?.unit ?? "").font(.ui(.note, .medium)).foregroundStyle(.soft).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 .padding(.top, 1)
                 mark.frame(height: 18, alignment: .center).padding(.top, 2)
-                Text(note).font(.ui(.small)).foregroundStyle(isWarning ? AnyShapeStyle(Warn()) : AnyShapeStyle(.soft)).lineLimit(1).minimumScaleFactor(0.85)
-                    .opacity(isLit ? 0 : 1).padding(.top, 3)
+                Text(note).font(.ui(.small)).foregroundStyle(.soft).lineLimit(1).minimumScaleFactor(0.85)
+                    .opacity(isNear && !isLit ? 1 : 0).padding(.top, 3)
             }
             .padding(.horizontal, 22)
             .padding(.vertical, 11)
@@ -345,6 +357,27 @@ private struct BarRow: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(.default, action)
         .accessibilityActions { if let deed { Button(deed.label, action: deed.act) } }
+    }
+}
+
+private struct FootButton: View {
+    let symbol: String, label: String
+    let action: () -> Void
+    @State private var hovering = false
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Image(systemName: symbol).font(.system(size: 12, weight: .medium)).accessibilityHidden(true)
+                Text(label).font(.ui(.note, .medium)).lineLimit(1).fixedSize()
+            }
+            .foregroundStyle(hovering ? AnyShapeStyle(.primary) : AnyShapeStyle(.soft))
+            .padding(.horizontal, 9)
+            .frame(height: 28)
+            .background(.primary.opacity(hovering ? 0.08 : 0), in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .pointed($hovering)
     }
 }
 

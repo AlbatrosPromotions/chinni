@@ -98,6 +98,19 @@ public struct DeveloperScanner: Sendable {
         }
     }
 
+    /// Whether somebody codes or works with AI agents on this Mac. Everyone else is spared these sections.
+    /// One sign is enough: a section too many only takes a row, one too few would hide what fills the disk.
+    public static func isUsed(in w: Workspace) -> Bool {
+        let fm = FileManager.default
+        func has(_ path: String) -> Bool { fm.fileExists(atPath: w.home.appending(path: path).path) }
+        let folders = [".npm", ".yarn", ".bun", ".cargo", ".gradle", ".android", ".docker", ".vscode", ".cursor", ".claude", ".codex", ".codeium", ".gemini", ".copilot", ".ollama", ".lmstudio", ".gitconfig",
+                       "go", "Library/Developer/Xcode", "Library/Developer/CoreSimulator", "Library/Android", "Library/pnpm", "Library/Caches/Homebrew"]
+        if folders.contains(where: has) { return true }
+        if ["Claude", "Codex", "Cursor", "Windsurf", "Antigravity", "Code"].contains(where: { has("Library/Application Support/\($0)") }) { return true }
+        let apps = ["Xcode", "Visual Studio Code", "Cursor", "Windsurf", "Docker", "Android Studio", "iTerm", "Zed", "Sublime Text", "GitHub Desktop", "PhpStorm", "WebStorm", "PyCharm", "IntelliJ IDEA", "Unity Hub", "Claude", "Codex", "Ollama", "LM Studio"]
+        return w.applicationFolders.contains { folder in apps.contains { fm.fileExists(atPath: folder.appending(path: "\($0).app").path) } }
+    }
+
     static func simulatorFolder(in w: Workspace) -> URL { w.home.appending(path: "Library/Developer/CoreSimulator/Devices") }
 
     let workspace: Workspace

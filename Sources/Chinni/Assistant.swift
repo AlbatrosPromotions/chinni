@@ -425,7 +425,7 @@ private struct TopicHeader: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .background(.heading)
+        .background { Rectangle().fill(.heading) }
         .accessibilityAddTraits(on > 0 ? .isSelected : [])
     }
     static func title(_ t: MacFacts.Topic) -> String {

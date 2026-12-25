@@ -50,13 +50,13 @@ enum HistoryText {
         switch o {
         case .program(let name): name
         case .place(let path): folder(path)
-        case .worktrees: tr("Worktreeʼlar")
+        case .worktrees: tr("Loyiha nusxalari")
         case .backups: tr("iPhone nusxalari")
         case .photos: tr("Fotolar")
         case .mail: tr("Mail")
         case .messages: tr("Messages")
         case .trash: tr("Savat")
-        case .swap: tr("Xotiradan köçgani")
+        case .swap: tr("Xotiraga siğmagani")
         case .shared: tr("Umumiy nusxalar")
         case .system: tr("macOS va boşqalar")
         case .small: tr("Mayda narsalar")

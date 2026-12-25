@@ -6,11 +6,21 @@ enum Section: String, CaseIterable, Identifiable {
     case search, assistant, home, agents, developer, junk, large, copies, apps, freezer, map, history
     var id: String { rawValue }
 
-    /// Not built yet, so the sidebar leaves them out. Take a section out of here once it works.
-    static let unfinished: Set<Section> = []
-    static var shown: [Section] { allCases.filter { !unfinished.contains($0) } }
-    /// A little air after this row: the list reads as "everything", "what to clean", "where it all is".
-    var endsBlock: Bool { self == .assistant || self == .home || self == .apps }
+    /// The rows of the sidebar. Two screens that answer the same question share one row and are switched at the top.
+    static let everyday: [Section] = [.search, .home, .junk, .large, .apps, .map]
+    static let forDevelopers: [Section] = [.agents, .developer, .freezer]
+    var isForDevelopers: Bool { Self.forDevelopers.contains(self) }
+    var row: Section {
+        switch self {
+        case .assistant: .search
+        case .copies: .large
+        case .history: .map
+        default: self
+        }
+    }
+    /// The screens of its row, one or two.
+    var pair: [Section] { Self.allCases.filter { $0.row == row } }
+    var rowTitle: String { self == .map ? tr("Disk") : title }
 
     var title: String {
         switch self {
@@ -51,7 +61,7 @@ enum Section: String, CaseIterable, Identifiable {
         case .home: tr("Çangni artamiz,\nçinni qoladi")
         case .agents: tr("AI agentlar\nqoldirgan izlar")
         case .developer: tr("Dasturlaşdan\nqolgan çiqindi")
-        case .junk: tr("Yiğilib qolgan\nkeş va jurnallar")
+        case .junk: tr("Yiğilib qolgan\nvaqtinça fayllar")
         case .large: tr("Joyni yeb yotgan\nkatta fayllar")
         case .copies: tr("Ikki marta\nsaqlangan fayllar")
         case .apps: tr("Ilovani izi bilan\nöçiriş")
@@ -64,13 +74,13 @@ enum Section: String, CaseIterable, Identifiable {
         switch self {
         case .search: tr("Oddiy gap bilan yozing: nima, qança katta, qaçondan beri kerak emas.")
         case .assistant: tr("Muammoni öz sözingiz bilan ayting. Yordamçi Çinni bilganlariga qarab reja tuzadi, tanlaş va tasdiqlaş sizda qoladi.")
-        case .home: tr("Worktreeʼlar, keş, katta fayllar va ilovalarni bir yöla körib çiqadi. Siz tasdiqlamagunça heç narsa öçmaydi.")
-        case .agents: tr("Claude Code, Cursor, Codex va boşqalardan qolgan worktree, keş, eski suhbat va modellar. Saqlanmagan işingiz bor-yöqligi tekşiriladi, faqat bexatarlari belgilanadi.")
+        case .home: tr("Keraksiz va katta fayllarni, ilovalar qoldiğini bir yöla körib çiqadi. Siz tasdiqlamagunça heç narsa öçmaydi.")
+        case .agents: tr("Claude Code, Cursor, Codex va boşqalardan qolgan loyiha nusxalari (worktree), keş, eski suhbat va modellar. Saqlanmagan işingiz bor-yöqligi tekşiriladi, faqat bexatarlari belgilanadi.")
         case .developer: tr("Xcode, simulyator, Docker va npm qoldiqlari. Faqat qayta yiğiladigan yoki yuklanadiganlari belgilanadi.")
         case .junk: tr("Ilovalar özi qayta yaratadigan fayllar. Oçiq turgan ilovalarnikiga tegilmaydi.")
         case .large: tr("100 MB dan katta fayllar, uzoq vaqt oçilmaganlari alohida. Qaysi biri kerakligini özingiz hal qilasiz.")
         case .copies: tr("Nomi har xil bölsa ham, içi aynan bir xil fayllar topiladi. Bittasi har doim joyida qoladi. Fotolar ilovasi va loyihalar içiga tegilmaydi.")
-        case .apps: tr("Ilova bilan birga uning keş, sozlama va boşqa qoldiqlarini ham topadi.")
+        case .apps: tr("Ilova bilan birga undan qolgan vaqtinça fayl va sozlamalarni ham topadi.")
         case .freezer: tr("Uzoq tegilmagan loyihalar siqilib, bitta faylga joylanadi. Git tarixi va saqlanmagan işlar aynan qoladi, kerak bölganda loyiha bir bosişda joyiga qaytadi.")
         case .map: tr("Har bir papka lagandagi bir bölak: qança katta bölsa, şunça köp joy olgan. Bosib içiga kirasiz, heç narsa öçmaydi.")
         case .history: tr("Oxirgi 30 kun fayllar diskka tuşgan sanadan tiklanadi, keyin Çinni har kunni özi yozib boradi: kim, qaysi kuni, qança joy oldi. Heç narsa öçmaydi.")
@@ -247,7 +257,7 @@ final class AppModel {
     let workspace: Workspace
     @ObservationIgnored let git = Git.locate()
     let sections: [Section: SectionModel]
-    var current: Section = .home
+    var current: Section = .home { didSet { seen[current.row] = current } }
     var disk: DiskSpace?
     private(set) var fullAccess = true
     /// macOS refuses. Not the same as not having it: where nothing can be known, nobody is asked for anything.
@@ -307,13 +317,39 @@ final class AppModel {
     /// For menus, which are redrawn only when something they read from the model changes.
     func say(_ p: Phrase) -> String { p.text(in: language) }
 
+    /// Sections for people who code are shown where there is a sign of it, or where the person asked for them.
+    private(set) var showsDeveloper = true
+    static let developerKey = "developer.shown"
+    func showDeveloper(_ on: Bool) {
+        UserDefaults.standard.set(on, forKey: Self.developerKey)
+        lookForDeveloper()
+        if !on, current.isForDevelopers { current = .home }
+    }
+    private func lookForDeveloper() {
+        let now = UserDefaults.standard.object(forKey: Self.developerKey) as? Bool ?? DeveloperScanner.isUsed(in: workspace)
+        if showsDeveloper != now { showsDeveloper = now }
+    }
+    /// Something may still lead into a hidden section, such as a notification; then its row is there too.
+    var rows: [Section] { Section.everyday + (showsDeveloper || current.isForDevelopers ? Section.forDevelopers : []) }
+
     /// What "Umumiy" and search read. Slow sections stay out of it.
-    static let parts: [Section] = [.agents, .developer, .junk, .large, .apps]
+    var parts: [Section] { [.junk, .large, .apps] + (showsDeveloper ? [.agents, .developer] : []) }
     /// Parts that preselect safe things, so "Umumiy" can clean them in one go.
-    static let safeParts: [Section] = [.agents, .developer, .junk]
+    var safeParts: [Section] { [.junk] + (showsDeveloper ? [.agents, .developer] : []) }
+
+    /// The screen last seen in each row that has two, so a click on the row leads back to it.
+    @ObservationIgnored private var seen: [Section: Section] = [:]
+    /// A click in the sidebar.
+    func open(row: Section) {
+        // A second click on "Umumiy" leads back from the plate.
+        if row == .home { isPlateOpen = false }
+        // The row of search is named after it, so it always opens search.
+        current = row == .search ? .search : seen[row] ?? row
+    }
 
     func refresh() {
         disk = DiskSpace.current(at: workspace.home)
+        lookForDeveloper()
         if let disk { own.look(at: disk); history.look(at: BarStore().history, total: disk.total) }
         lookIntoFreezer()
         lookAtAccess()
@@ -360,7 +396,7 @@ final class AppModel {
             do {
                 if section == .home {
                     try await withThrowingTaskGroup(of: Void.self) { group in
-                        for part in Self.parts { group.addTask { try await self.fill(part, reportingTo: model) } }
+                        for part in parts { group.addTask { try await self.fill(part, reportingTo: model) } }
                         try await group.waitForAll()
                     }
                 } else {
@@ -368,7 +404,7 @@ final class AppModel {
                 }
                 // Long enough for the eye to follow the plate even when there is little to read.
                 try await Task.sleep(until: began + .seconds(1.6))
-                if section == .home { for part in Self.parts { self[part].phase = .results } }
+                if section == .home { for part in parts { self[part].phase = .results } }
                 model.phase = .results
             } catch is CancellationError {
                 // Whoever cancelled already chose the next phase.
@@ -407,7 +443,7 @@ final class AppModel {
                 worktrees = try await scanner.scan(repositories, progress: report)
             }
             target.show(worktrees + (try await traces))
-            if git == nil { target.notice = "Bu Macʼda git örnatilmagan, şuning uçun worktreeʼlar tekşirilmadi." }
+            if git == nil { target.notice = "Bu Macʼda git örnatilmagan, şuning uçun loyiha nusxalari (worktree) tekşirilmadi." }
         case .developer: target.show(try await DeveloperScanner(workspace, runningApps: running).scan(progress: report))
         case .junk: target.show(try await JunkScanner(workspace, runningApps: running).scan(progress: report))
         case .large: target.show(try await LargeFileScanner(workspace).scan(progress: report))
@@ -467,8 +503,8 @@ final class AppModel {
 
     // MARK: Search
 
-    var unread: [Section] { Self.parts.filter { !read.contains($0) } }
-    var isReading: Bool { ([.home, .search, .assistant] + Self.parts).contains { self[$0].phase == .scanning } }
+    var unread: [Section] { parts.filter { !read.contains($0) } }
+    var isReading: Bool { ([.home, .search, .assistant] + parts).contains { self[$0].phase == .scanning } }
 
     func ask(_ sentence: String) {
         search.text = sentence
@@ -568,7 +604,7 @@ final class AppModel {
 
     /// Home cleans only the parts that can hold safe, preselected items.
     func pending(_ section: Section) -> [CleanItem] {
-        section == .home ? Self.safeParts.flatMap { self[$0].selected } : self[section].selected
+        section == .home ? safeParts.flatMap { self[$0].selected } : self[section].selected
     }
 
     func clean(_ section: Section) {
@@ -654,7 +690,7 @@ final class AppModel {
             model.phase = .results
             return
         }
-        let left = section == .home ? Self.parts.contains { !self[$0].items.isEmpty } : !model.items.isEmpty
+        let left = section == .home ? parts.contains { !self[$0].items.isEmpty } : !model.items.isEmpty
         model.phase = left ? .results : .intro
     }
 
@@ -677,7 +713,7 @@ final class AppModel {
         if current == .home {
             // The plate of this Mac tells the truth: its dust is the disk's. What a scan finds shows on it too.
             // The thickest still lets the ornament through.
-            let found = Self.safeParts.reduce(0) { $0 + self[$1].selectedSize }
+            let found = safeParts.reduce(0) { $0 + self[$1].selectedSize }
             t.dust = own.life.dust * 0.5
             if place == .scanning { t.dust = max(t.dust, 0.30) }
             if [.results, .cleaning, .done].contains(place), found > 0 || place != .results { t.dust = max(t.dust, 0.26 + 0.20 * min(1, Double(found) / 10e9)) }
