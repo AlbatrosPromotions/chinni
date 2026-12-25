@@ -145,7 +145,7 @@ public struct EverydayFiles: Sendable {
         guard parts.first != "Library", !parts.contains(where: { $0.hasPrefix(".") || $0 == "node_modules" || $0 == "Pods" }) else { return false }
         return !parts.dropLast().contains { $0.contains(".") && closed.contains(($0 as NSString).pathExtension.lowercased()) }
     }
-    private static let closed: Set<String> = ["app", "bundle", "framework", "photoslibrary", "photolibrary", "musiclibrary", "tvlibrary", "imovielibrary", "fcpbundle", "xcodeproj", "xcworkspace", "xcassets", "utm", "pvm", "vmwarevm",
+    static let closed: Set<String> = ["app", "bundle", "framework", "photoslibrary", "photolibrary", "musiclibrary", "tvlibrary", "imovielibrary", "fcpbundle", "xcodeproj", "xcworkspace", "xcassets", "utm", "pvm", "vmwarevm",
                                               "sparsebundle", "logicx", "band", "pages", "numbers", "key", "rtfd", "docset", "xcarchive", "playground", "appiconset", "imageset", "lproj"]
 
     private static let code: Set<String> = ["js", "ts", "jsx", "tsx", "mjs", "cjs", "vue", "css", "scss", "php", "swift", "py", "java", "kt", "dart", "go", "rs", "c", "h", "m", "mm", "cpp", "cs", "rb", "json", "map", "lock", "yml", "yaml", "xml", "sh", "html", "class", "o", "pyc", "stub", ""]

@@ -45,6 +45,7 @@ public struct Remover: Sendable {
         case .simulator(let id):
             guard let now = workspace.tools.simulators()?.first(where: { $0.id == id }) else { throw SafetyError.toolFailed }
             if now.isBooted { throw SafetyError.appIsRunning }
+        case .copy(let twin): try CopyScanner.confirm(item.url, twin)
         case .tool(let job):
             try workspace.tools.run(job)
             return Removed(item: item, trashed: nil)

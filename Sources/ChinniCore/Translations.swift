@@ -119,9 +119,9 @@ Files that apps make again by themselves. Those of open apps are left alone.
 Файлы больше 100 МБ, давно не открытые отдельно. Что из них нужно, решаете вы.
 Files over 100 MB, with the long unopened ones apart. You decide which to keep.
 
-Nomi har xil bölsa ham, içi aynan bir xil fayllar topiladi. Bittasi har doim joyida qoladi.
-Находит файлы с одинаковым содержимым, даже если имена разные. Один всегда остаётся на месте.
-Finds files with the same contents even under different names. One copy always stays.
+Nomi har xil bölsa ham, içi aynan bir xil fayllar topiladi. Bittasi har doim joyida qoladi. Fotolar ilovasi va loyihalar içiga tegilmaydi.
+Находит файлы с одинаковым содержимым, даже если имена разные. Один всегда остаётся на месте. Приложение «Фото» и папки проектов не затрагиваются.
+Finds files with the same contents even under different names. One copy always stays. The Photos app and project folders are left alone.
 
 Ilova bilan birga uning keş, sozlama va boşqa qoldiqlarini ham topadi.
 Вместе с приложением находит его кэш, настройки и другие остатки.
@@ -2186,5 +2186,73 @@ Measure speed
 Yaşiriş
 Скрыть
 Hide
+
+Suratlar
+Фото и картинки
+Pictures
+
+Videolar
+Видео
+Videos
+
+Ovoz va musiqa
+Звук и музыка
+Audio and music
+
+Hujjatlar
+Документы
+Documents
+
+Arxiv va örnatuvçilar
+Архивы и установщики
+Archives and installers
+
+Boşqa fayllar
+Другие файлы
+Other files
+
+fayl özgargan
+файл изменился
+the file has changed
+
+boşqa nusxasi qolmagan
+другой копии не осталось
+no other copy is left
+
+Kattaroq köriş
+Посмотреть крупнее
+View larger
+
+%@ ta bir xil fayl, har biri %@
+%1 {1:одинаковый файл|одинаковых файла|одинаковых файлов}, каждый %2
+%1 identical {1:file|files}, %2 each
+
+Yana %@ tasini körsatiş
+Показать ещё %1
+Show %1 more
+
+Yana %@ tasi diskda alohida joy olmaydi, şuning uçun körsatilmadi.
+Ещё %1 не {1:занимает|занимают|занимают} отдельного места на диске, поэтому не {1:показан|показаны|показаны}.
+%1 more {1:takes|take} no space of {1:its|their} own on the disk, so {1:it is|they are} not listed.
+
+Şunisi qolsin
+Оставить этот
+Keep this one
+
+joyida qoladi
+остаётся
+stays
+
+ortiqça, %@ ta fayl bir neça marta saqlangan
+лишнего, %1 {1:файл сохранён|файла сохранены|файлов сохранено} несколько раз
+extra, %1 {1:file is|files are} saved more than once
+
+Ortiqçasini tanlaş
+Выбрать лишние
+Select extras
+
+Har bir fayldan kamida bitta nusxa joyida qoladi.
+Хотя бы одна копия каждого файла останется на месте.
+At least one copy of every file stays where it is.
 """#
 }

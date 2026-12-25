@@ -43,11 +43,19 @@ struct ResultsView: View {
     @Environment(AppModel.self) private var app
     @State private var asking = false
 
+    private var caption: String {
+        if model.section == .copies { return tr("ortiqça, \(model.groups.reduce(0) { $0 + $1.sets.count }) ta fayl bir neça marta saqlangan") }
+        return tr("\(model.section == .apps ? model.apps.count : model.items.count { $0.parentID == nil }) ta topildi")
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            ResultsHeader(bytes: model.found, caption: tr("\(model.section == .apps ? model.apps.count : model.items.count { $0.parentID == nil }) ta topildi"), hasBell: model.section == .worktrees) { app.scan(model.section) }
+            ResultsHeader(bytes: model.found, caption: caption, hasBell: model.section == .worktrees) { app.scan(model.section) }
             if model.items.isEmpty {
                 EmptyResult(notice: model.notice)
+            } else if model.section == .copies {
+                CopiesList(model: model).modifier(Panel())
+                CleanBar(count: model.selection.count, bytes: model.selectedSize, direct: 0) { asking = true }
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
@@ -151,6 +159,7 @@ struct ConfirmSheet: View {
             Text(direct == 0 ? tr("\(size) Savatga köçirilsinmi?") : tr("\(size) tozalansinmi?")).display(24)
             Text(direct > 0 ? tr("\(direct) tasi Savatga tuşmaydi: darhol öçadi va qaytarib bölmaydi.")
                  : risky == 0 ? tr("Hammasi qayta yaratiladi yoki serverda saqlangan.")
+                 : items.allSatisfy { if case .copy = $0.kind { true } else { false } } ? tr("Har bir fayldan kamida bitta nusxa joyida qoladi.")
                  : tr("\(risky) tasini özingiz tanladingiz. Ularni yana bir körib çiqing."))
                 .font(.ui(13)).foregroundStyle(.secondary).padding(.top, 6)
             ScrollView {
@@ -309,7 +318,7 @@ struct GroupHeader: View {
             Text(tr("\(group.count) ta")).font(.ui(12)).foregroundStyle(.secondary)
             Spacer()
             if !quick.isEmpty {
-                Button(all ? tr("Tanlovni oliş") : quick.count == group.items.count ? tr("Hammasini tanlaş") : tr("Bexatarlarini tanlaş")) { model.toggleQuick(in: group) }
+                Button(all ? tr("Tanlovni oliş") : !group.sets.isEmpty ? tr("Ortiqçasini tanlaş") : quick.count == group.items.count ? tr("Hammasini tanlaş") : tr("Bexatarlarini tanlaş")) { model.toggleQuick(in: group) }
                     .buttonStyle(.plain)
                     .font(.ui(12))
                     .foregroundStyle(.secondary)

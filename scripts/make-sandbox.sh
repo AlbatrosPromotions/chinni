@@ -13,6 +13,9 @@ touch -a -m -t 202501010000 $h/Movies/sayohat-2024.mov
 fill "$h/Documents/Shartnoma Akmal 2026.docx" 300000; fill "$h/Documents/shartnoma eski.pdf" 1200000; fill "$h/Documents/Договор аренды.docx" 200000; fill "$h/Documents/Diplom ishi.docx" 4000000
 fill "$h/Documents/hisobot-noyabr.xlsx" 500000; fill "$h/Documents/Ҳисобот 2025.xlsx" 900000; fill "$h/Pictures/Tugʻilgan kun.jpg" 5000000; fill "$h/Desktop/Screenshot 2026-12-23.png" 1000000
 touch -a -m -t 202503010000 "$h/Documents/shartnoma eski.pdf" "$h/Documents/Diplom ishi.docx" "$h/Documents/Ҳисобот 2025.xlsx"
+# The same file kept twice (cat, because cp would make a clone that takes no space)
+mkdir -p "$h/Pictures/Samarqand 2025"; cat "$h/Pictures/Tugʻilgan kun.jpg" > "$h/Downloads/Tugʻilgan kun (1).jpg"; cat "$h/Pictures/Tugʻilgan kun.jpg" > "$h/Pictures/Samarqand 2025/IMG_2041.jpg"
+cat "$h/Documents/Diplom ishi.docx" > "$h/Downloads/Diplom ishi (1).docx"
 g() { git -c user.name=T -c user.email=t@example.com -c core.hooksPath=/dev/null -C "$@" >/dev/null 2>&1; }
 r=$h/Projects/dokon; mkdir -p $r $root/server.git; g $root/server.git init --bare; g $r init -b main
 print "node_modules\n.claude/" > $r/.gitignore; print hi > $r/a.txt

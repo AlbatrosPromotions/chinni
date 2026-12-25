@@ -136,6 +136,7 @@ final class SearchModel {
         case .junk: "Keraksiz fayllar"
         case .developer, .simulator, .tool: "Dasturçi axlati"
         case .largeFile: "Katta fayllar"
+        case .copy: "Bir xil fayllar"
         case .application: "Ilovalar"
         case .leftover: "Ilova qoldiqlari"
         }
