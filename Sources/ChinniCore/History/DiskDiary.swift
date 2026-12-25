@@ -59,6 +59,8 @@ public struct DiskDiary: Codable, Sendable, Equatable {
 
     /// `levels` is the free space at the end of each day. It helps to date what left no file behind, such as a clean-up.
     public mutating func note(_ reading: DiskReading, arrivals: [Arrival], levels: DiskHistory = DiskHistory()) {
+        // Two readings can run side by side: a slow one that began earlier and ends later has nothing to add.
+        if let latest, latest.at > reading.at, latest.at.timeIntervalSince(reading.at) < 86_400 { return }
         let today = DiskHistory.day(reading.at), before = base(for: reading.at)
         // A clock set back would otherwise leave pages from the future.
         if let latest, latest.at > reading.at { self = DiskDiary() }

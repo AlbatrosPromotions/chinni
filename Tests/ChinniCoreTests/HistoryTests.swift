@@ -218,6 +218,18 @@ private let gb: Int64 = 1_000_000_000
         #expect(fill([0, 0, 0, 14, 0, 0, 0]).forecast(total: 1000 * gb) == .steady)
     }
 
+    @Test func lateReadingErasesNothing() {
+        var d = diary([(990, [(docker, 9 * gb)])])
+        d.note(reading(noon(1001, hour: 15), used: 120 * gb, ["x": (xcode, 20 * gb)]), arrivals: [.init(owner: xcode, day: 1001, bytes: 20 * gb)])
+        let kept = d
+        // It began an hour earlier and took longer.
+        d.note(reading(noon(1001, hour: 14), used: 110 * gb, ["x": (xcode, 10 * gb)]), arrivals: [])
+        #expect(d == kept && d.pages.map(\.day) == [990, 1001])
+        // A clock set back by weeks begins anew instead of keeping days that have not come.
+        d.note(reading(noon(970), used: 100 * gb, [:]), arrivals: [])
+        #expect(d.started == 970 && d.pages.isEmpty)
+    }
+
     // MARK: The ribbon
 
     @Test func ribbonKeepsOneScale() throws {
