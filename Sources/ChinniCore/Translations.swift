@@ -4307,8 +4307,36 @@ Töxtatib çiqiş
 Остановить и выйти
 Stop and Quit
 
-Töxtatildi. Qolgan %@ ta narsa joyida turibdi
-Остановлено. Осталось на месте: %1
-Stopped. %1 {1:item is|items are} still in place
+Qolgan %@ ta narsa joyida turibdi
+Осталось на месте: %1
+%1 {1:item is|items are} still in place
+
+Belgilaganlaringizdan %@ tasi öçgan yoki özgargan
+Из отмеченного вами исчезло или изменилось: %1
+%1 of the items you ticked {1:is|are} gone or changed
+
+%@ tadan %@ tasi tayyor
+Готово %2 из %1
+%2 of %1 done
+
+Hammasi oldingi joyiga qaytadi
+Всё вернётся на прежнее место
+Everything returns to where it was
+
+%@ ta narsa joyiga qaytdi
+Вернулось на место: %1
+%1 {1:item is|items are} back in place
+
+%@ tasi Savatda qoldi: örnida yangisi paydo bölgan
+Осталось в Корзине: %1. На их месте уже есть новое
+%1 stayed in the Trash: something new is in {1:its|their} place
+
+%@ tasini qaytarib bölmadi, ular Savatda turibdi
+Не удалось вернуть: %1. Осталось в Корзине
+%1 could not be put back and {1:is|are} still in the Trash
+
+Örnida yangisi paydo bölgan
+На этом месте уже есть новое
+Something new is in its place
 """#
 }

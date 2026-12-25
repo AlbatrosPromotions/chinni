@@ -30,6 +30,8 @@ import ChinniCore
         return .terminateCancel
     }
 
+    func applicationWillTerminate(_ notification: Notification) { model?.settleAll() }
+
     /// Whoever brings the app back wants to see how it ends.
     func applicationDidUnhide(_ notification: Notification) { model?.whenFree = nil }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

@@ -1,7 +1,7 @@
 import Foundation
 
 public enum SafetyError: Error, Equatable, LocalizedError {
-    case outsideAllowedArea, protectedPlace, missing, notAWorktree, changedSinceScan(Phrase), appIsRunning, noPermission, toolFailed, inUse
+    case outsideAllowedArea, protectedPlace, missing, notAWorktree, changedSinceScan(Phrase), appIsRunning, noPermission, toolFailed, inUse, placeTaken
 
     public var errorDescription: String? {
         switch self {
@@ -13,6 +13,7 @@ public enum SafetyError: Error, Equatable, LocalizedError {
         case .appIsRunning: tr("Ilova oçiq. Avval uni yoping")
         case .noPermission: tr("macOS ruxsat bermadi")
         case .inUse: tr("Hozir işlatilmoqda, işi tugagaç urinib köring")
+        case .placeTaken: tr("Örnida yangisi paydo bölgan")
         case .toolFailed: tr("Uning öz dasturi öçira olmadi")
         }
     }

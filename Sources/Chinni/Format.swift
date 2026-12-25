@@ -111,6 +111,7 @@ struct GlazeButtonStyle: ButtonStyle {
 
 struct QuietButtonStyle: ButtonStyle {
     @State private var hovering = false
+    @Environment(\.isEnabled) private var isEnabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.ui(.body, .medium))
@@ -118,6 +119,7 @@ struct QuietButtonStyle: ButtonStyle {
             .padding(.horizontal, 14)
             .frame(height: 34)
             .background(.primary.opacity(configuration.isPressed ? 0.12 : hovering ? 0.08 : 0.05), in: Capsule())
+            .opacity(isEnabled ? 1 : 0.4)
             .animation(.easeOut(duration: 0.15), value: hovering)
             .onHover { hovering = $0 }
             .contentShape(Capsule())

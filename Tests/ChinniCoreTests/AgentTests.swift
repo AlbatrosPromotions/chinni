@@ -4,7 +4,7 @@ import Testing
 
 private let one = "11111111-1111-4111-8111-111111111111", two = "22222222-2222-4222-8222-222222222222", three = "33333333-3333-4333-8333-333333333333"
 
-private extension Sandbox {
+extension Sandbox {
     var temp: URL { workspace.temporary.appending(path: "claude-\(getuid())") }
 
     /// A file, or everything in a folder, last changed so many days ago.
@@ -51,9 +51,9 @@ private extension Sandbox {
         // The logs of the helpers are a row of their own.
         let helpers = try #require(items.first { $0.group == AgentScanner.helpers }), log = old.deletingPathExtension().appending(path: "subagents/agent-a1.jsonl")
         #expect(s.exists(log))
-        #expect(removed.others.count == 1 && s.exists(removed.trashed))
+        #expect(removed.moves.count == 2 && s.exists(removed.trashed))
         try s.remover().erase(removed)
-        #expect(!s.exists(removed.trashed) && !s.exists(removed.others[0]))
+        #expect(!s.exists(removed.trashed) && !s.exists(removed.moves[1].to))
 
         _ = try await s.remover().moveToTrash(helpers)
         #expect(!s.exists(log) && !s.exists(recent.deletingPathExtension().appending(path: "subagents")) && s.exists(recent) && s.exists(memory))

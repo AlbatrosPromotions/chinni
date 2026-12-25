@@ -5,7 +5,7 @@
 - Koʻrib chiqiladi: saqlanmagan oʻzgarish, tugallanmagan merge/rebase, ichida boshqa repozitoriy, gitʼda yoʻq noyob fayl (`.env` kabi, asosiy papkada aynan nusxasi boʻlmasa), yuborilmagan commit.
 - Bexatar: qolgani. Oldindan belgilash uchun yana ikki shart: agent papkasida (`isAgentMade`: Claude, Codex, Cursor, Grok, Windsurf) va 3 kun tegilmagan.
 - Olib tashlashdan oldin hammasi qayta tekshiriladi. Yangi holat paydo boʻlsa, toʻxtaydi.
-- Bexatar worktree Savatga koʻchgach git yozuvi `git worktree remove` bilan olinadi. Koʻrib chiqiladiganlarda yozuv qoladi, shunda Savatdan qaytarilsa ishlayveradi.
+- Bexatar worktreeʼning git yozuvi natija sahifasi yopilganda `git worktree remove` bilan olinadi (pastda, "Qaytarish"). Koʻrib chiqiladiganlarda yozuv qoladi, shunda Savatdan qaytarilsa ishlayveradi.
 
 ## Worktree ichidagi kesh (`buildCache`)
 Worktree qolishi kerak boʻlsa, ichidagi qayta yigʻiladigan papkalar alohida taklif qilinadi. Shart: git uni eʼtiborsiz qoldiradi va nomi asbobga xos (`node_modules`) yoki yonida yigʻish fayli bor (`build` + `build.gradle`). Yalangʻoch `out` ishonchsiz: ichida soatlab yaratilgan audio chiqqan.
@@ -218,19 +218,28 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Release yigʻma va eski versiyalar odatdagidek oldinga chiqadi. Yangilanish sinovi shunday: avval foydalanuvchidan vaqt soʻra.
 - Yigʻish xato bersa, eski nusxani ishga tushirma: skriptda yigʻishdan keyin toʻxtash boʻlsin.
 
-## Savatdan oʻchirishning borishi (`Sources/ChinniCore/EraseProgress.swift`)
+## Tozalash va oʻchirishning borishi (`Sources/ChinniCore/EraseProgress.swift`)
+- Savatga koʻchirish ham, Savatdan oʻchirish ham bitta `EraseMeter` dan foydalanadi (`SectionModel.meter`), ekrani ham bitta (`WorkProgress`). Koʻchirish narsama-narsa sanaladi, oʻchirish fayl-fayl. Toʻxtatish faqat `meter.stop()` orqali, `Task.cancel()` emas.
 - `Eraser` `removefile` bilan oʻchiradi va har fayldan keyin `EraseMeter` ga xabar beradi. Boshqa nomi (hard link) bor fayl sanalmaydi: joyi boʻshamaydi.
 - Narsa toʻliq faqat oʻchib boʻlgach sanaladi, chiziq ishdan oldinga oʻtib ketmaydi.
 - "Töxtatiş" hozirgi narsani oxirigacha oʻchiradi: yarmi oʻchgan papka Savatda butundek koʻrinmasin.
 - Qolgan vaqt (`EraseGuess`) taxmin bir necha soniya barqaror tursagina chiqadi.
 - "Böş joy" macOS hisobidan olinadi va faqat koʻpaygan boʻlsa yoziladi. Boshqa dasturlar ham shu paytda yozadi, shuning uchun oʻchirilgan hajmga teng chiqmasligi mumkin.
 
+## Qaytarish (`Remover.putBack`, `AppModel.putBack`)
+- Faqat shu ishga tushishda, natija sahifasi turganda: `Removed.moves` har fayl qayerdan qayerga koʻchganini xotirada saqlaydi. Bitta narsaning hamma boʻlagi qaytadi yoki hech biri. Joyida biror narsa boʻlsa (`placeTaken`), ustiga yozilmaydi.
+- Worktree qaytganda ishlashi uchun gitʼdagi yozuvi Savatga koʻchirishda emas, natija sahifasi yopilganda oʻchiriladi (`settle`: "Tayyor", qayta tekshirish, Savatdan oʻchirish, ilovadan chiqish). `git worktree remove` oʻsha yoʻldagi papkani butunlay oʻchirib yuborishi mumkin, shuning uchun u yerda hech narsa yoʻqligi avval tekshiriladi. Ilova qulasa, yozuv qoladi, uni gitʼning oʻzi keyin tozalaydi.
+- Roʻyxatlar tozalashdan oldingi nusxasidan tiklanadi (`Before`). Shu orada qayta tekshirilgan boʻlimga tegilmaydi.
+
+## Belgilar (`Sources/ChinniCore/Ticks.swift`)
+- Tekshiruv natijasi `renew` orqali koʻrsatiladi, `show` orqali emas: `show` hammasini boshidan belgilaydi. Qoʻlda belgilangan narsaning xulosasi yomonlashgan yoki izohi oʻzgargan boʻlsa, belgi olinadi (`Remover` dagi qoida bilan bir xil).
+
 ## Oynani yopish va chiqish (`Sources/Chinni/Leaving.swift`)
 - Fayllarga tegadigan har qanday ish `beginWork()` bilan boshlanib `endWork()` bilan tugaydi. `working` nol boʻlmaguncha ilova chiqmaydi: shu ikkisisiz yozilgan yangi ish oyna yopilganda yarmida uziladi.
 - Ish yoʻq paytda oyna yopilsa, ilova ham yopiladi (avvalgidek). Ish ketayotgan boʻlsa, oynasiz davom etadi va Dockʼda qoladi. Dock bosilsa `ChinniApp` dagi `.task` yana ishga tushadi, shuning uchun undagi hammasi ikki marta chaqirishga chidashi kerak.
 - Chiqishda savol (`NSAlert`, chunki oyna yopiq boʻlishi mumkin). "Tugatib" va "toʻxtatib" ilovani yashiradi, `whenFree` ish tugagach yopadi. Odam ilovani qaytarsa, `whenFree` bekor boʻladi.
 - Mac oʻchirilayotgan yoki hisobdan chiqilayotgan boʻlsa (`kAEQuitReason`), savolsiz `stopWork()`: hozirgi narsa tugatiladi, keyin javob beriladi.
-- Toʻxtatish hech qachon `Task.cancel()` bilan qilinmaydi: `try? await Task.sleep` lar darhol qaytib, bosh oqim boʻsh aylanadi. `isStopping` belgisi keyingi narsadan oldin koʻriladi.
+- Toʻxtatish hech qachon `Task.cancel()` bilan qilinmaydi: `try? await Task.sleep` lar darhol qaytib, bosh oqim boʻsh aylanadi. `meter.wasStopped` keyingi narsadan oldin koʻriladi.
 
 ## Ilova menyusi (`Sources/Chinni/MenuWords.swift`)
 - macOS oʻzi qoʻshadigan menyularni (Tahrir, Yashirish, Chiqish, oyna oʻlchamlari) Mac tilida beradi, oʻzbekchasi esa umuman yoʻq. `MenuWords` ularni Çinni tiliga oʻgiradi: `action` boʻyicha yoki AppKitʼning oʻz soʻzi (`MenuCommands`) boʻyicha topadi. macOS yangi band qoʻshsa yoki nomini almashtirsa, qayta yuradi.
