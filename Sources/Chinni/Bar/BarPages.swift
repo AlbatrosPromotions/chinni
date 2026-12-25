@@ -529,19 +529,19 @@ private struct SettingsPage: View {
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         Caption(tr("Kataklar"))
-        OrderList(items: model.knownTiles, title: BarText.title, isOn: { !model.hidden.contains($0.rawValue) },
+        OrderList(items: model.knownTiles, title: BarText.title, symbol: BarText.symbol, isOn: { !model.hidden.contains($0.rawValue) },
                   set: { model.setShown($0.rawValue, $1) }, move: { model.move($0, before: $1) })
         Caption(tr("Qatorlar"))
-        OrderList(items: model.knownLines, title: BarText.title, isOn: { !model.hidden.contains("line-" + $0.rawValue) },
+        OrderList(items: model.knownLines, title: BarText.title, symbol: BarText.symbol, isOn: { !model.hidden.contains("line-" + $0.rawValue) },
                   set: { model.setShown("line-" + $0.rawValue, $1) }, move: { model.move($0, before: $1) })
-        Text(tr("Joyini almaştiriş uçun çap çetidan uşlab torting.")).font(.ui(.note)).foregroundStyle(.soft)
         Caption(tr("Lagan yonida turadigan son"))
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(BarModel.Beside.allCases, id: \.self) { b in Choice(text: BarText.title(b), isOn: model.beside == b, id: "beside-" + b.rawValue) { model.beside = b } }
-        }
+        BesidePicker(chosen: model.beside, free: model.disk?.free, isInPanel: true) { model.beside = $0 }
         Hairline()
         Toggle(isOn: Binding(get: { model.startsAtLogin }, set: { model.setLogin($0) })) {
-            Text(tr("Mac yonganda özi çiqsin")).frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 10) {
+                SettingTile(symbol: "power", isOn: model.startsAtLogin, size: 26)
+                Text(tr("Mac yonganda özi çiqsin")).frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
         .toggleStyle(.switch).controlSize(.small).tint(Palette.mark(scheme))
         Hairline()
@@ -552,33 +552,11 @@ private struct SettingsPage: View {
     }
 }
 
-private struct Choice: View {
-    let text: String, isOn: Bool, id: String
-    let action: () -> Void
-    @Environment(\.colorScheme) private var scheme
-    @State private var hovering = false
-    var body: some View {
-        Button(action: action) {
-            HStack {
-                Text(text).font(.ui(.body, isOn ? .semibold : .regular))
-                Spacer()
-                if isOn { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(Palette.mark(scheme)) }
-            }
-            .frame(height: 32).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .spot(id, hovering: hovering, inset: CGSize(width: -7, height: 0), open: action)
-        .pointed($hovering)
-        .preference(key: Reach.self, value: [id])
-        .id(id)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-    }
-}
-
 /// What is shown and in which order: a switch on the right, a grip on the left.
 private struct OrderList<T: Hashable>: View {
     let items: [T]
     let title: (T) -> String
+    let symbol: (T) -> String
     let isOn: (T) -> Bool
     let set: (T, Bool) -> Void
     /// Puts the first where the second stands.
@@ -586,7 +564,7 @@ private struct OrderList<T: Hashable>: View {
     @Environment(\.colorScheme) private var scheme
     @State private var held: T?
     @State private var pull: CGFloat = 0
-    private let step: CGFloat = 32
+    private let step: CGFloat = 36
 
     var body: some View {
         VStack(spacing: 0) {
@@ -595,7 +573,9 @@ private struct OrderList<T: Hashable>: View {
                     Image(systemName: "line.3.horizontal").font(.system(size: 11, weight: .medium)).foregroundStyle(held == item ? AnyShapeStyle(.primary) : AnyShapeStyle(.faint))
                         .frame(width: 24, height: step).contentShape(Rectangle())
                         .gesture(DragGesture(minimumDistance: 2, coordinateSpace: .named("order")).onChanged { drag(item, to: $0.location.y) }.onEnded { _ in withAnimation(.snappy(duration: 0.25)) { held = nil; pull = 0 } })
+                        .help(tr("Joyini almaştiriş uçun çap çetidan uşlab torting."))
                         .accessibilityHidden(true)
+                    SettingTile(symbol: symbol(item), isOn: isOn(item), size: 26)
                     Text(title(item)).opacity(isOn(item) ? 1 : 0.5)
                     Spacer(minLength: 0)
                     Toggle(title(item), isOn: Binding(get: { isOn(item) }, set: { set(item, $0) })).labelsHidden().toggleStyle(.switch).controlSize(.mini).tint(Palette.mark(scheme))

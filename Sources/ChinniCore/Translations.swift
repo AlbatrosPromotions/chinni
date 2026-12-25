@@ -367,10 +367,6 @@ Bunday narsa topilmadi
 Ничего не нашлось
 Nothing found
 
-Fayllar faqat nomi, turi, hajmi va vaqti böyiça qidiriladi, içidagi matn qaralmaydi.
-Файлы ищутся по имени, типу, размеру и времени, но не по тексту внутри.
-Files are searched by name, kind, size and time, not by the text inside them.
-
 nimani öçirsam böladi
 что можно удалить
 what can I delete
@@ -3735,53 +3731,21 @@ Joy olgan narsani topadi
 Находит, что занимает место
 Finds what takes up room
 
-Vaqtinça fayllar, katta videolar, bir xil fayllar, öçirilgan ilovalar qoldiği.
-Временные файлы, большие видео, одинаковые файлы, остатки удалённых программ.
-Temporary files, big videos, identical files, leftovers of deleted apps.
-
 Avval sizdan söraydi
 Сначала спрашивает вас
 Asks you first
-
-Siz tasdiqlamagunça heç narsa öçmaydi. Fayllar avval Savatga köçadi.
-Без вашего согласия ничего не удаляется. Файлы сначала попадают в Корзину.
-Nothing goes until you confirm. Files move to the Trash first.
 
 Fayllaringiz Macʼda qoladi
 Файлы остаются на Mac
 Your files stay on your Mac
 
-Tekşiruv şu Macʼning özida bajariladi, fayllar heç qayerga yuborilmaydi.
-Проверка идёт на самом Mac, файлы никуда не отправляются.
-Everything is checked on this Mac, and no file is sent anywhere.
-
 Birinçi tekşiruv
 Первая проверка
 First check
 
-Bitta ruxsat kerak bölişi mumkin
-Может понадобиться одно разрешение
-One permission may be needed
-
-Töliq disk ruxsati berilsa, macOS har papka uçun alohida söramaydi. Bermasangiz ham işlayveradi.
-С полным доступом к диску macOS не спросит о каждой папке. Без него тоже всё работает.
-With full disk access macOS won’t ask about each folder. It works without it too.
-
 Ruxsat beriş
 Дать доступ
 Allow access
-
-Ruxsat berildi
-Доступ получен
-Access granted
-
-Endi macOS papkalar haqida söramaydi.
-Теперь macOS не будет спрашивать о папках.
-macOS won’t ask about folders any more.
-
-Yana joy kerak bölsa, keyingi qaraydigan joy şu:
-Если нужно ещё место, загляните сюда:
-If you need more room, look here next:
 
 öz-özidan tozalanadigan narsa qolmadi
 безопасно удалять больше нечего
@@ -3819,14 +3783,6 @@ Menyu qatori
 Строка меню
 Menu bar
 
-Kataklarni tanlaş va joyini almaştiriş panelning öz sozlamalarida.
-Выбрать и переставить плитки можно в настройках самой панели.
-Choose and rearrange the tiles in the panel’s own settings.
-
-Disk tarixini yozib borsin
-Вести историю диска
-Keep a history of the disk
-
 Berilgan
 Есть
 Granted
@@ -3839,25 +3795,9 @@ Berilsa, macOS har papka uçun alohida söramaydi. Bermasangiz ham işlayveradi.
 С ним macOS не спросит о каждой папке. Без него тоже всё работает.
 With it macOS won’t ask about each folder. It works without it too.
 
-Ruxsat
-Доступ
-Access
-
 Kalitni öçiriş…
 Удалить ключ…
 Delete the key…
-
-Kalit şu Macʼning Keychainʼida
-Ключ хранится в Связке ключей этого Mac
-The key is in this Mac’s Keychain
-
-Kalit ulanmagan
-Ключ не подключён
-No key connected
-
-Yana bitta kalit
-Ещё один ключ
-One more key
 
 Yordamçi öz Claude, OpenAI yoki Gemini kalitingiz bilan işlaydi. Kalitsiz ham Çinni töliq işlaydi.
 Помощник работает с вашим ключом Claude, OpenAI или Gemini. Без ключа Çinni тоже работает полностью.
@@ -3870,5 +3810,61 @@ You can bring it back in the Çinni settings.
 Macʼingiz çinnidek toza
 Ваш Mac чист, как фарфор
 Your Mac is as clean as porcelain
+
+Yana joy kerakmi?
+Нужно ещё место?
+Need more room?
+
+Nomi, turi, hajmi va vaqti böyiça qidiradi
+Ищет по имени, типу, размеру и дате
+Searches by name, kind, size and date
+
+Katta video, bir xil fayl, eski qoldiq
+Большие видео, дубликаты, старые остатки
+Big videos, duplicates, old leftovers
+
+Fayllar oldin Savatga köçadi
+Файлы сначала попадают в Корзину
+Files move to the Trash first
+
+Heç qayerga yuborilmaydi
+Никуда не отправляются
+Never sent anywhere
+
+macOS kamroq söraydi
+macOS будет реже спрашивать
+macOS will ask less often
+
+Harorat
+Температура
+Temperature
+
+Faqat lagan
+Только блюдо
+Plate only
+
+Yangilaniş bormi?
+Есть обновления?
+Any updates?
+
+Disk tölişidan oldin
+Пока диск не заполнился
+Before the disk is full
+
+Loyiha nusxalari yiğilsa
+Если накопятся копии проектов
+When project copies pile up
+
+Kalitlar faqat şu Macʼda turadi
+Ключи хранятся только на этом Mac
+Keys stay on this Mac only
+
+Disk nega töldi?
+Почему диск заполнен?
+Why is the disk full?
+
+Asosiy
+Основные
+General
 """#
 }

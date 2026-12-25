@@ -84,12 +84,41 @@ import Foundation
         case .settings: tr("Sozlamalar")
         }
     }
+    static func symbol(_ p: BarModel.Page) -> String {
+        switch p {
+        case .disk: "internaldrive"
+        case .memory: "memorychip"
+        case .processor: "cpu"
+        case .battery: "battery.75percent"
+        case .network: "wifi"
+        case .work: "folder"
+        case .awake: "moon.zzz"
+        case .gadgets: "headphones"
+        case .settings: "slider.horizontal.3"
+        }
+    }
+    static func symbol(_ l: BarModel.Line) -> String {
+        switch l {
+        case .awake: symbol(BarModel.Page.awake)
+        case .ports: "point.3.connected.trianglepath.dotted"
+        case .gadgets: symbol(BarModel.Page.gadgets)
+        case .trash: "trash"
+        }
+    }
     static func title(_ l: BarModel.Line) -> String {
         switch l {
         case .awake: title(BarModel.Page.awake)
         case .ports: tr("Oçiq portlar")
         case .gadgets: title(BarModel.Page.gadgets)
         case .trash: tr("Savat")
+        }
+    }
+    static func short(_ b: BarModel.Beside) -> String {
+        switch b {
+        case .space: tr("Böş joy")
+        case .load: tr("Protsessor")
+        case .heat: tr("Harorat")
+        case .none: tr("Faqat lagan")
         }
     }
     static func title(_ b: BarModel.Beside) -> String {

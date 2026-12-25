@@ -116,7 +116,7 @@ struct NextPlace: View {
     @Environment(AppModel.self) private var app
     var body: some View {
         if let next = after.next {
-            Text(tr("Yana joy kerak bölsa, keyingi qaraydigan joy şu:")).font(.ui(.strong)).foregroundStyle(.soft)
+            Text(tr("Yana joy kerakmi?")).font(.ui(.strong)).foregroundStyle(.soft)
             Button { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { app.current = next } } label: { Label(next.title, systemImage: next.symbol) }
                 .buttonStyle(QuietButtonStyle())
                 .padding(.top, 10)

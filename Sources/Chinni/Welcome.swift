@@ -14,10 +14,10 @@ struct WelcomeView: View {
                 LanguagePicker()
                 Spacer(minLength: 16)
                 Headline(text: tr("Macʼingiz\nçinnidek toza bölsin"), size: min(46, geo.size.width * 0.041))
-                VStack(alignment: .leading, spacing: 18) {
-                    promise("magnifyingglass", tr("Joy olgan narsani topadi"), tr("Vaqtinça fayllar, katta videolar, bir xil fayllar, öçirilgan ilovalar qoldiği."))
-                    promise("checkmark.circle", tr("Avval sizdan söraydi"), tr("Siz tasdiqlamagunça heç narsa öçmaydi. Fayllar avval Savatga köçadi."))
-                    promise("lock", tr("Fayllaringiz Macʼda qoladi"), tr("Tekşiruv şu Macʼning özida bajariladi, fayllar heç qayerga yuborilmaydi."))
+                VStack(alignment: .leading, spacing: 20) {
+                    promise("magnifyingglass", tr("Joy olgan narsani topadi"), tr("Katta video, bir xil fayl, eski qoldiq"))
+                    promise("hand.raised", tr("Avval sizdan söraydi"), tr("Fayllar oldin Savatga köçadi"))
+                    promise("lock", tr("Fayllaringiz Macʼda qoladi"), tr("Heç qayerga yuborilmaydi"))
                     access
                 }
                 .padding(.top, 28)
@@ -46,30 +46,26 @@ struct WelcomeView: View {
     /// Nobody is asked for what cannot be known or is already there.
     @ViewBuilder private var access: some View {
         if app.asksForAccess {
-            VStack(alignment: .leading, spacing: 6) {
-                promise("key", tr("Bitta ruxsat kerak bölişi mumkin"), tr("Töliq disk ruxsati berilsa, macOS har papka uçun alohida söramaydi. Bermasangiz ham işlayveradi."))
-                Button(tr("Ruxsat beriş")) { AccessNote.openSettings() }.buttonStyle(.words).font(.ui(.body)).padding(.leading, 42)
+            HStack(spacing: 12) {
+                promise("key", tr("Töliq disk ruxsati"), tr("macOS kamroq söraydi"), isOn: false)
+                Button(tr("Ruxsat beriş")) { AccessNote.openSettings() }.buttonStyle(QuietButtonStyle())
             }
+            .help(tr("Berilsa, macOS har papka uçun alohida söramaydi. Bermasangiz ham işlayveradi."))
         } else if app.fullAccess, hasAsked {
-            promise("checkmark", tr("Ruxsat berildi"), tr("Endi macOS papkalar haqida söramaydi."))
+            promise("key", tr("Töliq disk ruxsati"), tr("Berilgan"))
         }
     }
 
-    private func promise(_ symbol: String, _ title: String, _ text: String) -> some View { Promise(symbol: symbol, title: title, text: text) }
-
-    private struct Promise: View {
-        let symbol: String, title: String, text: String
-        @Environment(\.colorScheme) private var scheme
-        var body: some View {
-            HStack(alignment: .top, spacing: 16) {
-                Image(systemName: symbol).font(.system(size: 17, weight: .medium)).foregroundStyle(Palette.mark(scheme)).frame(width: 26, height: 22)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.ui(.lead, .semibold))
-                    Text(text).font(.ui(.body)).lineSpacing(2).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
-                }
+    private func promise(_ symbol: String, _ title: String, _ text: String, isOn: Bool = true) -> some View {
+        HStack(spacing: 14) {
+            SettingTile(symbol: symbol, isOn: isOn, size: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.ui(.lead, .semibold))
+                Text(text).font(.ui(.body)).foregroundStyle(.soft)
             }
-            .accessibilityElement(children: .combine)
+            .lineLimit(1).fixedSize()
         }
+        .accessibilityElement(children: .combine)
     }
 }
 

@@ -391,7 +391,7 @@ private struct NothingFound: View {
                 Button(tr("Tekşiriş")) { app.readForSearch() }.buttonStyle(GlazeButtonStyle()).padding(.top, 16)
             } else {
                 Text(tr("Bunday narsa topilmadi")).display(.large)
-                Text(tr("Fayllar faqat nomi, turi, hajmi va vaqti böyiça qidiriladi, içidagi matn qaralmaydi."))
+                Text(tr("Nomi, turi, hajmi va vaqti böyiça qidiradi"))
                     .font(.ui(.body)).foregroundStyle(.soft).multilineTextAlignment(.center).frame(maxWidth: 360)
                 Text(tr("Mana bunday yozib köring:")).font(.ui(.body, .medium)).padding(.top, 16)
                 ForEach(["eng katta 10 ta fayl", "1 GB dan katta eski videolar", "nimani öçirsam böladi"] as [Phrase], id: \.self) { e in

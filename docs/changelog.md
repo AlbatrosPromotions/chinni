@@ -13,7 +13,7 @@
 - Kundalik boʻlimlarda texnik soʻzlar oddiyiga almashdi: kesh "vaqtincha fayllar", jurnal "eski ish yozuvlari", worktree "loyiha nusxasi". Qidiruv eski soʻzlarni ham, yangilarini ham tushunadi.
 - Menyu qatoridagi panel tinchroq: hammasi joyida boʻlsa katakda faqat nom, son va chiziq. Muammo boʻlsa, u ikki soʻzda yoziladi va yechim tugmasi darhol koʻrinadi. Uxlatish va sozlamalar belgisi yoniga yozuv qoʻshildi. Loyihalar va portlar faqat dasturchi vositalari bor Macʼda chiqadi.
 - Birinchi ochilishda bitta sahifa Çinni nima qilishi va nima qilmasligini aytadi: avval soʻraydi, fayllar Savatga koʻchadi, hech narsa Macʼdan chiqmaydi. Til ham, ruxsat ham shu yerda. Keyin Yordam menyusidan ochsa boʻladi.
-- Sozlamalar oynasi (⌘, yoki ilova nomi yonidagi belgi): til, menyu qatori, ogohlantirishlar, ruxsat, yordamchi kaliti va yangilanish bir joyda.
+- Sozlamalar oynasi (⌘, yoki ilova nomi yonidagi belgi): toʻrt sahifa, asosiy, menyu qatori, ogohlantirish va yordamchi. Har sozlama belgi, qisqa nom va kichik rasm bilan: menyu qatorida nima turishi, xabar qanday kelishi oldindan koʻrinadi. Yoqilgani moviy. Panelning oʻz sozlamalari ham shu koʻrinishda.
 - Klaviatura: ↑↓ roʻyxatda yuradi, probel belgilaydi, → ilova qoldiqlarini ochadi, ⌘⏎ tozalaydi, ⌘1–⌘9 boʻlimlar, ⌘R qayta tekshirish.
 - Boʻsh sahifalar keyingi qadamni aytadi: qaysi boʻlimda yana joy topilishi mumkin yoki qanday qidirib koʻrish kerak.
 - Tozalangandan keyin asosiy tugma "Tayyor". Savatdan ham oʻchirish yonida oddiy tugma boʻlib turadi va avvalgidek alohida tasdiq soʻraydi.
