@@ -1,0 +1,7 @@
+From this version on, Çinni needs a Mac with an M chip (M1 or newer). On Intel Macs 0.8.2 keeps working but gets no more updates
+New menu bar panel: every reading has its own card, the last five minutes are always on the graph, and the buttons are always in place
+If your Mac froze, the panel says when, for how many seconds and which app caused it
+Press anywhere on a graph to see what kept the Mac busy at that moment. It remembers the last hour
+Closing the window during a cleanup no longer cuts it short. Çinni asks before quitting
+Scanning is much lighter, and the app is half the size
+Files compressed by macOS now count at their real size, so some apps may look bigger

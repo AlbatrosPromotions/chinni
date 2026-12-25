@@ -1,0 +1,7 @@
+Bu versiyadan boşlab Çinni faqat M çipli (M1 va undan keyingi) Maclar uçun. Intel Macʼda 0.8.2 işlayveradi, lekin yangilanmaydi
+Menyu qatoridagi panel yangilandi: har qiymat öz kartasida, oxirgi beş daqiqa grafigi doim körinib turadi, tugmalar ham joyida
+Mac qotib qolsa, panel qaçon, neça soniya va qaysi dastur sababli ekanini aytadi
+Grafikdagi istalgan joyni bossangiz, öşa paytda Macʼni nima band qilgani çiqadi. Oxirgi bir soat eslab qolinadi
+Tozalaş paytida oyna yopilsa ham iş oxiriga yetadi. Ilovadan çiqişda avval söraladi
+Qidiriş ança yengillaşdi, ilova hajmi ikki barobar kiçraydi
+macOS siqib qöygan fayllar hajmi endi töğri sanaladi, şuning uçun bazi ilovalar kattaroq körinişi mumkin
