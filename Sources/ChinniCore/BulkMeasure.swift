@@ -100,7 +100,8 @@ final class BulkMeasure: Sendable {
         list.commonattr = attrgroup_t(truncatingIfNeeded: ATTR_CMN_RETURNED_ATTRS) | attrgroup_t(ATTR_CMN_NAME) | attrgroup_t(ATTR_CMN_DEVID)
             | attrgroup_t(ATTR_CMN_OBJTYPE) | attrgroup_t(ATTR_CMN_MODTIME) | attrgroup_t(ATTR_CMN_FILEID) | (arrivals ? attrgroup_t(ATTR_CMN_ADDEDTIME) : 0)
         list.fileattr = attrgroup_t(ATTR_FILE_LINKCOUNT) | attrgroup_t(ATTR_FILE_ALLOCSIZE)
-        list.forkattr = attrgroup_t(ATTR_CMNEXT_PRIVATESIZE) | attrgroup_t(ATTR_CMNEXT_CLONEID)
+        // The private size is two thirds of the whole work when asked of every file, so only possible clones are asked.
+        list.forkattr = attrgroup_t(ATTR_CMNEXT_EXT_FLAGS)
 
         while true {
             let count = getattrlistbulk(fd, &list, buffer, capacity, UInt64(FSOPT_ATTR_CMN_EXTENDED))
@@ -131,14 +132,31 @@ final class BulkMeasure: Sendable {
                 if returned.fileattr & attrgroup_t(ATTR_FILE_LINKCOUNT) != 0 { e.links = take(UInt32.self) }
                 if returned.fileattr & attrgroup_t(ATTR_FILE_ALLOCSIZE) != 0 { e.bytes = take(Int64.self) }
                 // Blocks shared with a clone stay on disk, so only private ones count as reclaimable.
-                if returned.forkattr & attrgroup_t(ATTR_CMNEXT_PRIVATESIZE) != 0 {
+                if e.bytes > 0, returned.forkattr & attrgroup_t(ATTR_CMNEXT_EXT_FLAGS) != 0, take(UInt64.self) & UInt64(EF_MAY_SHARE_BLOCKS) != 0,
+                   let own = Clones.look(e.name, in: fd) {
                     let all = e.bytes
-                    e.bytes = min(all, take(Int64.self))
+                    e.bytes = min(all, own.bytes)
                     e.shared = all - e.bytes
+                    e.clone = own.clone
                 }
-                if returned.forkattr & attrgroup_t(ATTR_CMNEXT_CLONEID) != 0 { e.clone = take(UInt64.self) }
                 each(e)
             }
+        }
+    }
+}
+
+/// What only a file that may be a clone has to be asked. For files macOS has compressed the private size is always 0,
+/// although deleting them frees their space, so it must not be believed without `EF_MAY_SHARE_BLOCKS`.
+enum Clones {
+    /// The name is looked up in the open folder, or is a whole path when there is none.
+    static func look(_ name: String, in folder: Int32 = AT_FDCWD) -> (bytes: Int64, clone: UInt64, mayShare: Bool)? {
+        var list = attrlist()
+        list.bitmapcount = u_short(ATTR_BIT_MAP_COUNT)
+        list.forkattr = attrgroup_t(ATTR_CMNEXT_PRIVATESIZE) | attrgroup_t(ATTR_CMNEXT_CLONEID) | attrgroup_t(ATTR_CMNEXT_EXT_FLAGS)
+        return withUnsafeTemporaryAllocation(byteCount: 32, alignment: 8) { b in
+            guard getattrlistat(folder, name, &list, b.baseAddress!, 32, UInt(FSOPT_ATTR_CMN_EXTENDED | FSOPT_NOFOLLOW)) == 0 else { return nil }
+            func at<T>(_ i: Int, _ type: T.Type) -> T { b.baseAddress!.loadUnaligned(fromByteOffset: i, as: type) }
+            return (at(4, Int64.self), at(12, UInt64.self), at(20, UInt64.self) & UInt64(EF_MAY_SHARE_BLOCKS) != 0)
         }
     }
 }
