@@ -23,7 +23,8 @@ import ServiceManagement
     nonisolated static var resources: URL { mainApp.appending(path: "Contents/Resources") }
     nonisolated private static var helper: URL { mainApp.appending(path: "Contents/Library/LoginItems/ChinniMenu.app") }
     nonisolated private static var isBundled: Bool { mainApp.pathExtension == "app" }
-    private static var running: [NSRunningApplication] { NSRunningApplication.runningApplications(withBundleIdentifier: mainID + suffix) }
+    /// None for a bare debug binary: it carries the real app's identifier, and would quit the menu bar the person is using.
+    private static var running: [NSRunningApplication] { isBundled ? NSRunningApplication.runningApplications(withBundleIdentifier: mainID + suffix) : [] }
     private static var service: SMAppService { .loginItem(identifier: mainID + suffix) }
 
     /// Version and place. One left over from before an update or a move is started again.
@@ -118,7 +119,7 @@ import ServiceManagement
 
     /// The menu bar keeps its own copy of the settings while it runs.
     nonisolated static var changed: Notification.Name { .init(mainID + suffix + ".changed") }
-    static func tellChanged() { DistributedNotificationCenter.default().postNotificationName(changed, object: nil, deliverImmediately: true) }
+    static func tellChanged() { if isBundled { DistributedNotificationCenter.default().postNotificationName(changed, object: nil, deliverImmediately: true) } }
 
     /// `--bar-login on|off`, run by the menu bar in the main app's name: macOS lets only the main app register its helpers.
     nonisolated static func answerIfAsked() {

@@ -301,7 +301,7 @@ struct BesidePicker: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .modifier(Reachable(id: isInPanel ? "beside-" + beside.rawValue : nil, hovering: hovering, action: action))
+            .modifier(Reachable(id: isInPanel ? "beside-" + beside.rawValue : nil, action: action))
             .onHover { hovering = $0 }
             .accessibilityElement()
             .accessibilityLabel(BarText.title(beside))
@@ -311,10 +311,11 @@ struct BesidePicker: View {
 }
 
 private struct Reachable: ViewModifier {
-    let id: String?, hovering: Bool
+    let id: String?
     let action: () -> Void
     func body(content: Content) -> some View {
-        if let id { content.spot(id, hovering: hovering, corner: 11, open: action).preference(key: Reach.self, value: [id]).id(id) } else { content }
+        // The arrow keys' mark goes around the picture: on its edge it would look like the chosen one.
+        if let id { content.spot(id, hovering: false, corner: 14, inset: CGSize(width: -3, height: -3), open: action).preference(key: Reach.self, value: [id]).id(id) } else { content }
     }
 }
 
