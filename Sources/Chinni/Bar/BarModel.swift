@@ -194,7 +194,7 @@ final class BarModel {
         case .sleep: return
         }
         v.memory.apps -= freed
-        v.signs.programs = v.programs; v.signs.listeners = v.listeners; v.signs.memory = v.memory
+        v.signs.programs = v.programs; v.signs.listeners = v.listeners; v.signs.memory.apps -= freed
         v.diagnosis = .of(v.signs)
         Task { try? await Task.sleep(for: .milliseconds(450)); withAnimation(.snappy(duration: 0.35)) { show(v, isWhole: true) }; say(BarText.freed(freed)) }
     }
@@ -208,6 +208,7 @@ final class BarModel {
         cursor = nil
         rows = []
         opened = nil
+        word = nil
         self.page = page
     }
     func back() {

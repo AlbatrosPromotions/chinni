@@ -157,6 +157,37 @@ import Testing
         #expect(signs { $0.load = 0.9; $0.programs = [claude] }.step == .none)
     }
 
+    // MARK: Forgotten servers
+
+    private func server(_ port: Int, days: Double, memory: Int64 = 1_000_000_000, tool: Tool = .vite, isUsed: Bool = false, keeper: Listener.Keeper = .nobody, site: String? = nil) -> Listener {
+        var l = Listener(port: port, process: .init(pid: pid_t(port), start: 1), tool: tool, name: "x", project: nil, started: Date(timeIntervalSinceNow: -days * 86_400), memory: memory, isUsed: isUsed, isLocal: true)
+        l.keeper = keeper; l.site = site
+        return l
+    }
+
+    @Test func offersToStopOnlyWhatNobodyWillMiss() {
+        let idle = server(5173, days: 3)
+        #expect(Diagnosis.forgotten([idle, server(3000, days: 0.5), server(3001, days: 3, isUsed: true), server(3306, days: 9, tool: .database)]) == [idle])
+        // Set up on purpose: started by macOS at login, or behind a local address.
+        #expect(Diagnosis.forgotten([server(3000, days: 3, keeper: .macOS), server(3001, days: 3, keeper: .another), server(3002, days: 3, site: "sayt.test")]).isEmpty)
+        // Two ports of one process are one server.
+        var second = idle; second.port = 5174
+        #expect(Diagnosis.forgotten([idle, second]).count == 1)
+        #expect(signs { $0.memory.pressure = .critical; $0.programs = [chat]; $0.listeners = [idle] }.step == .stop([idle]))
+        #expect(signs { $0.memory.pressure = .critical; $0.programs = [chat]; $0.listeners = [server(5173, days: 3, memory: 9_000_000)] }.step == .close(chat))
+    }
+
+    @Test func knowsWhatStartsByItself() {
+        let list = "PID\tStatus\tLabel\n612\t0\tuz.sayt.front\n-\t0\tuz.sayt.backup\n700\t0\tapplication.com.apple.Safari.1\n701\t0\tcom.apple.Finder\n"
+        #expect(Keepers.services(in: list) == [612: "uz.sayt.front"])
+        #expect(Keepers.ports(in: "location / {\n  proxy_pass http://127.0.0.1:3000;\n}\nproxy_pass https://localhost:5173/;\nproxy_pass http://example.com:80;") == [3000, 5173])
+    }
+
+    @Test func readsTheSpeedTest() {
+        #expect(SpeedTest.parse(Data(#"{"base_rtt":28.5,"dl_throughput":251640432,"ul_throughput":156556384}"#.utf8)) == SpeedTest(down: 251_640_432, up: 156_556_384, delay: 28.5))
+        #expect(SpeedTest.parse(Data(#"{"error_code":-1009}"#.utf8)) == nil)
+    }
+
     // MARK: When the disk fills
 
     @Test func foretellsFromOrdinaryDays() {
@@ -190,19 +221,15 @@ import Testing
 
     @Test func stopsOnlyTheVeryProcessThatWasMeant() throws {
         let p = Foundation.Process()
-        p.executableURL = URL(filePath: "/usr/bin/tail")
-        // A copy outside the system folders, because the system's own programs are refused.
-        let copy = FileManager.default.temporaryDirectory.appending(path: "chinni-\(UUID())")
-        try FileManager.default.copyItem(at: p.executableURL!, to: copy)
-        defer { try? FileManager.default.removeItem(at: copy) }
-        p.executableURL = copy
-        p.arguments = ["-f", "/dev/null"]
+        p.executableURL = URL(filePath: "/bin/sleep")
+        p.arguments = ["60"]
         try p.run()
         defer { if p.isRunning { p.terminate() } }
         let it = try #require(ProcessTable().read(withOthers: false).first { $0.pid == p.processIdentifier })
         #expect(Stopper.ask(.init(pid: it.pid, start: it.id.start - 1)) == .gone)
         #expect(Stopper.ask(.init(pid: 1, start: 0)) != .asked && p.isRunning)
-        #expect(Stopper.ask(it.id) == .asked)
+        let answer = Stopper.ask(it.id)
+        #expect(answer == .asked)
         p.waitUntilExit()
         #expect(p.terminationReason == .uncaughtSignal)
     }

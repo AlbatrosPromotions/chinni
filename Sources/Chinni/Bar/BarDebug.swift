@@ -73,7 +73,10 @@ enum BarDebug {
                 case "click": send(.leftMouseDown); try? await Task.sleep(for: .milliseconds(70)); send(.leftMouseUp)
                 case "drag":
                     let start = at
+                    send(.leftMouseDown)
                     for i in 1...40 { at = CGPoint(x: start.x, y: start.y + (n(1) - start.y) * Double(i) / 40); show(); send(.leftMouseDragged); try? await Task.sleep(for: .milliseconds(16)) }
+                    try? await Task.sleep(for: .milliseconds(200))
+                    send(.leftMouseUp)
                 case "key":
                     let keys: [String: BarModel.Key] = ["up": .up, "down": .down, "left": .left, "right": .right, "enter": .enter, "space": .space]
                     if let k = keys[w[1]] { model.key(k) }
