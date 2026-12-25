@@ -14,6 +14,7 @@ Tanishlarga tekin tarqatiladi. Nomi "chinnidek toza" iborasidan; har boʻlimning
 ## Qoidalar
 - Oʻchirishni hech qachon haqiqiy fayllarda sinama. Faqat test yoki sandbox.
 - Har bir oʻchirish `Remover` → `SafetyGuard` orqali oʻtadi. Uni chetlab oʻtadigan yoʻl qoʻshma.
+- Sinov nusxasi foydalanuvchining ekranida oldinga chiqmasin va klaviaturani olmasin: debug yigʻma oʻzi orqada turadi (`StayBehind`), release yigʻmani ochishdan oldin soʻra. Tizim sozlamalari oynasini ochma.
 - Shubha boʻlsa `.review`: element oldindan belgilanmaydi. `.safe` faqat qayta tiklanadigan yoki serverda bor narsa uchun.
 - Avval Savat, keyin alohida tasdiq bilan faqat Chinni koʻchirgan narsalar oʻchiriladi.
 - Kundalik boʻlimlarda "keş", "jurnal", "worktree" yozilmaydi: "vaqtinça fayl", "iş yozuvi", "loyiha nusxasi". Dasturçi boʻlimlarida keş mumkin.

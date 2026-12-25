@@ -11,6 +11,7 @@ enum Start {
         // The menu bar asks the main app two small things in passing, and is itself this same program under another name.
         BarControl.answerIfAsked()
         #if DEBUG
+        MainActor.assumeIsolated { StayBehind.begin() }
         if CommandLine.arguments.contains("--vitals") {
             Task.detached { await BarDebug.print(); exit(0) }
             dispatchMain()

@@ -16,6 +16,8 @@ cp "$products/Chinni" "$app/Contents/MacOS/Chinni"
 cp -R Resources/Chinni.icns Resources/Bar Resources/{uz,ru,en}.lproj "$app/Contents/Resources/"
 cp .build/artifacts/sparkle/Sparkle/LICENSE "$app/Contents/Resources/Sparkle-LICENSE.txt"
 sed "s/@VERSION@/$VERSION/" "${INFO:-Resources/Info.plist}" > "$app/Contents/Info.plist"
+# macOS brings an ordinary app forward before its first line runs, and a test copy must never come forward (`StayBehind`).
+if [[ "${CONFIG:-release}" == debug && -z "${CHINNI_FRONT:-}" ]]; then plutil -replace LSUIElement -bool YES "$app/Contents/Info.plist"; fi
 # The daily look at the disk. launchd learns of it only when the person turns it on.
 id="$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")"
 mkdir -p "$app/Contents/Library/LaunchAgents"
