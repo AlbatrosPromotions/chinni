@@ -26,6 +26,7 @@ struct RootView: View {
             }
         }
         .ignoresSafeArea()
+        .onPreferenceChange(CleanCommand.Key.self) { command in MainActor.assumeIsolated { model.cleaning = command } }
         .font(.ui(.body))
         .sheet(isPresented: $updates.isShown) { UpdateSheet().presentationBackground(.dialog) }
         .sheet(isPresented: $feedback.isShown) { FeedbackSheet().presentationBackground(.dialog) }
@@ -192,8 +193,8 @@ struct SidebarRow: View {
                 Spacer(minLength: 4)
                 if isBusy {
                     ProgressView().controlSize(.mini).transition(.opacity).accessibilityLabel(tr("Iş davom etyapti"))
-                } else if section == .search {
-                    Text("⌘F").font(.ui(.small)).foregroundStyle(.faint).accessibilityHidden(true)
+                } else if let keys = section == .search ? "⌘F" : section == .assistant ? "⌘K" : nil {
+                    Text(keys).font(.ui(.small)).foregroundStyle(.faint).accessibilityHidden(true)
                 }
                 if let figure, !isBusy {
                     Text(figure)

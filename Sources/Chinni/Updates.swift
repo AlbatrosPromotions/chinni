@@ -303,8 +303,10 @@ struct UpdateSheet: View {
         HStack(spacing: 12) {
             switch updates.stage {
             case .available:
-                Button(tr("Bu versiya kerak emas")) { updates.skip() }
-                    .buttonStyle(.plain).font(.ui(.note)).foregroundStyle(.soft)
+                VStack(alignment: .leading, spacing: 1) {
+                    Button(tr("Bu versiyani ötkazib yuboriş")) { updates.skip() }.buttonStyle(.words).font(.ui(.note))
+                    Text(tr("Keyingisi çiqqunça taklif qilinmaydi")).font(.ui(.small)).foregroundStyle(.soft)
+                }
                 Spacer()
                 Button(tr("Keyinroq")) { updates.close() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
                 Button(tr("Yangilaş")) { updates.install() }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)

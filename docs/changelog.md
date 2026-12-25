@@ -1,6 +1,14 @@
 # Tarix
 
 ## Keyingi versiya
+- Disk xaritasi va disk tarixidan boʻlimga oʻtganda siz koʻrgan papka roʻyxatning tepasida turadi. U yerda tozalanadigan narsa boʻlmasa, shuni aytadi.
+- Qidiruvda Esc yozganingizni darhol oʻchirib yubormaydi: birinchi marta belgilaydi, ikkinchisida tozalaydi. Roʻyxatdan Esc bilan matnga qaytiladi.
+- Qidiruvdagi belgi boʻlimdagi belgi bilan bitta: birida qoʻysangiz, ikkinchisida ham turadi.
+- "Katta" soʻzi qidiruvda ham 100 MB dan boshlanadi, "Katta fayllar" boʻlimidagidek. Oldin 500 MB edi va boʻlimda bor fayl qidiruvda chiqmasdi. "Ulkan" 500 MB, ilovalarda "katta" ham 500 MB.
+- Yordamchining yon menyuda oʻz qatori bor. ⌘1, ⌘2… endi "Umumiy"dan boshlanadi, qidiruv ⌘F, yordamchi ⌘K.
+- Menyuda "Oynani yopish" (⌘W) va "Tozalash…" (⌘⏎) bor.
+- Muzlatgich ish tugamasdan "Muzladi" demaydi, oxirigacha "Yakunlanmoqda" turadi.
+- Yangilanish oynasida "Bu versiya kerak emas" oʻrniga "Bu versiyani oʻtkazib yuborish", ostida nima boʻlishi yozilgan.
 - Roʻyxatlarni saralasa boʻladi: kattasi, eskisi, nomi, katta fayllarda turi boʻyicha ham (video, arxiv, oʻrnatish fayllari). Tanlov har boʻlimda esda qoladi.
 - Finderʼda koʻrsatish, "Shunisi qolsin" va disk tarixidagi boʻlimga oʻtish tugmalari doim koʻrinadi, kursor kutmaydi. Finder belgisi endi papka. Qatorda oʻng tugma menyusi bor: belgilash, ochmasdan koʻrish, Finderʼda koʻrsatish, yoʻlini nusxalash.
 - Katta va bir xil fayllarni ochmasdan koʻrsa boʻladi: koʻz belgisi yoki boʻsh joy tugmasi. Belgilash endi Return bilan (koʻrsatib boʻlmaydigan qatorda boʻsh joy tugmasi ham belgilaydi).

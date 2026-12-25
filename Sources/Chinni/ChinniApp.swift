@@ -72,6 +72,9 @@ struct ChinniApp: App {
         .windowResizability(.contentMinSize)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(before: .windowSize) {
+                Button(model.say("Oynani yopiş")) { NSApp.keyWindow?.performClose(nil) }.keyboardShortcut("w")
+            }
             CommandGroup(after: .pasteboard) {
                 Divider()
                 Button(model.say("Qidiruv")) {
@@ -95,15 +98,16 @@ struct ChinniApp: App {
             CommandGroup(replacing: .appSettings) {
                 SettingsLink { Text(model.say("Sozlamalar…")) }.keyboardShortcut(",")
             }
-            // ⌘1 to ⌘9, in the order of the sidebar.
+            // Search and the assistant have keys of their own, ⌘F and ⌘K. The rest go by number, in the order of the sidebar.
             CommandMenu(model.say("Bölimlar")) {
-                ForEach(Array(model.rows.enumerated()), id: \.element) { i, row in
+                ForEach(Array(model.rows.filter { ![.search, .assistant].contains($0) }.enumerated()), id: \.element) { i, row in
                     let _ = model.language // the titles follow it
                     Button(row.rowTitle) { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.open(row: row) } }
                         .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")))
                 }
             }
             CommandGroup(before: .toolbar) {
+                Button((model.cleaning?.title ?? model.say("Tozalaş")) + "…") { model.cleaning?.run() }.keyboardShortcut(.return, modifiers: .command).disabled(model.cleaning == nil)
                 Button(model.say("Qayta tekşiriş")) { model.rescan() }.keyboardShortcut("r").disabled(!model.canRescan)
                 Button(model.say("Laganim")) { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.showPlate() } }.keyboardShortcut("l")
                 Toggle(model.say("Dasturçilar uçun bölimlar"), isOn: Binding(get: { model.showsDeveloper }, set: { on in withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.showDeveloper(on) } }))
