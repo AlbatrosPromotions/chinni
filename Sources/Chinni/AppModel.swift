@@ -122,8 +122,12 @@ struct Outcome: Equatable {
     var removed: [Removed] = []
     var failures: [RemovalFailure] = []
     var erased = false
+    /// Left in the Trash by an earlier clean-up, and only its erasing is shown here.
+    var isOld = false
     /// Ended by the person before all of it was done.
-    var wasStopped = false
+    var wasStopped: Bool { left > 0 }
+    /// How many it had not come to.
+    var left = 0
     /// Of those moved to the Trash, the ones no longer in it.
     var gone: Set<String> = []
     /// Free space before the erasing and after it, as macOS counts it.
@@ -384,6 +388,7 @@ final class AppModel {
         self[.search].phase = .intro
         search.workspace = workspace
         assistant.app = self
+        ledger = TrashLedger.load(TrashLedger.file(in: workspace, id: BarControl.mainID))
         refresh()
         Task { await openHistory() }
     }
@@ -452,6 +457,38 @@ final class AppModel {
             model.notice = nil
             if gone.count == left.count { model.outcome.erased = true }
         }
+        keepLedger()
+    }
+
+    // MARK: What waits in the Trash
+
+    /// Moved there by earlier clean-ups, and its page is closed.
+    @ObservationIgnored private var ledger: [Removed] = []
+    /// Those of them surely still there: they take up room until erased, and "Umumiy" says so.
+    private(set) var waiting: [Removed] = []
+    var waitingSize: Int64 { waiting.reduce(0) { $0 + $1.item.size } }
+
+    /// Written down at once: the app may be closed with a result page open.
+    private func keepLedger() {
+        ledger = TrashLedger.merged(ledger.filter { !$0.isGone })
+        let there = ledger.filter(\.isThere)
+        if waiting != there { withAnimation(.easeInOut(duration: 0.3)) { waiting = there } }
+        let open = sections.values.filter { $0.section != .freezer && $0.phase == .done }.flatMap(\.outcome.trashed)
+        TrashLedger.save(ledger + open, to: TrashLedger.file(in: workspace, id: BarControl.mainID))
+    }
+
+    /// Its own page on "Umumiy", with the progress and the result every erasing has.
+    func eraseWaiting() {
+        let model = self[.home], removed = waiting
+        guard [.intro, .results].contains(model.phase), !removed.isEmpty else { return }
+        let ids = Set(removed.map(\.item.id))
+        ledger.removeAll { ids.contains($0.item.id) }
+        waiting = []
+        model.outcome = Outcome(removed: removed, isOld: true)
+        model.notice = nil
+        model.sweep = 1
+        model.phase = .done
+        eraseTrashed(.home)
     }
 
     /// Also asked every few seconds while somebody is giving the access, so that the note goes by itself.
@@ -710,14 +747,26 @@ final class AppModel {
 
     @ObservationIgnored private var befores: [Section: Before] = [:]
 
-    /// Home cleans only the parts that can hold safe, preselected items.
+    /// Home cleans whatever is ticked in its rows: the safe things by themselves, the rest where the person ticked it.
     func pending(_ section: Section) -> [CleanItem] {
-        section == .home ? safeParts.flatMap { self[$0].selected } : self[section].selected
+        section == .home ? parts.flatMap { self[$0].selected } : self[section].selected
+    }
+
+    /// Those that stayed where they were, once more. The result page then speaks of both tries.
+    func retry(_ section: Section) {
+        let model = self[section]
+        guard model.phase == .done, !model.isErasing, !model.isReturning else { return }
+        clean(section, model.outcome.failures.filter(\.canRetry).map(\.item), again: true)
     }
 
     func clean(_ section: Section) {
-        let model = self[section], items = pending(section)
-        guard !items.isEmpty, model.phase == .results else { return }
+        guard self[section].phase == .results else { return }
+        clean(section, pending(section), again: false)
+    }
+
+    private func clean(_ section: Section, _ items: [CleanItem], again: Bool) {
+        let model = self[section]
+        guard !items.isEmpty else { return }
         let remover = Remover(workspace, git: git, runningApps: { Self.runningApps() })
         model.sweep = 0.02
         let meter = EraseMeter(items, at: Self.uptime)
@@ -726,7 +775,9 @@ final class AppModel {
         beginWork()
         model.task = Task {
             defer { endWork() }
-            var outcome = Outcome(), gone: Set<String> = []
+            var outcome = again ? model.outcome : Outcome(), gone: Set<String> = []
+            outcome.failures.removeAll(where: \.canRetry)
+            let known = outcome.failures.count
             let began = Date()
             for (i, item) in items.enumerated() where !meter.wasStopped {
                 meter.begin(item)
@@ -739,7 +790,7 @@ final class AppModel {
                     gone.insert(item.id)
                     continue
                 } catch {
-                    outcome.failures.append(RemovalFailure(item: item, reason: error.localizedDescription))
+                    outcome.failures.append(RemovalFailure(item: item, error))
                 }
                 // The broom never outruns the work, and never jumps ahead of the eye.
                 model.sweep = min(Double(i + 1) / Double(items.count), max(0.02, Date().timeIntervalSince(began) / 2.8))
@@ -751,11 +802,12 @@ final class AppModel {
             }
             try? await Task.sleep(for: .milliseconds(650))
             // The same file can be listed in several sections.
-            var before = Before(gone: gone, plate: own.life, search: search.remembered, ticks: self[.search].selection)
+            var before = (again ? befores[section] : nil) ?? Before(gone: [], plate: own.life, search: search.remembered, ticks: self[.search].selection)
+            before.gone.formUnion(gone)
             for (section, list) in sections where section != .search && !list.items.isEmpty {
                 let was = list.copy
                 list.drop(gone)
-                if list.items.count != was.items.count { before.lists[section] = (was, Set(list.items.map(\.id))) }
+                if list.items.count != was.items.count { before.lists[section] = (before.lists[section]?.was ?? was, Set(list.items.map(\.id))) }
             }
             self[.search].selection.subtract(gone)
             search.forget(gone)
@@ -766,10 +818,9 @@ final class AppModel {
                 before.plateAfter = own.life
             }
             befores[section] = before
-            let left = items.count - gone.count - outcome.failures.count
-            outcome.wasStopped = left > 0
+            outcome.left += items.count - gone.count - (outcome.failures.count - known)
             model.outcome = outcome
-            model.notice = left > 0 ? "Qolgan \(left) ta narsa joyida turibdi" : nil
+            model.notice = outcome.left > 0 ? "Qolgan \(outcome.left) ta narsa joyida turibdi" : nil
             model.meter = nil
             model.phase = .done
             gleam += 1
@@ -781,7 +832,7 @@ final class AppModel {
     private struct Before {
         /// And what the clean-up left, to tell a list that was read anew meanwhile.
         var lists: [Section: (was: SectionModel.Copy, left: Set<String>)] = [:]
-        let gone: Set<String>
+        var gone: Set<String>
         let plate: PlateLife
         var plateAfter: PlateLife?
         let search: SearchModel.Remembered?, ticks: Set<String>
@@ -840,9 +891,12 @@ final class AppModel {
 
     /// The result page is left, and with it the way back.
     private func letGo(of model: SectionModel, keeping back: Set<String> = []) {
+        // What stays in the Trash is not forgotten with the page.
+        ledger += model.outcome.trashed.filter { !back.contains($0.item.id) && TrashLedger.holds($0) }
         let removed = model.outcome.removed.filter { !back.contains($0.item.id) && $0.needsSettling }
         model.outcome = Outcome()
         befores[model.section] = nil
+        keepLedger()
         guard !removed.isEmpty else { return }
         let remover = Remover(workspace, git: git, runningApps: { [] })
         beginWork()
@@ -883,7 +937,7 @@ final class AppModel {
                 return (gone, failed)
             }.value
             model.meter = nil
-            refresh()
+            defer { refresh() }
             guard model.phase == .done, model.outcome.removed == all else { return }
             model.outcome.gone.formUnion(gone)
             if let before, let after = DiskSpace.current(at: home)?.free { model.outcome.room = .init(before: before, after: after) }

@@ -1,6 +1,10 @@
 # Tarix
 
 ## Keyingi versiya
+- Tozalanganlar Savatda turgan boʻlsa, "Umumiy" buni aytib turadi ("542 MB Savatda turibdi, joyi hali boʻshamagan") va shu yerdan oʻchirsa boʻladi. Ilovani yopib ochganda ham esda qoladi. Faqat Çinni koʻchirgan narsalar oʻchadi, Savatdagi boshqa fayllarga tegilmaydi.
+- "Umumiy"dagi "Tozalash" endi "Katta fayllar" va "Ilovalar"da oʻzingiz belgilaganlarni ham oladi va nechtaligini yozadi. Oldin ular indamay qolib ketardi.
+- Koʻchmay qolgan narsalar: umumiy sababi, toʻliq roʻyxati va "Qayta urinish". Qayta urinish natijasi oldingisiga qoʻshiladi, "Qaytarish" ikkalasini ham qaytaradi.
+- Tozalangandan keyin "Umumiy"da "0 B" va bosilmaydigan tugma oʻrniga "Hammasi toza" va keyingi foydali qadam turadi.
 - Natija sahifasida "Qaytarish" (yoki ⌘Z): shu tozalashda Savatga koʻchgan hammasi oldingi joyiga qaytadi, roʻyxatlar va belgilar tozalashdan oldingidek boʻladi. Oʻrnida yangisi paydo boʻlgan boʻlsa, unga tegilmaydi, eskisi Savatda qoladi va bu aytiladi. Muzlatgich va darhol oʻchadigan narsalar bunga kirmaydi.
 - Qayta tekshirganda qoʻlda qoʻyilgan va olingan belgilar saqlanadi, "Umumiy"dagi tekshiruvda ham. Belgilangan narsa yoʻqolgan yoki oʻzgargan boʻlsa, belgisi olinadi va nechtaligi aytiladi.
 - Tozalash paytida nima boʻlayotgani koʻrinadi, Savatdan oʻchirishdagidek: qancha hajmdan qanchasi, nechta narsadan nechtasi, foizi, hozirgi narsaning nomi. "Toʻxtatish" (yoki Esc) hozirgi narsadan keyin toʻxtatadi, natija sahifasi "Toʻxtatildi" deydi va nechta narsa joyida qolganini aytadi. Bir zumda tugaydigan tozalashda raqamlar chiqmaydi.

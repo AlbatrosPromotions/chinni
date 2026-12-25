@@ -111,6 +111,7 @@ struct IntroView: View {
                     .buttonStyle(GlazeButtonStyle())
                     .keyboardShortcut(.defaultAction)
                     .padding(.top, 28)
+                if model.section == .home { TrashWaiting(isNarrow: true).padding(.top, 26) }
                 if model.section == .agents { WatchSwitch().padding(.top, 34) }
             }
             .frame(width: max(250, geo.size.width * 0.37), alignment: .leading)
@@ -234,7 +235,7 @@ struct DoneView: View {
 
     private func result(_ o: Outcome) -> some View {
             VStack(spacing: 0) {
-                Text(o.wasStopped && !o.erased ? tr("Töxtatildi") : o.removed.isEmpty ? tr("Heç narsa köçirilmadi") : tr("Çinnidek toza")).display(.huge)
+                Text(o.isOld && !o.erased ? tr("Savatda hali narsa bor") : o.wasStopped && !o.erased ? tr("Töxtatildi") : o.removed.isEmpty ? tr("Heç narsa köçirilmadi") : tr("Çinnidek toza")).display(.huge)
                 if !o.removed.isEmpty {
                     Text(summary(o))
                         .font(.ui(.strong))
@@ -246,8 +247,10 @@ struct DoneView: View {
                 if let notice = model.notice { Text(notice.text).font(.ui(.body)).multilineTextAlignment(.center).padding(.top, 6) }
                 HStack(spacing: 12) {
                     if !o.trashed.isEmpty {
-                        Button(tr("Qaytariş")) { app.putBack(model.section) }.buttonStyle(QuietButtonStyle()).keyboardShortcut("z")
-                            .help(tr("Hammasi oldingi joyiga qaytadi"))
+                        if !o.isOld {
+                            Button(tr("Qaytariş")) { app.putBack(model.section) }.buttonStyle(QuietButtonStyle()).keyboardShortcut("z")
+                                .help(tr("Hammasi oldingi joyiga qaytadi"))
+                        }
                         // What cannot be brought back never wears the colour of the usual next step.
                         Button(tr("Savatdan ham öçiriş…")) { asking = true }.buttonStyle(QuietButtonStyle())
                     }
@@ -255,12 +258,14 @@ struct DoneView: View {
                 }
                 .disabled(model.isReturning)
                 .padding(.top, 24)
-                if !o.removed.isEmpty, app.own.isFirst {
+                // What went wrong comes before any news.
+                if !o.failures.isEmpty {
+                    FailureList(failures: o.failures) { app.retry(model.section) }.padding(.top, 20)
+                } else if !o.removed.isEmpty, !o.isOld, app.own.isFirst {
                     PlateNews().padding(.top, 20)
                 } else if o.removed.contains(where: { if case .worktree = $0.item.kind { true } else { false } }) {
                     WatchOffer().padding(.top, 20)
                 }
-                if !o.failures.isEmpty { FailureList(failures: o.failures).padding(.top, 16) }
             }
     }
 }
@@ -329,13 +334,103 @@ extension DoneView {
     }
 }
 
+/// How many stayed and why. The whole list is one press away.
 struct FailureList: View {
     let failures: [RemovalFailure]
+    /// Where trying once more makes sense.
+    var retry: (() -> Void)?
+    @State private var isOpen = false
+
+    /// The reason most of them share.
+    private var reason: String {
+        let counts = Dictionary(grouping: failures, by: \.reason).mapValues(\.count)
+        return counts.max { ($0.value, $1.key) < ($1.value, $0.key) }?.key ?? ""
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(tr("\(failures.count) tasi joyida qoldi")).font(.ui(.note, .semibold))
-            ForEach(failures.prefix(3), id: \.item.id) { f in
-                Text("\(f.item.name): \(f.reason)").font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).truncationMode(.middle)
+        VStack(spacing: 4) {
+            Text(tr("\(failures.count) tasi joyida qoldi")).font(.ui(.body, .semibold))
+            Text(failures.count == 1 ? "\(failures[0].item.fullName): \(reason)" : reason).font(.ui(.note)).foregroundStyle(.soft).lineLimit(2).multilineTextAlignment(.center)
+            HStack(spacing: 18) {
+                Button(tr("Röyxatni köriş")) { isOpen = true }.buttonStyle(.words)
+                if let retry, failures.contains(where: \.canRetry) { Button(tr("Qayta uriniş"), action: retry).buttonStyle(.words) }
+            }
+            .font(.ui(.note, .medium)).padding(.top, 4)
+        }
+        .sheet(isPresented: $isOpen) {
+            FailureSheet(failures: failures, retry: failures.contains(where: \.canRetry) ? retry.map { retry in { isOpen = false; retry() } } : nil) { isOpen = false }
+                .presentationBackground(.dialog)
+        }
+        #if DEBUG
+        .onAppear { if ProcessInfo.processInfo.environment["CHINNI_STAYED"] != nil { isOpen = true } }
+        #endif
+    }
+}
+
+private struct FailureSheet: View {
+    let failures: [RemovalFailure]
+    let retry: (() -> Void)?
+    let close: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(tr("\(failures.count) tasi joyida qoldi")).display(.medium)
+            Text(tr("Ularga tegilmadi. Sababi har birining tagida yozilgan.")).font(.ui(.body)).foregroundStyle(.soft).padding(.top, 6)
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(failures, id: \.item.id) { f in
+                        HStack(alignment: .firstTextBaseline, spacing: 14) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(f.item.fullName).font(.ui(.body, .medium)).lineLimit(1).truncationMode(.middle)
+                                Text(f.reason).font(.ui(.note)).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer(minLength: 0)
+                            Text(Format.size(f.item.size)).font(.ui(.note, digits: true)).foregroundStyle(.soft)
+                        }
+                        .padding(.horizontal, 14).padding(.vertical, 9)
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                .padding(.vertical, 6)
+            }
+            .frame(height: 260)
+            .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .padding(.vertical, 18)
+            HStack(spacing: 12) {
+                Spacer()
+                Button(tr("Yopiş"), action: close).buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
+                if let retry { Button(tr("Qayta uriniş"), action: retry).buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction) }
+            }
+        }
+        .padding(28)
+        .frame(width: 520)
+    }
+}
+
+/// What earlier clean-ups left in the Trash still takes up room. Said on "Umumiy" until it is erased or taken out in Finder.
+struct TrashWaiting: View {
+    /// Beside the big plate there is no room for one long line.
+    var isNarrow = false
+    @Environment(AppModel.self) private var app
+    @Environment(\.colorScheme) private var scheme
+    @State private var asking = false
+
+    var body: some View {
+        if !app.waiting.isEmpty {
+            let size = Format.size(app.waitingSize)
+            let layout = isNarrow ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5)) : AnyLayout(HStackLayout(spacing: 12))
+            HStack(alignment: isNarrow ? .firstTextBaseline : .center, spacing: 10) {
+                Image(systemName: "trash").font(.system(size: 13, weight: .medium)).foregroundStyle(Palette.mark(scheme)).accessibilityHidden(true)
+                layout {
+                    Text(tr("\(size) Savatda turibdi, joyi hali böşamagan")).font(.ui(.body)).fixedSize(horizontal: false, vertical: true)
+                    Button(tr("Savatdan öçiriş…")) { asking = true }.buttonStyle(.words).font(.ui(.body, .medium))
+                }
+            }
+            .confirmationDialog(tr("\(size) butunlay öçirilsinmi?"), isPresented: $asking) {
+                Button(tr("Butunlay öçiriş"), role: .destructive) { app.eraseWaiting() }
+                Button(tr("Bekor qiliş"), role: .cancel) {}
+            } message: {
+                Text(tr("Çinni oldin Savatga köçirgan \(app.waiting.count) ta narsa qaytarib bölmaydigan qilib öçiriladi. Savatdagi boşqa fayllaringizga tegilmaydi."))
             }
         }
     }

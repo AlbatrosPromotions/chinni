@@ -3,13 +3,15 @@ import SwiftUI
 
 struct ResultsHeader: View {
     let bytes: Int64
+    /// Instead of the number, where it would be a zero.
+    var title: String?
     let caption: String
     var hasBell = false
     /// nil when nothing has been looked for yet.
     let rescan: (() -> Void)?
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            BigSize(bytes: bytes, size: 50)
+            if let title { Text(title).display(fitting: 40).frame(height: 60) } else { BigSize(bytes: bytes, size: 50) }
             HStack(alignment: .firstTextBaseline, spacing: 14) {
                 Text(caption).font(.ui(.body)).foregroundStyle(.soft)
                 if let rescan {
@@ -102,6 +104,7 @@ struct EmptyResult: View {
                 Text(notice != nil ? tr("Tekşirib bölmadi") : section == .home ? tr("Macʼingiz çinnidek toza") : tr("Bu yer allaqaçon toza")).display(.huge)
                 if let notice { Text(notice.text).font(.ui(.strong)).foregroundStyle(.soft).multilineTextAlignment(.center) } else { NextPlace(after: section) }
                 Button(tr("Qayta tekşiriş")) { app.scan(section) }.buttonStyle(.words).font(.ui(.body)).padding(.top, 8)
+                if section == .home { TrashWaiting().padding(.top, 8) }
             }
             .frame(maxWidth: 540)
             .frame(maxWidth: .infinity)
@@ -129,14 +132,22 @@ struct CleanBar: View {
     let bytes: Int64
     /// How many of them no Trash can bring back.
     let direct: Int
+    /// How many the person ticked in other sections, where that is not seen from here.
+    var own = 0
     let action: () -> Void
+
+    private var detail: String {
+        let how = direct == 0 ? tr("\(count) ta, avval Savatga köçadi") : tr("\(count) ta, şundan \(direct) tasi Savatsiz öçadi")
+        return own == 0 ? how : how + ". " + tr("\(own) tasini özingiz tanlagansiz")
+    }
+
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 1) {
                 Text(count == 0 ? tr("Heç narsa tanlanmagan") : tr("\(Format.size(bytes)) tanlandi"))
                     .font(.ui(.strong, .semibold, digits: true))
                     .contentTransition(.numericText())
-                Text(direct == 0 ? tr("\(count) ta, avval Savatga köçadi") : tr("\(count) ta, şundan \(direct) tasi Savatsiz öçadi")).font(.ui(.note)).foregroundStyle(.soft)
+                Text(detail).font(.ui(.note)).foregroundStyle(.soft)
                     .opacity(count == 0 ? 0 : 1)
             }
             Spacer()
@@ -471,8 +482,10 @@ struct HomeResults: View {
 
     private var list: some View {
         let safe = app.safeParts, ready = safe.reduce(0) { $0 + app[$1].selectedSize }
+        let all = app.pending(.home), others = app.parts.filter { !safe.contains($0) }
         return VStack(spacing: 0) {
-            ResultsHeader(bytes: ready, caption: app[.home].notice?.text ?? (ready == 0 ? tr("öz-özidan tozalanadigan narsa qolmadi") : tr("şunça joyni hozir bexatar böşatiş mumkin"))) { app.scan(.home) }
+            ResultsHeader(bytes: ready, title: ready == 0 ? tr("Hammasi toza") : nil,
+                          caption: app[.home].notice?.text ?? (ready == 0 ? tr("öz-özidan tozalanadigan narsa qolmadi") : tr("şunça joyni hozir bexatar böşatiş mumkin"))) { app.scan(.home) }
             VStack(spacing: 0) {
                 // These add up to the number above.
                 rows(safe, isChosen: true)
@@ -481,18 +494,34 @@ struct HomeResults: View {
                     .padding(.horizontal, 24).frame(height: 34)
                     .background { Rectangle().fill(.heading) }
                     .accessibilityAddTraits(.isHeader)
-                rows(app.parts.filter { !safe.contains($0) }, isChosen: false)
+                rows(others, isChosen: false)
             }
             .modifier(Panel())
-            .modifier(KeyWalk(rows: { (safe + app.parts.filter { !safe.contains($0) }).map { KeyRow($0.rawValue) } }, press: { id in Section(rawValue: id).map(open) }))
+            .modifier(KeyWalk(rows: { (safe + others).map { KeyRow($0.rawValue) } }, press: { id in Section(rawValue: id).map(open) }))
             Spacer(minLength: 0)
-            CleanBar(count: safe.reduce(0) { $0 + app[$1].selection.count }, bytes: ready,
-                     direct: safe.reduce(0) { $0 + app[$1].selected.count(where: \.skipsTrash) }) { asking = true }
+            if !app.waiting.isEmpty { TrashWaiting().frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6).padding(.top, 16) }
+            if all.isEmpty { nextStep } else {
+                CleanBar(count: all.count, bytes: app.parts.reduce(0) { $0 + app[$1].selectedSize }, direct: all.count(where: \.skipsTrash),
+                         own: others.reduce(0) { $0 + app[$1].selection.count }) { asking = true }
+            }
         }
         .padding(.leading, 20)
         .padding(.trailing, 28)
         .padding(.bottom, 20)
         .confirmClean(isPresented: $asking, section: .home)
+    }
+
+    /// Nothing is ticked, so instead of a button that cannot be pressed: where there is more room to find.
+    private var nextStep: some View {
+        let next: Section = app[.large].items.isEmpty ? .map : .large
+        return HStack(spacing: 14) {
+            Text(tr("Yana joy kerakmi?")).font(.ui(.strong, .semibold))
+            Spacer()
+            Button { open(next) } label: { Label(next.title, systemImage: next.symbol) }.buttonStyle(QuietButtonStyle())
+        }
+        .padding(.horizontal, 6)
+        .padding(.top, 16)
+        .frame(minHeight: 54)
     }
 
     private func open(_ part: Section) { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { app.current = part } }
@@ -516,14 +545,21 @@ struct HomeRow: View {
     private var detail: String {
         if let notice = model.notice { return notice.text }
         switch model.section {
-        case .large: return tr("\(model.items.count) ta katta fayl")
-        case .apps: return tr("\(model.apps.count) ta ilova")
+        case .large: return tr("\(model.items.count) ta katta fayl") + ticked
+        case .apps: return tr("\(model.apps.count) ta ilova") + ticked
         default:
             let count = model.items.count { $0.parentID == nil }
+            if count == 0 { return tr("Bu yer toza") }
             // The rest is looked at in the section itself.
-            return model.found > model.selectedSize ? tr("\(count) ta topildi, jami \(Format.size(model.found))") : tr("\(count) ta topildi")
+            return model.found > model.selectedSize && model.selectedSize > 0 ? tr("\(count) ta topildi, jami \(Format.size(model.found))") : tr("\(count) ta topildi")
         }
     }
+
+    /// Ticked there by hand, and cleaned from here too.
+    private var ticked: String { model.selection.isEmpty ? "" : ", " + tr("\(Format.size(model.selectedSize)) tanlangan") }
+    /// Bold is what the button below takes, and it adds up to the number above. Grey is only what was found.
+    private var isBold: Bool { isChosen && model.selectedSize > 0 }
+    private var bytes: Int64 { isBold ? model.selectedSize : model.found }
 
     var body: some View {
         Button(action: open) {
@@ -537,7 +573,7 @@ struct HomeRow: View {
                     Text(detail).font(.ui(.note)).foregroundStyle(.soft).lineLimit(1)
                 }
                 Spacer()
-                BigSize(bytes: isChosen ? model.selectedSize : model.found, size: isChosen ? 24 : 20).foregroundStyle(isChosen ? AnyShapeStyle(.primary) : AnyShapeStyle(.soft))
+                if bytes > 0 { BigSize(bytes: bytes, size: isBold ? 24 : 20).foregroundStyle(isBold ? AnyShapeStyle(.primary) : AnyShapeStyle(.soft)) }
                 Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(.faint)
                     .offset(x: hovering ? 3 : 0)
             }
