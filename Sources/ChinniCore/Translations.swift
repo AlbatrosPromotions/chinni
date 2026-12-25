@@ -135,6 +135,14 @@ Git is not installed on this Mac, so project copies (worktrees) were not checked
 Не удалось удалить из Корзины: %1. Очистите Корзину в Finder или дайте Çinni полный доступ к диску.
 Could not erase %1 {1:item|items} from the Trash. Empty the Trash in Finder or give Çinni full disk access.
 
+%@ tasini Savatdan öçirib bölmadi. Birozdan keyin qayta urinib köring yoki Savatni Finderʼda böşating.
+Не удалось удалить из Корзины: %1. Попробуйте ещё раз чуть позже или очистите Корзину в Finder.
+Could not erase %1 {1:item|items} from the Trash. Try again in a moment, or empty the Trash in Finder.
+
+Öçirilmoqda…
+Удаляется…
+Erasing…
+
 Loyiha nusxalari yiğilsa, ogohlantirsin
 Предупреждать, если накопятся копии проектов
 Warn me when project copies pile up

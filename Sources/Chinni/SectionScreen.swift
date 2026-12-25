@@ -220,7 +220,7 @@ struct DoneView: View {
                 HStack(spacing: 12) {
                     if !o.erased, !o.trashed.isEmpty {
                         // What cannot be brought back never wears the colour of the usual next step.
-                        Button(tr("Savatdan ham öçiriş…")) { asking = true }.buttonStyle(QuietButtonStyle())
+                        Button(model.isErasing ? tr("Öçirilmoqda…") : tr("Savatdan ham öçiriş…")) { asking = true }.buttonStyle(QuietButtonStyle()).disabled(model.isErasing)
                     }
                     Button(tr("Tayyor")) { app.finish(model.section) }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
                 }
@@ -253,6 +253,7 @@ extension DoneView {
         let waiting = o.trashed.reduce(0) { $0 + $1.item.size }
         if o.erased || o.trashed.isEmpty { return tr("\(Format.size(o.bytes)) butunlay öçirildi.") }
         let trash = tr("\(Format.size(waiting)) Savatga köçirildi. Joy Savatdan öçirilgaç böşaydi.")
+        if !o.gone.isEmpty { return tr("\(Format.size(o.bytes - waiting)) butunlay öçirildi.") + " " + trash }
         return waiting == o.bytes ? trash : tr("\(Format.size(o.bytes - waiting)) darhol öçdi. \(trash)")
     }
 }

@@ -6,6 +6,9 @@ public struct Removed: Sendable, Equatable {
     public let trashed: URL?
     /// The other files of an item made of many.
     var others: [URL] = []
+
+    /// Nothing of it is in the Trash any more. Only macOS's plain "no such file" counts: without the access to the disk everything there looks missing.
+    public var isGone: Bool { trashed != nil && ([trashed].compactMap { $0 } + others).allSatisfy(Remover.isGone) }
 }
 
 public struct RemovalFailure: Sendable, Equatable {
@@ -117,23 +120,34 @@ public struct Remover: Sendable {
         }
     }
 
-    /// Permanently erases things this app itself moved to the Trash.
+    static func isGone(_ url: URL) -> Bool {
+        var st = stat()
+        return lstat(url.path, &st) != 0 && errno == ENOENT
+    }
+
+    /// Permanently erases things this app itself moved to the Trash. What is gone already, emptied in Finder say, is no failure.
     public func erase(_ removed: Removed) throws {
+        // One at a time: a second run would trip over what the first is just taking away.
+        Self.erasing.lock()
+        defer { Self.erasing.unlock() }
+        if removed.isGone {
+            if case .simulator(let id) = removed.item.kind { workspace.tools.forget(simulator: id) }
+            return
+        }
         // From here on the frozen copy is the only one: the folder in the Trash must still be the one that was frozen, and the copy is read through once more.
-        let isProject = if case .project(let frozen) = removed.item.kind {
-            try {
-                guard let trashed = removed.trashed else { throw SafetyError.missing }
-                try Freezer(workspace).confirm(frozen, standsFor: removed.item.url)
-                try Freezer(workspace).confirm(original: trashed, of: frozen)
-                return true
-            }()
-        } else { false }
-        for url in [removed.trashed].compactMap({ $0 }) + removed.others { try erase(url, isProject: isProject) }
+        if case .project(let frozen) = removed.item.kind {
+            guard let trashed = removed.trashed else { throw SafetyError.missing }
+            try Freezer(workspace).confirm(frozen, standsFor: removed.item.url)
+            try Freezer(workspace).confirm(original: trashed, of: frozen)
+        }
+        for url in [removed.trashed].compactMap({ $0 }) + removed.others { try erase(url) }
         // Until now the simulator could be put back, so Xcode kept its record.
         if case .simulator(let id) = removed.item.kind { workspace.tools.forget(simulator: id) }
     }
 
-    private func erase(_ trashed: URL, isProject: Bool) throws {
+    private static let erasing = NSLock()
+
+    private func erase(_ trashed: URL) throws {
         let url = SafetyGuard.canonical(trashed)
         let inTrash = if let folder = workspace.trashOverride {
             SafetyGuard.isInside(url, folder)
@@ -142,8 +156,9 @@ public struct Remover: Sendable {
         }
         guard inTrash else { throw SafetyError.outsideAllowedArea }
         do { try FileManager.default.removeItem(at: url) } catch {
-            guard isProject else { throw error }
-            try Freezer.wipe(url)
+            if Self.isGone(url) { return }
+            // Folders closed to writing and locked files, as caches and projects have them.
+            do { try Freezer.wipe(url) } catch { if !Self.isGone(url) { throw error } }
         }
     }
 }
