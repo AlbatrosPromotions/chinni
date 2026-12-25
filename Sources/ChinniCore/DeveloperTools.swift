@@ -27,7 +27,7 @@ enum Command {
 }
 
 /// Things only their own program can delete. They skip the Trash, so they are never preselected.
-public enum ToolJob: Sendable, Equatable {
+public enum ToolJob: Sendable, Equatable, Codable {
     case dockerBuildCache
     /// Layers left without a name by newer builds, and used by no container.
     case dockerDanglingImages

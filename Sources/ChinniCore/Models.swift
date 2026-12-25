@@ -6,7 +6,7 @@ public enum ModuleKind: String, CaseIterable, Sendable, Identifiable {
 }
 
 /// How sure we are that removing an item loses nothing.
-public enum Verdict: Int, Sendable, Comparable {
+public enum Verdict: Int, Sendable, Comparable, Codable {
     /// Can be rebuilt or already lives elsewhere. May be preselected.
     case safe
     /// The person has to look first. Never preselected.
@@ -16,8 +16,8 @@ public enum Verdict: Int, Sendable, Comparable {
     public static func < (a: Verdict, b: Verdict) -> Bool { a.rawValue < b.rawValue }
 }
 
-public struct CleanItem: Identifiable, Sendable, Equatable {
-    public enum Kind: Sendable, Equatable {
+public struct CleanItem: Identifiable, Sendable, Equatable, Codable {
+    public enum Kind: Sendable, Equatable, Codable {
         case junk
         case largeFile
         case application(bundleID: String)

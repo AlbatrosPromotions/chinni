@@ -48,9 +48,18 @@ enum Format {
         case ..<1: return tr("bugun")
         case 1: return tr("keça")
         case ..<60: return tr("\(days) kun oldin")
-        case ..<730: return tr("\(days / 30) oy oldin")
-        default: return tr("\(days / 365) yil oldin")
+        case ..<345: return tr("\(days / 30) oy oldin")
+        // Two years less a few days are two years.
+        default: return tr("\((days + 20) / 365) yil oldin")
         }
+    }
+
+    /// When a list was read: "bugun 14:20 da tekşirilgan".
+    static func looked(_ date: Date, now: Date = .now) -> String {
+        let time = date.formatted(.dateTime.hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits).locale(locale)), calendar = Calendar.current
+        if calendar.isDate(date, inSameDayAs: now) { return tr("bugun \(time) da tekşirilgan") }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) { return tr("keça \(time) da tekşirilgan") }
+        return tr("\(date.formatted(.dateTime.day().month(.wide).locale(locale))), \(time) da tekşirilgan")
     }
 }
 

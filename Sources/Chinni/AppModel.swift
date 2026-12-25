@@ -161,6 +161,8 @@ final class SectionModel: Identifiable {
     let section: Section
     var phase = Phase.intro
     var progress = ScanProgress()
+    /// When its list was read last, today or before the app was closed. nil when it never was.
+    var readAt: Date?
     var sweep = 0.0
     private(set) var groups: [RowGroup] = []
     private(set) var apps: [InstalledApp] = []
@@ -391,6 +393,7 @@ final class AppModel {
         ledger = TrashLedger.load(TrashLedger.file(in: workspace, id: BarControl.mainID))
         refresh()
         Task { await openHistory() }
+        Task { await openLooks() }
     }
 
     subscript(_ s: Section) -> SectionModel { sections[s]! }
@@ -518,8 +521,19 @@ final class AppModel {
 
     // MARK: Scanning
 
+    /// Which sections are being read now, and for whom: "Umumiy", search and the assistant read others too.
+    private(set) var filling: [Section: Filling] = [:]
+    struct Filling: Equatable { let by: Section; fileprivate let turn = UUID() }
+    /// Its list is being read, from its own page or from another.
+    func isLooking(_ section: Section) -> Bool { self[section].phase == .scanning || filling[section] != nil }
+    /// There is a list to show, even if an empty one.
+    func hasLooked(_ section: Section) -> Bool { section == .home ? parts.contains { self[$0].readAt != nil } : self[section].readAt != nil }
+    func lookedAt(_ section: Section) -> Date? { section == .home ? parts.compactMap { self[$0].readAt }.min() : self[section].readAt }
+
     func scan(_ section: Section) {
         let model = self[section]
+        // Somebody is reading it already, and the list comes up here as well.
+        if let now = filling[section], now.by != section { return }
         model.task?.cancel()
         if section == .home { isPlateOpen = false }
         model.notice = nil
@@ -540,13 +554,12 @@ final class AppModel {
                 }
                 // Long enough for the eye to follow the plate even when there is little to read.
                 try await Task.sleep(until: began + .seconds(1.6))
-                if section == .home { for part in parts { self[part].phase = .results } }
                 model.phase = .results
             } catch is CancellationError {
                 // Whoever cancelled already chose the next phase.
             } catch {
                 model.notice = .plain(error.localizedDescription)
-                model.phase = .intro
+                model.phase = hasLooked(section) ? .results : .intro
             }
         }
     }
@@ -564,6 +577,19 @@ final class AppModel {
             }
         }
         let report = counter()
+        // Being read on its own page at this moment: that is waited for, not done twice.
+        if model.section != section, target.phase == .scanning {
+            await target.task?.value
+            try Task.checkCancellation()
+            return
+        }
+        // Search or the assistant is at it: their list will do, unless they were stopped.
+        let asked = Date.now
+        while let now = filling[section], now.by != model.section { try await Task.sleep(for: .milliseconds(50)) }
+        if let at = target.readAt, at > asked { return }
+        let mine = Filling(by: model.section)
+        filling[section] = mine
+        defer { if filling[section] == mine { filling[section] = nil } }
         switch section {
         case .home, .search, .assistant: return
         case .map, .history:
@@ -595,8 +621,39 @@ final class AppModel {
             target.renew(apps.flatMap { [$0.app] + $0.leftovers }, apps: apps)
         }
         read.insert(section)
+        target.readAt = .now
+        // Each part is there as soon as it is read, without waiting for the slowest.
+        if target !== model, target.phase == .intro { target.phase = .results }
+        keepLook(section)
         refreshSearch()
     }
+
+    // MARK: The last look
+
+    private static let looks = DispatchQueue(label: "looks", qos: .utility)
+    private static var version: String { Updates.current }
+    private var looksFolder: URL { LastLook.folder(in: workspace, id: BarControl.mainID) }
+
+    /// Written down after every reading and every clean-up, so that it is there again after the app was closed.
+    private func keepLook(_ section: Section) {
+        let list = self[section]
+        guard section == .copies || parts.contains(section) || section.isForDevelopers && section != .freezer, let at = list.readAt else { return }
+        let look = LastLook(at: at, items: list.items, apps: list.apps), folder = looksFolder, version = Self.version
+        Self.looks.async { look.save(section.rawValue, version: version, in: folder) }
+    }
+    /// "Umumiy" still opens on the plate and only offers the way to them.
+    private func openLooks() async {
+        let folder = looksFolder, version = Self.version
+        for section in [Section.junk, .large, .copies, .apps, .agents, .developer] {
+            guard let look = await Task.detached(priority: .userInitiated, operation: { LastLook.load(section.rawValue, version: version, in: folder) }).value else { continue }
+            let list = self[section]
+            guard list.readAt == nil, list.phase == .intro, filling[section] == nil else { continue }
+            list.show(look.items, apps: look.apps)
+            list.readAt = look.at
+            list.phase = .results
+        }
+    }
+    func showLastLook() { if self[.home].phase == .intro, hasLooked(.home) { self[.home].phase = .results } }
 
     /// One walk over the disk serves both the map and the history.
     private func readDisk(for section: Section, isQuiet: Bool = false, progress: @escaping ProgressHandler) async throws {
@@ -640,6 +697,8 @@ final class AppModel {
     // MARK: Search
 
     var unread: [Section] { parts.filter { !read.contains($0) } }
+    /// Without any list, even an old one.
+    var unlooked: [Section] { parts.filter { self[$0].readAt == nil } }
     var isReading: Bool { ([.home, .search, .assistant] + parts).contains { self[$0].phase == .scanning } }
 
     func ask(_ sentence: String) {
@@ -691,7 +750,6 @@ final class AppModel {
             }
         } catch is CancellationError {
         } catch { model.notice = .plain(error.localizedDescription) }
-        for part in parts where read.contains(part) && self[part].phase == .intro { self[part].phase = .results }
         if unread.isEmpty, self[.home].phase == .intro { self[.home].phase = .results }
     }
 
@@ -710,7 +768,12 @@ final class AppModel {
         let section: Section? = switch url.host() { case "check": .home; case "map": .map; default: nil }
         guard let section else { return }
         current = section
-        if [.intro, .results].contains(self[section].phase) { scan(section) }
+        guard [.intro, .results].contains(self[section].phase) else { return }
+        // A list of today is what was asked for. It says itself when it was read.
+        if section == .home, unlooked.isEmpty, let at = lookedAt(.home), -at.timeIntervalSinceNow < 24 * 3600 {
+            isPlateOpen = false
+            showLastLook()
+        } else if section == .map, self[.map].phase == .results, !map.isEmpty, !map.isStale { return } else { scan(section) }
     }
 
     func showFeedback() { feedback.open(at: current, access: Self.access()) }
@@ -730,7 +793,7 @@ final class AppModel {
     }
 
     /// ⌘R.
-    var canRescan: Bool { !isWelcome && ![.search, .assistant].contains(current) && [.intro, .results].contains(self[current].phase) }
+    var canRescan: Bool { !isWelcome && ![.search, .assistant].contains(current) && filling[current] == nil && [.intro, .results].contains(self[current].phase) }
     func rescan() {
         guard canRescan else { return }
         if current == .history, self[.history].phase == .results { refreshHistory(always: true) } else { scan(current) }
@@ -740,7 +803,8 @@ final class AppModel {
         let model = self[section]
         model.task?.cancel()
         if section == .search { return }
-        model.phase = (section == .map ? map.isEmpty : section == .history ? history.isEmpty : section == .freezer ? freezer.isEmpty : model.items.isEmpty) ? .intro : .results
+        // What was found before stays, and of "Umumiy" the parts that were read by now.
+        model.phase = (section == .map ? map.isEmpty : section == .history ? history.isEmpty : section == .freezer ? freezer.isEmpty : !hasLooked(section)) ? .intro : .results
     }
 
     // MARK: Cleaning
@@ -807,7 +871,7 @@ final class AppModel {
             for (section, list) in sections where section != .search && !list.items.isEmpty {
                 let was = list.copy
                 list.drop(gone)
-                if list.items.count != was.items.count { before.lists[section] = (before.lists[section]?.was ?? was, Set(list.items.map(\.id))) }
+                if list.items.count != was.items.count { before.lists[section] = (before.lists[section]?.was ?? was, Set(list.items.map(\.id))); keepLook(section) }
             }
             self[.search].selection.subtract(gone)
             search.forget(gone)
@@ -864,7 +928,7 @@ final class AppModel {
                 for (section, list) in before.lists {
                     let now = self[section]
                     // Read anew meanwhile, or somebody is cleaning there: what came back shows at the next look.
-                    if Set(now.items.map(\.id)) == list.left, [.intro, .results, .done].contains(now.phase) { now.takeBack(list.was, without: lost) }
+                    if Set(now.items.map(\.id)) == list.left, [.intro, .results, .done].contains(now.phase) { now.takeBack(list.was, without: lost); keepLook(section) }
                 }
                 if let was = before.search { search.remember(was, without: lost) }
                 self[.search].selection = before.ticks.subtracting(lost)
@@ -909,6 +973,8 @@ final class AppModel {
     func settleAll() {
         let remover = Remover(workspace, git: git, runningApps: { [] })
         for m in sections.values { for r in m.outcome.removed where r.needsSettling { remover.settle(r) } }
+        // What is still being written down.
+        Self.looks.sync {}
     }
 
     static var uptime: TimeInterval { ProcessInfo.processInfo.systemUptime }
@@ -957,7 +1023,7 @@ final class AppModel {
     /// Read, and nothing is there.
     func isBare(_ section: Section) -> Bool {
         switch section {
-        case .home: parts.allSatisfy { self[$0].items.isEmpty }
+        case .home: parts.allSatisfy { self[$0].items.isEmpty } && unlooked.isEmpty
         case .junk, .large, .copies, .apps, .agents, .developer: self[section].items.isEmpty
         case .search, .assistant, .freezer, .map, .history: false
         }
@@ -981,8 +1047,7 @@ final class AppModel {
             model.phase = .results
             return
         }
-        let left = section == .home ? parts.contains { !self[$0].items.isEmpty } : !model.items.isEmpty
-        model.phase = left ? .results : .intro
+        model.phase = hasLooked(section) ? .results : .intro
     }
 
     // MARK: The plate

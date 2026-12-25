@@ -1,6 +1,6 @@
 import Foundation
 
-public struct InstalledApp: Identifiable, Sendable, Equatable {
+public struct InstalledApp: Identifiable, Sendable, Equatable, Codable {
     public var id: String { app.id }
     public var app: CleanItem
     public var leftovers: [CleanItem]

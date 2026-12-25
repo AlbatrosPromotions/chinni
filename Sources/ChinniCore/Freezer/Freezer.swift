@@ -24,7 +24,7 @@ public struct FrozenRecord: Codable, Sendable, Equatable {
     var tree: String
 }
 
-public struct Frozen: Identifiable, Sendable, Equatable {
+public struct Frozen: Identifiable, Sendable, Equatable, Codable {
     /// Holds the archive and the record.
     public let folder: URL
     public let archive: URL
@@ -261,7 +261,7 @@ public struct Freezer: Sendable {
     }
 
     /// What `Remover` needs to know before an archive may go to the Trash.
-    public struct Proof: Sendable, Equatable {
+    public struct Proof: Sendable, Equatable, Codable {
         public let project: URL
         /// nil when the project was not brought back by us just now: then the archive itself is held against it.
         let tree: String?

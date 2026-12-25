@@ -442,9 +442,9 @@ public struct AgentScanner: Sendable {
 }
 
 /// Many files of one sort that make one row and go together.
-public struct Pieces: Sendable, Equatable {
-    public enum Sort: String, Sendable { case chats, helpers, scratch, cache, ollama, machine }
-    struct Piece: Sendable, Equatable { var path: String, size: Int64 }
+public struct Pieces: Sendable, Equatable, Codable {
+    public enum Sort: String, Sendable, Codable { case chats, helpers, scratch, cache, ollama, machine }
+    struct Piece: Sendable, Equatable, Codable { var path: String, size: Int64 }
     public let sort: Sort
     public let id: String
     let parts: [Piece]

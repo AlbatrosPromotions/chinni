@@ -1,12 +1,25 @@
 import ChinniCore
 import SwiftUI
 
+/// Reading goes on, here or on another page.
+struct LookingNow: View {
+    var body: some View {
+        HStack(spacing: 7) {
+            ProgressView().controlSize(.mini)
+            Text(tr("Tekşirilmoqda")).font(.ui(.body)).foregroundStyle(.soft)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 struct ResultsHeader: View {
+    @Environment(AppModel.self) private var app
     let bytes: Int64
     /// Instead of the number, where it would be a zero.
     var title: String?
     let caption: String
     var hasBell = false
+    var section: Section?
     /// nil when nothing has been looked for yet.
     let rescan: (() -> Void)?
     var body: some View {
@@ -14,10 +27,18 @@ struct ResultsHeader: View {
             if let title { Text(title).display(fitting: 40).frame(height: 60) } else { BigSize(bytes: bytes, size: 50) }
             HStack(alignment: .firstTextBaseline, spacing: 14) {
                 Text(caption).font(.ui(.body)).foregroundStyle(.soft)
-                if let rescan {
+                if let section, app.isLooking(section) {
+                    LookingNow()
+                } else if let rescan {
                     Button(tr("Qayta tekşiriş"), action: rescan)
                         .buttonStyle(.words)
                         .font(.ui(.body))
+                    // Said once it is no longer news.
+                    TimelineView(.everyMinute) { now in
+                        if let at = section.flatMap(app.lookedAt), now.date.timeIntervalSince(at) > 10 * 60 {
+                            Text(Format.looked(at, now: now.date)).font(.ui(.note)).foregroundStyle(.soft)
+                        }
+                    }
                 }
                 if hasBell { WatchBell() }
             }
@@ -58,7 +79,7 @@ struct ResultsView: View {
 
     private var list: some View {
         VStack(spacing: 0) {
-            ResultsHeader(bytes: model.found, caption: model.notice?.text ?? caption, hasBell: model.section == .agents) { app.scan(model.section) }
+            ResultsHeader(bytes: model.found, caption: model.notice?.text ?? caption, hasBell: model.section == .agents, section: model.section) { app.scan(model.section) }
             if model.section == .copies {
                 CopiesList(model: model).modifier(Panel())
                 CleanBar(count: model.selection.count, bytes: model.selectedSize, direct: 0) { asking = true }
@@ -103,7 +124,9 @@ struct EmptyResult: View {
             VStack(spacing: 10) {
                 Text(notice != nil ? tr("Tekşirib bölmadi") : section == .home ? tr("Macʼingiz çinnidek toza") : tr("Bu yer allaqaçon toza")).display(.huge)
                 if let notice { Text(notice.text).font(.ui(.strong)).foregroundStyle(.soft).multilineTextAlignment(.center) } else { NextPlace(after: section) }
-                Button(tr("Qayta tekşiriş")) { app.scan(section) }.buttonStyle(.words).font(.ui(.body)).padding(.top, 8)
+                if app.isLooking(section) { LookingNow().padding(.top, 8) } else {
+                    Button(tr("Qayta tekşiriş")) { app.scan(section) }.buttonStyle(.words).font(.ui(.body)).padding(.top, 8)
+                }
                 if section == .home { TrashWaiting().padding(.top, 8) }
             }
             .frame(maxWidth: 540)
@@ -484,8 +507,9 @@ struct HomeResults: View {
         let safe = app.safeParts, ready = safe.reduce(0) { $0 + app[$1].selectedSize }
         let all = app.pending(.home), others = app.parts.filter { !safe.contains($0) }
         return VStack(spacing: 0) {
-            ResultsHeader(bytes: ready, title: ready == 0 ? tr("Hammasi toza") : nil,
-                          caption: app[.home].notice?.text ?? (ready == 0 ? tr("öz-özidan tozalanadigan narsa qolmadi") : tr("şunça joyni hozir bexatar böşatiş mumkin"))) { app.scan(.home) }
+            let isPart = !app.unlooked.isEmpty
+            ResultsHeader(bytes: ready, title: ready > 0 ? nil : isPart ? tr("Tekşiruv tugamagan") : tr("Hammasi toza"),
+                          caption: app[.home].notice?.text ?? (ready > 0 ? tr("şunça joyni hozir bexatar böşatiş mumkin") : isPart ? tr("bir qismi hali körilmagan") : tr("öz-özidan tozalanadigan narsa qolmadi")), section: .home) { app.scan(.home) }
             VStack(spacing: 0) {
                 // These add up to the number above.
                 rows(safe, isChosen: true)
@@ -540,10 +564,13 @@ struct HomeRow: View {
     let isChosen: Bool
     let open: () -> Void
     @State private var hovering = false
+    @Environment(AppModel.self) private var app
     @Environment(\.colorScheme) private var scheme
 
     private var detail: String {
         if let notice = model.notice { return notice.text }
+        if app.isLooking(model.section) { return tr("Tekşirilmoqda") }
+        if model.readAt == nil { return tr("Hali tekşirilmagan") }
         switch model.section {
         case .large: return tr("\(model.items.count) ta katta fayl") + ticked
         case .apps: return tr("\(model.apps.count) ta ilova") + ticked

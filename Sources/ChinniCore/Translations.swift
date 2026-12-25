@@ -3915,6 +3915,38 @@ Bu yer toza
 Здесь чисто
 Nothing to clean here
 
+bugun %@ da tekşirilgan
+проверено сегодня в %1
+scanned today at %1
+
+keça %@ da tekşirilgan
+проверено вчера в %1
+scanned yesterday at %1
+
+%@, %@ da tekşirilgan
+проверено %1 в %2
+scanned %1 at %2
+
+Tekşiruv tugamagan
+Проверка не закончена
+Scan not finished
+
+bir qismi hali körilmagan
+часть ещё не просмотрена
+some of it was not looked at yet
+
+Hali tekşirilmagan
+Ещё не проверялось
+Not scanned yet
+
+Oxirgi natijani köriş
+Показать прошлый результат
+Show the last results
+
+Iş davom etyapti
+Работа идёт
+Work in progress
+
 Savatdan ham öçiriş…
 Удалить и из Корзины…
 Delete from the Trash too…
