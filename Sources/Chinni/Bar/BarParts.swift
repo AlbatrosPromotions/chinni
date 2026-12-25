@@ -3,8 +3,8 @@ import ChinniCore
 import SwiftUI
 
 enum BarFrame {
-    static let head: CGFloat = 200, tile: CGFloat = 96
-    static let size = CGSize(width: 376, height: 676)
+    static let head: CGFloat = 200, tile: CGFloat = 98
+    static let size = CGSize(width: 376, height: 700)
     static let corner: CGFloat = 20
     static let gutter: CGFloat = 22
 }
@@ -101,9 +101,9 @@ struct Shares: View {
                 ForEach(parts) { p in
                     HStack(spacing: 8) {
                         RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(p.color).frame(width: 9, height: 9)
-                        Text(p.id).font(.ui(12.5))
+                        Text(p.id).font(.ui(.body))
                         Spacer(minLength: 8)
-                        Text(Format.memory(p.bytes)).font(.ui(12.5, digits: true)).foregroundStyle(.secondary)
+                        Text(Format.memory(p.bytes)).font(.ui(.body, digits: true)).foregroundStyle(.soft)
                     }
                 }
             }
@@ -126,12 +126,12 @@ struct Fact: View {
     @State private var hovering = false
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(name).foregroundStyle(.secondary)
+            Text(name).foregroundStyle(.soft)
             Spacer(minLength: 0)
-            if copies, hovering { Image(systemName: "doc.on.doc").font(.system(size: 10, weight: .medium)).foregroundStyle(.secondary) }
-            Text(value).font(.ui(13, .medium, digits: true)).foregroundStyle(isWarning ? AnyShapeStyle(Warn()) : AnyShapeStyle(.primary)).multilineTextAlignment(.trailing)
+            if copies, hovering { Image(systemName: "doc.on.doc").font(.system(size: 10, weight: .medium)).foregroundStyle(.soft) }
+            Text(value).font(.ui(.body, .medium, digits: true)).foregroundStyle(isWarning ? AnyShapeStyle(Warn()) : AnyShapeStyle(.primary)).multilineTextAlignment(.trailing)
         }
-        .font(.ui(13))
+        .font(.ui(.body))
         .contentShape(Rectangle())
         .pointed($hovering)
         .onTapGesture { if copies { model.copy(value) } }
@@ -162,7 +162,7 @@ struct Hairline: View {
 struct Caption: View {
     let text: String
     init(_ text: String) { self.text = text }
-    var body: some View { Text(text).font(.ui(12, .semibold)).foregroundStyle(.secondary).padding(.top, 6).accessibilityAddTraits(.isHeader) }
+    var body: some View { Text(text).font(.ui(.body, .semibold)).padding(.top, 8).accessibilityAddTraits(.isHeader) }
 }
 
 struct ProgramIcon: View {
@@ -171,7 +171,7 @@ struct ProgramIcon: View {
         Group {
             if program.bundle.isEmpty {
                 Image(systemName: program.isSystem ? "gearshape" : "terminal")
-                    .font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+                    .font(.system(size: 11, weight: .medium)).foregroundStyle(.soft)
                     .frame(width: 20, height: 20)
                     .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
             } else {
@@ -264,8 +264,8 @@ struct RunRow<Icon: View>: View {
             HStack(spacing: 10) {
                 icon
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(name).font(.ui(13, .medium)).lineLimit(1).truncationMode(.middle)
-                    if let detail { Text(detail).font(.ui(11.5)).foregroundStyle(isWarning ? AnyShapeStyle(Warn()) : AnyShapeStyle(.secondary)).lineLimit(1) }
+                    Text(name).font(.ui(.body, .medium)).lineLimit(1).truncationMode(.middle)
+                    if let detail { Text(detail).font(.ui(.note)).foregroundStyle(isWarning ? AnyShapeStyle(Warn()) : AnyShapeStyle(.soft)).lineLimit(2).fixedSize(horizontal: false, vertical: true) }
                 }
                 Spacer(minLength: 6)
                 ZStack(alignment: .trailing) {
@@ -273,14 +273,15 @@ struct RunRow<Icon: View>: View {
                         HStack(spacing: 6) { ForEach(deeds, id: \.label) { d in SmallButton(title: d.label, action: d.act) } }.transition(.opacity)
                     } else {
                         VStack(alignment: .trailing, spacing: 1) {
-                            Text(value).font(.ui(13, digits: true)).contentTransition(.numericText())
-                            if let note { Text(note).font(.ui(11.5, digits: true)).foregroundStyle(.secondary) }
+                            Text(value).font(.ui(.body, digits: true)).contentTransition(.numericText())
+                            if let note { Text(note).font(.ui(.small, digits: true)).foregroundStyle(.soft) }
                         }
                         .transition(.opacity)
                     }
                 }
             }
-            .frame(minHeight: 34)
+            .padding(.vertical, detail == nil ? 0 : 6)
+            .frame(minHeight: detail == nil ? 38 : 48)
             .contentShape(Rectangle())
             .onTapGesture { open?() }
             .spot(id, hovering: hovering && (open != nil || !deeds.isEmpty), inset: CGSize(width: -7, height: 0), open: open, deed: deeds.first?.act)
@@ -306,7 +307,7 @@ struct Asking: View {
         ZStack(alignment: .topLeading) {
             if let q = model.question, q.id == id {
                 VStack(alignment: .leading, spacing: 9) {
-                    Text(q.text).font(.ui(12.5)).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
+                    Text(q.text).font(.ui(.note)).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
                     Answers(yes: q.yes)
                 }
                 .transition(.opacity.combined(with: .offset(y: -6)))
@@ -339,7 +340,7 @@ struct Said: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(word.isDone ? AnyShapeStyle(palette.mark(scheme)) : AnyShapeStyle(Warn()))
                 .symbolEffect(.bounce, value: bounce)
-            Text(word.text).font(.ui(13, .medium)).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
+            Text(word.text).font(.ui(.note, .medium)).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
         }
         .onAppear { bounce += 1 }
         .onChange(of: word) { bounce += 1 }
@@ -359,10 +360,10 @@ struct SmallButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.ui(12, .medium))
+                .font(.ui(.note, .medium))
                 .foregroundStyle(isStrong ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
                 .padding(.horizontal, 11)
-                .frame(height: 25)
+                .frame(height: 28)
                 .background(isStrong ? AnyShapeStyle(palette.glaze.opacity(hovering ? 0.86 : 1)) : AnyShapeStyle(.primary.opacity(hovering ? 0.13 : 0.07)), in: Capsule())
                 .overlay { if isAt { Capsule().strokeBorder(palette.mark(scheme), lineWidth: 1.5).padding(-3) } }
                 .contentShape(Capsule())

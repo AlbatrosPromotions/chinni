@@ -157,8 +157,8 @@ struct IceCard: View {
 
     @ViewBuilder private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(item.name).font(.ui(15, .semibold)).lineLimit(1).truncationMode(.middle)
-            subtitle.font(.ui(12, digits: true)).foregroundStyle(.primary.opacity(0.72)).lineLimit(2).fixedSize(horizontal: false, vertical: true).padding(.top, 3)
+            Text(item.name).font(.ui(.lead, .semibold)).lineLimit(1).truncationMode(.middle)
+            subtitle.font(.ui(.note, digits: true)).foregroundStyle(.primary.opacity(0.72)).lineLimit(2).fixedSize(horizontal: false, vertical: true).padding(.top, 3)
             Spacer(minLength: 0)
             HStack(alignment: .center) {
                 foot
@@ -187,7 +187,7 @@ struct IceCard: View {
         case .melting(let p):
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Text(p.step == .checking ? tr("Soliştirilmoqda") : tr("Eritilmoqda")).font(.ui(12, .medium))
+                    Text(p.step == .checking ? tr("Soliştirilmoqda") : tr("Eritilmoqda")).font(.ui(.note, .medium))
                     Spacer()
                     Button { app.freezer.stop() } label: { Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).frame(width: 20, height: 20).background(.primary.opacity(0.10), in: Circle()).contentShape(Circle()) }
                         .buttonStyle(.plain).help(tr("Töxtatiş")).accessibilityLabel(tr("Töxtatiş"))
@@ -200,14 +200,14 @@ struct IceCard: View {
             }
         case .comparing:
             ProgressView().controlSize(.small)
-            Text(tr("Soliştirilmoqda")).font(.ui(12, .medium)).padding(.leading, 4)
+            Text(tr("Soliştirilmoqda")).font(.ui(.note, .medium)).padding(.leading, 4)
             Spacer()
         case .back(let url, _):
             Image(systemName: "checkmark.circle.fill").font(.system(size: 15)).foregroundStyle(Palette(.freezer).mark(scheme)).transition(.scale.combined(with: .opacity))
             Spacer()
             Button(tr("Finderʼda körsatiş")) { NSWorkspace.shared.activateFileViewerSelecting([url]) }.buttonStyle(IceButtonStyle())
         default:
-            Text(Format.ago(item.record?.frozenAt).map { tr("Muzda: \($0)") } ?? "").font(.ui(11)).foregroundStyle(.primary.opacity(0.62)).lineLimit(1)
+            Text(Format.ago(item.record?.frozenAt).map { tr("Muzda: \($0)") } ?? "").font(.ui(.small)).foregroundStyle(.primary.opacity(0.62)).lineLimit(1)
             Spacer(minLength: 6)
             Button(tr("Qaytariş")) { app.thaw(item) }.buttonStyle(IceButtonStyle()).disabled(!isFree)
         }
@@ -221,7 +221,7 @@ struct IceButtonStyle: ButtonStyle {
     @State private var hovering = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.ui(12, .semibold))
+            .font(.ui(.note, .semibold))
             .foregroundStyle(scheme == .dark ? .white : Color(red: 0.10, green: 0.24, blue: 0.37))
             .padding(.horizontal, 13)
             .frame(height: 28)

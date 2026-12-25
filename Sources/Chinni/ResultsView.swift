@@ -10,13 +10,12 @@ struct ResultsHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             BigSize(bytes: bytes, size: 50)
-            HStack(spacing: 14) {
-                Text(caption).font(.ui(13)).foregroundStyle(.secondary)
+            HStack(alignment: .firstTextBaseline, spacing: 14) {
+                Text(caption).font(.ui(.body)).foregroundStyle(.soft)
                 if let rescan {
                     Button(tr("Qayta tekşiriş"), action: rescan)
-                        .buttonStyle(.link)
-                        .font(.ui(13))
-                        .foregroundStyle(.primary)
+                        .buttonStyle(.words)
+                        .font(.ui(.body))
                 }
                 if hasBell { WatchBell() }
             }
@@ -93,8 +92,8 @@ struct EmptyResult: View {
     let notice: Phrase?
     var body: some View {
         VStack(spacing: 8) {
-            Text(notice == nil ? tr("Bu yer allaqaçon toza") : tr("Tekşirib bölmadi")).display(26)
-            if let notice { Text(notice.text).font(.ui(13)).foregroundStyle(.secondary) }
+            Text(notice == nil ? tr("Bu yer allaqaçon toza") : tr("Tekşirib bölmadi")).display(.large)
+            if let notice { Text(notice.text).font(.ui(.body)).foregroundStyle(.soft) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -110,9 +109,9 @@ struct CleanBar: View {
         HStack {
             VStack(alignment: .leading, spacing: 1) {
                 Text(count == 0 ? tr("Heç narsa tanlanmagan") : tr("\(Format.size(bytes)) tanlandi"))
-                    .font(.ui(14, .semibold, digits: true))
+                    .font(.ui(.strong, .semibold, digits: true))
                     .contentTransition(.numericText())
-                Text(direct == 0 ? tr("\(count) ta, avval Savatga köçadi") : tr("\(count) ta, şundan \(direct) tasi Savatsiz öçadi")).font(.ui(12)).foregroundStyle(.secondary)
+                Text(direct == 0 ? tr("\(count) ta, avval Savatga köçadi") : tr("\(count) ta, şundan \(direct) tasi Savatsiz öçadi")).font(.ui(.note)).foregroundStyle(.soft)
                     .opacity(count == 0 ? 0 : 1)
             }
             Spacer()
@@ -163,29 +162,29 @@ struct ConfirmSheet: View {
         let risky = items.count { $0.verdict == .review }, direct = items.count(where: \.skipsTrash)
         VStack(alignment: .leading, spacing: 0) {
             let size = Format.size(items.reduce(0) { $0 + $1.size })
-            Text(direct == 0 ? tr("\(size) Savatga köçirilsinmi?") : tr("\(size) tozalansinmi?")).display(24)
+            Text(direct == 0 ? tr("\(size) Savatga köçirilsinmi?") : tr("\(size) tozalansinmi?")).display(.medium)
             Text(direct > 0 ? tr("\(direct) tasi Savatga tuşmaydi: darhol öçadi va qaytarib bölmaydi.")
                  : risky == 0 && items.contains { if case .pieces(let p) = $0.kind { p.sort == .scratch } else { false } } ? tr("Hammasi qayta yaratiladi, serverda bor yoki eskirgan vaqtinça fayl.")
                  : risky == 0 ? tr("Hammasi qayta yaratiladi yoki serverda saqlangan.")
                  : items.allSatisfy { if case .copy = $0.kind { true } else { false } } ? tr("Har bir fayldan kamida bitta nusxa joyida qoladi.")
                  : tr("\(risky) tasini özingiz tanladingiz. Ularni yana bir körib çiqing."))
-                .font(.ui(13)).foregroundStyle(.secondary).padding(.top, 6)
+                .font(.ui(.body)).foregroundStyle(.soft).padding(.top, 6)
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(items) { item in
                         HStack(spacing: 10) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.fullName)
-                                    .font(.ui(13, .medium)).lineLimit(1).truncationMode(.middle)
-                                Text(item.note.text).font(.ui(11)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                                    .font(.ui(.body, .medium)).lineLimit(1).truncationMode(.middle)
+                                Text(item.note.text).font(.ui(.small)).foregroundStyle(.soft).lineLimit(1).truncationMode(.middle)
                             }
                             Spacer()
                             if item.verdict == .review {
                                 Image(systemName: "exclamationmark.circle").foregroundStyle(.orange).accessibilityLabel(tr("Diqqat"))
                             }
-                            Text(Format.size(item.size)).font(.ui(12, digits: true)).foregroundStyle(.secondary)
+                            Text(Format.size(item.size)).font(.ui(.note, digits: true)).foregroundStyle(.soft)
                         }
-                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .padding(.horizontal, 14).padding(.vertical, 9)
                     }
                 }
                 .padding(.vertical, 6)
@@ -228,7 +227,7 @@ struct Tick: View {
                 .strokeBorder(isOn ? palette.mark(scheme).opacity(0.6) : .primary.opacity(enabled ? 0.28 : 0.10), lineWidth: 1.2)
             Image(systemName: !enabled ? "lock.fill" : isMixed ? "minus" : "checkmark")
                 .font(.system(size: enabled ? 10 : 8, weight: .bold))
-                .foregroundStyle(enabled ? AnyShapeStyle(.white) : AnyShapeStyle(.tertiary))
+                .foregroundStyle(enabled ? AnyShapeStyle(.white) : AnyShapeStyle(.faint))
                 .scaleEffect(isOn || !enabled ? 1 : 0.3)
                 .opacity(isOn || !enabled ? 1 : 0)
         }
@@ -253,7 +252,7 @@ struct RevealButton: View {
             Image(systemName: "magnifyingglass").font(.system(size: 12, weight: .medium)).frame(width: 26, height: 26).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.soft)
         .help(tr("Finderʼda körsatiş"))
     }
 }
@@ -271,20 +270,21 @@ struct ItemRow: View {
         HStack(spacing: 13) {
             Tick(isOn: on, enabled: item.verdict != .blocked)
             VStack(alignment: .leading, spacing: 2) {
-                Text(nested ? item.name : item.fullName).font(.ui(13, .medium)).lineLimit(1).truncationMode(.middle)
+                Text(nested ? item.name : item.fullName).font(.ui(.body, .medium)).lineLimit(1).truncationMode(.middle)
                 NoteLine(item: item)
             }
             Spacer(minLength: 12)
             if !item.skipsTrash { RevealButton(url: item.url).opacity(hovering ? 1 : 0) }
-            if let ago = Format.ago(item.lastUsed) {
-                Text(ago).font(.ui(12)).foregroundStyle(.secondary).lineLimit(1).fixedSize().frame(minWidth: 84, alignment: .trailing)
+            // Caches are written to all the time, so there every row would only say "today".
+            if model.section != .junk, let ago = Format.ago(item.lastUsed) {
+                Text(ago).font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).fixedSize().frame(minWidth: 84, alignment: .trailing)
             }
-            Text(Format.size(item.size)).font(.ui(13, .medium, digits: true)).frame(width: 72, alignment: .trailing)
+            Text(Format.size(item.size)).font(.ui(.body, .medium, digits: true)).frame(width: 84, alignment: .trailing)
         }
         // Caches sit under the worktree they belong to.
         .padding(.leading, nested ? 44 : 12)
         .padding(.trailing, 12)
-        .frame(height: nested ? 44 : 50)
+        .frame(height: nested ? 48 : 56)
         .contentShape(Rectangle())
         .modifier(RowBackground(hovering: hovering))
         .onHover { hovering = $0 }
@@ -301,8 +301,8 @@ struct NoteLine: View {
         // Large files are always the person's choice, so a warning on every row would say nothing.
         let warns = item.verdict != .safe && item.kind != .largeFile
         Text(item.note.text)
-            .font(.ui(12))
-            .foregroundStyle(warns ? AnyShapeStyle(Warn()) : AnyShapeStyle(.secondary))
+            .font(.ui(.note))
+            .foregroundStyle(warns ? AnyShapeStyle(Warn()) : AnyShapeStyle(.soft))
             .lineLimit(1)
             .truncationMode(.middle)
     }
@@ -324,19 +324,18 @@ struct GroupHeader: View {
         let quick = group.quick
         let all = !quick.isEmpty && quick.allSatisfy { model.selection.contains($0.id) }
         HStack(spacing: 10) {
-            Text(group.title.text).font(.ui(13, .semibold))
-            Text(tr("\(group.count) ta")).font(.ui(12)).foregroundStyle(.secondary)
+            Text(group.title.text).font(.ui(.body, .semibold))
+            Text(tr("\(group.count) ta")).font(.ui(.note)).foregroundStyle(.soft)
             Spacer()
             if !quick.isEmpty {
                 Button(all ? tr("Tanlovni oliş") : !group.sets.isEmpty ? tr("Ortiqçasini tanlaş") : quick.count == group.items.count ? tr("Hammasini tanlaş") : tr("Bexatarlarini tanlaş")) { model.toggleQuick(in: group) }
-                    .buttonStyle(.plain)
-                    .font(.ui(12))
-                    .foregroundStyle(.secondary)
+                    .buttonStyle(.words)
+                    .font(.ui(.note))
             }
-            Text(Format.size(group.size)).font(.ui(13, .semibold, digits: true)).frame(minWidth: 72, alignment: .trailing)
+            Text(Format.size(group.size)).font(.ui(.body, .semibold, digits: true)).frame(minWidth: 84, alignment: .trailing)
         }
         .padding(.horizontal, 20)
-        .frame(height: 42)
+        .frame(height: 46)
         .background(scheme == .dark ? Color(red: 0.090, green: 0.108, blue: 0.170) : Color(red: 0.975, green: 0.977, blue: 0.982))
     }
 }
@@ -354,9 +353,9 @@ struct AppRow: View {
                 Tick(isOn: on, enabled: app.app.verdict != .blocked)
                 Image(nsImage: NSWorkspace.shared.icon(forFile: app.app.url.path)).resizable().frame(width: 32, height: 32)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(app.app.name).font(.ui(13, .medium)).lineLimit(1)
+                    Text(app.app.name).font(.ui(.body, .medium)).lineLimit(1)
                     Text(app.app.verdict == .blocked ? app.app.note.text : app.leftovers.isEmpty ? tr("Qoldiq topilmadi") : tr("\(app.leftovers.count) ta qoldiq, \(Format.size(app.total - app.app.size))"))
-                        .font(.ui(12)).foregroundStyle(.secondary)
+                        .font(.ui(.note)).foregroundStyle(.soft)
                 }
                 Spacer(minLength: 12)
                 if !app.leftovers.isEmpty {
@@ -364,12 +363,12 @@ struct AppRow: View {
                         Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
                             .rotationEffect(.degrees(open ? 90 : 0)).frame(width: 28, height: 28).contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel(tr("Qoldiqlarni körsatiş"))
+                    .buttonStyle(.plain).foregroundStyle(.soft).accessibilityLabel(tr("Qoldiqlarni körsatiş"))
                 }
-                Text(Format.size(app.total)).font(.ui(13, .medium, digits: true)).frame(width: 72, alignment: .trailing)
+                Text(Format.size(app.total)).font(.ui(.body, .medium, digits: true)).frame(width: 84, alignment: .trailing)
             }
             .padding(.horizontal, 12)
-            .frame(height: 54)
+            .frame(height: 60)
             .contentShape(Rectangle())
             .modifier(RowBackground(hovering: hovering))
             .onHover { hovering = $0 }
@@ -379,13 +378,13 @@ struct AppRow: View {
                 ForEach(app.leftovers) { item in
                     HStack(spacing: 10) {
                         Tick(isOn: model.selection.contains(item.id), enabled: item.verdict != .blocked)
-                        Text(item.name).font(.ui(12)).lineLimit(1).truncationMode(.middle)
-                        Text(item.note.text).font(.ui(11)).foregroundStyle(.secondary)
+                        Text(item.name).font(.ui(.note)).lineLimit(1).truncationMode(.middle)
+                        Text(item.note.text).font(.ui(.small)).foregroundStyle(.soft)
                         Spacer()
-                        Text(Format.size(item.size)).font(.ui(12, digits: true)).foregroundStyle(.secondary)
+                        Text(Format.size(item.size)).font(.ui(.note, digits: true)).foregroundStyle(.soft)
                     }
                     .padding(.leading, 66).padding(.trailing, 20)
-                    .frame(height: 32)
+                    .frame(height: 38)
                     .contentShape(Rectangle())
                     .onTapGesture { model.toggle(item) }
                 }
@@ -449,12 +448,12 @@ struct HomeRow: View {
                     .foregroundStyle(Palette(model.section.style).mark(scheme))
                     .frame(width: 30)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(model.section.title).font(.ui(15, .semibold))
-                    Text(detail).font(.ui(12)).foregroundStyle(.secondary).lineLimit(1)
+                    Text(model.section.title).font(.ui(.lead, .semibold))
+                    Text(detail).font(.ui(.note)).foregroundStyle(.soft).lineLimit(1)
                 }
                 Spacer()
                 BigSize(bytes: model.found, size: 24)
-                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(.tertiary)
+                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(.faint)
                     .offset(x: hovering ? 3 : 0)
             }
             .padding(.horizontal, 24)

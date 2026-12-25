@@ -41,17 +41,17 @@ private struct HistoryHeader: View {
     var body: some View {
         let h = app.history
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: DisplayType.lineGap(31)) {
+            VStack(alignment: .leading, spacing: DisplayType.lineGap(28)) {
                 ForEach(HistoryText.headline(h.answer, isTraced: isTraced(h)), id: \.self) { line in
-                    Text(line).display(31).lineLimit(1).minimumScaleFactor(0.55)
+                    Text(line).display(.large).lineLimit(1).minimumScaleFactor(0.55)
                 }
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
             Text(HistoryText.story(h.forecast))
-                .font(.ui(13))
+                .font(.ui(.body))
                 .lineSpacing(2)
-                .foregroundStyle(isNear(h.forecast) ? AnyShapeStyle(Warn()) : AnyShapeStyle(.secondary))
+                .foregroundStyle(isNear(h.forecast) ? AnyShapeStyle(Warn()) : AnyShapeStyle(.soft))
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 9)
             HStack(spacing: 14) {
@@ -60,14 +60,14 @@ private struct HistoryHeader: View {
                         ProgressView().controlSize(.mini)
                         Text(tr("Bugungi holat ölçanyapti"))
                     }
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.soft)
                     .transition(.opacity)
                 } else {
-                    Button(tr("Qayta tekşiriş")) { app.refreshHistory(always: true) }.buttonStyle(.link).foregroundStyle(.primary)
+                    Button(tr("Qayta tekşiriş")) { app.refreshHistory(always: true) }.buttonStyle(.words)
                 }
                 HistoryBell()
             }
-            .font(.ui(13))
+            .font(.ui(.body))
             .padding(.top, 8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -138,11 +138,11 @@ private struct DayTag: View {
     let column: Ribbon.Column
     var body: some View {
         HStack(spacing: 8) {
-            Text(HistoryText.name(column.day)).foregroundStyle(.secondary)
+            Text(HistoryText.name(column.day)).foregroundStyle(.soft)
             if column.added > 0 || column.removed == 0 { Text(HistoryText.added(column.added)).fontWeight(.semibold) }
-            if column.removed > 0 { Text(HistoryText.removed(column.removed)).foregroundStyle(.secondary) }
+            if column.removed > 0 { Text(HistoryText.removed(column.removed)).foregroundStyle(.soft) }
         }
-        .font(.ui(12, .medium, digits: true))
+        .font(.ui(.note, .medium, digits: true))
         .lineLimit(1)
         .fixedSize()
         .contentTransition(.numericText())
@@ -175,7 +175,7 @@ private struct RibbonDates: View {
             label(tr("bugun"), at: frame.x(last), isStrong: true)
             if let beam = frame.beam, let ahead = frame.ahead {
                 Text(HistoryText.beam(today + ahead))
-                    .font(.ui(11, .semibold))
+                    .font(.ui(.small, .semibold))
                     .foregroundStyle(Warn())
                     .fixedSize()
                     .modifier(Centered(x: beam, from: frame.right + 30, to: frame.size.width - RibbonFrame.side + 6))
@@ -187,8 +187,8 @@ private struct RibbonDates: View {
     }
     private func label(_ s: String, at x: CGFloat, isStrong: Bool = false) -> some View {
         Text(s)
-            .font(.ui(11, isStrong ? .semibold : .regular))
-            .foregroundStyle(isStrong ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+            .font(.ui(.small, isStrong ? .semibold : .regular))
+            .foregroundStyle(isStrong ? AnyShapeStyle(.primary) : AnyShapeStyle(.soft))
             .fixedSize()
             .modifier(Centered(x: x, from: 0, to: frame.size.width))
     }
@@ -204,32 +204,32 @@ private struct HistoryList: View {
         let rows = model.rows, most = max(1, rows.first?.added ?? 1)
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Text(model.picked.map { HistoryText.name($0).capitalizedFirst } ?? HistoryText.lastMonth).font(.ui(13, .semibold)).contentTransition(.opacity)
+                Text(model.picked.map { HistoryText.name($0).capitalizedFirst } ?? HistoryText.lastMonth).font(.ui(.body, .semibold)).contentTransition(.opacity)
                 if let seam = traced, model.picked == nil {
-                    Text(HistoryText.restored(until: seam)).font(.ui(12)).foregroundStyle(.secondary).lineLimit(1).help(HistoryText.traced(until: seam))
+                    Text(HistoryText.restored(until: seam)).font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).help(HistoryText.traced(until: seam))
                 }
                 if model.picked != nil {
-                    Button(HistoryText.all) { withAnimation(.snappy(duration: 0.25)) { model.picked = nil } }.buttonStyle(.link).font(.ui(12)).foregroundStyle(.secondary)
+                    Button(HistoryText.all) { withAnimation(.snappy(duration: 0.25)) { model.picked = nil } }.buttonStyle(.words).font(.ui(.note))
                 }
                 Spacer(minLength: 8)
                 let added = rows.reduce(0) { $0 + $1.added }, removed = rows.reduce(0) { $0 + $1.removed }
-                if added > 0 { Text(HistoryText.added(added)).font(.ui(13, .semibold, digits: true)) }
-                if removed > 0 { Text(HistoryText.removed(removed)).font(.ui(13, digits: true)).foregroundStyle(.secondary) }
+                if added > 0 { Text(HistoryText.added(added)).font(.ui(.body, .semibold, digits: true)) }
+                if removed > 0 { Text(HistoryText.removed(removed)).font(.ui(.body, digits: true)).foregroundStyle(.soft) }
             }
             .padding(.horizontal, 20)
             .frame(height: 42)
             Divider().opacity(0.6)
             if rows.isEmpty {
-                Text(HistoryText.nothing).font(.ui(13)).foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
+                Text(HistoryText.nothing).font(.ui(.body)).foregroundStyle(.soft).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(rows) { HistoryRow(model: model, sum: $0, most: most) }
                         if let seam = traced {
                             Text(HistoryText.traced(until: seam))
-                                .font(.ui(12))
+                                .font(.ui(.note))
                                 .lineSpacing(2)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.soft)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(.horizontal, 20)
@@ -264,8 +264,8 @@ private struct HistoryRow: View {
         HStack(spacing: 12) {
             Cypress().fill(color).frame(width: 11, height: 22).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                Text(HistoryText.name(sum.owner)).font(.ui(13, .medium)).lineLimit(1).truncationMode(.middle)
-                Text(detail).font(.ui(11)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                Text(HistoryText.name(sum.owner)).font(.ui(.body, .medium)).lineLimit(1).truncationMode(.middle)
+                Text(detail).font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).truncationMode(.middle)
             }
             Spacer(minLength: 8)
             if hovering {
@@ -276,7 +276,7 @@ private struct HistoryRow: View {
                             Text(cleaner.title)
                             Image(systemName: "arrow.right").font(.system(size: 10, weight: .semibold))
                         }
-                        .font(.ui(12, .medium))
+                        .font(.ui(.note, .medium))
                         .padding(.horizontal, 10)
                         .frame(height: 24)
                         .background(.primary.opacity(0.07), in: Capsule())
@@ -287,15 +287,15 @@ private struct HistoryRow: View {
                 }
             }
             VStack(alignment: .trailing, spacing: 1) {
-                if sum.added > 0 { Text(HistoryText.added(sum.added)).font(.ui(13, .medium, digits: true)) }
+                if sum.added > 0 { Text(HistoryText.added(sum.added)).font(.ui(.body, .medium, digits: true)) }
                 if sum.removed > 0 {
-                    Text(HistoryText.removed(sum.removed)).font(.ui(sum.added > 0 ? 11 : 13, digits: true)).foregroundStyle(.secondary)
+                    Text(HistoryText.removed(sum.removed)).font(.ui(sum.added > 0 ? .small : .body, digits: true)).foregroundStyle(.soft)
                 }
             }
             .fixedSize()
         }
         .padding(.horizontal, 12)
-        .frame(height: 46)
+        .frame(height: 52)
         .contentShape(Rectangle())
         .modifier(RowBackground(hovering: hovering))
         .onHover { inside in
@@ -351,9 +351,8 @@ private struct HistoryBell: View {
                 Image(systemName: watch.warns ? "bell.fill" : "bell").font(.system(size: 11, weight: .medium))
                 Text(tr("Ogohlantiriş"))
             }
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .popover(isPresented: $shown, arrowEdge: .bottom) { FillingSwitch().frame(width: 290, alignment: .leading).padding(20) }
+        .buttonStyle(.words)
+        .popover(isPresented: $shown, arrowEdge: .bottom) { FillingSwitch().frame(width: 310, alignment: .leading).padding(20) }
     }
 }

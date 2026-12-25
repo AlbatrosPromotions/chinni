@@ -1,87 +1,83 @@
-import ChinniCore
-import CoreText
+import AppKit
 import SwiftUI
 
-/// Red Hat draws Uzbek and English. It has no Cyrillic, so in Russian its nearest relatives take over the whole text:
-/// two families side by side in one sentence would show. All four have Ö Ğ Ş Ç ʼ and, with `tnum`, digits of equal width.
-/// If a file is missing the system font takes over.
-@MainActor enum Typeface {
-    enum Role { case display, ui }
-
-    private static let latin = (display: load("RedHatDisplay"), ui: load("RedHatText"))
-    private static let cyrillic = (display: load("Montserrat"), ui: load("GoogleSans"))
-    static var isCyrillic: Bool { Language.current == .ru }
-
-    private static func load(_ name: String) -> CTFontDescriptor? {
-        folder.flatMap { CTFontManagerCreateFontDescriptorsFromURL($0.appending(path: "\(name).ttf") as CFURL) as? [CTFontDescriptor] }?.first
-    }
-
-    private static var folder: URL? {
-        #if DEBUG
-        // `swift build` makes a bare binary, so read the fonts from the repository.
-        URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Resources/Fonts").standardizedFileURL
-        #else
-        BarControl.resources.appending(path: "Fonts")
-        #endif
-    }
-
-    /// `digits` gives equal-width digits, for figures that count or stand in a column. Elsewhere the natural widths look better.
-    static func font(_ role: Role, cyrillic isCyrillic: Bool, size: CGFloat, weight: Double, digits: Bool) -> CTFont? {
-        let pair = isCyrillic ? cyrillic : latin
-        guard let base = role == .display ? pair.display : pair.ui else { return nil }
-        var attributes = settings(weight, digits: digits)
-        // Russian file names inside Uzbek or English text.
-        if !isCyrillic, let other = role == .display ? cyrillic.display : cyrillic.ui {
-            attributes[kCTFontCascadeListAttribute] = [CTFontDescriptorCreateCopyWithAttributes(other, settings(weight, digits: digits) as CFDictionary)]
-        }
-        return CTFontCreateWithFontDescriptor(CTFontDescriptorCreateCopyWithAttributes(base, attributes as CFDictionary), size, nil)
-    }
-
-    private static func settings(_ weight: Double, digits: Bool) -> [CFString: Any] {
-        let wght = 0x7767_6874 // 'wght'
-        return [
-            kCTFontVariationAttribute: [wght: weight],
-            kCTFontFeatureSettingsAttribute: [digits ? "tnum" : "pnum", "lnum"].map {
-                [kCTFontOpenTypeFeatureTag: $0, kCTFontOpenTypeFeatureValue: 1] as [CFString: Any]
-            },
-        ]
-    }
+/// The five sizes of text. The Mac's own typeface draws all of it, in every language: it is cut for small sizes and spaces each size by itself.
+/// Nothing is smaller than `small`, and a new size has to take the place of one of these.
+enum TextSize: CGFloat {
+    /// Side notes in narrow places: a tile, a key hint.
+    case small = 12
+    /// What explains the line above it.
+    case note = 13
+    /// Names, rows, buttons.
+    case body = 14
+    /// The one line a block is about.
+    case strong = 15
+    case lead = 16
 }
 
-/// How headings and big figures are set. Large letters need less space between them than small ones, and less weight.
-@MainActor enum DisplayType {
-    private static let lineHeight = 1.1
-    /// Montserrat's letters are wider than Red Hat's, so they are set a little smaller.
-    private static func scale(_ isCyrillic: Bool) -> CGFloat { isCyrillic ? 0.95 : 1.03 }
+/// The five sizes of headings and big figures.
+enum DisplaySize: CGFloat { case small = 18, medium = 22, large = 28, huge = 34, giant = 42 }
 
-    static func font(_ size: CGFloat, digits: Bool, isCyrillic: Bool = Typeface.isCyrillic) -> CTFont {
-        if let font = Typeface.font(.display, cyrillic: isCyrillic, size: size * scale(isCyrillic), weight: size < 30 ? 540 : 440, digits: digits) { return font }
-        return digits ? NSFont.monospacedDigitSystemFont(ofSize: size, weight: .medium) : NSFont.systemFont(ofSize: size, weight: .medium)
+enum DisplayType {
+    static func font(_ size: CGFloat, digits: Bool) -> NSFont {
+        digits ? .monospacedDigitSystemFont(ofSize: size, weight: .semibold) : .systemFont(ofSize: size, weight: .semibold)
     }
-    static func tracking(_ size: CGFloat, isCyrillic: Bool = Typeface.isCyrillic) -> CGFloat { size * scale(isCyrillic) * (size < 30 ? -0.016 : -0.026) }
-
-    /// Spacing for a stack of single lines, so that they sit `lineHeight` apart whatever leading the font carries.
+    /// Spacing for a stack of single lines, so that they sit closer than the font itself would set them.
     static func lineGap(_ size: CGFloat) -> CGFloat {
         let f = font(size, digits: false)
-        return size * scale(Typeface.isCyrillic) * lineHeight - (CTFontGetAscent(f) + CTFontGetDescent(f) + CTFontGetLeading(f)).rounded(.up)
+        return size * 1.16 - (f.ascender - f.descender + f.leading).rounded(.up)
     }
 }
 
-enum UIWeight: Double { case regular = 400, medium = 500, semibold = 600 }
-
-@MainActor extension Font {
-    /// Everything except headings and big figures.
-    static func ui(_ size: CGFloat, _ weight: UIWeight = .regular, digits: Bool = false) -> Font {
-        if let font = Typeface.font(.ui, cyrillic: Typeface.isCyrillic, size: size, weight: weight.rawValue, digits: digits) { return Font(font) }
-        let plain = Font.system(size: size, weight: weight == .semibold ? .semibold : weight == .medium ? .medium : .regular)
-        return digits ? plain.monospacedDigit() : plain
+extension Font {
+    /// Everything except headings and big figures. `digits` gives equal-width digits, for figures that count or stand in a column.
+    static func ui(_ size: TextSize, _ weight: Weight = .regular, digits: Bool = false) -> Font { ui(fitting: size.rawValue, weight, digits: digits) }
+    /// Only where the place decides the size, such as a piece of the disk map.
+    static func ui(fitting size: CGFloat, _ weight: Weight = .regular, digits: Bool = false) -> Font {
+        let font = Font.system(size: size, weight: weight)
+        return digits ? font.monospacedDigit() : font
     }
 }
 
 extension View {
-    /// Headings, the name and the big sizes. The app's own name looks the same in every language.
-    func display(_ size: CGFloat, digits: Bool = false, isName: Bool = false) -> some View {
-        let isCyrillic = Typeface.isCyrillic && !isName
-        return font(Font(DisplayType.font(size, digits: digits, isCyrillic: isCyrillic))).tracking(DisplayType.tracking(size, isCyrillic: isCyrillic))
+    func display(_ size: DisplaySize, digits: Bool = false) -> some View { display(fitting: size.rawValue, digits: digits) }
+    /// Only for a heading that gives way in a small window.
+    func display(fitting size: CGFloat, digits: Bool = false) -> some View { font(Font(DisplayType.font(size, digits: digits))) }
+}
+
+/// Greys for words that come second. The Mac's own `.secondary` is see-through and too pale for text this small, so words never use it.
+struct Grey: ShapeStyle {
+    /// Light and dark, from 0 (black) to 1 (white); the second pair is for whoever asked macOS for more contrast.
+    let light: Double, dark: Double, strongLight: Double, strongDark: Double
+    func resolve(in e: EnvironmentValues) -> Color {
+        let isStrong = e.colorSchemeContrast == .increased
+        let v = e.colorScheme == .dark ? (isStrong ? strongDark : dark) : (isStrong ? strongLight : light)
+        // A breath of the blue of the room.
+        return Color(red: v - 0.012, green: v, blue: v + 0.032)
     }
 }
+extension ShapeStyle where Self == Grey {
+    /// Explanations, units, dates.
+    static var soft: Grey { Grey(light: 0.355, dark: 0.705, strongLight: 0.22, strongDark: 0.86) }
+    /// Key hints and marks that only accompany something.
+    static var faint: Grey { Grey(light: 0.445, dark: 0.585, strongLight: 0.32, strongDark: 0.76) }
+}
+
+/// Words that do something. They have the colour of the buttons, so nobody takes them for plain text.
+struct WordButtonStyle: ButtonStyle {
+    @Environment(\.palette) private var palette
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var hovering = false
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .fontWeight(.medium)
+            // Nearer to white in the dark, where the deep glazes of some sections would sink into the room.
+            .foregroundStyle(scheme == .dark ? palette.bright.mix(with: .white, by: 0.4) : palette.glaze)
+            .underline(hovering)
+            .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.6 : 1)
+            .contentShape(Rectangle())
+            .onHover { hovering = $0 }
+    }
+}
+extension ButtonStyle where Self == WordButtonStyle { static var words: WordButtonStyle { .init() } }

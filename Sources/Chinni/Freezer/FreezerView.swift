@@ -11,7 +11,7 @@ struct FreezerView: View {
         VStack(spacing: 0) {
             if f.inside.isEmpty, f.projects == nil {
                 // Nobody has looked for projects yet, so there is no number to show.
-                Text(tr("Muzda loyiha qolmadi")).display(32).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 50).padding(.bottom, 20).padding(.trailing, 230)
+                Text(tr("Muzda loyiha qolmadi")).display(.large).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 50).padding(.bottom, 20).padding(.trailing, 230)
             } else {
                 ResultsHeader(bytes: f.inside.isEmpty ? gain(f) : f.saved, caption: caption(f), rescan: f.projects == nil ? nil : { app.scan(.freezer) })
             }
@@ -54,16 +54,16 @@ struct FreezerView: View {
 
     private var nothing: some View {
         VStack(spacing: 8) {
-            Text(tr("Muzlatadigan loyiha yöq")).display(26)
-            Text(tr("Git yoki loyiha fayli bor, 5 MB dan katta papkalar qidirildi.")).font(.ui(13)).foregroundStyle(.secondary)
+            Text(tr("Muzlatadigan loyiha yöq")).display(.large)
+            Text(tr("Git yoki loyiha fayli bor, 5 MB dan katta papkalar qidirildi.")).font(.ui(.body)).foregroundStyle(.soft)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func invitation(_ m: SectionModel) -> some View {
         VStack(spacing: 0) {
-            Text(tr("Yana qaysi loyihalar uxlab yotibdi?")).display(26)
-            Text(m.notice?.text ?? tr("Uzoq vaqt oçilmaganlarini topib, qança joy böşaşini aytaman.")).font(.ui(13)).foregroundStyle(.secondary).padding(.top, 8)
+            Text(tr("Yana qaysi loyihalar uxlab yotibdi?")).display(.large)
+            Text(m.notice?.text ?? tr("Uzoq vaqt oçilmaganlarini topib, qança joy böşaşini aytaman.")).font(.ui(.body)).foregroundStyle(.soft).padding(.top, 8)
             Button(tr("Tekşiriş")) { app.scan(.freezer) }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction).padding(.top, 22)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -129,17 +129,17 @@ private struct AgeHeader: View {
     var body: some View {
         let free = group.items.filter { $0.blocked == nil }, all = !free.isEmpty && free.allSatisfy { app.freezer.selection.contains($0.id) }
         HStack(spacing: 10) {
-            Text(group.id.title.text).font(.ui(13, .semibold))
-            Text(tr("\(group.items.count) ta")).font(.ui(12)).foregroundStyle(.secondary)
+            Text(group.id.title.text).font(.ui(.body, .semibold))
+            Text(tr("\(group.items.count) ta")).font(.ui(.note)).foregroundStyle(.soft)
             Spacer()
             // What is in use lately is chosen one by one.
             if group.id != .recent, !free.isEmpty {
-                Button(all ? tr("Tanlovni oliş") : tr("Hammasini tanlaş")) { app.freezer.toggle(group) }.buttonStyle(.plain).font(.ui(12)).foregroundStyle(.secondary)
+                Button(all ? tr("Tanlovni oliş") : tr("Hammasini tanlaş")) { app.freezer.toggle(group) }.buttonStyle(.words).font(.ui(.note))
             }
-            Text(Format.size(group.items.reduce(0) { $0 + $1.size })).font(.ui(13, .semibold, digits: true)).frame(minWidth: 72, alignment: .trailing)
+            Text(Format.size(group.items.reduce(0) { $0 + $1.size })).font(.ui(.body, .semibold, digits: true)).frame(minWidth: 84, alignment: .trailing)
         }
         .padding(.horizontal, 20)
-        .frame(height: 42)
+        .frame(height: 46)
         .background(scheme == .dark ? Color(red: 0.090, green: 0.108, blue: 0.170) : Color(red: 0.975, green: 0.977, blue: 0.982))
     }
 }
@@ -154,22 +154,22 @@ private struct ProjectRow: View {
         HStack(spacing: 13) {
             Tick(isOn: on, enabled: item.blocked == nil)
             VStack(alignment: .leading, spacing: 2) {
-                Text(item.name).font(.ui(13, .medium)).lineLimit(1).truncationMode(.middle)
+                Text(item.name).font(.ui(.body, .medium)).lineLimit(1).truncationMode(.middle)
                 Text(item.blocked?.text ?? [item.kind, item.place].compactMap { $0 }.joined(separator: " · "))
-                    .font(.ui(12)).foregroundStyle(item.blocked == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Warn())).lineLimit(1).truncationMode(.middle)
+                    .font(.ui(.note)).foregroundStyle(item.blocked == nil ? AnyShapeStyle(.soft) : AnyShapeStyle(Warn())).lineLimit(1).truncationMode(.middle)
             }
             Spacer(minLength: 12)
             RevealButton(url: item.url).opacity(hovering ? 1 : 0)
-            if let ago = Format.ago(item.lastUsed) { Text(ago).font(.ui(12)).foregroundStyle(.secondary).lineLimit(1).fixedSize().frame(minWidth: 84, alignment: .trailing) }
+            if let ago = Format.ago(item.lastUsed) { Text(ago).font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).fixedSize().frame(minWidth: 84, alignment: .trailing) }
             VStack(alignment: .trailing, spacing: 2) {
-                Text(Format.size(item.size)).font(.ui(13, .medium, digits: true))
-                if item.blocked == nil { Text(tr("muzda ~\(Format.size(item.frozenSize))")).font(.ui(11, digits: true)).foregroundStyle(.secondary) }
+                Text(Format.size(item.size)).font(.ui(.body, .medium, digits: true))
+                if item.blocked == nil { Text(tr("muzda ~\(Format.size(item.frozenSize))")).font(.ui(.small, digits: true)).foregroundStyle(.soft) }
             }
             .lineLimit(1).fixedSize()
             .frame(minWidth: 104, alignment: .trailing)
         }
         .padding(.horizontal, 12)
-        .frame(height: 52)
+        .frame(height: 56)
         .contentShape(Rectangle())
         .modifier(RowBackground(hovering: hovering))
         .onHover { hovering = $0 }
@@ -191,9 +191,9 @@ private struct FreezeBar: View {
         let isTight = !picked.isEmpty && (app.disk?.free ?? .max) < need
         HStack {
             VStack(alignment: .leading, spacing: 1) {
-                Text(picked.isEmpty ? tr("Heç narsa tanlanmagan") : tr("Taxminan \(Format.size(gain)) böşaydi")).font(.ui(14, .semibold, digits: true)).contentTransition(.numericText())
+                Text(picked.isEmpty ? tr("Heç narsa tanlanmagan") : tr("Taxminan \(Format.size(gain)) böşaydi")).font(.ui(.strong, .semibold, digits: true)).contentTransition(.numericText())
                 Text(isTight ? tr("Avval \(Format.size(need)) böş joy kerak: nusxa asli turganda yoziladi") : tr("\(picked.count) ta loyiha, asli tekşiruvdan keyin Savatga köçadi"))
-                    .font(.ui(12)).foregroundStyle(isTight ? AnyShapeStyle(Warn()) : AnyShapeStyle(.secondary))
+                    .font(.ui(.note)).foregroundStyle(isTight ? AnyShapeStyle(Warn()) : AnyShapeStyle(.soft))
                     .opacity(picked.isEmpty ? 0 : 1)
             }
             Spacer()
@@ -215,7 +215,7 @@ private struct FreezeSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(tr("\(items.count) ta loyiha muzlatilsinmi?")).display(24)
+            Text(tr("\(items.count) ta loyiha muzlatilsinmi?")).display(.medium)
             VStack(alignment: .leading, spacing: 11) {
                 stage("archivebox", tr("Loyiha siqilib, bitta faylga joylanadi: git tarixi, saqlanmagan işlar, ruxsatlar va havolalar bilan."))
                 stage("checkmark.seal", tr("Fayl diskdan qayta öqiladi va asli bilan baytma-bayt soliştiriladi."))
@@ -227,12 +227,12 @@ private struct FreezeSheet: View {
                     ForEach(items) { p in
                         HStack(spacing: 10) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(p.name).font(.ui(13, .medium)).lineLimit(1).truncationMode(.middle)
-                                Text(p.place).font(.ui(11)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                                Text(p.name).font(.ui(.body, .medium)).lineLimit(1).truncationMode(.middle)
+                                Text(p.place).font(.ui(.small)).foregroundStyle(.soft).lineLimit(1).truncationMode(.middle)
                             }
                             Spacer()
-                            if p.age == .recent { Text(tr("Yaqinda işlatilgan")).font(.ui(11)).foregroundStyle(Warn()) }
-                            Text("\(Format.size(p.size)) → ~\(Format.size(p.frozenSize))").font(.ui(12, digits: true)).foregroundStyle(.secondary).lineLimit(1).fixedSize()
+                            if p.age == .recent { Text(tr("Yaqinda işlatilgan")).font(.ui(.small)).foregroundStyle(Warn()) }
+                            Text("\(Format.size(p.size)) → ~\(Format.size(p.frozenSize))").font(.ui(.note, digits: true)).foregroundStyle(.soft).lineLimit(1).fixedSize()
                         }
                         .padding(.horizontal, 14).frame(height: 48)
                     }
@@ -256,7 +256,7 @@ private struct FreezeSheet: View {
     private func stage(_ symbol: String, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Image(systemName: symbol).font(.system(size: 13, weight: .medium)).foregroundStyle(palette.mark(scheme)).frame(width: 20)
-            Text(text).font(.ui(13)).foregroundStyle(.secondary).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+            Text(text).font(.ui(.body)).foregroundStyle(.soft).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -267,18 +267,18 @@ struct FreezingView: View {
     var body: some View {
         let f = app.freezer
         UnderPlate {
-            Text(f.current?.name ?? tr("Muzladi")).display(34).lineLimit(1).truncationMode(.middle).minimumScaleFactor(0.7).contentTransition(.opacity)
-            Text(f.isStopping ? tr("Töxtatilmoqda") : what(f.step)).font(.ui(13)).foregroundStyle(.secondary).padding(.top, 8).contentTransition(.opacity).opacity(f.current == nil ? 0 : 1)
+            Text(f.current?.name ?? tr("Muzladi")).display(.huge).lineLimit(1).truncationMode(.middle).minimumScaleFactor(0.7).contentTransition(.opacity)
+            Text(f.isStopping ? tr("Töxtatilmoqda") : what(f.step)).font(.ui(.body)).foregroundStyle(.soft).padding(.top, 8).contentTransition(.opacity).opacity(f.current == nil ? 0 : 1)
             HStack(spacing: 12) {
                 GeometryReader { g in
                     Capsule().fill(.primary.opacity(0.10)).overlay(alignment: .leading) { Capsule().fill(Palette(.freezer).glaze.gradient).frame(width: max(4, g.size.width * f.share)) }
                 }
                 .frame(width: 230, height: 4)
-                Text(f.share.formatted(.percent.precision(.fractionLength(0)).locale(Format.locale))).font(.ui(12, .medium, digits: true)).foregroundStyle(.secondary).frame(width: 44, alignment: .leading)
+                Text(f.share.formatted(.percent.precision(.fractionLength(0)).locale(Format.locale))).font(.ui(.note, .medium, digits: true)).foregroundStyle(.soft).frame(width: 44, alignment: .leading)
             }
             .padding(.top, 18)
             .padding(.leading, 44)
-            Text(tr("\(f.count) tadan \(f.place)-loyiha")).font(.ui(12)).foregroundStyle(.secondary).padding(.top, 8).opacity(f.count > 1 && f.current != nil ? 1 : 0)
+            Text(tr("\(f.count) tadan \(f.place)-loyiha")).font(.ui(.note)).foregroundStyle(.soft).padding(.top, 8).opacity(f.count > 1 && f.current != nil ? 1 : 0)
             Button(tr("Töxtatiş")) { f.stop() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction).disabled(f.isStopping).opacity(f.current == nil ? 0 : 1).padding(.top, 14)
         }
         .animation(.easeInOut(duration: 0.25), value: f.step)
@@ -304,9 +304,9 @@ struct FrozenView: View {
         let o = model.outcome, isBusy = app.freezer.isErasing, waiting = app.freezer.waiting(o)
         GeometryReader { geo in
             VStack(spacing: 0) {
-                Text(title(o)).display(38)
+                Text(title(o)).display(.huge)
                 if !o.removed.isEmpty {
-                    Text(summary(o, waiting)).font(.ui(14)).foregroundStyle(.secondary).multilineTextAlignment(.center).lineSpacing(3).padding(.top, 10)
+                    Text(summary(o, waiting)).font(.ui(.strong)).foregroundStyle(.soft).multilineTextAlignment(.center).lineSpacing(3).padding(.top, 10)
                 }
                 HStack(spacing: 12) {
                     if !waiting.isEmpty {

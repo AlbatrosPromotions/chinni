@@ -197,7 +197,7 @@ private struct SearchField: View {
             HStack(spacing: 10) {
                 TextField(tr("Qidiruv"), text: Binding(get: { search.text }, set: { app.ask($0) }), prompt: Text(Section.search.headline))
                     .textFieldStyle(.plain)
-                    .display(size)
+                    .display(fitting: size)
                     .focused(focused)
                     .tint(palette.mark(scheme))
                     .autocorrectionDisabled()
@@ -208,7 +208,7 @@ private struct SearchField: View {
                         Image(systemName: "xmark").font(.system(size: 12, weight: .semibold)).frame(width: 28, height: 28).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.soft)
                     .accessibilityLabel(tr("Tozalab qayta yoziş"))
                 }
             }
@@ -228,14 +228,14 @@ private struct SearchHints: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(Section.search.intro)
-                .font(.ui(14)).lineSpacing(4).foregroundStyle(.secondary)
+                .font(.ui(.strong)).lineSpacing(4).foregroundStyle(.soft)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 18)
             ForEach(Self.examples, id: \.self) { example in
                 Example(text: example.text) { app.ask(example.text); focus() }
             }
             Text(tr("Yozganingiz va fayl nomlari şu Macʼdan taşqariga çiqmaydi."))
-                .font(.ui(12)).foregroundStyle(.secondary)
+                .font(.ui(.note)).foregroundStyle(.soft)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 20)
         }
@@ -248,14 +248,13 @@ private struct SearchHints: View {
         var body: some View {
             Button(action: action) {
                 HStack(spacing: 8) {
-                    Text(text).font(.ui(13, .medium)).lineLimit(1)
-                    Image(systemName: "arrow.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                    Text(text).font(.ui(.body, .medium)).lineLimit(1)
+                    Image(systemName: "arrow.right").font(.system(size: 10, weight: .semibold))
                         .opacity(hovering ? 1 : 0).offset(x: hovering ? 0 : -5)
                 }
                 .frame(height: 32)
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.words)
             .onHover { hovering = $0 }
             .animation(.easeOut(duration: 0.15), value: hovering)
         }
@@ -312,8 +311,8 @@ private struct PartChips: View {
                 ForEach(parts) { part in
                     Button { app.ask(app.search.text(without: part)) } label: {
                         HStack(spacing: 6) {
-                            Text(part.label).font(.ui(12, .medium, digits: true)).strikethrough(app.search.ignored.contains(part.id))
-                            Image(systemName: "xmark").font(.system(size: 8, weight: .bold)).foregroundStyle(.secondary)
+                            Text(part.label).font(.ui(.note, .medium, digits: true)).strikethrough(app.search.ignored.contains(part.id))
+                            Image(systemName: "xmark").font(.system(size: 8, weight: .bold)).foregroundStyle(.soft)
                         }
                         .padding(.horizontal, 11)
                         .frame(height: 26)
@@ -341,19 +340,19 @@ private struct SearchStatus: View {
         let search = app.search, unread = app.unread
         HStack(spacing: 14) {
             if search.count > 0 {
-                Text(tr("\(search.count) ta topildi, \(Format.size(model.found))")).font(.ui(13, .medium, digits: true)).contentTransition(.numericText())
+                Text(tr("\(search.count) ta topildi, \(Format.size(model.found))")).font(.ui(.body, .medium, digits: true)).contentTransition(.numericText())
             }
             if app.isReading {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small).scaleEffect(0.7)
-                    Text(tr("Mac tekşirilmoqda")).font(.ui(13)).foregroundStyle(.secondary)
+                    Text(tr("Mac tekşirilmoqda")).font(.ui(.body)).foregroundStyle(.soft)
                 }
                 if model.phase == .scanning {
-                    Button(tr("Töxtatiş")) { app.cancel(.search) }.buttonStyle(.link).font(.ui(13)).foregroundStyle(.primary)
+                    Button(tr("Töxtatiş")) { app.cancel(.search) }.buttonStyle(.words).font(.ui(.body))
                 }
             } else if !unread.isEmpty, search.count > 0 {
-                Text(tr("\(unread.map(\.title).joined(separator: ", ")) hali tekşirilmagan")).font(.ui(13)).foregroundStyle(.secondary).lineLimit(1)
-                Button(tr("Tekşiriş")) { app.readForSearch() }.buttonStyle(.link).font(.ui(13)).foregroundStyle(.primary)
+                Text(tr("\(unread.map(\.title).joined(separator: ", ")) hali tekşirilmagan")).font(.ui(.body)).foregroundStyle(.soft).lineLimit(1)
+                Button(tr("Tekşiriş")) { app.readForSearch() }.buttonStyle(.words).font(.ui(.body))
             }
         }
         .frame(height: 20)
@@ -368,21 +367,21 @@ private struct NothingFound: View {
         let unread = !app.unread.isEmpty
         VStack(spacing: 8) {
             if app.isReading || !app.search.isSettled {
-                Text(tr("Qidirilmoqda")).display(26)
-                Text(tr("Topilgani şu yerda körinadi.")).font(.ui(13)).foregroundStyle(.secondary)
+                Text(tr("Qidirilmoqda")).display(.large)
+                Text(tr("Topilgani şu yerda körinadi.")).font(.ui(.body)).foregroundStyle(.soft)
             } else if !app.search.ways.isEmpty || !app.search.nearest.isEmpty {
-                Text(tr("Bunday narsa topilmadi")).display(26)
+                Text(tr("Bunday narsa topilmadi")).display(.large)
                 NearMisses()
             } else if unread {
-                Text(tr("Avval Macʼni körib çiqay")).display(26)
-                Text(tr("Bir marta tekşirilgaç, qidiruv darrov javob beradi. Heç narsa öçmaydi.")).font(.ui(13)).foregroundStyle(.secondary)
+                Text(tr("Avval Macʼni körib çiqay")).display(.large)
+                Text(tr("Bir marta tekşirilgaç, qidiruv darrov javob beradi. Heç narsa öçmaydi.")).font(.ui(.body)).foregroundStyle(.soft)
                 Button(tr("Tekşiriş")) { app.readForSearch() }.buttonStyle(GlazeButtonStyle()).padding(.top, 16)
             } else {
-                Text(tr("Bunday narsa topilmadi")).display(26)
+                Text(tr("Bunday narsa topilmadi")).display(.large)
                 Text(tr("Fayllar faqat nomi, turi, hajmi va vaqti böyiça qidiriladi, içidagi matn qaralmaydi."))
-                    .font(.ui(13)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    .font(.ui(.body)).foregroundStyle(.soft).multilineTextAlignment(.center)
             }
-            if let notice { Text(notice.text).font(.ui(12)).padding(.top, 8) }
+            if let notice { Text(notice.text).font(.ui(.note)).padding(.top, 8) }
         }
         .frame(maxWidth: 460)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -401,9 +400,9 @@ private struct NearMisses: View {
                 row(tr("\(way.part.label) şarti bölmasa, \(way.count) ta topiladi"), tr("Şartni oliş")) { app.ask(search.text(without: way.part)) }
             }
             if search.ways.isEmpty {
-                Text(tr("Şunga öxşaşlari bor:")).font(.ui(13)).foregroundStyle(.secondary)
+                Text(tr("Şunga öxşaşlari bor:")).font(.ui(.body)).foregroundStyle(.soft)
                 ForEach(search.nearest, id: \.self) { name in
-                    Button(name) { app.ask(name) }.buttonStyle(.link).font(.ui(13, .medium)).foregroundStyle(.primary).lineLimit(1)
+                    Button(name) { app.ask(name) }.buttonStyle(.words).font(.ui(.body, .medium)).lineLimit(1)
                 }
             }
             if !app.unread.isEmpty {
@@ -414,8 +413,8 @@ private struct NearMisses: View {
 
     private func row(_ text: String, _ action: String, _ press: @escaping () -> Void) -> some View {
         HStack(spacing: 10) {
-            Text(text).font(.ui(13)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            Button(action, action: press).buttonStyle(.link).font(.ui(13, .medium)).foregroundStyle(.primary).fixedSize()
+            Text(text).font(.ui(.body)).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
+            Button(action, action: press).buttonStyle(.words).font(.ui(.body, .medium)).fixedSize()
         }
     }
 }

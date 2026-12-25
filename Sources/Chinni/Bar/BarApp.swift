@@ -73,7 +73,8 @@ final class BarApp: NSObject, NSApplicationDelegate {
         case .heat: ((panel == nil ? nil : model.vitals?.sensors.chip) ?? model.glance.chip).map(BarText.degrees)
         case .none: nil
         }
-        let font = Typeface.font(.ui, cyrillic: Typeface.isCyrillic, size: 12.5, weight: 500, digits: true).map { $0 as NSFont } ?? .monospacedDigitSystemFont(ofSize: 12.5, weight: .medium)
+        // The size of the clock beside it.
+        let font = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .medium)
         button.attributedTitle = NSAttributedString(string: text.map { " " + $0 } ?? "", attributes: [.font: font, .baselineOffset: 0.5])
         button.setAccessibilityLabel(["Çinni", text].compactMap(\.self).joined(separator: ", "))
     }

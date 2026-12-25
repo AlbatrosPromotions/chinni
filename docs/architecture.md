@@ -13,10 +13,15 @@ Worktree qolishi kerak boʻlsa, ichidagi qayta yigʻiladigan papkalar alohida ta
 ## Hajm
 `BulkMeasure` `ATTR_CMNEXT_PRIVATESIZE` ni oʻqiydi: APFS klonlari bilan umumiy bloklar sanalmaydi. Koʻrsatilgan son kafolatlangan eng kam miqdor. `du` koʻproq koʻrsatadi.
 
-## Shriftlar
-Red Hat Display (sarlavha, katta raqam) va Red Hat Text (matn), ikkalasi Google Fonts, OFL litsenziyasi `Resources/Fonts` da. Harf oraligʻi, qalinlik va qator oraligʻi `Fonts.swift` dagi `DisplayType` da. Almashtirilsa, yangisida Ö Ğ Ş Ç ʼ harflari va bir xil kenglikdagi raqamlar (`tnum`) boʻlishi shart, aks holda sanayotgan raqam titraydi. Fayllar asl nusxadan bir joyda farq qiladi: aslida `tnum` 9 raqami qalinlik oʻzgarganda kengayib ketardi, shu tuzatilgan (9 ning kengligi hamma qalinlikda 600, `HVAR` olib tashlangan). Buni `FontTests` tekshiradi, Google Fonts'dan qayta yuklansa, xato qaytadi. Sanaydigan va ustundagi raqamga `digits: true`, qolganiga tabiiy kenglik. DEBUG yigʻma shriftni repodan oʻqiydi, tayyor ilova oʻz ichidan. Fayl topilmasa tizim shrifti ishlaydi.
+## Yozuv
+Shrift bitta: macOS ning oʻz shrifti (San Francisco), uch tilda ham. Ilova ichida shrift fayli yoʻq. Bezakli shriftlar (Noto Serif, keyin Red Hat) ikki marta "oʻqish qiyin" deb qaytarilgan.
 
-Red Hatʼda kirill yoʻq. Ruscha oynada butun matn yaqin shriftlarga oʻtadi: sarlavha Montserrat (0,95 kattalikda), matn Google Sans, "Çinni" nomi oʻz holicha. Oʻzbekcha va inglizcha oynada ular faqat kirillcha fayl nomlari uchun ishlaydi. Ikkalasi lotin va kirillga qisqartirilgan nusxa.
+- Oʻlchamlar `Fonts.swift` da nomlangan va boshqasi qoʻshilmaydi: matn uchun beshta (`TextSize`: 12, 13, 14, 15, 16), sarlavha va katta raqam uchun beshta (`DisplaySize`: 18, 22, 28, 34, 42). 12 dan kichik yozuv yoʻq. `fitting:` faqat oʻlchamni joyning oʻzi belgilaganda (xarita boʻlagi, kichik oynadagi sarlavha).
+- Qator nomi `.body`, uning izohi `.note`, tor joydagi izoh `.small`.
+- Kulrang matnga `.soft`, belgi va tugma ishoralariga `.faint`. SwiftUI ning `.secondary` va `.tertiary` ranglari matnga ishlatilmaydi: yorugʻ oynada kontrasti 3,9:1, oʻqish uchun kamida 4,5:1 kerak. `.soft` 5,9:1 dan yuqori. macOS da "kontrastni oshirish" yoqilsa, ikkalasi yana toʻqlashadi.
+- Bosiladigan soʻz `.buttonStyle(.words)`: tugma rangida, sichqoncha tegsa tagiga chiziladi. Oddiy matndek turgan tugma qoʻshilmaydi.
+- Sanaydigan va ustundagi raqamga `digits: true` (bir xil kenglik), aks holda sanayotgan raqam titraydi.
+- GitHub sahifasi rasmlari hali eski shriftda, ularning fayllari `docs/readme/fonts` da.
 
 ## Tillar (`Language`, `Phrase`, `Translations`)
 - Koddagi matn oʻzbekcha va tarjimaning kaliti ham shu. Yangi matn: `tr("…")`, keyin `Translations.swift` ga uch qator (oʻzbekcha, ruscha, inglizcha). Atamalar lugʻati shu fayl boshida. Unutilgan matnni `LanguageTests` topadi.

@@ -1,6 +1,9 @@
 # Tarix
 
 ## Keyingi versiya
+- Oʻqish osonlashdi: butun ilova va menyu qatoridagi panel macOS ning oʻz shriftida, uch tilda bir xil. Eng kichik yozuv 11 dan 12 ga, roʻyxatdagi nomlar 13 dan 14 ga oʻsdi, izohlar ancha toʻqlashdi, qatorlar orasi kengaydi. Oʻlchamlar 21 xildan 10 taga tushdi.
+- Bosiladigan soʻzlar (Qayta tekshirish, Hammasini tanlash, Ogohlantirish) endi tugma rangida, oddiy matndan ajralib turadi. Paneldagi kataklarda ichkariga olib kiradigan belgi doim koʻrinadi.
+- "Keraksiz fayllar"da har qatorda takrorlanadigan "bugun" olib tashlandi. Panelda sahifa matni ortidan lagan koʻrinib turmaydi.
 - Yangilanish oynasi: necha MB dan qanchasi yuklangani, foizi, tezligi va qolgan vaqti koʻrinadi. Ostida uch bosqich: yuklash, faylni tekshirish, oʻrnatish. Internet jim qolsa yoki tozalash tugashi kutilsa, oyna buni aytadi. Yuklanadigan hajm rozilikdan oldin ham yozilgan.
 
 ## 0.7.1 (2026-12-25)

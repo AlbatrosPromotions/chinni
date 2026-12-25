@@ -295,18 +295,18 @@ struct WatchSwitch: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Toggle(isOn: Binding(get: { watch.isOn }, set: { watch.set($0) })) {
-                Text(tr("Worktreeʼlar yiğilsa, ogohlantirsin")).font(.ui(13, .medium)).padding(.trailing, 4)
+                Text(tr("Worktreeʼlar yiğilsa, ogohlantirsin")).font(.ui(.body, .medium)).padding(.trailing, 4)
             }
             .toggleStyle(.switch)
             .controlSize(.small)
             .tint(palette.mark(scheme))
             Text(detail)
-                .font(.ui(12))
+                .font(.ui(.note))
                 .lineSpacing(2)
-                .foregroundStyle(watch.problem == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Warn()))
+                .foregroundStyle(watch.problem == nil ? AnyShapeStyle(.soft) : AnyShapeStyle(Warn()))
                 .fixedSize(horizontal: false, vertical: true)
             if watch.problem == .notifications || watch.problem == .background {
-                Button(tr("Sozlamani oçiş")) { watch.openSettings() }.buttonStyle(.link).font(.ui(12)).foregroundStyle(.primary)
+                Button(tr("Sozlamani oçiş")) { watch.openSettings() }.buttonStyle(.words).font(.ui(.note))
             }
         }
     }
@@ -341,8 +341,8 @@ struct FillingSwitch: View {
                  tr("Ikki hafta qolganda bitta xabar keladi: neça kun qolgani va kim eng köp joy olayotgani. Haftasiga köpi bilan bir marta."))
             if let problem = watch.trouble {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(problem).font(.ui(12)).foregroundStyle(Warn()).fixedSize(horizontal: false, vertical: true)
-                    if watch.problem != .place { Button(tr("Sozlamani oçiş")) { watch.openSettings() }.buttonStyle(.link).font(.ui(12)).foregroundStyle(.primary) }
+                    Text(problem).font(.ui(.note)).foregroundStyle(Warn()).fixedSize(horizontal: false, vertical: true)
+                    if watch.problem != .place { Button(tr("Sozlamani oçiş")) { watch.openSettings() }.buttonStyle(.words).font(.ui(.note)) }
                 }
             }
             part(tr("Har kuni yozib borsin"), isOn: Binding(get: { !isOff }, set: { isOff = !$0 }),
@@ -352,11 +352,11 @@ struct FillingSwitch: View {
 
     private func part(_ title: String, isOn: Binding<Bool>, _ detail: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Toggle(isOn: isOn) { Text(title).font(.ui(13, .medium)).padding(.trailing, 4) }
+            Toggle(isOn: isOn) { Text(title).font(.ui(.body, .medium)).padding(.trailing, 4) }
                 .toggleStyle(.switch)
                 .controlSize(.small)
                 .tint(palette.mark(scheme))
-            Text(detail).font(.ui(12)).lineSpacing(2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text(detail).font(.ui(.note)).lineSpacing(2).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -368,14 +368,14 @@ struct WatchOffer: View {
     var body: some View {
         HStack(spacing: 8) {
             if watch.isOn, wasOff {
-                Text(tr("Yaxşi. Yana yiğilib, disk töla boşlasa, aytaman.")).foregroundStyle(.secondary)
+                Text(tr("Yaxşi. Yana yiğilib, disk töla boşlasa, aytaman.")).foregroundStyle(.soft)
             } else if !watch.isOn {
-                Text(watch.problem == nil ? tr("Yana yiğilib ketsa, aytib turaymi?") : tr("macOS ruxsat bermadi.")).foregroundStyle(.secondary)
+                Text(watch.problem == nil ? tr("Yana yiğilib ketsa, aytib turaymi?") : tr("macOS ruxsat bermadi.")).foregroundStyle(.soft)
                 Button(watch.problem == nil ? tr("Ha, ogohlantir") : tr("Sozlamani oçiş")) { watch.problem == nil ? watch.set(true) : watch.openSettings() }
-                    .buttonStyle(.link).foregroundStyle(.primary)
+                    .buttonStyle(.words)
             }
         }
-        .font(.ui(13))
+        .font(.ui(.body))
         .onAppear { wasOff = !watch.isOn }
     }
 }
@@ -389,18 +389,17 @@ struct WatchBell: View {
             Label(tr("Ogohlantiriş"), systemImage: watch.isOn ? "bell.fill" : "bell")
                 .labelStyle(BellLabel())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.words)
         .popover(isPresented: $shown, arrowEdge: .bottom) {
-            WatchSwitch().frame(width: 280, alignment: .leading).padding(20)
+            WatchSwitch().frame(width: 300, alignment: .leading).padding(20)
         }
     }
     private struct BellLabel: LabelStyle {
         func makeBody(configuration: Configuration) -> some View {
             HStack(spacing: 5) {
                 configuration.icon.font(.system(size: 11, weight: .medium))
-                configuration.title.font(.ui(13))
+                configuration.title.font(.ui(.body))
             }
-            .contentShape(Rectangle())
         }
     }
 }

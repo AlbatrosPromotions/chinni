@@ -11,10 +11,10 @@ struct PlanView: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 9) {
                 HStack(spacing: 14) {
-                    Text(a.asked).font(.ui(13)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
-                    Button(tr("Yangi savol")) { a.startOver() }.buttonStyle(.link).font(.ui(13)).foregroundStyle(.primary).fixedSize()
+                    Text(a.asked).font(.ui(.body)).foregroundStyle(.soft).lineLimit(1).truncationMode(.tail)
+                    Button(tr("Yangi savol")) { a.startOver() }.buttonStyle(.words).font(.ui(.body)).fixedSize()
                 }
-                Text(a.plan?.answer ?? "").display(19).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+                Text(a.plan?.answer ?? "").display(.small).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
             }
             .frame(maxWidth: 600, alignment: .leading)
@@ -30,7 +30,7 @@ struct PlanView: View {
                         }
                         if plan.ignored > 0 {
                             Text(tr("Reja röyxatda yöq \(plan.ignored) ta narsani ham tilga oldi. Çinni ularni olib taşladi."))
-                                .font(.ui(12)).foregroundStyle(.secondary).padding(.horizontal, 20).padding(.vertical, 12)
+                                .font(.ui(.note)).foregroundStyle(.soft).padding(.horizontal, 20).padding(.vertical, 12)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
@@ -73,9 +73,9 @@ private struct GoalMeter: View {
                 Text(tr("Hozir \(Format.size(free)) böş, maqsad \(Format.size(goal))"))
                 Spacer()
                 Text(isEnough ? tr("Maqsadga yetadi") : tr("Yana \(Format.size(goal - free - picked)) kerak"))
-                    .font(.ui(12, .semibold, digits: true)).foregroundStyle(isEnough ? AnyShapeStyle(palette.mark(scheme)) : AnyShapeStyle(.primary))
+                    .font(.ui(.note, .semibold, digits: true)).foregroundStyle(isEnough ? AnyShapeStyle(palette.mark(scheme)) : AnyShapeStyle(.primary))
             }
-            .font(.ui(12, digits: true)).foregroundStyle(.secondary).contentTransition(.numericText())
+            .font(.ui(.note, digits: true)).foregroundStyle(.soft).contentTransition(.numericText())
         }
         .animation(.spring(duration: 0.5), value: picked)
         .animation(.spring(duration: 0.5), value: free)
@@ -133,7 +133,7 @@ private struct StepRow: View {
         let on = quick.count { model.selection.contains($0.id) }
         head(size: units.reduce(0) { $0 + $1.size }, tick: isDone ? .done : quick.isEmpty ? .none : .box(on: on > 0, isMixed: on < quick.count)) {
             if units.count > 1 || (units.first.map { if case .item = $0 { false } else { true } } ?? false) {
-                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(.soft)
                     .rotationEffect(.degrees(isOpen ? 90 : 0)).frame(width: 24, height: 24)
             }
         }
@@ -173,18 +173,18 @@ private struct StepRow: View {
             Group {
                 switch tick {
                 case .box(let on, let isMixed): Tick(isOn: on, isMixed: isMixed)
-                case .done: Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(.secondary)
-                case .none: Image(systemName: symbol).font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
+                case .done: Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(.soft)
+                case .none: Image(systemName: symbol).font(.system(size: 13, weight: .medium)).foregroundStyle(.soft)
                 }
             }
             .frame(width: 19)
             VStack(alignment: .leading, spacing: 3) {
-                Text(step.title).font(.ui(14, .semibold)).lineLimit(2)
-                if !step.why.isEmpty { Text(step.why).font(.ui(12)).lineSpacing(2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+                Text(step.title).font(.ui(.strong, .semibold)).lineLimit(2)
+                if !step.why.isEmpty { Text(step.why).font(.ui(.note)).lineSpacing(2).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true) }
             }
             Spacer(minLength: 12)
-            if case .done = tick { Text(tr("Bajarildi")).font(.ui(12, .medium)).foregroundStyle(.secondary) }
-            else if let size { Text(Format.size(size)).font(.ui(14, .semibold, digits: true)).fixedSize() }
+            if case .done = tick { Text(tr("Bajarildi")).font(.ui(.note, .medium)).foregroundStyle(.soft) }
+            else if let size { Text(Format.size(size)).font(.ui(.strong, .semibold, digits: true)).fixedSize() }
             trailing()
         }
         .padding(.horizontal, 12)
@@ -200,10 +200,10 @@ private struct ItemName: View {
     let item: CleanItem
     var body: some View {
         HStack(spacing: 8) {
-            Text(item.fullName).font(.ui(12, .medium)).lineLimit(1).truncationMode(.middle)
+            Text(item.fullName).font(.ui(.note, .medium)).lineLimit(1).truncationMode(.middle)
             NoteLine(item: item)
             Spacer(minLength: 8)
-            if let ago = Format.ago(item.lastUsed) { Text(ago).font(.ui(12)).foregroundStyle(.secondary).fixedSize() }
+            if let ago = Format.ago(item.lastUsed) { Text(ago).font(.ui(.note)).foregroundStyle(.soft).fixedSize() }
             if !item.skipsTrash { RevealButton(url: item.url) }
         }
         .padding(.leading, 52).padding(.trailing, 16).padding(.bottom, 6)
@@ -235,7 +235,7 @@ private struct ServerRow: View {
         ActRow(id: server.process, name: [BarText.name(server), server.project].compactMap(\.self).joined(separator: ", "), detail: BarText.detail(server), memory: server.memory,
                question: BarText.ask([server]), verb: tr("Töxtatiş"), done: tr("Töxtadi")) {
             app.assistant.end(server)
-        } icon: { Image(systemName: "bolt.horizontal").font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary).frame(width: 24) }
+        } icon: { Image(systemName: "bolt.horizontal").font(.system(size: 13, weight: .medium)).foregroundStyle(.soft).frame(width: 24) }
     }
 }
 
@@ -253,15 +253,15 @@ private struct ActRow<Icon: View>: View {
         HStack(spacing: 11) {
             icon
             VStack(alignment: .leading, spacing: 2) {
-                Text(name).font(.ui(13, .medium)).lineLimit(1)
-                if case .said(let p) = act { Text(p.text).font(.ui(12)).foregroundStyle(Warn()).lineLimit(2) }
-                else if let detail { Text(detail).font(.ui(12)).foregroundStyle(.secondary).lineLimit(1) }
+                Text(name).font(.ui(.body, .medium)).lineLimit(1)
+                if case .said(let p) = act { Text(p.text).font(.ui(.note)).foregroundStyle(Warn()).lineLimit(2) }
+                else if let detail { Text(detail).font(.ui(.note)).foregroundStyle(.soft).lineLimit(1) }
             }
             Spacer(minLength: 12)
-            Text(Format.memory(memory)).font(.ui(12, .medium, digits: true)).foregroundStyle(.secondary)
+            Text(Format.memory(memory)).font(.ui(.note, .medium, digits: true)).foregroundStyle(.soft)
             Group {
                 switch act {
-                case .done: Label(done, systemImage: "checkmark").font(.ui(12, .medium)).foregroundStyle(.secondary)
+                case .done: Label(done, systemImage: "checkmark").font(.ui(.note, .medium)).foregroundStyle(.soft)
                 case .busy: ProgressView().controlSize(.small)
                 case nil, .said: Button(verb) { asking = true }.buttonStyle(QuietButtonStyle())
                 }
@@ -287,11 +287,11 @@ private struct FollowUp: View {
     var body: some View {
         @Bindable var a = app.assistant
         VStack(alignment: .leading, spacing: 9) {
-            if let trouble = a.trouble { Text(trouble.text).font(.ui(12, .medium)).foregroundStyle(Warn()) }
+            if let trouble = a.trouble { Text(trouble.text).font(.ui(.note, .medium)).foregroundStyle(Warn()) }
             HStack(spacing: 10) {
                 VStack(spacing: 5) {
                     TextField(tr("Savol"), text: $a.question, prompt: Text(tr("Yana nima deysiz?")))
-                        .textFieldStyle(.plain).font(.ui(14)).focused($focused).tint(palette.mark(scheme))
+                        .textFieldStyle(.plain).font(.ui(.strong)).focused($focused).tint(palette.mark(scheme))
                         .onSubmit { a.start() }
                     Rectangle().fill(palette.mark(scheme).opacity(focused ? 0.75 : 0.25)).frame(height: 1.5)
                 }

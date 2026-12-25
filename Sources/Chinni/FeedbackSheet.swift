@@ -67,8 +67,8 @@ struct FeedbackButton: View {
     var body: some View {
         Button { model.showFeedback() } label: {
             Text(tr("Fikr"))
-                .font(.ui(11, .semibold))
-                .foregroundStyle(hovering ? .primary : .secondary)
+                .font(.ui(.small, .semibold))
+                .foregroundStyle(hovering ? AnyShapeStyle(.primary) : AnyShapeStyle(.soft))
                 .padding(.horizontal, 8)
                 .frame(height: 22)
                 .background(.primary.opacity(hovering ? 0.09 : 0.05), in: Capsule())
@@ -88,10 +88,10 @@ struct FeedbackSheet: View {
     var body: some View {
         let f = app.feedback
         VStack(alignment: .leading, spacing: 0) {
-            Text(f.isSent ? tr("Fikringiz yetib bordi") : tr("Fikringizni yozing")).display(24).accessibilityAddTraits(.isHeader)
+            Text(f.isSent ? tr("Fikringiz yetib bordi") : tr("Fikringizni yozing")).display(.medium).accessibilityAddTraits(.isHeader)
             Text(f.isSent ? tr("Rahmat! Javob oliş yoki ekran rasmini körsatiş uçun Telegramda davom eting. Ismingiz faqat şunda körinadi.")
                  : tr("Xato, taklif yoki savol: hammasini Çinni muallifi özi öqiydi."))
-                .font(.ui(13)).lineSpacing(3).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(.ui(.body)).lineSpacing(3).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 6)
             if !f.isSent {
                 Group {
@@ -118,8 +118,8 @@ struct FeedbackSheet: View {
             }
         }
         return Text(trouble ?? tr("Xabar aynan şu körinişda ketadi. Ismingiz, fayl va papka nomlari qöşilmaydi."))
-            .font(.ui(12, trouble == nil ? .regular : .medium, digits: true))
-            .foregroundStyle(trouble == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Warn()))
+            .font(.ui(.note, trouble == nil ? .regular : .medium, digits: true))
+            .foregroundStyle(trouble == nil ? AnyShapeStyle(.soft) : AnyShapeStyle(Warn()))
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -150,8 +150,8 @@ private struct KindPicker: View {
                 let isOn = f.kind == kind
                 Button { withAnimation(.spring(duration: 0.3, bounce: 0.12)) { f.kind = kind } } label: {
                     Text(kind.title.text)
-                        .font(.ui(13, .medium))
-                        .foregroundStyle(isOn ? .primary : .secondary)
+                        .font(.ui(.body, .medium))
+                        .foregroundStyle(isOn ? AnyShapeStyle(.primary) : AnyShapeStyle(.soft))
                         .padding(.horizontal, 13)
                         .frame(height: 30)
                         .background { if isOn { Capsule().fill(.primary.opacity(0.09)).matchedGeometryEffect(id: "kind", in: marker) } }
@@ -174,17 +174,17 @@ private struct MessageCard: View {
     var body: some View {
         @Bindable var f = app.feedback
         VStack(alignment: .leading, spacing: 0) {
-            Text(f.draft.heading).font(.ui(12, .semibold)).foregroundStyle(palette.mark(scheme))
+            Text(f.draft.heading).font(.ui(.note, .semibold)).foregroundStyle(palette.mark(scheme))
                 .contentTransition(.opacity)
                 .padding(.horizontal, 16).padding(.top, 14)
             // The hidden text gives the height, and the editor scrolls once it is full.
-            Text(f.text.isEmpty ? " " : f.text + " ").font(.ui(14)).lineSpacing(4).hidden()
+            Text(f.text.isEmpty ? " " : f.text + " ").font(.ui(.strong)).lineSpacing(4).hidden()
                 .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
                 .frame(maxHeight: 210)
                 .fixedSize(horizontal: false, vertical: true)
                 .overlay(alignment: .topLeading) {
                     TextEditor(text: $f.text)
-                        .font(.ui(14)).lineSpacing(4)
+                        .font(.ui(.strong)).lineSpacing(4)
                         .scrollContentBackground(.hidden)
                         // With a mouse macOS would keep a scroller standing here all the time.
                         .scrollIndicators(.never)
@@ -195,14 +195,14 @@ private struct MessageCard: View {
                         .accessibilityLabel(tr("Xabar matni"))
                 }
                 .overlay(alignment: .topLeading) {
-                    if f.text.isEmpty { Text(hint(f.kind)).font(.ui(14)).foregroundStyle(.tertiary).allowsHitTesting(false).accessibilityHidden(true) }
+                    if f.text.isEmpty { Text(hint(f.kind)).font(.ui(.strong)).foregroundStyle(.faint).allowsHitTesting(false).accessibilityHidden(true) }
                 }
                 .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 12)
             Divider().opacity(0.6).padding(.horizontal, 16)
             Button { f.hasFacts.toggle() } label: {
                 HStack(alignment: .top, spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
-                        ForEach(f.facts, id: \.self) { Text($0).font(.ui(12)).foregroundStyle(.secondary) }
+                        ForEach(f.facts, id: \.self) { Text($0).font(.ui(.note)).foregroundStyle(.soft) }
                     }
                     .opacity(f.hasFacts ? 1 : 0.45)
                     Spacer(minLength: 12)

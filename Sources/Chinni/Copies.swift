@@ -75,23 +75,23 @@ private struct CopyRow: View {
                 .accessibilityLabel(tr("Kattaroq köriş"))
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(set.kept.name).font(.ui(13, .semibold)).lineLimit(1).truncationMode(.middle)
+                    Text(set.kept.name).font(.ui(.body, .semibold)).lineLimit(1).truncationMode(.middle)
                     Spacer(minLength: 12)
-                    Text(Format.size(set.size)).font(.ui(13, .medium, digits: true))
+                    Text(Format.size(set.size)).font(.ui(.body, .medium, digits: true))
                 }
                 Text(tr("\(set.extras.count + 1 + set.weightless) ta bir xil fayl, har biri \(Format.size(set.extras[0].size))"))
-                    .font(.ui(12)).foregroundStyle(.secondary)
+                    .font(.ui(.note)).foregroundStyle(.soft)
                     .padding(.top, 2).padding(.bottom, 6)
                 CopyLine(model: model, set: set, item: set.kept)
                 ForEach(lines) { CopyLine(model: model, set: set, item: $0) }
                 if lines.count < set.extras.count {
                     Button(tr("Yana \(set.extras.count - lines.count) tasini körsatiş")) { withAnimation(.snappy(duration: 0.28)) { open = true } }
-                        .buttonStyle(.link).font(.ui(12)).foregroundStyle(.primary)
+                        .buttonStyle(.words).font(.ui(.note))
                         .padding(.leading, 28).frame(height: 28)
                 }
                 if set.weightless > 0 {
                     Text(tr("Yana \(set.weightless) tasi diskda alohida joy olmaydi, şuning uçun körsatilmadi."))
-                        .font(.ui(11)).foregroundStyle(.secondary).padding(.leading, 28).padding(.top, 4)
+                        .font(.ui(.small)).foregroundStyle(.soft).padding(.leading, 28).padding(.top, 4)
                 }
             }
         }
@@ -111,18 +111,18 @@ private struct CopyLine: View {
         let stays = item.id == set.kept.id, on = model.selection.contains(item.id)
         HStack(spacing: 9) {
             Tick(isOn: on, enabled: !stays)
-            Text(place).font(.ui(12)).foregroundStyle(on ? .secondary : .primary).lineLimit(1).truncationMode(.middle)
+            Text(place).font(.ui(.note)).foregroundStyle(on ? AnyShapeStyle(.soft) : AnyShapeStyle(.primary)).lineLimit(1).truncationMode(.middle)
                 .strikethrough(on, color: .secondary)
             Spacer(minLength: 8)
             if hovering {
                 if !stays, set.canSwap {
                     Button(tr("Şunisi qolsin")) { withAnimation(.snappy(duration: 0.28)) { model.keep(item, in: set) } }
-                        .buttonStyle(.link).font(.ui(12)).foregroundStyle(.primary)
+                        .buttonStyle(.words).font(.ui(.note))
                 }
                 RevealButton(url: item.url)
             }
             Text(stays ? tr("joyida qoladi") : Format.ago(item.lastUsed) ?? "")
-                .font(.ui(12, stays ? .medium : .regular)).foregroundStyle(.secondary).fixedSize()
+                .font(.ui(.note, stays ? .medium : .regular)).foregroundStyle(.soft).fixedSize()
         }
         .frame(height: 28)
         .contentShape(Rectangle())

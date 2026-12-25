@@ -80,7 +80,7 @@ struct GlazeButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.ui(14, .semibold))
+            .font(.ui(.strong, .semibold))
             .foregroundStyle(.white)
             .padding(.horizontal, 24)
             .frame(height: 42)
@@ -106,7 +106,7 @@ struct QuietButtonStyle: ButtonStyle {
     @State private var hovering = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.ui(13, .medium))
+            .font(.ui(.body, .medium))
             .foregroundStyle(.primary.opacity(hovering ? 1 : 0.75))
             .padding(.horizontal, 14)
             .frame(height: 34)

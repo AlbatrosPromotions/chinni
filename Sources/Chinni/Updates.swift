@@ -216,10 +216,10 @@ struct UpdateNote: View {
         let mark = palette.mark(scheme)
         Button(action: open) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(tr("Çinni \(version) çiqdi")).font(.ui(12, .semibold)).foregroundStyle(mark)
+                Text(tr("Çinni \(version) çiqdi")).font(.ui(.note, .semibold)).foregroundStyle(mark)
                 Text(tr("Nima yangiligini körib, xohlasangiz yangilang"))
-                    .font(.ui(11))
-                    .foregroundStyle(.secondary)
+                    .font(.ui(.small))
+                    .foregroundStyle(.soft)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .multilineTextAlignment(.leading)
@@ -239,8 +239,8 @@ struct UpdateSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).display(24)
-            Text(detail).font(.ui(13)).foregroundStyle(.secondary).padding(.top, 6)
+            Text(title).display(.medium)
+            Text(detail).font(.ui(.body)).foregroundStyle(.soft).padding(.top, 6)
                 .fixedSize(horizontal: false, vertical: true)
             switch updates.stage {
             case .available where !updates.notes.isEmpty: notes.padding(.top, 18)
@@ -286,8 +286,8 @@ struct UpdateSheet: View {
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(updates.notes, id: \.self) { note in
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Circle().fill(.secondary).frame(width: 4, height: 4).offset(y: -3)
-                        Text(note).font(.ui(13)).fixedSize(horizontal: false, vertical: true)
+                        Circle().fill(.soft).frame(width: 4, height: 4).offset(y: -3)
+                        Text(note).font(.ui(.body)).fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
@@ -305,7 +305,7 @@ struct UpdateSheet: View {
             switch updates.stage {
             case .available:
                 Button(tr("Bu versiya kerak emas")) { updates.skip() }
-                    .buttonStyle(.plain).font(.ui(12)).foregroundStyle(.secondary)
+                    .buttonStyle(.plain).font(.ui(.note)).foregroundStyle(.soft)
                 Spacer()
                 Button(tr("Keyinroq")) { updates.close() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
                 Button(tr("Yangilaş")) { updates.install() }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
@@ -336,7 +336,7 @@ private struct UpdateProgress: View {
                     amount(pace)
                     Spacer(minLength: 12)
                     // The line then counts the checking, which has nothing to do with the megabytes beside it.
-                    if updates.stage == .downloading, let line { Text(line.formatted(.percent.precision(.fractionLength(0)).rounded(rule: .down).locale(Format.locale))).font(.ui(13, .medium)).foregroundStyle(.secondary) }
+                    if updates.stage == .downloading, let line { Text(line.formatted(.percent.precision(.fractionLength(0)).rounded(rule: .down).locale(Format.locale))).font(.ui(.body, .medium)).foregroundStyle(.soft) }
                 }
                 ProgressLine(done: line).padding(.top, 10)
                 HStack {
@@ -344,7 +344,7 @@ private struct UpdateProgress: View {
                     Spacer(minLength: 12)
                     Text(right(pace, now)).lineLimit(1)
                 }
-                .font(.ui(12)).foregroundStyle(.secondary).frame(height: 16).padding(.top, 9)
+                .font(.ui(.note)).foregroundStyle(.soft).frame(height: 16).padding(.top, 9)
             }
             .monospacedDigit()
             .accessibilityElement(children: .combine)
@@ -371,8 +371,8 @@ private struct UpdateProgress: View {
     private func amount(_ pace: DownloadPace) -> some View {
         let p = Format.progress(pace.received, of: updates.stage == .downloading ? pace.total : nil)
         return HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(p.done).display(30)
-            Text(p.rest).font(.ui(14, .medium)).foregroundStyle(.secondary)
+            Text(p.done).display(.large)
+            Text(p.rest).font(.ui(.strong, .medium)).foregroundStyle(.soft)
         }
     }
     private func left(_ pace: DownloadPace, _ now: TimeInterval) -> String {
@@ -409,9 +409,9 @@ private struct UpdateSteps: View {
         HStack(spacing: 6) {
             Image(systemName: n < current ? "checkmark.circle.fill" : n == current ? "circle.inset.filled" : "circle")
                 .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(n <= current ? AnyShapeStyle(palette.mark(scheme)) : AnyShapeStyle(.tertiary))
+                .foregroundStyle(n <= current ? AnyShapeStyle(palette.mark(scheme)) : AnyShapeStyle(.faint))
                 .contentTransition(.symbolEffect(.replace))
-            Text(name).font(.ui(12, n == current ? .semibold : .regular)).foregroundStyle(n == current ? .primary : .secondary)
+            Text(name).font(.ui(.note, n == current ? .semibold : .regular)).foregroundStyle(n == current ? AnyShapeStyle(.primary) : AnyShapeStyle(.soft))
         }
         .fixedSize()
         .accessibilityElement(children: .combine)

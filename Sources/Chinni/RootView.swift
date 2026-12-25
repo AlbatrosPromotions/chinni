@@ -18,7 +18,7 @@ struct RootView: View {
                     .id(model.language)
                 // From the top, so that a sidebar too long for the window can never push the button of a section out of it.
                 HStack(alignment: .top, spacing: 0) {
-                    Sidebar()
+                    Sidebar(height: geo.size.height)
                         .id(model.language)
                         .frame(width: Metrics.sidebar)
                     SectionScreen(model: model[model.current])
@@ -36,7 +36,7 @@ struct RootView: View {
             }
         }
         .ignoresSafeArea()
-        .font(.ui(13))
+        .font(.ui(.body))
         .sheet(isPresented: $updates.isShown) { UpdateSheet().environment(\.palette, Palette(model.current.style)) }
         .sheet(isPresented: $feedback.isShown) { FeedbackSheet().environment(\.palette, Palette(model.current.style)) }
         .environment(\.palette, Palette(model.current.style))
@@ -48,6 +48,8 @@ struct RootView: View {
 }
 
 struct Sidebar: View {
+    /// Of the window, which decides how close together the rows stand.
+    let height: CGFloat
     @Environment(AppModel.self) private var model
     @Environment(Updates.self) private var updates
     @Namespace private var marker
@@ -56,7 +58,7 @@ struct Sidebar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
-                Text("Çinni").display(25, isName: true)
+                Text("Çinni").display(.medium)
                 Spacer(minLength: 0)
                 if FeedbackModel.address != nil { FeedbackButton() }
                 LanguageMenu()
@@ -65,7 +67,7 @@ struct Sidebar: View {
             .padding(.trailing, 6)
             .padding(.bottom, 16)
             ForEach(Section.shown) { section in
-                SidebarRow(section: section, isCurrent: model.current == section, size: size(of: section), marker: marker) {
+                SidebarRow(section: section, isCurrent: model.current == section, size: size(of: section), height: row, marker: marker) {
                     withAnimation(.spring(duration: 0.4, bounce: 0.12)) {
                         // A second click on "Umumiy" leads back from the plate.
                         if section == .home { model.isPlateOpen = false }
@@ -91,6 +93,12 @@ struct Sidebar: View {
         .animation(.spring(duration: 0.5), value: model.asksForAccess && !noteIsHidden)
     }
 
+    /// All rows are equally high. In the smallest window they move closer together, where a note takes room too.
+    private var row: CGFloat {
+        let hasNote = updates.isWaiting || model.asksForAccess && !noteIsHidden
+        return min(34, max(26, ((height - (hasNote ? 300 : 184)) / CGFloat(Section.shown.count)).rounded(.down) - 2))
+    }
+
     private func size(of section: Section) -> Int64? {
         let m = model[section]
         return ![.home, .search, .assistant, .history].contains(section) && !m.items.isEmpty ? m.found : nil
@@ -111,8 +119,8 @@ private struct LanguageMenu: View {
             .labelsHidden()
         } label: {
             Text(model.language.rawValue.uppercased())
-                .font(.ui(11, .semibold))
-                .foregroundStyle(hovering ? .primary : .secondary)
+                .font(.ui(.small, .semibold))
+                .foregroundStyle(hovering ? AnyShapeStyle(.primary) : AnyShapeStyle(.soft))
                 .padding(.horizontal, 8)
                 .frame(height: 22)
                 .background(.primary.opacity(hovering ? 0.09 : 0.05), in: Capsule())
@@ -133,6 +141,7 @@ struct SidebarRow: View {
     let section: Section
     let isCurrent: Bool
     let size: Int64?
+    let height: CGFloat
     let marker: Namespace.ID
     let action: () -> Void
     @Environment(\.palette) private var palette
@@ -145,26 +154,25 @@ struct SidebarRow: View {
                 Image(systemName: section.symbol)
                     .font(.system(size: 13, weight: .medium))
                     .frame(width: 20)
-                    .foregroundStyle(isCurrent ? AnyShapeStyle(palette.mark(scheme)) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(isCurrent ? AnyShapeStyle(palette.mark(scheme)) : AnyShapeStyle(.soft))
                 Text(section.title)
-                    .font(.ui(13, isCurrent ? .semibold : .regular))
+                    .font(.ui(.body, isCurrent ? .semibold : .regular))
                     .lineLimit(1)
                     .minimumScaleFactor(0.88)
                 Spacer(minLength: 4)
                 if section == .search || section == .assistant {
-                    Text(section == .search ? "⌘F" : "⌘K").font(.ui(11)).foregroundStyle(.tertiary).accessibilityHidden(true)
+                    Text(section == .search ? "⌘F" : "⌘K").font(.ui(.small)).foregroundStyle(.faint).accessibilityHidden(true)
                 }
                 if let size {
                     Text(Format.size(size))
-                        .font(.ui(11, digits: true))
-                        .foregroundStyle(.secondary)
+                        .font(.ui(.small, digits: true))
+                        .foregroundStyle(.soft)
                         .fixedSize()
                         .transition(.opacity)
                 }
             }
             .padding(.horizontal, 10)
-            // Closer together in the smallest window, where a note takes room too.
-            .frame(minHeight: 26, maxHeight: 34)
+            .frame(height: height)
             .background {
                 if isCurrent {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -194,7 +202,7 @@ struct DiskMeter: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(tr("\(Format.size(disk.free)) böş"))
-                .font(.ui(12, .medium, digits: true))
+                .font(.ui(.note, .medium, digits: true))
                 .contentTransition(.numericText())
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
@@ -206,11 +214,11 @@ struct DiskMeter: View {
             .frame(height: 4)
             // Said only while there is still time to do something, or it would be one more figure to ignore.
             if case .fills(let days, _) = forecast, days <= Ribbon.sight {
-                Text(days < 1 ? tr("Bugun töladi") : tr("\(days) kunda töladi")).font(.ui(11, .semibold)).foregroundStyle(Warn())
+                Text(days < 1 ? tr("Bugun töladi") : tr("\(days) kunda töladi")).font(.ui(.small, .semibold)).foregroundStyle(Warn())
             } else {
                 Text(tr("Disk hajmi \(Format.size(disk.total))"))
-                    .font(.ui(11))
-                    .foregroundStyle(.secondary)
+                    .font(.ui(.small))
+                    .foregroundStyle(.soft)
             }
         }
         .padding(.horizontal, 12)
@@ -247,11 +255,11 @@ struct AccessNote: View {
             Self.openSettings()
         } label: {
             VStack(alignment: .leading, spacing: 3) {
-                Text(hasAsked ? tr("Ruxsat hali yetib kelmadi") : tr("Töliq disk ruxsati yöq")).font(.ui(12, .semibold))
+                Text(hasAsked ? tr("Ruxsat hali yetib kelmadi") : tr("Töliq disk ruxsati yöq")).font(.ui(.note, .semibold))
                 Text(hasAsked ? tr("Çinnini qayta oçib köring. Yordam bermasa, uni röyxatdan − bilan oliş va + bilan qayta qöşiş kerak. Sozlamani oçiş")
                      : tr("Berilsa, macOS har papka uçun alohida söramaydi. Sozlamani oçiş"))
-                    .font(.ui(11))
-                    .foregroundStyle(.secondary)
+                    .font(.ui(.small))
+                    .foregroundStyle(.soft)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .multilineTextAlignment(.leading)
@@ -264,7 +272,7 @@ struct AccessNote: View {
         .buttonStyle(.plain)
         .overlay(alignment: .topTrailing) {
             Button { UserDefaults.standard.set(true, forKey: Self.hidden) } label: {
-                Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(hovering ? .primary : .secondary)
+                Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(hovering ? AnyShapeStyle(.primary) : AnyShapeStyle(.soft))
                     .frame(width: 28, height: 28).contentShape(Rectangle())
             }
             .buttonStyle(.plain)

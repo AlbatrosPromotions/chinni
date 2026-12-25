@@ -57,7 +57,7 @@ struct ShareSheet: View {
             .padding(.top, 12)
 
             Text(failed ? tr("Video çiqmadi. Rasmni yuborib köring.") : tr("Içida faqat lagan va uning nomi bor, Macʼingiz va fayllaringiz haqida heç narsa yöq."))
-                .font(.ui(11)).lineSpacing(1.5).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(.ui(.small)).lineSpacing(1.5).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
                 .frame(width: Self.width, alignment: .leading)
                 .padding(.top, 11)
         }

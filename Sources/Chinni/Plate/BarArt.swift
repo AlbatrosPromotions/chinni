@@ -60,7 +60,7 @@ final class BarArt {
         return URL.cachesDirectory.appending(path: BarControl.mainID).appending(path: "Plate")
     }
     /// Goes up when the drawing itself changes.
-    private static var owner: String { "1-\(OwnPlate.shared.naqsh.hand)-" }
+    private static var owner: String { "2-\(OwnPlate.shared.naqsh.hand)-" }
     private static var mark: String { owner + "\(Int((OwnPlate.shared.life.bloom * 100).rounded()))" }
     private static var painted: String? { try? String(contentsOf: folder.appending(path: "painted"), encoding: .utf8) }
 

@@ -52,13 +52,13 @@ struct IntroView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Headline(text: model.section == .home && app.own.life.isFresh ? tr("Çinni toza,\nnaqşi ösyapti") : model.section.headline, size: min(42, geo.size.width * 0.046))
                 Text(model.section.intro)
-                    .font(.ui(14))
+                    .font(.ui(.strong))
                     .lineSpacing(4)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.soft)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 16)
                 if let notice = model.notice {
-                    Text(notice.text).font(.ui(13, .medium)).padding(.top, 12)
+                    Text(notice.text).font(.ui(.body, .medium)).padding(.top, 12)
                 }
                 Button(tr("Tekşiriş")) { app.scan(model.section) }
                     .buttonStyle(GlazeButtonStyle())
@@ -81,7 +81,7 @@ struct Headline: View {
         VStack(alignment: .leading, spacing: DisplayType.lineGap(size)) {
             ForEach(text.components(separatedBy: "\n"), id: \.self) { Text($0).fixedSize() }
         }
-        .display(size)
+        .display(fitting: size)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
@@ -96,8 +96,8 @@ struct BigSize: View {
     var body: some View {
         let p = Format.parts(bytes)
         HStack(alignment: .firstTextBaseline, spacing: size * 0.12) {
-            Text(p.number).display(size, digits: counting).contentTransition(.numericText(value: Double(bytes)))
-            Text(p.unit).display(max(14, size * 0.46)).foregroundStyle(.secondary)
+            Text(p.number).display(fitting: size, digits: counting).contentTransition(.numericText(value: Double(bytes)))
+            Text(p.unit).display(fitting: max(14, size * 0.46)).foregroundStyle(.soft)
         }
         .animation(.snappy(duration: 0.3), value: bytes)
         .accessibilityElement(children: .combine)
@@ -125,8 +125,8 @@ struct ScanningView: View {
         UnderPlate {
             BigSize(bytes: model.progress.bytesFound, counting: true)
             Text(short(model.progress.path))
-                .font(.ui(12))
-                .foregroundStyle(.secondary)
+                .font(.ui(.note))
+                .foregroundStyle(.soft)
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .padding(.top, 4)
@@ -146,9 +146,9 @@ struct CleaningView: View {
     let model: SectionModel
     var body: some View {
         UnderPlate {
-            Text(tr("Supurilmoqda")).display(34)
+            Text(tr("Supurilmoqda")).display(.huge)
             Text(tr("Fayllar Savatga köçirilmoqda"))
-                .font(.ui(13)).foregroundStyle(.secondary).padding(.top, 8)
+                .font(.ui(.body)).foregroundStyle(.soft).padding(.top, 8)
         }
     }
 }
@@ -162,11 +162,11 @@ struct DoneView: View {
         let o = model.outcome
         GeometryReader { geo in
             VStack(spacing: 0) {
-                Text(o.removed.isEmpty ? tr("Heç narsa köçirilmadi") : tr("Çinnidek toza")).display(38)
+                Text(o.removed.isEmpty ? tr("Heç narsa köçirilmadi") : tr("Çinnidek toza")).display(.huge)
                 if !o.removed.isEmpty {
                     Text(summary(o))
-                        .font(.ui(14))
-                        .foregroundStyle(.secondary)
+                        .font(.ui(.strong))
+                        .foregroundStyle(.soft)
                         .multilineTextAlignment(.center)
                         .padding(.top, 10)
                 }
@@ -185,7 +185,7 @@ struct DoneView: View {
                     WatchOffer().padding(.top, 20)
                 }
                 if let notice = model.notice {
-                    Text(notice.text).font(.ui(12)).multilineTextAlignment(.center).padding(.top, 14)
+                    Text(notice.text).font(.ui(.note)).multilineTextAlignment(.center).padding(.top, 14)
                 }
                 if !o.failures.isEmpty { FailureList(failures: o.failures).padding(.top, 16) }
             }
@@ -215,9 +215,9 @@ struct FailureList: View {
     let failures: [RemovalFailure]
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(tr("\(failures.count) tasi joyida qoldi")).font(.ui(12, .semibold))
+            Text(tr("\(failures.count) tasi joyida qoldi")).font(.ui(.note, .semibold))
             ForEach(failures.prefix(3), id: \.item.id) { f in
-                Text("\(f.item.name): \(f.reason)").font(.ui(12)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                Text("\(f.item.name): \(f.reason)").font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).truncationMode(.middle)
             }
         }
     }

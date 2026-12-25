@@ -23,7 +23,7 @@ struct BarRoot: View {
         .animation(reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.4, bounce: 0.06), value: model.page)
         .clipShape(RoundedRectangle(cornerRadius: BarFrame.corner, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: BarFrame.corner, style: .continuous).strokeBorder(.primary.opacity(0.10), lineWidth: 0.5) }
-        .font(.ui(13))
+        .font(.ui(.note))
         .environment(\.palette, Palette(OwnPlate.shared.style.calm))
         .environment(\.locale, Format.locale)
     }
@@ -99,19 +99,19 @@ struct BarHome: View {
             Hairline()
             HStack(spacing: 6) {
                 if model.asksAboutLogin {
-                    Text(tr("Mac yonganda ham çiqib tursinmi?")).font(.ui(12.5)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(tr("Mac yonganda ham çiqib tursinmi?")).font(.ui(.note)).lineLimit(1).minimumScaleFactor(0.8)
                     Spacer(minLength: 0)
                     SmallButton(title: tr("Ha"), isStrong: true) { model.setLogin(true) }
                     SmallButton(title: BarText.no) { model.setLogin(false) }
                 } else {
-                    Button { BarControl.openMain("open") } label: { Text(tr("Çinnini oçiş")).font(.ui(13, .medium)).contentShape(Rectangle()) }.buttonStyle(.plain)
+                    Button { BarControl.openMain("open") } label: { Text(tr("Çinnini oçiş")).font(.ui(.body, .medium)) }.buttonStyle(.words)
                     Spacer(minLength: 0)
                     IconButton(symbol: "moon", label: tr("Macʼni uxlatiş")) { model.askSleep() }
                     IconButton(symbol: "slider.horizontal.3", label: BarText.title(BarModel.Page.settings)) { model.go(.settings, from: "foot") }
                 }
             }
             .padding(.horizontal, BarFrame.gutter)
-            .frame(height: 46)
+            .frame(height: 48)
         }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("panel")) } action: { model.frames["foot"] = $0 }
     }
@@ -124,7 +124,7 @@ private struct BarHeadline: View {
         let v = model.isWhole ? model.vitals : nil, d = v?.diagnosis
         VStack(alignment: .leading, spacing: 0) {
             Text(BarText.title(d))
-                .display(25)
+                .display(.medium)
                 .contentTransition(.opacity)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(width: 194, alignment: .leading)
@@ -145,7 +145,7 @@ private struct BarHeadline: View {
                     .transition(.opacity.combined(with: .offset(y: -6)))
                 } else {
                     VStack(alignment: .leading, spacing: 11) {
-                        Text(BarText.reason(d, v, grower: model.growers.first)).lineSpacing(1).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        Text(BarText.reason(d, v, grower: model.growers.first)).lineSpacing(1).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
                         if let d, let step = BarText.step(d.step) { SmallButton(title: step, isStrong: true) { model.take(d.step) } }
                     }
                     .transition(.opacity)
@@ -245,17 +245,17 @@ private struct BarTile<Mark: View>: View {
         Button { model.go(page) } label: {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 0) {
-                    Text(title ?? BarText.title(page)).font(.ui(12, digits: true)).foregroundStyle(.secondary).lineLimit(1)
+                    Text(title ?? BarText.title(page)).font(.ui(.note, digits: true)).foregroundStyle(.soft).lineLimit(1)
                     Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).foregroundStyle(.tertiary).opacity(hovering ? 1 : 0)
+                    Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).foregroundStyle(.faint).opacity(hovering ? 1 : 0.7)
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
-                    Text(figure?.number ?? BarText.none).display(23, digits: true).contentTransition(.numericText())
-                    Text(figure?.unit ?? "").font(.ui(12.5, .medium)).foregroundStyle(.secondary)
+                    Text(figure?.number ?? BarText.none).display(.medium, digits: true).contentTransition(.numericText())
+                    Text(figure?.unit ?? "").font(.ui(.note, .medium)).foregroundStyle(.soft)
                 }
                 .padding(.top, 1)
                 mark.frame(height: 18, alignment: .center).padding(.top, 2)
-                Text(note).font(.ui(11.5)).foregroundStyle(isWarning ? AnyShapeStyle(Warn()) : AnyShapeStyle(.secondary)).lineLimit(1).minimumScaleFactor(0.85)
+                Text(note).font(.ui(.small)).foregroundStyle(isWarning ? AnyShapeStyle(Warn()) : AnyShapeStyle(.soft)).lineLimit(1).minimumScaleFactor(0.85)
                     .opacity(isLit ? 0 : 1).padding(.top, 3)
             }
             .padding(.horizontal, 22)
@@ -292,7 +292,7 @@ private struct DeedLink: View {
     var body: some View {
         Button(action: deed.act) {
             Text(deed.label)
-                .font(.ui(11.5, .semibold)).lineLimit(1).truncationMode(.middle)
+                .font(.ui(.small, .semibold)).lineLimit(1).truncationMode(.middle)
                 .foregroundStyle(hovering ? AnyShapeStyle(.white) : AnyShapeStyle(palette.mark(scheme)))
                 .padding(.horizontal, 8)
                 .frame(height: 21)
@@ -319,18 +319,18 @@ private struct BarRow: View {
     var body: some View {
         let id = "line-" + line.rawValue, isLit = (hovering || model.cursor == id) && deed != nil
         HStack(spacing: 10) {
-            Image(systemName: symbol).font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary).frame(width: 18)
-            Text(BarText.title(line)).font(.ui(13)).lineLimit(1).layoutPriority(1)
+            Image(systemName: symbol).font(.system(size: 12, weight: .medium)).foregroundStyle(.soft).frame(width: 18)
+            Text(BarText.title(line)).font(.ui(.body)).lineLimit(1).layoutPriority(1)
             Spacer(minLength: 10)
             if isLit, let deed {
                 SmallButton(title: deed.label, action: deed.act).transition(.opacity)
             } else {
-                Text(value).font(.ui(12.5, digits: true)).foregroundStyle(isWarning ? AnyShapeStyle(Warn()) : AnyShapeStyle(.secondary)).lineLimit(1).truncationMode(.middle)
+                Text(value).font(.ui(.body, digits: true)).foregroundStyle(isWarning ? AnyShapeStyle(Warn()) : AnyShapeStyle(.soft)).lineLimit(1).truncationMode(.middle)
                     .contentTransition(.numericText()).transition(.opacity)
             }
         }
         .padding(.horizontal, BarFrame.gutter)
-        .frame(height: 31)
+        .frame(height: 34)
         .contentShape(Rectangle())
         .onTapGesture(perform: action)
         .spot(id, hovering: hovering, inset: CGSize(width: 10, height: 0), open: action, deed: deed?.act)
