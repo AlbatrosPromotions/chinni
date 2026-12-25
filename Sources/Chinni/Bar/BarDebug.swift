@@ -188,6 +188,7 @@ extension BarModel {
             let before = Int64(23 - i) * 41 * gb / 10, wobble = Int64(i * 7 % 5) * gb
             return DiskHistory.Day(day: today - 23 + i, free: free + before + wobble)
         }
+        let growers = [(DiskOwner.program("Xcode"), 14.2), (.worktrees, 6.1), (.place("~/Movies"), 4.4), (.program("Docker"), 2.3)].map { DiskSum(owner: $0, added: Int64($1 * 1e9), removed: 0, peak: today - 3, place: nil) }
         let base = busy ? 0.62 : 0.10
         let wave = (0..<180).map { (i: Int) -> Moment in
             let x = Double(i), slowly = 0.14 * sin(x / 9), quickly = 0.08 * sin(x / 2.3), late = busy && i > 120 ? 0.2 : 0
@@ -198,7 +199,7 @@ extension BarModel {
             let x = Double(i), slowly = 1.7e6 * sin(x / 6), quickly = 9e5 * sin(x / 1.9)
             return max(0, 2e6 + slowly + quickly)
         }
-        pose(v, slow: slow, history: DiskHistory(days), trash: 12 * gb, moments: wave, downs: flow)
+        pose(v, slow: slow, history: DiskHistory(days), trash: 12 * gb, moments: wave, downs: flow, growers: growers)
     }
 }
 
@@ -215,7 +216,7 @@ extension BarDebug {
         v.sensors = SensorReading(chip: busy ? 78 : 44, battery: 33, drive: 37, fans: busy ? [3120, 3340] : [0, 0], watts: busy ? 41 : 9.4)
         v.battery = BatteryState(charge: 73, isPluggedIn: false, isCharging: false, minutes: 312, cycles: 184, watts: -9.4)
         v.network = NetworkState(link: .wifi, security: .good, securityName: "WPA3", signal: 0.8, rate: 866, address: "192.168.1.24", down: 2.4e6, up: 1.8e5)
-        v.disk = DiskSpace(total: 994 * gb, free: mood == "full" ? 3 * gb : busy ? 78 * gb : 412 * gb)
+        v.disk = DiskSpace(total: 994 * gb, free: mood == "full" ? 3 * gb : mood == "filling" ? 38 * gb : busy ? 78 * gb : 412 * gb)
         v.booted = Date(timeIntervalSinceNow: -4 * 86_400)
         v.programs = [
             program(11, "claude", "", busy ? 4.1 : 0.2, 4.2, busy ? 12 : 0.6, tool: .claude), program(12, "Safari", "/Applications/Safari.app", 0.3, 2.6, 0.9),

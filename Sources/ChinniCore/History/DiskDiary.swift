@@ -155,6 +155,9 @@ public struct DiskSum: Equatable, Sendable, Identifiable {
     public var peak: Int
     public var place: String?
     public var net: Int64 { added - removed }
+    public init(owner: DiskOwner, added: Int64, removed: Int64, peak: Int, place: String?) {
+        self.owner = owner; self.added = added; self.removed = removed; self.peak = peak; self.place = place
+    }
 }
 
 extension DiskDiary {

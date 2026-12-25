@@ -217,4 +217,87 @@ private let gb: Int64 = 1_000_000_000
         #expect(fill([0, 1, 15, 1, 1, 15, 1, 1]).forecast(total: 1000 * gb) == .fills(inDays: 33, perDay: 5 * gb))
         #expect(fill([0, 0, 0, 14, 0, 0, 0]).forecast(total: 1000 * gb) == .steady)
     }
+
+    // MARK: The ribbon
+
+    @Test func ribbonKeepsOneScale() throws {
+        let r = Ribbon(diary([(980, [(docker, 9 * gb)]), (998, [(xcode, 14 * gb), (docker, 4 * gb)])]), today: 1000)
+        #expect(r.columns.map(\.day) == Array(971...1000))
+        #expect(r.owners == [xcode, docker])
+        let busy = try #require(r[998]), calm = try #require(r[980])
+        // The busiest day reaches 90 % of the cloth, and half as much stands half as high.
+        #expect(abs(busy.came.last!.to - 0.9) < 0.001 && abs(calm.came.last!.to - 0.45) < 0.001)
+        #expect(busy.came.map(\.owner) == [xcode, docker] && busy.came[0].to == busy.came[1].from)
+        #expect(r.peak?.day == 998)
+        #expect(r.columns.filter { $0.added == 0 }.allSatisfy { $0.came.isEmpty && $0.went.isEmpty })
+    }
+
+    @Test func quietMonthStaysLow() throws {
+        let r = Ribbon(diary([(990, [(xcode, 300_000_000)])]), today: 1000)
+        #expect(abs(try #require(r[990]).came[0].to - 0.1) < 0.001)
+        #expect(Ribbon(DiskDiary(), today: 1000).columns.count == 30)
+    }
+
+    @Test func manyPartsBecomeOneTip() throws {
+        let many = (1...12).map { (DiskOwner.program("p\($0)"), Int64($0) * gb) }
+        let day = try #require(Ribbon(diary([(998, many)]), today: 1000)[998])
+        #expect(day.came.count == Ribbon.most && day.came.last?.owner == .small)
+        #expect(day.came.reduce(0) { $0 + $1.bytes } == 78 * gb)
+    }
+
+    @Test func threadsAreOnlyForTheNearFuture() {
+        func ahead(_ f: DiskHistory.Forecast) -> Int? { Ribbon(DiskDiary(), forecast: f, today: 1000).ahead }
+        #expect(ahead(.fills(inDays: 9, perDay: gb)) == 9)
+        #expect(ahead(.fills(inDays: 0, perDay: gb)) == 1)
+        #expect(ahead(.fills(inDays: 15, perDay: gb)) == nil && ahead(.steady) == nil)
+    }
+
+    // MARK: Speaking up in time
+
+    @Test func tellsOnceAWeek() {
+        let now = Date.now
+        func tells(_ days: Int, _ told: (ago: Double, days: Int)? = nil) -> Bool {
+            FillWatch.shouldTell(.fills(inDays: days, perDay: gb), told: told.map { .init(date: now.addingTimeInterval(-$0.ago * 86_400), days: $0.days) }, now: now)
+        }
+        #expect(tells(14) && !tells(15) && !FillWatch.shouldTell(.steady, told: nil, now: now))
+        #expect(!tells(9, (2, 11)) && tells(6, (7, 12)))
+        #expect(tells(3, (1, 5)) && !tells(2, (1, 3)))
+        #expect(tells(9, (-1, 9)))
+    }
+
+    @Test func growersAreThoseWhoCanBeAsked() {
+        let d = diary([(985, [(docker, 40 * gb)]), (998, [(.system, 9 * gb), (xcode, 5 * gb), (.place("~/Movies"), 6 * gb), (docker, gb / 10)])])
+        #expect(FillWatch.growers(d, today: 1000).map(\.owner) == [.place("~/Movies"), xcode])
+    }
+
+    @Test func pageIsDueOnceADay() {
+        let now = Date.now
+        func due(_ hours: Double?, battery: Bool = false, low: Bool = false) -> Bool { DiaryRule.isDue(hours.map { now.addingTimeInterval(-$0 * 3600) }, onBattery: battery, lowPower: low, now: now) }
+        #expect(due(21) && !due(19) && !due(48, battery: true) && due(73, battery: true))
+        // Never begun, or saving power: the disk is left alone.
+        #expect(!due(nil) && !due(100, low: true))
+    }
+
+    @Test func forecastSpeaksWhenNothingElseHurts() {
+        var s = Diagnosis.Signs()
+        s.disk = DiskSpace(total: 1000 * gb, free: 60 * gb)
+        s.forecast = .fills(inDays: 9, perDay: 6 * gb)
+        #expect(Diagnosis.of(s).cause == .filling(days: 9, perDay: 6 * gb) && Diagnosis.of(s).step == .history)
+        s.forecast = .fills(inDays: 40, perDay: gb)
+        #expect(Diagnosis.of(s).cause == .fine)
+        s.forecast = .fills(inDays: 1, perDay: 6 * gb); s.disk?.free = 2 * gb
+        #expect(Diagnosis.of(s).cause == .disk)
+    }
+
+    @Test func twoWritersLoseNothing() async throws {
+        let s = try Sandbox()
+        let keeper = DiaryKeeper(s.workspace.home.appending(path: "diary/disk.json"))
+        #expect(keeper.load().isEmpty)
+        _ = try await keeper.keep(reading(noon(1000), used: 100 * gb, ["x": (xcode, 20 * gb), "d": (docker, 9 * gb)]), arrivals: [], levels: DiskHistory())
+        let kept = try await keeper.keep(reading(noon(1001), used: 114 * gb, ["x": (xcode, 34 * gb), "d": (docker, 9 * gb)]), arrivals: [Arrival(owner: xcode, day: 1001, bytes: 14 * gb)], levels: DiskHistory())
+        #expect(kept.answer(today: 1001) == .day(1001, xcode, 14 * gb) && keeper.load() == kept)
+        // While one is reading, another does not start.
+        let second: Bool? = try await keeper.readAlone { try await keeper.readAlone { true } ?? false }
+        #expect(second == false)
+    }
 }

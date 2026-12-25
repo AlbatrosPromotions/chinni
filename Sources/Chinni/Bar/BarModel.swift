@@ -30,6 +30,8 @@ final class BarModel {
     private(set) var moments: [Moment] = []
     private(set) var downs: [Double] = []
     private(set) var history: DiskHistory
+    /// Who added most to the disk in the last week.
+    private(set) var growers: [DiskSum] = []
     private(set) var trash: Int64?
     private(set) var speed = Speed.unknown
     private(set) var awakeUntil: Date?
@@ -170,6 +172,9 @@ final class BarModel {
             slowAt = .now
             Task { [weak self, monitor] in self?.slow = await monitor.slow() }
             Task { [weak self] in self?.trash = await BarControl.trashSize() }
+            Task { [weak self] in
+                self?.growers = await Task.detached(priority: .utility) { FillWatch.growers(DiaryWork.keeper(in: .live).load()) }.value
+            }
         }
     }
 
@@ -187,6 +192,10 @@ final class BarModel {
             isWiped = true
             say(tr("\(Format.size(new - old)) joy böşadi"))
         }
+        // The monitor sees only this moment; how fast the disk fills is known here.
+        var v = v
+        v.signs.forecast = history.forecast(total: v.disk?.total ?? 0)
+        v.diagnosis = .of(v.signs)
         vitals = v
         self.isWhole = isWhole
         guard isWhole else { return }
@@ -196,10 +205,11 @@ final class BarModel {
     }
 
     #if DEBUG
-    func pose(_ v: Vitals, slow: Slow, history: DiskHistory, trash: Int64, moments: [Moment], downs: [Double]) {
+    func pose(_ v: Vitals, slow: Slow, history: DiskHistory, trash: Int64, moments: [Moment], downs: [Double], growers: [DiskSum]) {
         isPretending = true
+        self.history = history; self.growers = growers
         show(v, isWhole: true)
-        self.slow = slow; self.history = history; self.trash = trash; self.moments = moments; self.downs = downs
+        self.slow = slow; self.trash = trash; self.moments = moments; self.downs = downs
     }
     /// Does to the made-up Mac what the answer would do to a real one.
     private func pretend(toDo work: Question.Work) {
@@ -259,6 +269,7 @@ final class BarModel {
         switch step {
         case .none, .wait: break
         case .clean: BarControl.openMain("check")
+        case .history: BarControl.openMain("history")
         case .close(let p): ask(quit: p)
         case .stop(let l): ask(stop: l, id: "forgotten")
         case .look(let b): go(.work); opened = b.id
