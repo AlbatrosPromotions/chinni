@@ -212,6 +212,15 @@ final class SectionModel: Identifiable {
         selection = keeping.map { $0.intersection(items.map(\.id)) } ?? Set(items.lazy.filter(\.preselected).map(\.id))
     }
 
+    /// The list was read anew. What was ticked or unticked by hand stays so.
+    func renew(_ fresh: [CleanItem], apps: [InstalledApp] = []) {
+        let old = selection, (ticked, lost) = Ticks.carry(old, from: items, to: fresh)
+        show(fresh, apps: apps)
+        if section != .copies { selection = ticked }
+        let gone = section == .copies ? old.subtracting(selection).count : lost
+        notice = gone > 0 ? "Belgilaganlaringizdan \(gone) tasi öçgan yoki özgargan" : nil
+    }
+
     /// Which copy the person chose to keep, by set.
     @ObservationIgnored private var kept: [String: String] = [:]
 
@@ -532,12 +541,12 @@ final class AppModel {
                 Watch.remember(repositories)
                 worktrees = try await scanner.scan(repositories, progress: report)
             }
-            target.show(worktrees + (try await traces))
+            target.renew(worktrees + (try await traces))
             if git == nil { target.notice = "Bu Macʼda git örnatilmagan, şuning uçun loyiha nusxalari (worktree) tekşirilmadi." }
-        case .developer: target.show(try await DeveloperScanner(workspace, runningApps: running).scan(progress: report))
-        case .junk: target.show(try await JunkScanner(workspace, runningApps: running).scan(progress: report))
-        case .large: target.show(try await LargeFileScanner(workspace).scan(progress: report))
-        case .copies: target.show(try await CopyScanner(workspace).scan(progress: report))
+        case .developer: target.renew(try await DeveloperScanner(workspace, runningApps: running).scan(progress: report))
+        case .junk: target.renew(try await JunkScanner(workspace, runningApps: running).scan(progress: report))
+        case .large: target.renew(try await LargeFileScanner(workspace).scan(progress: report))
+        case .copies: target.renew(try await CopyScanner(workspace).scan(progress: report))
         case .freezer:
             let workspace = workspace
             freezer.show(try await ProjectScanner(workspace).scan(progress: report))
@@ -546,7 +555,7 @@ final class AppModel {
             return
         case .apps:
             let apps = try await AppScanner(workspace, runningApps: running, ownBundleID: Bundle.main.bundleIdentifier).scan(progress: report)
-            target.show(apps.flatMap { [$0.app] + $0.leftovers }, apps: apps)
+            target.renew(apps.flatMap { [$0.app] + $0.leftovers }, apps: apps)
         }
         read.insert(section)
         refreshSearch()

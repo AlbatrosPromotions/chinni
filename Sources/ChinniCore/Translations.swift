@@ -4187,6 +4187,10 @@ Qolgan %@ ta narsa joyida turibdi
 Осталось на месте: %1
 %1 {1:item is|items are} still in place
 
+Belgilaganlaringizdan %@ tasi öçgan yoki özgargan
+Из отмеченного вами исчезло или изменилось: %1
+%1 of the items you ticked {1:is|are} gone or changed
+
 %@ tadan %@ tasi tayyor
 Готово %2 из %1
 %2 of %1 done

@@ -5,7 +5,7 @@
 - Koʻrib chiqiladi: saqlanmagan oʻzgarish, tugallanmagan merge/rebase, ichida boshqa repozitoriy, gitʼda yoʻq noyob fayl (`.env` kabi, asosiy papkada aynan nusxasi boʻlmasa), yuborilmagan commit.
 - Bexatar: qolgani. Oldindan belgilash uchun yana ikki shart: agent papkasida (`isAgentMade`: Claude, Codex, Cursor, Grok, Windsurf) va 3 kun tegilmagan.
 - Olib tashlashdan oldin hammasi qayta tekshiriladi. Yangi holat paydo boʻlsa, toʻxtaydi.
-- Bexatar worktree Savatga koʻchgach git yozuvi `git worktree remove` bilan olinadi. Koʻrib chiqiladiganlarda yozuv qoladi, shunda Savatdan qaytarilsa ishlayveradi.
+- Bexatar worktreeʼning git yozuvi natija sahifasi yopilganda `git worktree remove` bilan olinadi (pastda, "Qaytarish"). Koʻrib chiqiladiganlarda yozuv qoladi, shunda Savatdan qaytarilsa ishlayveradi.
 
 ## Worktree ichidagi kesh (`buildCache`)
 Worktree qolishi kerak boʻlsa, ichidagi qayta yigʻiladigan papkalar alohida taklif qilinadi. Shart: git uni eʼtiborsiz qoldiradi va nomi asbobga xos (`node_modules`) yoki yonida yigʻish fayli bor (`build` + `build.gradle`). Yalangʻoch `out` ishonchsiz: ichida soatlab yaratilgan audio chiqqan.
@@ -216,6 +216,14 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - "Töxtatiş" hozirgi narsani oxirigacha oʻchiradi: yarmi oʻchgan papka Savatda butundek koʻrinmasin.
 - Qolgan vaqt (`EraseGuess`) taxmin bir necha soniya barqaror tursagina chiqadi.
 - "Böş joy" macOS hisobidan olinadi va faqat koʻpaygan boʻlsa yoziladi. Boshqa dasturlar ham shu paytda yozadi, shuning uchun oʻchirilgan hajmga teng chiqmasligi mumkin.
+
+## Qaytarish (`Remover.putBack`, `AppModel.putBack`)
+- Faqat shu ishga tushishda, natija sahifasi turganda: `Removed.moves` har fayl qayerdan qayerga koʻchganini xotirada saqlaydi. Bitta narsaning hamma boʻlagi qaytadi yoki hech biri. Joyida biror narsa boʻlsa (`placeTaken`), ustiga yozilmaydi.
+- Worktree qaytganda ishlashi uchun gitʼdagi yozuvi Savatga koʻchirishda emas, natija sahifasi yopilganda oʻchiriladi (`settle`: "Tayyor", qayta tekshirish, Savatdan oʻchirish, ilovadan chiqish). `git worktree remove` oʻsha yoʻldagi papkani butunlay oʻchirib yuborishi mumkin, shuning uchun u yerda hech narsa yoʻqligi avval tekshiriladi. Ilova qulasa, yozuv qoladi, uni gitʼning oʻzi keyin tozalaydi.
+- Roʻyxatlar tozalashdan oldingi nusxasidan tiklanadi (`Before`). Shu orada qayta tekshirilgan boʻlimga tegilmaydi.
+
+## Belgilar (`Sources/ChinniCore/Ticks.swift`)
+- Tekshiruv natijasi `renew` orqali koʻrsatiladi, `show` orqali emas: `show` hammasini boshidan belgilaydi. Qoʻlda belgilangan narsaning xulosasi yomonlashgan yoki izohi oʻzgargan boʻlsa, belgi olinadi (`Remover` dagi qoida bilan bir xil).
 
 ## Oynani yopish va chiqish (`Sources/Chinni/Leaving.swift`)
 - Fayllarga tegadigan har qanday ish `beginWork()` bilan boshlanib `endWork()` bilan tugaydi. `working` nol boʻlmaguncha ilova chiqmaydi: shu ikkisisiz yozilgan yangi ish oyna yopilganda yarmida uziladi.
