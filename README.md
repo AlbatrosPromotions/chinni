@@ -127,7 +127,7 @@ Bu bölimlar faqat kerak bölgan Macʼda çiqadi.
 2. `Chinni.app` ni Applications papkasiga olib öting.
 3. Oçib, “Birinçi tekşiruv” tugmasini bosing.
 
-Yangi versiya çiqsa, ilova özi aytadi. Intel protsessorli Macʼda işlamaydi.
+Yangi versiya çiqsa, ilova özi aytadi. Intel protsessorli Mac uçun [0.8.2 versiyasi](https://github.com/AlbatrosPromotions/chinni/releases/download/v0.8.2/Chinni.zip) bor, u endi yangilanmaydi.
 
 <details>
 <summary>Kodidan yiğiş</summary>

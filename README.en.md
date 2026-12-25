@@ -127,7 +127,7 @@ These sections appear only on Macs that need them.
 2. Move `Chinni.app` to the Applications folder.
 3. Open it and press “First check”.
 
-The app tells you when a new version is out. It does not run on Macs with an Intel processor.
+The app tells you when a new version is out. For Macs with an Intel processor there is [version 0.8.2](https://github.com/AlbatrosPromotions/chinni/releases/download/v0.8.2/Chinni.zip) without further updates.
 
 <details>
 <summary>Build from source</summary>
