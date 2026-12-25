@@ -1,6 +1,6 @@
 # Tarix
 
-## Keyingi versiya
+## 0.7.1 (2026-12-25)
 - Fikr bildirish: ilova nomi yonidagi "Fikr" tugmasi (Yordam menyusida ham). Xato, taklif yoki savol yoziladi, xabar qanday ketishi oʻsha oynaning oʻzida koʻrinadi. U Telegram bot orqali muallifga boradi, odamning ismi va fayllari haqida hech narsa qoʻshilmaydi. Javobni Telegramda olsa boʻladi.
 - Toʻliq disk ruxsati toʻgʻri taniladi. Çinni uni bitta faylni ochib bilardi, macOS 27.3 da esa oʻsha fayl boʻlmasligi mumkin: ruxsat berilgan boʻlsa ham "yoʻq" derdi, disk tarixining kundalik yozuvi ham yurmasdi.
 - Ruxsat haqidagi yozuv ruxsat ishlashi bilan oʻzi yoʻqoladi va uni yopib qoʻyish mumkin.
