@@ -16,23 +16,32 @@ public enum DiskOwner: Hashable, Sendable {
     case small
 }
 
-extension DiskOwner: RawRepresentable, Codable {
-    private static let plain: [String: DiskOwner] = [
-        "worktrees": .worktrees, "backups": .backups, "photos": .photos, "mail": .mail, "messages": .messages, "trash": .trash,
-        "swap": .swap, "shared": .shared, "system": .system, "small": .small,
-    ]
-    public init?(rawValue: String) {
-        if rawValue.hasPrefix("program:") { self = .program(String(rawValue.dropFirst(8))) }
-        else if rawValue.hasPrefix("place:") { self = .place(String(rawValue.dropFirst(6))) }
-        else if let one = Self.plain[rawValue] { self = one } else { return nil }
+/// Saved as one short word. Not `RawRepresentable`: that would make `==` compare the words.
+extension DiskOwner: Codable {
+    private static let plain: [DiskOwner] = [.worktrees, .backups, .photos, .mail, .messages, .trash, .swap, .shared, .system, .small]
+    public init?(word: String) {
+        if word.hasPrefix("program:") { self = .program(String(word.dropFirst(8))) }
+        else if word.hasPrefix("place:") { self = .place(String(word.dropFirst(6))) }
+        else if let one = Self.plain.first(where: { $0.word == word }) { self = one } else { return nil }
     }
-    public var rawValue: String {
+    public var word: String {
         switch self {
         case .program(let name): "program:" + name
         case .place(let path): "place:" + path
-        default: Self.plain.first { $0.value == self }!.key
+        case .worktrees: "worktrees"
+        case .backups: "backups"
+        case .photos: "photos"
+        case .mail: "mail"
+        case .messages: "messages"
+        case .trash: "trash"
+        case .swap: "swap"
+        case .shared: "shared"
+        case .system: "system"
+        case .small: "small"
         }
     }
+    public init(from decoder: any Decoder) throws { self = DiskOwner(word: try decoder.singleValueContainer().decode(String.self)) ?? .small }
+    public func encode(to encoder: any Encoder) throws { var c = encoder.singleValueContainer(); try c.encode(word) }
 }
 
 /// Decides, from the top of the disk downwards, where one owner's part ends and another's begins.

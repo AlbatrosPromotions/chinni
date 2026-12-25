@@ -130,7 +130,7 @@ public struct DiskDiary: Codable, Sendable, Equatable {
             return false
         }
         if tiny != 0 { out.append(Change(.small, tiny)) }
-        return out.sorted { ($0.bytes, $1.owner.rawValue) > ($1.bytes, $0.owner.rawValue) }
+        return out.sorted { ($0.bytes, $1.owner.word) > ($1.bytes, $0.owner.word) }
     }
 }
 
@@ -172,7 +172,7 @@ extension DiskDiary {
                 out[c.owner] = o
             }
         }
-        return out.values.map(\.sum).sorted { ($0.added, $0.net, $1.owner.rawValue) > ($1.added, $1.net, $0.owner.rawValue) }
+        return out.values.map(\.sum).sorted { ($0.added, $0.net, $1.owner.word) > ($1.added, $1.net, $0.owner.word) }
     }
 
     public func pages(last days: Int, today: Int = DiskHistory.day()) -> [Page] { pages.filter { $0.day > today - days && $0.day <= today } }
