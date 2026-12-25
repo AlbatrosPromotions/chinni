@@ -124,6 +124,9 @@ struct Outcome: Equatable {
     var erased = false
     /// Of those moved to the Trash, the ones no longer in it.
     var gone: Set<String> = []
+    /// Free space before the erasing and after it, as macOS counts it.
+    var room: ClosedSpace?
+    struct ClosedSpace: Equatable { var before: Int64, after: Int64 }
     var bytes: Int64 { removed.reduce(0) { $0 + $1.item.size } }
     /// What can still be taken back.
     var trashed: [Removed] { removed.filter { $0.trashed != nil && !gone.contains($0.item.id) } }
@@ -161,8 +164,9 @@ final class SectionModel: Identifiable {
     var selection: Set<String> = [] { didSet { recount() } }
     var outcome = Outcome()
     var notice: Phrase?
-    private(set) var isErasing = false
-    func erasing(_ on: Bool) { isErasing = on }
+    /// There while things from here are being erased from the Trash.
+    var eraser: EraseMeter?
+    var isErasing: Bool { eraser != nil }
     /// The one kind of things the person is looking at. nil shows all.
     var family: AgentFamily?
     struct Share: Identifiable, Equatable { var id: AgentFamily, size: Int64 }
@@ -711,25 +715,41 @@ final class AppModel {
         }
     }
 
+    static var uptime: TimeInterval { ProcessInfo.processInfo.systemUptime }
+
     /// Erases from the Trash only what this app just put there.
     func eraseTrashed(_ section: Section) {
         let model = self[section], removed = model.outcome.trashed, all = model.outcome.removed
         guard !model.isErasing, !removed.isEmpty else { return }
         let remover = Remover(workspace, git: git, runningApps: { Self.runningApps() })
         working += 1
-        model.erasing(true)
+        let meter = EraseMeter(removed, at: Self.uptime)
+        model.eraser = meter
         model.notice = nil
+        let home = workspace.home, before = model.outcome.room?.before ?? DiskSpace.current(at: home)?.free
+        // Neither sleep nor a quick log-out in the middle of it.
+        let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .suddenTerminationDisabled], reason: "Erasing")
         Task {
-            defer { working -= 1 }
-            let failed = await Task.detached(priority: .userInitiated) {
-                removed.filter { r in (try? remover.erase(r)) == nil }
+            defer { working -= 1; ProcessInfo.processInfo.endActivity(activity) }
+            let (gone, failed) = await Task.detached(priority: .userInitiated) { () -> (Set<String>, [Removed]) in
+                var gone: Set<String> = [], failed: [Removed] = []
+                for r in removed where !meter.wasStopped {
+                    meter.begin(r.item)
+                    do { try remover.erase(r, meter); gone.insert(r.item.id) } catch { failed.append(r) }
+                    meter.end()
+                }
+                // macOS gives the space back a moment later.
+                try? await Task.sleep(for: .milliseconds(700))
+                return (gone, failed)
             }.value
-            model.erasing(false)
+            model.eraser = nil
             refresh()
-            // "Tayyor" was pressed meanwhile, and this screen is about something else now.
             guard model.phase == .done, model.outcome.removed == all else { return }
-            model.outcome.gone.formUnion(Set(removed.map(\.item.id)).subtracting(failed.map(\.item.id)))
-            if failed.isEmpty {
+            model.outcome.gone.formUnion(gone)
+            if let before, let after = DiskSpace.current(at: home)?.free { model.outcome.room = .init(before: before, after: after) }
+            if failed.isEmpty, gone.count < removed.count {
+                model.notice = "Töxtatildi. Qolgan \(removed.count - gone.count) ta narsa Savatda turibdi"
+            } else if failed.isEmpty {
                 model.outcome.erased = true
                 gleam += 1
             } else {

@@ -139,10 +139,6 @@ Could not erase %1 {1:item|items} from the Trash. Empty the Trash in Finder or g
 Не удалось удалить из Корзины: %1. Попробуйте ещё раз чуть позже или очистите Корзину в Finder.
 Could not erase %1 {1:item|items} from the Trash. Try again in a moment, or empty the Trash in Finder.
 
-Öçirilmoqda…
-Удаляется…
-Erasing…
-
 Loyiha nusxalari yiğilsa, ogohlantirsin
 Предупреждать, если накопятся копии проектов
 Warn me when project copies pile up
@@ -4142,5 +4138,33 @@ Quarters
 Hamma oynani yopiş
 Закрыть все
 Close All
+
+Savatdan öçirilmoqda
+Удаляем из Корзины
+Erasing from the Trash
+
+%@ tadan %@ tasi öçdi
+Удалено %2 из %1
+%2 of %1 erased
+
+Hozir: %@
+Сейчас: %1
+Now: %1
+
+Hozirgi narsa tugagaç töxtaydi
+Остановится, когда закончит текущее
+Stops after the current item
+
+Boşqa bölimga ötsangiz ham davom etadi
+Продолжится, даже если перейти в другой раздел
+Keeps going if you switch to another section
+
+Töxtatildi. Qolgan %@ ta narsa Savatda turibdi
+Остановлено. В Корзине осталось: %1
+Stopped. %1 {1:item is|items are} still in the Trash
+
+Böş joy: %@ edi, endi %@.
+Свободно: было %1, стало %2.
+Free space: %1 before, %2 now.
 """#
 }

@@ -126,7 +126,7 @@ public struct Remover: Sendable {
     }
 
     /// Permanently erases things this app itself moved to the Trash. What is gone already, emptied in Finder say, is no failure.
-    public func erase(_ removed: Removed) throws {
+    public func erase(_ removed: Removed, _ meter: EraseMeter? = nil) throws {
         // One at a time: a second run would trip over what the first is just taking away.
         Self.erasing.lock()
         defer { Self.erasing.unlock() }
@@ -140,14 +140,14 @@ public struct Remover: Sendable {
             try Freezer(workspace).confirm(frozen, standsFor: removed.item.url)
             try Freezer(workspace).confirm(original: trashed, of: frozen)
         }
-        for url in [removed.trashed].compactMap({ $0 }) + removed.others { try erase(url) }
+        for url in [removed.trashed].compactMap({ $0 }) + removed.others { try erase(url, meter) }
         // Until now the simulator could be put back, so Xcode kept its record.
         if case .simulator(let id) = removed.item.kind { workspace.tools.forget(simulator: id) }
     }
 
     private static let erasing = NSLock()
 
-    private func erase(_ trashed: URL) throws {
+    private func erase(_ trashed: URL, _ meter: EraseMeter?) throws {
         let url = SafetyGuard.canonical(trashed)
         let inTrash = if let folder = workspace.trashOverride {
             SafetyGuard.isInside(url, folder)
@@ -155,10 +155,11 @@ public struct Remover: Sendable {
             url.deletingLastPathComponent().lastPathComponent == ".Trash" || url.path.contains("/.Trashes/")
         }
         guard inTrash else { throw SafetyError.outsideAllowedArea }
-        do { try FileManager.default.removeItem(at: url) } catch {
+        do { try Eraser.remove(url, meter) } catch {
             if Self.isGone(url) { return }
             // Folders closed to writing and locked files, as caches and projects have them.
-            do { try Freezer.wipe(url) } catch { if !Self.isGone(url) { throw error } }
+            Freezer.unlock(url)
+            do { try Eraser.remove(url, meter) } catch { if !Self.isGone(url) { throw error } }
         }
     }
 }

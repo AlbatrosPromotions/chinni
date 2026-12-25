@@ -1,6 +1,7 @@
 # Tarix
 
 ## Keyingi versiya
+- Savatdan oʻchirish paytida nima boʻlayotgani koʻrinadi: necha GB dan qanchasi, nechta narsa, foizi va hozir nima oʻchayotgani. Qolgan vaqt faqat taxmin barqaror boʻlsa yoziladi. Toʻxtatsa boʻladi (hozirgi narsa oxirigacha oʻchadi), boshqa boʻlimga oʻtsa davom etadi. "Çinnidek toza" faqat tugagach chiqadi, yonida boʻsh joy oldin va keyin.
 - Ilova menyusida ikkita "Sozlamalar" bor edi: biri bizniki, biri macOSʼniki. Bittasi qoldi.
 - macOS oʻzi qoʻshadigan menyular ham (Tahrir, Koʻrinish, Oyna, Yashirish, Chiqish) endi Çinni tilida, til almashtirilganda darhol oʻzgaradi. Avval ular Mac tilida chiqardi.
 

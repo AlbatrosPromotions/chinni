@@ -43,4 +43,36 @@ import Testing
         try s.remover().erase(one)
         #expect(!s.exists(folder))
     }
+
+    @Test func tellsHowFarItIs() async throws {
+        let s = try Sandbox()
+        var all = try await trashed(s, 3)
+        for i in all.indices { all[i] = Removed(item: { var x = all[i].item; x.size = 400 * 4096; return x }(), trashed: all[i].trashed) }
+        let meter = EraseMeter(all, at: 0)
+        #expect(meter.progress.done == 0 && meter.progress.count == 3)
+        meter.begin(all[0].item); try s.remover().erase(all[0], meter)
+        // The files themselves were counted, before the item is declared done.
+        #expect(meter.progress.bytes == 400 * 4096 && meter.progress.finished == 0)
+        meter.end()
+        #expect(meter.progress.finished == 1 && abs(meter.progress.done - 1 / 3) < 0.001)
+        // More than was measured never spills over into the next.
+        meter.begin(all[1].item); meter.add(1 << 40)
+        #expect(meter.progress.bytes == 800 * 4096)
+        meter.end(); meter.begin(all[2].item); meter.end()
+        #expect(meter.progress.done == 1)
+        #expect(!s.exists(all[0].trashed) && s.exists(all[1].trashed))
+    }
+
+    @Test func timeLeftOnlyWhenItIsKnown() {
+        var steady = EraseGuess(at: 0), restless = EraseGuess(at: 0), said: [Int?] = [], jumpy: [Int?] = []
+        for i in 1...100 {
+            let t = Double(i) * 0.2
+            said.append(steady.secondsLeft(done: t / 40, at: t))
+            // Leaps ahead, then stands still.
+            jumpy.append(restless.secondsLeft(done: (t / 4).rounded(.down) * 0.18 + 0.01, at: t))
+        }
+        #expect(said.prefix(18).allSatisfy { $0 == nil })
+        #expect(said.last == 20)
+        #expect(jumpy.count { $0 == nil } > 60)
+    }
 }

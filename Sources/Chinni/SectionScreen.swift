@@ -208,6 +208,20 @@ struct DoneView: View {
     var body: some View {
         let o = model.outcome
         GeometryReader { geo in
+            Group { if let meter = model.eraser { ErasingView(meter: meter) } else { result(o) } }
+                .frame(maxWidth: 540)
+                .frame(maxWidth: .infinity)
+                .padding(.top, geo.size.height * 0.645)
+        }
+        .confirmationDialog(tr("\(Format.size(o.trashed.reduce(0) { $0 + $1.item.size })) butunlay öçirilsinmi?"), isPresented: $asking) {
+            Button(tr("Butunlay öçiriş"), role: .destructive) { app.eraseTrashed(model.section) }
+            Button(tr("Bekor qiliş"), role: .cancel) {}
+        } message: {
+            Text(tr("Çinni hozir Savatga köçirgan \(o.trashed.count) ta narsa qaytarib bölmaydigan qilib öçiriladi. Savatdagi boşqa fayllaringizga tegilmaydi."))
+        }
+    }
+
+    private func result(_ o: Outcome) -> some View {
             VStack(spacing: 0) {
                 Text(o.removed.isEmpty ? tr("Heç narsa köçirilmadi") : tr("Çinnidek toza")).display(.huge)
                 if !o.removed.isEmpty {
@@ -220,7 +234,7 @@ struct DoneView: View {
                 HStack(spacing: 12) {
                     if !o.erased, !o.trashed.isEmpty {
                         // What cannot be brought back never wears the colour of the usual next step.
-                        Button(model.isErasing ? tr("Öçirilmoqda…") : tr("Savatdan ham öçiriş…")) { asking = true }.buttonStyle(QuietButtonStyle()).disabled(model.isErasing)
+                        Button(tr("Savatdan ham öçiriş…")) { asking = true }.buttonStyle(QuietButtonStyle())
                     }
                     Button(tr("Tayyor")) { app.finish(model.section) }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
                 }
@@ -235,15 +249,48 @@ struct DoneView: View {
                 }
                 if !o.failures.isEmpty { FailureList(failures: o.failures).padding(.top, 16) }
             }
-            .frame(maxWidth: 540)
-            .frame(maxWidth: .infinity)
-            .padding(.top, geo.size.height * 0.645)
-        }
-        .confirmationDialog(tr("\(Format.size(o.trashed.reduce(0) { $0 + $1.item.size })) butunlay öçirilsinmi?"), isPresented: $asking) {
-            Button(tr("Butunlay öçiriş"), role: .destructive) { app.eraseTrashed(model.section) }
-            Button(tr("Bekor qiliş"), role: .cancel) {}
-        } message: {
-            Text(tr("Çinni hozir Savatga köçirgan \(o.trashed.count) ta narsa qaytarib bölmaydigan qilib öçiriladi. Savatdagi boşqa fayllaringizga tegilmaydi."))
+    }
+}
+
+/// While things are erased from the Trash: how much, how many, what now, and that leaving the page does not stop it.
+private struct ErasingView: View {
+    let meter: EraseMeter
+    @State private var isStopping = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(tr("Savatdan öçirilmoqda")).display(.huge)
+            TimelineView(.periodic(from: .now, by: 0.2)) { _ in
+                let p = meter.progress, size = Format.progress(p.bytes, of: p.total)
+                VStack(spacing: 0) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(size.done).display(.large)
+                        Text(size.rest).font(.ui(.strong, .medium)).foregroundStyle(.soft)
+                        Spacer(minLength: 12)
+                        Text(p.done.formatted(.percent.precision(.fractionLength(0)).rounded(rule: .down).locale(Format.locale))).font(.ui(.body, .medium)).foregroundStyle(.soft)
+                    }
+                    ProgressLine(done: p.done).padding(.top, 8)
+                    HStack {
+                        Text(tr("\(p.count) tadan \(p.finished) tasi öçdi"))
+                        Spacer(minLength: 12)
+                        if let s = meter.secondsLeft(at: AppModel.uptime) { Text(s < 60 ? tr("\(s) soniya qoldi") : tr("\(Int((Double(s) / 60).rounded(.up))) daqiqa qoldi")) }
+                    }
+                    .font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).frame(height: 16).padding(.top, 9)
+                    // A name of any length must not move what is below it.
+                    Text(p.name.isEmpty ? " " : tr("Hozir: \(p.name)")).font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).truncationMode(.middle)
+                        .frame(maxWidth: .infinity, alignment: .leading).frame(height: 16).padding(.top, 4)
+                }
+                .monospacedDigit()
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.updatesFrequently)
+            }
+            .frame(width: 400)
+            .padding(.top, 14)
+            Button(tr("Töxtatiş")) { isStopping = true; meter.stop() }
+                .buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction).disabled(isStopping)
+                .padding(.top, 18)
+            Text(isStopping ? tr("Hozirgi narsa tugagaç töxtaydi") : tr("Boşqa bölimga ötsangiz ham davom etadi"))
+                .font(.ui(.note)).foregroundStyle(.soft).padding(.top, 10)
         }
     }
 }
@@ -251,7 +298,9 @@ struct DoneView: View {
 extension DoneView {
     private func summary(_ o: Outcome) -> String {
         let waiting = o.trashed.reduce(0) { $0 + $1.item.size }
-        if o.erased || o.trashed.isEmpty { return tr("\(Format.size(o.bytes)) butunlay öçirildi.") }
+        // Only when macOS really counts more free space than before.
+        let room = o.room.flatMap { $0.after > $0.before ? " " + tr("Böş joy: \(Format.size($0.before)) edi, endi \(Format.size($0.after)).") : nil } ?? ""
+        if o.erased || o.trashed.isEmpty { return tr("\(Format.size(o.bytes)) butunlay öçirildi.") + room }
         let trash = tr("\(Format.size(waiting)) Savatga köçirildi. Joy Savatdan öçirilgaç böşaydi.")
         if !o.gone.isEmpty { return tr("\(Format.size(o.bytes - waiting)) butunlay öçirildi.") + " " + trash }
         return waiting == o.bytes ? trash : tr("\(Format.size(o.bytes - waiting)) darhol öçdi. \(trash)")
