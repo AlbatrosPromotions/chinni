@@ -96,10 +96,10 @@ public extension Naqsh.School {
     }
     var story: Phrase {
         switch self {
-        case .rishton: "Rişton kulolları ranglarida: lojuvard, firuza va jigarrang."
-        case .gijduvon: "Ğijduvon kulolları ranglarida: töq jigarrang, yaşil va sariq."
-        case .xorazm: "Xorazm kulolları ranglarida: töq kök, havorang va firuza."
-        case .shahrisabz: "Şahrisabz kulolları ranglarida: qizil, sariq va kök."
+        case .rishton: "Rişton kulollari ranglarida: lojuvard, firuza va jigarrang."
+        case .gijduvon: "Ğijduvon kulollari ranglarida: töq jigarrang, yaşil va sariq."
+        case .xorazm: "Xorazm kulollari ranglarida: töq kök, havorang va firuza."
+        case .shahrisabz: "Şahrisabz kulollari ranglarida: qizil, sariq va kök."
         }
     }
 }
@@ -112,7 +112,7 @@ public extension Naqsh.Rim {
         case .bodom: "bodomi"
         case .qalampir: "qalampiri"
         case .lola: "lolasi"
-        case .qochqor: "qöçqorağı"
+        case .qochqor: "qöçqoragi"
         case .atirgul: "atirguli"
         case .paxta: "paxtasi"
         }

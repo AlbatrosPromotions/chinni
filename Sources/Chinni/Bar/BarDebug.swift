@@ -17,6 +17,8 @@ enum BarDebug {
         let panel = BarPanel(model: model)
         panel.level = .normal
         panel.setFrameOrigin(NSPoint(x: 200, y: 200))
+        // The real pointer may be resting there and would light up a row in the picture.
+        panel.ignoresMouseEvents = env["CHINNI_BAR_PLAY"] == nil
         panel.orderBack(nil)
         stage = panel
         if let demo = env["CHINNI_BAR_DEMO"] { model.pretend(demo); BarArt.shared.refresh() } else { model.open(); model.rest() }
@@ -181,7 +183,7 @@ extension BarModel {
         slow.health = BatteryHealth(capacity: 91, needsService: false)
         slow.drive = DriveHealth(worn: 4, written: 38_400 * gb, warns: false)
         slow.gadgets = [Gadget(id: "1", name: "AirPods Pro", kind: .headphones, charge: 64, caseCharge: 80), Gadget(id: "2", name: "Magic Mouse", kind: .mouse, charge: 41),
-                        Gadget(id: "3", name: "Zaxira disk", kind: .disk, space: DiskSpace(total: 2000 * gb, free: 640 * gb), volume: URL(filePath: "/Volumes/zaxira"))]
+                        Gadget(id: "3", name: BarDebug.word("Zaxira disk", "Резервный диск", "Backup disk"), kind: .disk, space: DiskSpace(total: 2000 * gb, free: 640 * gb), volume: URL(filePath: "/Volumes/zaxira"))]
         slow.firewall = true
         let today = DiskHistory.day(), free = v.disk?.free ?? 0
         let days = (0..<24).map { (i: Int) -> DiskHistory.Day in
@@ -204,8 +206,12 @@ extension BarModel {
 }
 
 extension BarDebug {
+    /// Names on the made-up Mac are not texts of the app, so they stay out of `Translations`.
+    static func word(_ uz: String, _ ru: String, _ en: String) -> String { switch Language.current { case .uz: uz; case .ru: ru; case .en: en } }
+
     static func vitals(_ mood: String) -> Vitals {
         var v = Vitals()
+        let shop = word("dokon-sayti", "shop-site", "shop-site"), phone = word("mobil-ilova", "mobile-app", "mobile-app")
         let gb: Int64 = 1_000_000_000
         func program(_ pid: pid_t, _ name: String, _ bundle: String, _ cpu: Double, _ memory: Double, _ power: Double, tool: Tool? = nil, project: String? = nil, isSystem: Bool = false) -> Program {
             Program(id: .init(pid: pid, start: 1), name: name, bundle: bundle, cpu: cpu, memory: Int64(memory * 1e9), power: power, isSystem: isSystem, tool: tool, project: project)
@@ -220,19 +226,19 @@ extension BarDebug {
         v.booted = Date(timeIntervalSinceNow: -4 * 86_400)
         v.programs = [
             program(11, "claude", "", busy ? 4.1 : 0.2, 4.2, busy ? 12 : 0.6, tool: .claude), program(12, "Safari", "/Applications/Safari.app", 0.3, 2.6, 0.9),
-            program(13, "node", "", 0.2, 1.9, 0.2, tool: .next, project: "dokon-sayti"), program(14, "Xcode", "/Applications/Xcode.app", 0.1, 1.4, 0.3),
+            program(13, "node", "", 0.2, 1.9, 0.2, tool: .next, project: shop), program(14, "Xcode", "/Applications/Xcode.app", 0.1, 1.4, 0.3),
             program(15, "Music", "/System/Applications/Music.app", 0.05, 0.4, 0.2), program(16, "WindowServer", "", 0.25, 0.3, 0, isSystem: true),
         ]
         v.benches = [
-            Bench(folder: "/p/dokon-sayti", name: "dokon-sayti", cpu: busy ? 3.6 : 0.2, memory: 31 * gb / 10, sessions: 2, worktrees: 2, tools: [.init(tool: .next, count: 2, memory: 19 * gb / 10, cpu: 0.2), .init(tool: .claude, count: 2, memory: gb, cpu: 3)]),
-            Bench(folder: "/p/mobil-ilova", name: "mobil-ilova", cpu: 0.4, memory: 22 * gb / 10, sessions: 1, worktrees: 0, tools: [.init(tool: .swift, count: 3, memory: gb, cpu: 0.4)]),
+            Bench(folder: "/p/\(shop)", name: shop, cpu: busy ? 3.6 : 0.2, memory: 31 * gb / 10, sessions: 2, worktrees: 2, tools: [.init(tool: .next, count: 2, memory: 19 * gb / 10, cpu: 0.2), .init(tool: .claude, count: 2, memory: gb, cpu: 3)]),
+            Bench(folder: "/p/\(phone)", name: phone, cpu: 0.4, memory: 22 * gb / 10, sessions: 1, worktrees: 0, tools: [.init(tool: .swift, count: 3, memory: gb, cpu: 0.4)]),
             Bench(folder: Bench.containers, name: "containers", cpu: 0.1, memory: 18 * gb / 10, sessions: 0, worktrees: 0, tools: []),
         ]
         func listener(_ port: Int, _ tool: Tool, _ project: String?, hours: Double, _ memory: Int64, isUsed: Bool) -> Listener {
             Listener(port: port, process: .init(pid: pid_t(port), start: 1), tool: tool, name: tool.title, project: project, started: Date(timeIntervalSinceNow: -hours * 3600), memory: memory, isUsed: isUsed, isLocal: true)
         }
-        v.listeners = [listener(3000, .next, "dokon-sayti", hours: 3, 19 * gb / 10, isUsed: true), listener(3306, .database, nil, hours: 98, gb / 2, isUsed: false),
-                       listener(5173, .vite, "eski-loyiha", hours: 74, gb / 4, isUsed: false)]
+        v.listeners = [listener(3000, .next, shop, hours: 3, 19 * gb / 10, isUsed: true), listener(3306, .database, nil, hours: 98, gb / 2, isUsed: false),
+                       listener(5173, .vite, word("eski-loyiha", "old-project", "old-project"), hours: 74, gb / 4, isUsed: false)]
         v.wakers = [Waker(pid: 15, name: "Music", since: Date(timeIntervalSinceNow: -5400), keepsScreen: false)]
         var s = Diagnosis.Signs()
         s.load = v.load.total; s.cores = 10; s.memory = v.memory; s.disk = v.disk; s.programs = v.programs; s.benches = v.benches; s.listeners = v.listeners

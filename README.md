@@ -16,6 +16,8 @@
   <a href="https://albatrospromotions.github.io/chinni/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/tugma-sayt-tun.webp"><img src="docs/img/tugma-sayt.webp" height="52" alt="Saytni oçiş"></picture></a>
 </p>
 
+<p align="center"><b>Özbekça</b> · <a href="README.ru.md">Русский</a> · <a href="README.en.md">English</a></p>
+
 <p align="center">macOS 15 va undan yangi. Bepul, Apple tekşiruvidan ötgan.<br>Özbekça, rusça va inglizça.</p>
 
 <a href="https://albatrospromotions.github.io/chinni/#nima">
@@ -114,6 +116,6 @@ scripts/build-app.sh
 
 Tayyor ilova `dist/Chinni.app` da paydo böladi. Testlar: `swift test`.
 
-Şu sahifadagi rasmlar `docs/readme/make.mjs` bilan yiğiladi.
+Şu sahifadagi rasmlar `docs/readme/make.mjs` bilan yiğiladi. Sahifaning rusçasi `README.ru.md`, inglizçasi `README.en.md` da.
 
 </details>

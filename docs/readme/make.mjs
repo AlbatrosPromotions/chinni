@@ -1,6 +1,6 @@
-// README rasmlarini yigʻadi: node docs/readme/make.mjs [nom…]
+// README rasmlarini uch tilda yigʻadi: node docs/readme/make.mjs [nom…]. Oʻzbekchasi docs/img da, ruschasi docs/img/ru da (nomi ru/agentlar), inglizchasi docs/img/en da.
 // Kerak: Playwright (PLAYWRIGHT=node_modules yoʻli), Chromium (CHROME=yoʻli), img2webp va cwebp (brew install webp).
-// Lagan, disk xaritasi, mato va qirov saytdagi plate.js, map.js, ribbon.js va frost.js dan olinadi (SITE=papka boʻlsa, gh-pages ning shu nusxasidan). screens/ dagilar
+// Lagan, disk xaritasi, mato va qirov saytdagi plate.js, map.js, ribbon.js, frost.js, naqsh.js va words.js dan olinadi (SITE=papka boʻlsa, gh-pages ning shu nusxasidan). screens/ dagilar
 // ilovaning oʻzidan namuna maʼlumot bilan olingan: --bar CHINNI_BAR=home CHINNI_BAR_DEMO=busy va sandboxʼda CHINNI_WALK=home:clean. Yangi boʻlim: art.html dagi TILES ga yozuv, bu yerda ROWS ga nomi, README ga <picture>.
 import { createRequire } from 'module';
 import { execFile } from 'child_process';
@@ -13,20 +13,23 @@ const run = promisify(execFile);
 
 const ROWS = { agentlar: ['agents'], dasturchi: ['developer', 'junk'], xarita: ['map'], tarix: ['history'], muzlatgich: ['freezer', 'assistant'], menyu: ['menu'], nusxalar: ['large', 'copies'], ilovalar: ['apps', 'search'], lagan: ['alive'] };
 const jobs = {};
+for (const lang of ['uz', 'ru', 'en']) {
+const at = lang === 'uz' ? '' : `${lang}/`;
 for (const phone of [false, true]) {
   const p = phone ? '-telefon' : '';
-  for (const [name, args] of Object.entries(ROWS)) jobs[`${name}${p}`] = { kind: 'row', args, phone, q: 84 };
+  for (const [name, args] of Object.entries(ROWS)) jobs[`${at}${name}${p}`] = { lang, kind: 'row', args, phone, q: 84 };
   for (const dark of [false, true]) {
     const d = dark ? '-tun' : '';
-    jobs[`muqova${d}${p}`] = { kind: 'hero', dark, phone, film: true };
-    jobs[`muqova${d}${p}-tinch`] = { kind: 'hero', dark, phone, pose: { dust: 0.62, sweep: 0.66, grown: 1 }, q: 84 };
+    jobs[`${at}muqova${d}${p}`] = { lang, kind: 'hero', dark, phone, film: true };
+    jobs[`${at}muqova${d}${p}-tinch`] = { lang, kind: 'hero', dark, phone, pose: { dust: 0.62, sweep: 0.66, grown: 1 }, q: 84 };
   }
 }
 for (const dark of [false, true]) {
   const d = dark ? '-tun' : '';
-  jobs[`tugma-yuklash${d}`] = { kind: 'button', args: ['Yuklab oliş', 140], dark, q: 90 };
-  jobs[`tugma-sayt${d}`] = { kind: 'button', args: ['Saytni oçiş', 134, true], dark, q: 90 };
-  jobs[`oyna${d}`] = { kind: 'window', args: [`/screens/window-${dark ? 'dark' : 'light'}.webp`], dark, q: 84 };
+  jobs[`${at}tugma-yuklash${d}`] = { lang, kind: 'button', args: ['download', 140], dark, q: 90 };
+  jobs[`${at}tugma-sayt${d}`] = { lang, kind: 'button', args: ['site', 134], dark, q: 90 };
+  jobs[`${at}oyna${d}`] = { lang, kind: 'window', args: [`/screens/${at}window-${dark ? 'dark' : 'light'}.webp`], dark, q: 84 };
+}
 }
 
 // Chang turadi, supuriladi, yaltirab gullaydi, toza turadi, chang qaytib gullar yumiladi. [holat, millisekund, sifat]: supurilish chetida past sifat zinapoya boʻlib koʻrinadi
@@ -44,14 +47,14 @@ const page = await browser.newPage({ viewport: { width: 1000, height: 1000 }, de
 page.on('pageerror', e => { console.error(e.message); process.exitCode = 1; });
 await page.route('http://readme.local/**', route => {
   const p = new URL(route.request().url()).pathname;
-  const file = p.startsWith('/fonts/') ? path.join(repo, 'Resources', 'Fonts', path.basename(p)) : p.startsWith('/screens/') ? path.join(here, 'screens', path.basename(p)) : path.join(here, 'art.html');
+  const file = p.startsWith('/fonts/') ? path.join(repo, 'Resources', 'Fonts', path.basename(p)) : p.startsWith('/screens/') ? path.join(here, p) : path.join(here, 'art.html');
   route.fulfill({ path: file });
 });
 if (process.env.SITE) await page.route('https://albatrospromotions.github.io/chinni/**', route => route.fulfill({ path: path.join(process.env.SITE, path.basename(new URL(route.request().url()).pathname)), headers: { 'access-control-allow-origin': '*' } }));
-await page.goto('http://readme.local/');
-await page.waitForFunction(() => window.ready);
+let lang;
 
 for (const [name, job] of todo) {
+  if (job.lang !== lang) { lang = job.lang; await page.goto(`http://readme.local/?lang=${lang}`); await page.waitForFunction(() => window.ready); fs.mkdirSync(path.dirname(path.join(out, `${name}.webp`)), { recursive: true }); }
   await page.evaluate(j => window.show(j), { ...job, args: job.args ?? [] });
   const box = await page.locator('#art').boundingBox(), clip = { x: box.x, y: box.y, width: Math.round(box.width), height: Math.round(box.height) };
   const shot = file => page.screenshot({ path: file, clip, omitBackground: true });
@@ -59,14 +62,14 @@ for (const [name, job] of todo) {
   if (job.film) {
     const args = ['-loop', '0', '-min_size', '-lossy', '-m', '4'];
     for (const [i, [pose, ms, q]] of film.entries()) {
-      const f = path.join(tmp, `${name}-${i}.png`);
+      const f = path.join(tmp, `${path.basename(name)}-${i}.png`);
       await page.evaluate(p => window.pose(p), pose); await shot(f);
       args.push('-q', String(q), '-d', String(ms), f);
     }
     await run('img2webp', [...args, '-o', target], { maxBuffer: 1e8 });
   } else {
     if (job.pose) await page.evaluate(p => window.pose(p), job.pose);
-    const f = path.join(tmp, `${name}.png`);
+    const f = path.join(tmp, `${path.basename(name)}.png`);
     await shot(f); await run('cwebp', ['-quiet', '-q', String(job.q), '-m', '6', '-alpha_q', '100', f, '-o', target]);
   }
   console.log(name, `${clip.width}×${clip.height}`, Math.round(fs.statSync(target).size / 1024) + ' KB');
