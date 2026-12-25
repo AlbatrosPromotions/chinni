@@ -57,6 +57,12 @@ ls -lh "$out"
 if [[ "${2:-}" == "--publish" ]]; then
   [[ -z "$(git status --porcelain)" ]] || { echo "commit first"; exit 1; }
   git push origin HEAD
+  # The page on GitHub is read by everyone, so it says the news in all three languages.
+  page="$out/notes.md"; : > "$page"
+  for part in ".txt:Oʻzbekcha" ".ru.txt:Русский" ".en.txt:English"; do
+    file="${notes%.txt}${part%%:*}"
+    [[ -s "$file" ]] && { print -r -- "## ${part#*:}"; sed '/./s/^/- /' "$file"; print; } >> "$page"
+  done
   gh release create "v$version" "$out/Chinni.zip" "$out/appcast.xml" --repo AlbatrosPromotions/chinni \
-    --target "$(git rev-parse HEAD)" --title "Çinni $version" --notes-file "$notes"
+    --target "$(git rev-parse HEAD)" --title "Çinni $version" --notes-file "$page"
 fi
