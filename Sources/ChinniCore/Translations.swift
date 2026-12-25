@@ -3871,6 +3871,50 @@ Allow access
 безопасно удалять больше нечего
 nothing left that is safe to clean
 
+Savatda hali narsa bor
+В Корзине ещё что-то осталось
+Some things are still in the Trash
+
+%@ Savatda turibdi, joyi hali böşamagan
+%1 лежит в Корзине, место ещё не освободилось
+%1 still in the Trash, its space is not free yet
+
+Savatdan öçiriş…
+Удалить из Корзины…
+Delete from the Trash…
+
+Çinni oldin Savatga köçirgan %@ ta narsa qaytarib bölmaydigan qilib öçiriladi. Savatdagi boşqa fayllaringizga tegilmaydi.
+Будет безвозвратно удалено то, что Çinni раньше перенёс в Корзину: %1. Другие ваши файлы в Корзине останутся.
+{1:The %1 item|The %1 items} Çinni moved to the Trash earlier will be erased for good. Your other files in the Trash stay.
+
+Röyxatni köriş
+Показать список
+Show the list
+
+Qayta uriniş
+Попробовать снова
+Try again
+
+Ularga tegilmadi. Sababi har birining tagida yozilgan.
+Они не тронуты. Причина указана под каждым.
+They were not touched. The reason is under each one.
+
+%@ tasini özingiz tanlagansiz
+Выбрано вами: %1
+%1 chosen by you
+
+%@ tanlangan
+выбрано %1
+%1 selected
+
+Hammasi toza
+Всё чисто
+All clean
+
+Bu yer toza
+Здесь чисто
+Nothing to clean here
+
 Savatdan ham öçiriş…
 Удалить и из Корзины…
 Delete from the Trash too…

@@ -4,6 +4,18 @@ public struct Removed: Sendable, Equatable {
     /// One file or folder: where it was and where it is in the Trash.
     public struct Move: Sendable, Equatable {
         public let from: URL, to: URL
+        /// Which file that is. nil when macOS does not let the app look into the Trash.
+        let mark: FileMark?
+        init(from: URL, to: URL, mark: FileMark?) { self.from = from; self.to = to; self.mark = mark }
+        init(from: URL, to: URL) { self.init(from: from, to: to, mark: FileMark(to)) }
+        /// By path: the same folder may be written with a slash at the end or without.
+        public static func == (a: Self, b: Self) -> Bool { a.from.path == b.from.path && a.to.path == b.to.path && a.mark == b.mark }
+
+        /// Not there any more, or something else stands there under its name.
+        var isGone: Bool { Remover.isGone(to) || isAnother }
+        var isAnother: Bool { if let mark, let now = FileMark(to) { mark != now } else { false } }
+        /// Surely there, and the same.
+        var isThere: Bool { mark != nil && FileMark(to) == mark }
     }
     public let item: CleanItem
     /// Empty when the item's own program deleted it at once. More than one for an item made of many files.
@@ -17,13 +29,30 @@ public struct Removed: Sendable, Equatable {
     /// Something of it is kept only for the way back.
     public var needsSettling: Bool { if case .worktree = item.kind { item.verdict == .safe && !moves.isEmpty } else { false } }
     /// Nothing of it is in the Trash any more. Only macOS's plain "no such file" counts: without the access to the disk everything there looks missing.
-    public var isGone: Bool { !moves.isEmpty && moves.allSatisfy { Remover.isGone($0.to) } }
+    public var isGone: Bool {
+        // Another folder in the place of a frozen project is worth a word, so that one is left to the freezer's own check.
+        if case .project = item.kind { return !moves.isEmpty && moves.allSatisfy { Remover.isGone($0.to) } }
+        return !moves.isEmpty && moves.allSatisfy(\.isGone)
+    }
+    /// Seen in the Trash with its own eyes, so there is really something to erase.
+    public var isThere: Bool { moves.contains(where: \.isThere) }
 }
 
 public struct RemovalFailure: Sendable, Equatable {
     public let item: CleanItem
     public let reason: String
-    public init(item: CleanItem, reason: String) { self.item = item; self.reason = reason }
+    /// Trying once more can help: an app gets closed, a permission given. What has changed needs another look first.
+    public let canRetry: Bool
+    public init(item: CleanItem, reason: String, canRetry: Bool = false) { self.item = item; self.reason = reason; self.canRetry = canRetry }
+    public init(item: CleanItem, _ error: any Error) {
+        let canRetry = switch error as? SafetyError {
+        case .changedSinceScan, .protectedPlace, .outsideAllowedArea, .notAWorktree, .missing, .placeTaken: false
+        case .appIsRunning, .noPermission, .toolFailed, .inUse, nil: true
+        }
+        // macOS words its own errors in its own language and speaks of file names; what it comes to is that it did not let the app.
+        let isForeign = [NSCocoaErrorDomain, NSPOSIXErrorDomain, NSOSStatusErrorDomain].contains((error as NSError).domain)
+        self.init(item: item, reason: (isForeign ? SafetyError.noPermission : error).localizedDescription, canRetry: canRetry)
+    }
 }
 
 /// Moves items to the Trash, and can then put back or erase exactly those items and nothing else in it.
@@ -95,7 +124,7 @@ public struct Remover: Sendable {
         let fm = FileManager.default
         for m in removed.moves {
             guard isInTrash(SafetyGuard.canonical(m.to)) else { throw SafetyError.outsideAllowedArea }
-            guard !Self.isGone(m.to) else { throw SafetyError.missing }
+            guard !m.isGone else { throw SafetyError.missing }
             guard Self.isGone(m.from) else { throw SafetyError.placeTaken }
         }
         var done: [Removed.Move] = []
@@ -179,7 +208,7 @@ public struct Remover: Sendable {
             try Freezer(workspace).confirm(frozen, standsFor: removed.item.url)
             try Freezer(workspace).confirm(original: trashed, of: frozen)
         }
-        for m in removed.moves { try erase(m.to, meter) }
+        for m in removed.moves where !m.isAnother { try erase(m.to, meter) }
         // Until now the simulator could be put back, so Xcode kept its record.
         if case .simulator(let id) = removed.item.kind { workspace.tools.forget(simulator: id) }
         settle(removed)

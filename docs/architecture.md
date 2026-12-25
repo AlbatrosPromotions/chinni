@@ -231,6 +231,13 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Worktree qaytganda ishlashi uchun gitʼdagi yozuvi Savatga koʻchirishda emas, natija sahifasi yopilganda oʻchiriladi (`settle`: "Tayyor", qayta tekshirish, Savatdan oʻchirish, ilovadan chiqish). `git worktree remove` oʻsha yoʻldagi papkani butunlay oʻchirib yuborishi mumkin, shuning uchun u yerda hech narsa yoʻqligi avval tekshiriladi. Ilova qulasa, yozuv qoladi, uni gitʼning oʻzi keyin tozalaydi.
 - Roʻyxatlar tozalashdan oldingi nusxasidan tiklanadi (`Before`). Shu orada qayta tekshirilgan boʻlimga tegilmaydi.
 
+## Savatda kutayotganlar (`Sources/ChinniCore/TrashLedger.swift`, `AppModel.waiting`)
+- Natija sahifasi yopilganda Savatda qolgan narsalar `Application Support/<id>/trash.json` ga yoziladi va boʻshatilguncha "Umumiy"da turadi. Sahifa ochiq paytda ilova yopilsa ham yoʻqolmaydi: roʻyxat har tozalashdan keyin darhol saqlanadi.
+- Har faylning belgisi bor (`FileMark`: inode va tugʻilgan vaqti). Savatda oʻsha nom bilan boshqa fayl turgan boʻlsa, u bizniki emas: koʻrsatilmaydi, oʻchirilmaydi, qaytarilmaydi. Qurilma raqami yozilmaydi, u qayta yoqilganda oʻzgaradi.
+- Faqat oʻz koʻzi bilan koʻrgani koʻrsatiladi (`isThere`): disk ruxsati boʻlmasa, Savat boʻshatilgan-boʻshatilmaganini bilib boʻlmaydi, shunda hech narsa deyilmaydi.
+- Muzlatgich loyihalari bu roʻyxatga kirmaydi: ularni oʻchirishdan oldin muzlatilgan nusxa oʻqib chiqiladi, bu muzlatgichning ishi.
+- Bir papka ikki marta tozalangan boʻlsa, bitta qator boʻladi (`merged`).
+
 ## Belgilar (`Sources/ChinniCore/Ticks.swift`)
 - Tekshiruv natijasi `renew` orqali koʻrsatiladi, `show` orqali emas: `show` hammasini boshidan belgilaydi. Qoʻlda belgilangan narsaning xulosasi yomonlashgan yoki izohi oʻzgargan boʻlsa, belgi olinadi (`Remover` dagi qoida bilan bir xil).
 
