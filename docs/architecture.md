@@ -11,7 +11,7 @@
 Worktree qolishi kerak boʻlsa, ichidagi qayta yigʻiladigan papkalar alohida taklif qilinadi. Shart: git uni eʼtiborsiz qoldiradi va nomi asbobga xos (`node_modules`) yoki yonida yigʻish fayli bor (`build` + `build.gradle`). Yalangʻoch `out` ishonchsiz: ichida soatlab yaratilgan audio chiqqan.
 
 ## Hajm
-`BulkMeasure` `ATTR_CMNEXT_PRIVATESIZE` ni oʻqiydi: APFS klonlari bilan umumiy bloklar sanalmaydi. Koʻrsatilgan son kafolatlangan eng kam miqdor. `du` koʻproq koʻrsatadi.
+`BulkMeasure` `ATTR_CMNEXT_PRIVATESIZE` ni oʻqiydi: APFS klonlari bilan umumiy bloklar sanalmaydi. Lekin faqat klon boʻlishi mumkin fayldan (`EF_MAY_SHARE_BLOCKS`) soʻraydi: hammadan soʻralsa, ishning uchdan ikkisi shunga ketadi. macOS siqqan fayllar esa "0" deb javob beradi, vaholanki oʻchirilsa joyi boʻshaydi. Papka oʻqiydigan iplar butun ilovada toʻrttadan oshmaydi (`Readers`): M1 Pro da 8 tasi 4 tasidan ikki barobar sekin. Koʻrsatilgan son kafolatlangan eng kam miqdor. `du` koʻproq koʻrsatadi.
 
 ## Yozuv
 Shrift bitta: macOS ning oʻz shrifti (San Francisco), uch tilda ham. Ilova ichida shrift fayli yoʻq. Bezakli shriftlar (Noto Serif, keyin Red Hat) ikki marta "oʻqish qiyin" deb qaytarilgan.
