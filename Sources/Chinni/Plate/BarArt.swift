@@ -12,7 +12,7 @@ final class BarArt {
     /// What the pictures show; nil for the ones that came with the app.
     private var shown: String?
     @ObservationIgnored private var cache: [String: NSImage] = [:]
-    @ObservationIgnored private var asked = Date.distantPast
+    @ObservationIgnored private var asked: (mark: String, at: Date)?
 
     enum Layer: String, CaseIterable { case clean, dust }
     private nonisolated static func file(_ l: Layer, dark: Bool) -> String { "room-\(dark ? "dark" : "light")-\(l.rawValue).heic" }
@@ -31,8 +31,9 @@ final class BarArt {
         guard shown != wanted else { return }
         // Yesterday's leaves are better than somebody else's plate.
         if let ready, ready != shown, ready == wanted || ready.hasPrefix(Self.owner) { show(ready) }
-        guard ready != wanted, -asked.timeIntervalSinceNow > 600 else { return }
-        asked = .now
+        // One that cannot be painted is not asked for every twenty seconds.
+        guard ready != wanted, asked.map({ $0.mark != wanted || -$0.at.timeIntervalSinceNow > 600 }) ?? true else { return }
+        asked = (wanted, .now)
         Task {
             if await BarControl.paintPlate(), let now = Self.painted { show(now) }
         }
