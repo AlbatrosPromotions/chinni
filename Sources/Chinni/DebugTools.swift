@@ -543,11 +543,19 @@ import SwiftUI
         CGImageDestinationFinalize(out)
     }
 
+    /// The plate on the icon: pomegranates of Rishton round an eight-pointed star, with a painted wall so the rings stay apart at 16 points.
+    private static var iconPlate: Naqsh {
+        var n = Naqsh(seed: Data("icon".utf8))
+        (n.school, n.isSecondMix, n.rim, n.wall, n.well, n.heart) = (.rishton, false, .anor, .islimi, .yulduz, .round)
+        (n.ground, n.edge, n.between, n.fold, n.lobes) = (.wall, .line, .drop, 8, 32)
+        return n
+    }
+
     private static func drawIcon(to file: URL) {
         guard let device = MTLCreateSystemDefaultDevice(), let r = PlateRenderer(device: device, format: .bgra8Unorm) else { return }
         r.dark = true
         let side: CGFloat = 1024, body: CGFloat = 824
-        guard let art = r.still(PlateTarget(center: CGPoint(x: 0.5, y: 0.487), radius: 345, dust: 0), size: CGSize(width: body, height: body), scale: 2),
+        guard let art = r.still(PlateTarget(center: CGPoint(x: 0.5, y: 0.487), radius: 345, dust: 0, style: PlateStyle(iconPlate), bloom: 1), size: CGSize(width: body, height: body), scale: 2),
               let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(side), pixelsHigh: Int(side), bitsPerSample: 8, samplesPerPixel: 4,
                                             hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
               let context = NSGraphicsContext(bitmapImageRep: bitmap) else { return }

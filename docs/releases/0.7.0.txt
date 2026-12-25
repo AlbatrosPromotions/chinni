@@ -1,0 +1,6 @@
+Jonli lagan: har bir Macʼning öz naqşi bor, disk toza tursa u gullaydi. Uni döstlarga yuborsa böladi
+Disk tarixi: diskni nima va qaçon töldirgani, şu suratda qaçon tölişi körinadi
+Muzlatgiç: eski loyihalarni öçirmasdan siqib qöyadi va bir bosişda qaytaradi
+AI agentlar: Claude Code, Cursor, Codex va boşqalardan qolgan fayllar bir joyda
+AI yordamçi (yangi, sinov bosqiçida): muammoni oddiy gap bilan ayting, u reja tuzadi. Claude, OpenAI yoki Gemini kalitingiz kerak
+Töliq disk ruxsati işlamasa, nima qilişni Çinni özi aytadi
