@@ -52,6 +52,7 @@ enum BarDebug {
                 case "wait": try? await Task.sleep(for: .seconds(Double(w[1]) ?? 1))
                 case "login": app.model.setLogin(w[1] == "on")
                 case "remove": BarControl.remove()
+                case "tape": try? app.model.seconds(3600).map { "\($0.at.timeIntervalSince1970) \($0.span) \(Int($0.load * 100)) \($0.isFrozen)" }.joined(separator: "\n").write(toFile: String(w[1]), atomically: true, encoding: .utf8)
                 case "esc":
                     guard let p = app.panel, let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: p.windowNumber, context: nil, characters: "\u{1B}", charactersIgnoringModifiers: "\u{1B}", isARepeat: false, keyCode: 53) else { break }
                     NSApp.sendEvent(e)
