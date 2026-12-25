@@ -491,6 +491,58 @@ Downloading
 Устанавливаем
 Installing
 
+Fayl tekşirilmoqda
+Проверяем файл
+Checking the file
+
+Tozalaş tugaşi kutilmoqda
+Ждём окончания очистки
+Waiting for the clean-up
+
+Yuklanadigan hajm: %@.
+Размер загрузки: %1.
+Download size: %1.
+
+Fayl butunligi va imzosi tekşirilib, oçilmoqda.
+Проверяем целостность и подпись файла и распаковываем его.
+Checking the file and its signature, then unpacking it.
+
+Tozalaş tugaşi bilan yangi versiya özi örnatiladi.
+Новая версия установится сама, как только закончится очистка.
+The new version installs itself as soon as the clean-up is done.
+
+Yuklab bölindi
+Загружено
+Downloaded
+
+Internetdan javob kutilmoqda
+Ждём ответа из интернета
+Waiting for the internet
+
+Ulanmoqda
+Подключаемся
+Connecting
+
+%@ soniya qoldi
+{1:Осталась|Осталось|Осталось} %1 {1:секунда|секунды|секунд}
+%1 {1:second|seconds} left
+
+%@ daqiqa qoldi
+{1:Осталась|Осталось|Осталось} %1 {1:минута|минуты|минут}
+%1 {1:minute|minutes} left
+
+Yuklaş
+Загрузка
+Download
+
+Örnatiş
+Установка
+Install
+
+Faylni tekşiriş
+Проверка
+Check
+
 Yangilanmadi
 Не обновилось
 Not updated

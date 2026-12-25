@@ -35,6 +35,8 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - Sparkle har ochilganda GitHubʼdagi eng soʻnggi relizning `appcast.xml` faylini oʻqiydi. Yangisi boʻlsa yon panelda xabar chiqadi, rozilik berilmaguncha hech narsa yuklanmaydi.
 - Zip ham, `appcast.xml` ham EdDSA bilan imzolanadi (`SURequireSignedFeed`). Maxfiy kalit login keychainʼda, `chinni` nomi bilan, zaxira nusxasi loyiha egasida. Repoga hech qachon tushmasin. Yoʻqolsa, tarqatilgan nusxalar yangilana olmaydi.
 - Ochiq kalit `Info.plist` dagi `SUPublicEDKey`. Boʻsh boʻlsa yangilanish oʻchiq turadi va `release.sh` toʻxtaydi.
+- Yuklash hisobi `DownloadPace` da (tezlik oxirgi 3 soniyaniki). Maʼlumot soniyasiga minglab marta keladi, shuning uchun u kuzatilmaydi: oyna uni soniyasiga 5 marta oʻzi oʻqiydi.
+- Oynani serversiz koʻrish: `CHINNI_UPDATE=available|downloading|silent|verifying|waiting|installing|failed`.
 - Sparkle versiyani `CFBundleVersion` boʻyicha solishtiradi, u `VERSION` bilan bir xil.
 - Tozalash yoki oʻchirish ketayotganda ilova qayta ochilmaydi (`AppModel.working`). Varaq (sheet) ochiq boʻlsa macOS ilovani yopmaydi, shuning uchun oʻrnatishdan oldin yopiladi.
 - Developer ID boʻlmasa hardened runtime oʻchiq: aks holda macOS Sparkleʼni yuklamaydi. Bunday imzoda har yangilanishdan keyin toʻliq disk ruxsatini qayta berish kerak boʻladi. macOS ruxsatni imzo bilan birga yozadi: ad-hoc nusxaga berilgan ruxsat Developer ID li nusxaga oʻtmaydi, tugma yoqiq koʻrinsa ham. Tugmani oʻchirib yoqish yetmaydi, `−` va `+` kerak. Jurnalda: tccd "Failed to match existing code requirement".

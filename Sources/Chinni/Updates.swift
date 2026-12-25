@@ -7,7 +7,7 @@ import SwiftUI
 @MainActor @Observable
 final class Updates: NSObject {
     enum Stage: Equatable {
-        case idle, checking, upToDate, available, downloading(Double), installing, failed(String)
+        case idle, checking, upToDate, available, downloading, verifying(Double), waiting, installing, failed(String)
     }
 
     private(set) var stage = Stage.idle
@@ -20,8 +20,12 @@ final class Updates: NSObject {
     @ObservationIgnored private var updater: SPUUpdater?
     @ObservationIgnored private var answer: ((SPUUserUpdateChoice) -> Void)?
     @ObservationIgnored private var stop: (() -> Void)?
-    @ObservationIgnored private var expected: UInt64 = 0
-    @ObservationIgnored private var received: UInt64 = 0
+    /// Changes thousands of times a second, so the window looks at it a few times a second instead of following it.
+    @ObservationIgnored private(set) var pace = DownloadPace(at: now)
+    /// Bytes, as the list of versions promises.
+    private(set) var size: Int64 = 0
+    /// Goes on while the clock on the wall is being set.
+    static var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
     static var current: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.3.0" }
     var isWaiting: Bool { stage == .available }
@@ -43,7 +47,8 @@ final class Updates: NSObject {
         if stage != .available { updater?.checkForUpdates() }
     }
     func install() {
-        stage = .downloading(0)
+        pace = DownloadPace(total: size, at: Self.now)
+        stage = .downloading
         reply(.install)
     }
     func skip() {
@@ -87,14 +92,28 @@ final class Updates: NSObject {
             version = (file as NSString).lastPathComponent
             notes = text.split(whereSeparator: \.isNewline).map(String.init)
         }
+        size = 18_947_000
+        pace = DownloadPace(total: size, at: Self.now)
         stage = switch name {
-        case "downloading": .downloading(0.62)
+        case "downloading", "silent": .downloading
+        case "verifying": .verifying(0.7)
+        case "waiting": .waiting
         case "installing": .installing
         case "uptodate": .upToDate
         case "failed": .failed("Internetga ulanib bölmadi. Keyinroq yana urinib köring.")
         default: .available
         }
         isShown = name != "note"
+        guard stage == .downloading else { return pace.add(size, at: Self.now) }
+        Task {
+            while pace.received < size {
+                try? await Task.sleep(for: .seconds(0.05))
+                if name == "silent", pace.received > size / 3 { return }
+                pace.add(min(size - pace.received, .random(in: 40_000...160_000)), at: Self.now)
+            }
+            for i in 0...20 { stage = .verifying(Double(i) / 20); try? await Task.sleep(for: .seconds(0.1)) }
+            stage = .installing
+        }
     }
     #endif
 }
@@ -112,6 +131,7 @@ extension Updates: SPUUserDriver {
         stop = nil
         answer = reply
         version = item.displayVersionString
+        size = Int64(clamping: item.contentLength)
         // Uzbek is the ordinary description, which versions before the languages also show.
         let translated = item.propertiesDictionary["notes-\(Language.current.rawValue)"] as? String
         notes = (translated ?? item.itemDescription ?? "").split(whereSeparator: \.isNewline)
@@ -141,24 +161,25 @@ extension Updates: SPUUserDriver {
     }
     func showDownloadInitiated(cancellation: @escaping () -> Void) {
         stop = cancellation
-        expected = 0
-        received = 0
-        stage = .downloading(0)
+        pace = DownloadPace(total: size, at: Self.now)
+        stage = .downloading
     }
-    func showDownloadDidReceiveExpectedContentLength(_ length: UInt64) { expected = length }
-    func showDownloadDidReceiveData(ofLength length: UInt64) {
-        received += length
-        stage = .downloading(expected == 0 ? 0 : min(1, Double(received) / Double(expected)))
-    }
+    func showDownloadDidReceiveExpectedContentLength(_ length: UInt64) { pace.expect(Int64(clamping: length)) }
+    func showDownloadDidReceiveData(ofLength length: UInt64) { pace.add(Int64(clamping: length), at: Self.now) }
     func showDownloadDidStartExtractingUpdate() {
         stop = nil
-        stage = .installing
+        stage = .verifying(0)
     }
-    func showExtractionReceivedProgress(_ progress: Double) {}
+    func showExtractionReceivedProgress(_ progress: Double) { stage = .verifying(min(1, max(0, progress))) }
     func showReady(toInstallAndRelaunch reply: @escaping (SPUUserUpdateChoice) -> Void) {
-        stage = .installing
         Task {
-            try? await Task.sleep(for: .seconds(0.8))
+            // Said aloud, or the window would look stuck.
+            while isAppBusy() {
+                if stage != .waiting { stage = .waiting }
+                try? await Task.sleep(for: .seconds(0.5))
+            }
+            stage = .installing
+            try? await Task.sleep(for: .seconds(1.2))
             // macOS refuses to quit an app while a sheet is open.
             isShown = false
             try? await Task.sleep(for: .seconds(0.5))
@@ -223,11 +244,11 @@ struct UpdateSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
             switch updates.stage {
             case .available where !updates.notes.isEmpty: notes.padding(.top, 18)
-            case .downloading(let done): ProgressLine(done: done).padding(.top, 22)
-            case .checking, .installing: ProgressLine(done: nil).padding(.top, 22)
+            case .checking: ProgressLine(done: nil).padding(.top, 22)
+            case .downloading, .verifying, .waiting, .installing: UpdateProgress().padding(.top, 22)
             default: EmptyView()
             }
-            buttons.padding(.top, 24)
+            buttons.frame(minHeight: 34).padding(.top, 24)
         }
         .padding(28)
         .frame(width: 480, alignment: .leading)
@@ -241,6 +262,8 @@ struct UpdateSheet: View {
         case .upToDate: tr("Sizda eng yangi versiya")
         case .available: tr("Çinni \(updates.version) çiqdi")
         case .downloading: tr("Yuklanmoqda")
+        case .verifying: tr("Fayl tekşirilmoqda")
+        case .waiting: tr("Tozalaş tugaşi kutilmoqda")
         case .installing: tr("Örnatilmoqda")
         case .failed: tr("Yangilanmadi")
         }
@@ -249,8 +272,10 @@ struct UpdateSheet: View {
         switch updates.stage {
         case .idle, .checking: tr("Bir neça soniya")
         case .upToDate: tr("Çinni \(Updates.current)")
-        case .available: tr("Sizda \(Updates.current). Yangilaş ixtiyoriy.")
+        case .available: tr("Sizda \(Updates.current). Yangilaş ixtiyoriy.") + (updates.size > 0 ? " " + tr("Yuklanadigan hajm: \(Format.size(updates.size)).") : "")
         case .downloading: tr("Çinni \(updates.version)")
+        case .verifying: tr("Fayl butunligi va imzosi tekşirilib, oçilmoqda.")
+        case .waiting: tr("Tozalaş tugaşi bilan yangi versiya özi örnatiladi.")
         case .installing: tr("Ilova özi yopilib, yangi versiyada qayta oçiladi.")
         case .failed(let why): why
         }
@@ -287,13 +312,113 @@ struct UpdateSheet: View {
             case .idle, .checking, .downloading:
                 Spacer()
                 Button(tr("Bekor qiliş")) { updates.close() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
-            case .installing:
+            case .verifying, .waiting, .installing:
                 EmptyView()
             case .upToDate, .failed:
                 Spacer()
                 Button(tr("Yopiş")) { updates.close() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
             }
         }
+    }
+}
+
+/// From the first byte to the restart: how much has come, how fast, how long still, and which step it is on.
+/// One layout for all the steps, so that nothing jumps when one follows another.
+private struct UpdateProgress: View {
+    @Environment(Updates.self) private var updates
+
+    var body: some View {
+        // Also moves on when nothing arrives: that is when the speed has to go away.
+        TimelineView(.periodic(from: .now, by: 0.2)) { _ in
+            let now = Updates.now, pace = updates.pace, line = line(pace)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .firstTextBaseline) {
+                    amount(pace)
+                    Spacer(minLength: 12)
+                    // The line then counts the checking, which has nothing to do with the megabytes beside it.
+                    if updates.stage == .downloading, let line { Text(line.formatted(.percent.precision(.fractionLength(0)).rounded(rule: .down).locale(Format.locale))).font(.ui(13, .medium)).foregroundStyle(.secondary) }
+                }
+                ProgressLine(done: line).padding(.top, 10)
+                HStack {
+                    Text(left(pace, now)).lineLimit(1)
+                    Spacer(minLength: 12)
+                    Text(right(pace, now)).lineLimit(1)
+                }
+                .font(.ui(12)).foregroundStyle(.secondary).frame(height: 16).padding(.top, 9)
+            }
+            .monospacedDigit()
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.updatesFrequently)
+        }
+        UpdateSteps(current: step).padding(.top, 20)
+    }
+
+    private var step: Int {
+        switch updates.stage {
+        case .downloading: 0
+        case .verifying: 1
+        default: 2
+        }
+    }
+    private func line(_ pace: DownloadPace) -> Double? {
+        switch updates.stage {
+        // An empty line looks broken while the server is still being reached.
+        case .downloading: pace.received == 0 ? nil : pace.done
+        case .verifying(let done): done
+        default: nil
+        }
+    }
+    private func amount(_ pace: DownloadPace) -> some View {
+        let p = Format.progress(pace.received, of: updates.stage == .downloading ? pace.total : nil)
+        return HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(p.done).display(30)
+            Text(p.rest).font(.ui(14, .medium)).foregroundStyle(.secondary)
+        }
+    }
+    private func left(_ pace: DownloadPace, _ now: TimeInterval) -> String {
+        guard updates.stage == .downloading else { return tr("Yuklab bölindi") }
+        if pace.isSilent(at: now) { return tr("Internetdan javob kutilmoqda") }
+        if pace.received == 0 { return tr("Ulanmoqda") }
+        guard let speed = pace.speed(at: now) else { return "" }
+        let rate = Format.rate(speed)
+        return "\(rate.number)\u{00A0}\(rate.unit)"
+    }
+    private func right(_ pace: DownloadPace, _ now: TimeInterval) -> String {
+        guard updates.stage == .downloading, let s = pace.secondsLeft(at: now) else { return "" }
+        return s < 60 ? tr("\(s) soniya qoldi") : tr("\(Int((Double(s) / 60).rounded(.up))) daqiqa qoldi")
+    }
+}
+
+private struct UpdateSteps: View {
+    let current: Int
+    @Environment(\.palette) private var palette
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        HStack(spacing: 10) {
+            step(0, tr("Yuklaş"))
+            thread(before: 1)
+            step(1, tr("Faylni tekşiriş"))
+            thread(before: 2)
+            step(2, tr("Örnatiş"))
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func step(_ n: Int, _ name: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: n < current ? "checkmark.circle.fill" : n == current ? "circle.inset.filled" : "circle")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(n <= current ? AnyShapeStyle(palette.mark(scheme)) : AnyShapeStyle(.tertiary))
+                .contentTransition(.symbolEffect(.replace))
+            Text(name).font(.ui(12, n == current ? .semibold : .regular)).foregroundStyle(n == current ? .primary : .secondary)
+        }
+        .fixedSize()
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(n == current ? .isSelected : [])
+    }
+    private func thread(before n: Int) -> some View {
+        Capsule().fill(n <= current ? AnyShapeStyle(palette.mark(scheme).opacity(0.6)) : AnyShapeStyle(.quaternary)).frame(height: 1)
     }
 }
 
