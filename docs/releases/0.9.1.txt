@@ -1,0 +1,9 @@
+Bu versiyadan boşlab Çinni faqat M çipli (M1 va undan keyingi) Maclar uçun. Intel Macʼda 0.8.2 işlayveradi, lekin yangilanmaydi
+Menyu qatoridagi panel yangi: har qiymat öz kartasida, oxirgi beş daqiqa grafigi doim körinib turadi
+Mac qotib qolsa, panel qaçon va qaysi dastur sababli ekanini aytadi. Grafikni bossangiz, öşa paytda Macʼni nima band qilgani çiqadi
+Tozalaş endi qança qolganini körsatadi, töxtatsa ham, natijadan keyin "Qaytariş" bilan joyiga qaytarsa ham böladi
+Savatda turgan narsalar unutilmaydi: "Umumiy" ularni eslatadi va şu yerdan öçirsa böladi
+Röyxatlarni saralaş, fayllarni oçmasdan köriş, ilova yopib oçilganda ham oxirgi natijalar joyida
+Panelda siçqonça va klaviatura quvvati, söralganda yopilmagan dasturni majburan yopiş
+Belgilaş endi Return bilan, böş joy tugmasi faylni körsatadi. Qidiruv ⌘F, yordamçi ⌘K
+Qidiriş ança yengil, ilova hajmi ikki barobar kiçik

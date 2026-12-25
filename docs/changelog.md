@@ -1,6 +1,6 @@
 # Tarix
 
-## Keyingi versiya
+## 0.9.1 (2026-12-25)
 - Disk xaritasi va disk tarixidan boʻlimga oʻtganda siz koʻrgan papka roʻyxatning tepasida turadi. U yerda tozalanadigan narsa boʻlmasa, shuni aytadi.
 - Qidiruvda Esc yozganingizni darhol oʻchirib yubormaydi: birinchi marta belgilaydi, ikkinchisida tozalaydi. Roʻyxatdan Esc bilan matnga qaytiladi.
 - Qidiruvdagi belgi boʻlimdagi belgi bilan bitta: birida qoʻysangiz, ikkinchisida ham turadi.
