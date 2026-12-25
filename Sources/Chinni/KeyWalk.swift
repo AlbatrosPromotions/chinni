@@ -44,6 +44,12 @@ struct KeyWalk: ViewModifier {
                 .onKeyPress(.upArrow) { move(-1, proxy) }
                 .onKeyPress(.rightArrow) { turn(true) }
                 .onKeyPress(.leftArrow) { turn(false) }
+                .onKeyPress(.escape) {
+                    guard at != nil else { return .ignored }
+                    at = nil
+                    leave?()
+                    return .handled
+                }
                 .onKeyPress(keys: [.space, .return], phases: .down) { key in
                     guard let at, rows().contains(where: { $0.id == at }) else { return .ignored }
                     if key.key != .space || !look(at) { press(at) }

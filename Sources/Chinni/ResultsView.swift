@@ -110,6 +110,7 @@ struct ResultsView: View {
     @State private var asking = false
 
     private var caption: String {
+        if let missed = model.missed { return tr("“\(missed)” içida bu yerda tozalanadigan narsa yöq") }
         if model.section == .copies { return tr("ortiqça, \(model.groups.reduce(0) { $0 + $1.sets.count }) ta fayl bir neça marta saqlangan") }
         // Nothing here is rubbish until the person says so.
         if model.section == .apps { return tr("jami \(Format.size(model.found)). Keraksizini özingiz tanlaysiz.") }
@@ -196,6 +197,32 @@ struct NextPlace: View {
     }
 }
 
+/// The big button of the list on screen, for the menu. nil while it cannot be pressed.
+struct CleanCommand: Equatable, Sendable {
+    let title: String
+    /// Which button: two lists may give it the same name.
+    let id: UUID
+    let run: @MainActor @Sendable () -> Void
+    static func == (a: Self, b: Self) -> Bool { a.title == b.title && a.id == b.id }
+
+    struct Key: PreferenceKey {
+        static let defaultValue: CleanCommand? = nil
+        static func reduce(value: inout CleanCommand?, nextValue: () -> CleanCommand?) { value = nextValue() ?? value }
+    }
+}
+
+/// The button itself, with its keys.
+struct CleanButton: View {
+    let title: String
+    let isOff: Bool
+    let action: @MainActor @Sendable () -> Void
+    @State private var id = UUID()
+    var body: some View {
+        Button(title, action: action).buttonStyle(GlazeButtonStyle()).keyboardShortcut(.return, modifiers: .command).disabled(isOff)
+            .preference(key: CleanCommand.Key.self, value: isOff ? nil : CleanCommand(title: title, id: id, run: action))
+    }
+}
+
 struct CleanBar: View {
     let count: Int
     let bytes: Int64
@@ -205,7 +232,7 @@ struct CleanBar: View {
     var own = 0
     /// For what is not cleaning, such as taking an app away.
     var word: String?
-    let action: () -> Void
+    let action: @MainActor @Sendable () -> Void
 
     private var detail: String {
         let how = direct == 0 ? tr("\(count) ta, avval Savatga köçadi") : tr("\(count) ta, şundan \(direct) tasi Savatsiz öçadi")
@@ -223,7 +250,7 @@ struct CleanBar: View {
             }
             Spacer()
             // With ⌘: Return alone, pressed twice, would go through the question as well.
-            Button(word ?? tr("Tozalaş"), action: action).buttonStyle(GlazeButtonStyle()).keyboardShortcut(.return, modifiers: .command).disabled(count == 0)
+            CleanButton(title: word ?? tr("Tozalaş"), isOff: count == 0, action: action)
         }
         .animation(.snappy(duration: 0.25), value: bytes)
         .padding(.horizontal, 6)

@@ -184,7 +184,7 @@ private struct ProjectRow: View {
 private struct FreezeBar: View {
     let picked: [OldProject]
     let isFree: Bool
-    let action: () -> Void
+    let action: @MainActor @Sendable () -> Void
     @Environment(AppModel.self) private var app
     var body: some View {
         let gain = picked.reduce(0) { $0 + $1.gain }, need = picked.reduce(0) { $0 + $1.frozenSize } + Freezer.reserve
@@ -198,7 +198,7 @@ private struct FreezeBar: View {
                     .opacity(picked.isEmpty ? 0 : 1)
             }
             Spacer()
-            Button(tr("Muzlatiş"), action: action).buttonStyle(GlazeButtonStyle()).keyboardShortcut(.return, modifiers: .command).disabled(picked.isEmpty || isTight || !isFree)
+            CleanButton(title: tr("Muzlatiş"), isOff: picked.isEmpty || isTight || !isFree, action: action)
         }
         .animation(.snappy(duration: 0.25), value: gain)
         .padding(.horizontal, 6)
@@ -267,7 +267,7 @@ struct FreezingView: View {
     var body: some View {
         let f = app.freezer
         UnderPlate {
-            Text(f.current?.name ?? tr("Muzladi")).display(.huge).lineLimit(1).truncationMode(.middle).minimumScaleFactor(0.7).contentTransition(.opacity)
+            Text(f.current?.name ?? (f.share < 1 ? tr("Yakunlanmoqda") : tr("Muzladi"))).display(.huge).lineLimit(1).truncationMode(.middle).minimumScaleFactor(0.7).contentTransition(.opacity)
             Text(f.isStopping ? tr("Töxtatilmoqda") : what(f.step)).font(.ui(.body)).foregroundStyle(.soft).padding(.top, 8).contentTransition(.opacity).opacity(f.current == nil ? 0 : 1)
             HStack(spacing: 12) {
                 GeometryReader { g in

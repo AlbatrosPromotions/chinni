@@ -270,7 +270,7 @@ private struct HistoryRow: View {
             }
             Spacer(minLength: 8)
             if let cleaner {
-                Button(cleaner.title) { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { app.current = cleaner } }
+                Button(cleaner.title) { open(cleaner) }
                     .buttonStyle(.words).font(.ui(.note)).fixedSize()
                     .help(MapText.cleanIn(cleaner.title))
             }
@@ -295,8 +295,12 @@ private struct HistoryRow: View {
         .animation(.easeOut(duration: 0.15), value: hovering)
         .accessibilityElement(children: .combine)
         .accessibilityAction(named: cleaner?.title ?? tr("Finderʼda körsatiş")) {
-            if let cleaner { app.current = cleaner } else if let place { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: place.home(app.workspace))]) }
+            if let cleaner { open(cleaner) } else if let place { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: place.home(app.workspace))]) }
         }
+    }
+
+    private func open(_ section: Section) {
+        if let place = sum.place { app.open(section, at: place.home(app.workspace)) }
     }
 
     private var color: Color { Color(HistoryModel.inks[model.ink(of: sum.owner)]) }

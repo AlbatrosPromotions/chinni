@@ -8,12 +8,11 @@ enum Section: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     /// The rows of the sidebar. Two screens that answer the same question share one row and are switched at the top.
-    static let everyday: [Section] = [.search, .home, .junk, .large, .apps, .map]
+    static let everyday: [Section] = [.search, .assistant, .home, .junk, .large, .apps, .map]
     static let forDevelopers: [Section] = [.agents, .developer, .freezer]
     var isForDevelopers: Bool { Self.forDevelopers.contains(self) }
     var row: Section {
         switch self {
-        case .assistant: .search
         case .copies: .large
         case .history: .map
         default: self
@@ -223,6 +222,31 @@ final class SectionModel: Identifiable {
     func unfold(_ id: String, _ on: Bool) {
         withAnimation(.snappy(duration: 0.28)) { if on { unfolded.insert(id) } else { unfolded.remove(id) } }
     }
+    /// The folder somebody came for from the map or the history.
+    private(set) var spot: URL?
+    func look(at folder: URL?) {
+        guard spot != folder else { return }
+        spot = folder
+        layOut()
+    }
+    private func isAtSpot(_ item: CleanItem) -> Bool {
+        guard let spot = spot?.path else { return false }
+        return item.url.path == spot || item.url.path.hasPrefix(spot + "/") || spot.hasPrefix(item.url.path + "/")
+    }
+    /// Its name, when nothing in the list is from there.
+    var missed: String? { spot.flatMap { s in items.contains(where: isAtSpot) ? nil : s.lastPathComponent } }
+    /// Told after every tick a person sets or takes back.
+    @ObservationIgnored var ticked: ((SectionModel) -> Void)?
+    /// Takes over the ticks of the things both lists have.
+    func follow(_ other: SectionModel) {
+        let shared = Set(items.map(\.id)).intersection(other.items.map(\.id)), on = shared.intersection(other.selection), added = on.subtracting(selection)
+        var next = selection.subtracting(shared).union(on)
+        // Here too either the whole worktree goes or only its caches.
+        for item in items where added.contains(item.id) {
+            if let parent = item.parentID { next.remove(parent) } else { next.subtract(items.lazy.filter { $0.parentID == item.id }.map(\.id)) }
+        }
+        if next != selection { selection = next }
+    }
     /// The row the arrow keys are at.
     func press(_ id: String) {
         if let app = apps.first(where: { $0.id == id }) { toggle(app) } else if let item = items.first(where: { $0.id == id }) { toggle(item) }
@@ -239,7 +263,7 @@ final class SectionModel: Identifiable {
         order = UserDefaults.standard.string(forKey: "order." + section.rawValue).flatMap(ListOrder.init).flatMap { ListOrder.of(section).contains($0) ? $0 : nil } ?? .size
     }
 
-    /// `keeping` replaces the usual preselection: search never ticks anything by itself.
+    /// `keeping` replaces the usual preselection: in search a tick is the one of the section the thing is from.
     func show(_ items: [CleanItem], apps: [InstalledApp] = [], keeping: Set<String>? = nil) {
         if section == .copies { arrange(items); return }
         self.items = items
@@ -266,11 +290,19 @@ final class SectionModel: Identifiable {
             return
         }
         apps = order == .size ? apps.sorted { $0.total > $1.total } : apps.sorted { order.comes($0.app, $1.app) }
-        groups = Dictionary(grouping: items, by: { order == .kind ? FileSort.of($0.url).title : $0.group })
+        let found = items.filter(isAtSpot)
+        // When everything is from there, the usual groups say more.
+        let first = found.count < items.count ? Set(found.map(\.id)) : []
+        if !first.isEmpty {
+            let wanted = { (a: InstalledApp) in first.contains(a.id) || a.leftovers.contains { first.contains($0.id) } }
+            apps = apps.filter(wanted) + apps.filter { !wanted($0) }
+        }
+        groups = Dictionary(grouping: items.filter { !first.contains($0.id) }, by: { order == .kind ? FileSort.of($0.url).title : $0.group })
             .map { RowGroup(title: $0, items: order.sorted($1), size: Self.total($1)) }
             .sorted { $0.size > $1.size }
         // Much here is the person's own choice, so what is already ticked comes first.
         if section == .developer || section == .agents { groups = groups.filter { $0.items.contains(where: \.preselected) } + groups.filter { !$0.items.contains(where: \.preselected) } }
+        if !first.isEmpty, let spot { groups.insert(RowGroup(title: "Siz körgan papka: \(spot.lastPathComponent)", items: order.sorted(found), size: Self.total(found)), at: 0) }
     }
 
     /// The list was read anew. What was ticked or unticked by hand stays so.
@@ -330,11 +362,13 @@ final class SectionModel: Identifiable {
             }
         }
         selection = next
+        ticked?(self)
     }
     func toggle(_ app: InstalledApp) {
         guard app.app.verdict != .blocked else { return }
         let ids = [app.app.id] + app.leftovers.map(\.id)
         if selection.contains(app.app.id) { selection.subtract(ids) } else { selection.formUnion(ids) }
+        ticked?(self)
     }
     /// The group tick never touches a row that needs a look of its own.
     func toggleQuick(in group: RowGroup) {
@@ -342,6 +376,7 @@ final class SectionModel: Identifiable {
         if ids.allSatisfy(selection.contains) { selection.subtract(ids) } else {
             selection = selection.union(ids).subtracting(group.items.compactMap(\.parentID))
         }
+        ticked?(self)
     }
     func drop(_ ids: Set<String>) {
         let rest = selection.subtracting(ids)
@@ -374,6 +409,8 @@ final class AppModel {
     var current: Section = .home {
         didSet {
             seen[current.row] = current
+            // The folder somebody came for is on top only until they leave.
+            if oldValue != current { self[oldValue].look(at: nil) }
             // A notification, an address or a menu leads somewhere: the greeting gives way.
             if isWelcome { leaveWelcome() }
         }
@@ -391,6 +428,8 @@ final class AppModel {
     /// macOS refuses. Not the same as not having it: where nothing can be known, nobody is asked for anything.
     private(set) var asksForAccess = false
     var gleam = 0
+    /// The big button of the list on screen.
+    var cleaning: CleanCommand?
     /// The plate of this Mac.
     let own = OwnPlate.shared
     /// "Umumiy" shows the plate itself instead of the list, and which part of it the pointer is at.
@@ -445,6 +484,11 @@ final class AppModel {
         sections = Dictionary(uniqueKeysWithValues: Section.allCases.map { ($0, SectionModel($0)) })
         self[.search].phase = .intro
         search.workspace = workspace
+        for s in Self.sharing + [.search] { self[s].ticked = { [weak self] in self?.share($0) } }
+        search.elsewhere = { [weak self] in
+            guard let self else { return ([], []) }
+            return (Set(Self.sharing.flatMap { self[$0].items.map(\.id) }), Self.sharing.reduce(into: []) { $0.formUnion(self[$1].selection) })
+        }
         assistant.app = self
         ledger = TrashLedger.load(TrashLedger.file(in: workspace, id: BarControl.mainID))
         refresh()
@@ -494,8 +538,18 @@ final class AppModel {
     func open(row: Section) {
         // A second click on "Umumiy" leads back from the plate.
         if row == .home { isPlateOpen = false }
-        // The row of search is named after it, so it always opens search.
-        current = row == .search ? .search : seen[row] ?? row
+        current = seen[row] ?? row
+        self[current].look(at: nil)
+    }
+    /// From the map or the history: the section comes up with that very folder on top, read first if nobody has yet.
+    func open(_ section: Section, at path: String) {
+        let model = self[section]
+        model.family = nil
+        // Before the page appears: a list that changes its order while sliding in keeps the old one.
+        model.look(at: URL(filePath: path))
+        withAnimation(.spring(duration: 0.4, bounce: 0.12)) { current = section }
+        if model.phase == .done, !model.isErasing, !model.isReturning { finish(section) }
+        if model.phase == .intro, !isLooking(section) { scan(section) }
     }
 
     func refresh() {
@@ -770,6 +824,12 @@ final class AppModel {
         }
     }
     @ObservationIgnored private var hasReadBySearch = false
+
+    /// What these find search shows too, and a tick set in one place is set in the other.
+    private static let sharing: [Section] = [.agents, .developer, .junk, .large, .apps]
+    private func share(_ m: SectionModel) {
+        if m.section == .search { for s in Self.sharing { self[s].follow(m) } } else { self[.search].follow(m) }
+    }
 
     /// Hands search the newest lists, keeping the sentence and whatever is still ticked.
     private func refreshSearch() {

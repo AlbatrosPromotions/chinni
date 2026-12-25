@@ -551,9 +551,25 @@ Ilova özi yopilib, yangi versiyada qayta oçiladi.
 Приложение само закроется и откроется в новой версии.
 The app will close and open again in the new version.
 
-Bu versiya kerak emas
-Пропустить версию
+Bu versiyani ötkazib yuboriş
+Пропустить эту версию
 Skip this version
+
+Keyingisi çiqqunça taklif qilinmaydi
+Не предложим, пока не выйдет следующая
+Not offered again until the next one
+
+Siz körgan papka: %@
+Папка, откуда вы пришли: %1
+The folder you came from: %1
+
+“%@” içida bu yerda tozalanadigan narsa yöq
+В «%1» здесь нечего очищать
+Nothing to clean in “%1” here
+
+Yakunlanmoqda
+Завершаем
+Finishing
 
 Keyinroq
 Позже

@@ -160,6 +160,7 @@ public struct SmartQuery: Sendable, Equatable {
         "odin": 1, "odnogo": 1, "odnu": 1, "dva": 2, "dve": 2, "dvux": 2, "tri": 3, "trex": 3, "tryox": 3, "chetire": 4, "pyat": 5, "shest": 6, "sem": 7, "vosem": 8, "devyat": 9,
         "desyat": 10, "dvadtsat": 20, "tridtsat": 30, "sto": 100, "poltora": 1.5, "a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
         "eight": 8, "nine": 9, "ten": 10, "twenty": 20, "thirty": 30, "hundred": 100, "half": 0.5]
+    private static let huge: Set<String> = ["ulkan", "ogromnie", "ogromnix", "huge", "enormous", "gigantic"]
     private static let more: Set<String> = ["katta", "kattaroq", "kop", "koproq", "ortiq", "oshiq", "yuqori", "ogir", "bolshe", "more", "over", "larger", "bigger", "above", "+", ">", "bolee", "svishe", "ot", "bolshie", "bolshix", "krupnie", "krupnix", "krupnee", "tyajelie", "tyajelee", "bigger", "least", "exceeding"]
     private static let less: Set<String> = ["kichik", "kichikroq", "kam", "kamroq", "yengil", "past", "menshe", "less", "under", "smaller", "below", "<", "menee", "do", "upto", "malenkie", "malenkix", "smaller"]
     private static let recent: Set<String> = ["oxirgi", "songgi", "shu", "bu", "ichida", "davomida", "mobaynida", "yangi", "poslednie", "posledniy", "poslednyuyu", "last", "recent", "posledniy", "poslednie", "poslednix", "poslednego", "poslednyuyu", "posledney", "past"]
@@ -451,12 +452,15 @@ public struct SmartQuery: Sendable, Equatable {
             } else if isAny(k, Self.useless) { add(.topic(.junk), tr("Keraksiz fayllar"), take([k])) } else if exact(k, Self.new) {
                 let w = take([k])
                 if !dated { add(.newerThan(days: 30), tr(Span.month.recent(1)), w) }
-            } else if exact(k, Self.touched) { _ = take([k]) } else if exact(k, ["katta", "kattaroq", "ogir", "bolshie", "bolshix", "krupnie", "krupnix", "tyajelie", "ogromnie", "big", "large", "huge", "heavy"]) {
+            } else if exact(k, Self.touched) { _ = take([k]) } else if exact(k, Self.huge.union(["katta", "kattaroq", "ogir", "bolshie", "bolshix", "krupnie", "krupnix", "tyajelie", "big", "large", "heavy"])) {
+                // The same line as "Katta fayllar" draws. Nearly every app is above it, so an app has to be bigger to be called big.
+                let isHuge = exact(k, Self.huge), isOfApps = has { $0 == .topic(.app) }
+                let least = isHuge || isOfApps ? 500_000_000 : LargeFileScanner.minimum
                 let w = take([k])
-                if !sized { add(.size(500_000_000...Int64.max), tr("\(Self.size(500_000_000)) dan katta"), w) }
+                if !sized { add(.size(least...Int64.max), tr("\(Self.size(least)) dan katta"), w) }
             } else if exact(k, ["kichik", "kichikroq", "yengil", "small", "tiny", "malenkie", "melkie"]) {
                 let w = take([k])
-                if !sized { add(.size(0...100_000_000), tr("\(Self.size(100_000_000)) dan kiçik"), w) }
+                if !sized { add(.size(0...LargeFileScanner.minimum), tr("\(Self.size(LargeFileScanner.minimum)) dan kiçik"), w) }
             } else if isAny(k, Self.safe) { add(.verdict(.safe), tr("Bexatar"), take([k])) } else if exact(k, Self.busy) { add(.verdict(.blocked), tr("Hozir işlatilmoqda"), take([k])) }
         }
 

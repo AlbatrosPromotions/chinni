@@ -267,7 +267,7 @@ private struct MapList: View {
                         Spacer(minLength: 8)
                         Image(systemName: "arrow.right").font(.system(size: 11, weight: .semibold))
                     } action: {
-                        withAnimation(.spring(duration: 0.4, bounce: 0.12)) { app.current = section }
+                        app.open(section, at: focus.path)
                     }
                 } else if model.path.count == 1, app.asksForAccess, (model.map?.closed ?? 0) > 0 {
                     footer { Text(MapText.closed) } action: { AccessNote.openSettings() }

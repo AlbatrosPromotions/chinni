@@ -42,6 +42,9 @@ final class SearchModel {
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var preparing: Task<Void, Never>?
 
+    /// Everything the sections know of, and what is ticked of it.
+    @ObservationIgnored var elsewhere: () -> (known: Set<String>, on: Set<String>) = { ([], []) }
+
     var isBlank: Bool { text.allSatisfy(\.isWhitespace) }
     func text(without part: SmartQuery.Part) -> String { query.text(without: part) }
 
@@ -115,8 +118,9 @@ final class SearchModel {
         nearest = answer.nearest
         count = groups.reduce(0) { $0 + $1.header.count }
         let apps = hits.compactMap(\.app)
-        // What is no longer on screen must not stay ticked.
-        model.show(hits.map(\.item) + apps.flatMap(\.leftovers), apps: apps, keeping: model.selection)
+        let (known, on) = elsewhere()
+        // What is no longer on screen must not stay ticked. What a section has too is ticked here as it is there.
+        model.show(hits.map(\.item) + apps.flatMap(\.leftovers), apps: apps, keeping: model.selection.subtracting(known).union(on))
     }
 
     /// Largest group first. An asked-for order ("eng katta 10 ta") is kept whole instead.
@@ -199,19 +203,26 @@ private struct SearchField: View {
     var focused: FocusState<Bool>.Binding
     @Environment(AppModel.self) private var app
     @Environment(\.colorScheme) private var scheme
+    @State private var chosen: TextSelection?
+
+    /// The first Esc only picks the sentence out, so one press too many never loses it. The second one clears.
+    private func escape() {
+        let text = app.search.text, all = text.startIndex..<text.endIndex
+        if case .selection(let range) = chosen?.indices, range == all { app.ask("") } else if !all.isEmpty { chosen = TextSelection(range: all) }
+    }
 
     var body: some View {
         let search = app.search
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 10) {
-                TextField(tr("Qidiruv"), text: Binding(get: { search.text }, set: { app.ask($0) }), prompt: Text(Section.search.headline))
+                TextField(tr("Qidiruv"), text: Binding(get: { search.text }, set: { app.ask($0) }), selection: $chosen, prompt: Text(Section.search.headline))
                     .textFieldStyle(.plain)
                     .display(fitting: size)
                     .focused(focused)
                     .tint(Palette.mark(scheme))
                     .autocorrectionDisabled()
                     .onSubmit { app.readForSearch() }
-                    .onExitCommand { app.ask("") }
+                    .onExitCommand(perform: escape)
                     .onKeyPress(.downArrow) {
                         guard !search.groups.isEmpty else { return .ignored }
                         search.walk += 1
@@ -279,7 +290,7 @@ private struct SearchExample: View {
 
 private struct SearchResults: View {
     let model: SectionModel
-    let clean: () -> Void
+    let clean: @MainActor @Sendable () -> Void
     @Environment(AppModel.self) private var app
 
     private func rows(_ search: SearchModel) -> [KeyRow] {

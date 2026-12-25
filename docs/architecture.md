@@ -62,10 +62,11 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - Notanish soʻz qolgan shartlar yetarli boʻlsa tashlab ketiladi va chizib koʻrsatiladi. Boʻsh natijada `obstacles` (qaysi shart xalaqit berdi) va `nearest` (oʻxshash nom) chiqadi.
 - Iboralar toʻplami: `Tests/ChinniCoreTests/SearchPhrases.swift`. Yomon ishlagan gap topilsa, avval shu yerga qator qoʻsh.
 - Avval harflar bir koʻrinishga keltiriladi (`fold`): Böş, Boʻsh, бўш bir xil. Soʻng qoʻshimchalar kesiladi (`forms`) va gap boʻlaklarga (`Part`) ajratiladi: hajm, muddat, tur, joy, holat, tartib. Qolgan soʻz nom deb olinadi.
-- Mavhum soʻzning aniq qiymati boʻlakda yozib koʻrsatiladi: "eski" 6 oy (worktree uchun 1 oy), "katta" 500 MB.
+- Mavhum soʻzning aniq qiymati boʻlakda yozib koʻrsatiladi: "eski" 6 oy (worktree uchun 1 oy), "katta" 100 MB, yaʼni "Katta fayllar" chegarasining oʻzi (`LargeFileScanner.minimum`). Ilovalarda va "ulkan" soʻzida 500 MB: ilovalarning deyarli hammasi 100 MB dan katta.
 - Xato yozilgan soʻz faqat aynan mos narsa topilmasa taxmin qilinadi. Roʻyxatda bor nom hech qachon kalit soʻzning xatosi deb olinmaydi.
 - Yangi soʻz qoʻshilsa, `SmartSearchTests` ga shu soʻzli gap ham qoʻshilsin.
-- Hech narsa oldindan belgilanmaydi. Gap oʻzgarib roʻyxatdan chiqqan narsaning belgisi ham olinadi. Oʻchirish odatdagi tasdiq va `Remover` orqali.
+- Bitta narsaning belgisi hamma joyda bitta: qidiruvda boʻlimdagi belgisi koʻrinadi, qayerda oʻzgarsa, ikkinchisida ham oʻzgaradi (`AppModel.share`, `SectionModel.follow`). Boʻlimlarda yoʻq oddiy fayl oldindan belgilanmaydi. Gap oʻzgarib roʻyxatdan chiqqan narsaning belgisi qidiruvda olinadi, boʻlimida qoladi. Oʻchirish odatdagi tasdiq va `Remover` orqali.
+- Esc gapni birinchi marta faqat belgilab qoʻyadi, ikkinchisida oʻchiradi. Roʻyxatda turgan boʻlsa, avval matnga qaytaradi.
 
 ## Ogohlantirish (`PileWatch`, `Watch`)
 - Doimiy jarayon yoʻq. Foydalanuvchi yoqsa, `SMAppService` launchd agentini roʻyxatdan oʻtkazadi (`Resources/watch.plist`). launchd 11:20 va 17:20 da `Chinni --watch` ni ochadi, u bir marta qarab yopiladi. Kunlik ish bitta: ikkinchi vaqt Mac oʻchiq boʻlgan holat uchun.
@@ -267,10 +268,12 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - macOS oʻzi qoʻshadigan menyularni (Tahrir, Yashirish, Chiqish, oyna oʻlchamlari) Mac tilida beradi, oʻzbekchasi esa umuman yoʻq. `MenuWords` ularni Çinni tiliga oʻgiradi: `action` boʻyicha yoki AppKitʼning oʻz soʻzi (`MenuCommands`) boʻyicha topadi. macOS yangi band qoʻshsa yoki nomini almashtirsa, qayta yuradi.
 - "Xizmatlar" ichidagi bandlar boshqa dasturlarniki, ularga tegilmaydi. Çinni haqidagi oyna va fayl tanlash oynasi ham macOSʼniki.
 - `Settings` sahnasi oʻzining "Settings…" bandini qoʻshadi, shuning uchun unda `.commandsRemoved()` turadi.
+- ⌘1 dan boshlab boʻlimlar, qidiruv ⌘F, yordamchi ⌘K, oynani yopish ⌘W. "Tozalash…" (⌘⏎) ekrandagi katta tugmaning oʻzi: `CleanButton` oʻzini `CleanCommand.Key` orqali `AppModel.cleaning` ga beradi, bosib boʻlmasa band ham oʻchiq. Yangi roʻyxatning katta tugmasi shu tugma boʻlsin.
 - SwiftUI oʻz bandlarini faqat menyu ochilayotganda yangilaydi. Sinash: `CHINNI_MENU=1`.
 
 ## Yon panel
-- `Section` ekran, qator esa `Section.row`: qidiruv va yordamchi, katta va bir xil fayllar, xarita va tarix bitta qatorda (`pair`), tepadagi `PairSwitch` almashtiradi. Boshqa joydan har doim ekranning oʻziga havola beriladi (`current = .history`). Qatorga bosilsa, oxirgi koʻrilgan ekrani ochiladi, qidiruv qatori esa doim qidiruvni ochadi.
+- `Section` ekran, qator esa `Section.row`: katta va bir xil fayllar, xarita va tarix bitta qatorda (`pair`), tepadagi `PairSwitch` almashtiradi. Boshqa joydan har doim ekranning oʻziga havola beriladi (`current = .history`). Qatorga bosilsa, oxirgi koʻrilgan ekrani ochiladi. Yordamchining oʻz qatori bor.
+- Xarita va tarixdan boʻlimga `AppModel.open(_:at:)` bilan oʻtiladi: oʻsha papkadagi narsalar tepada alohida guruh (`SectionModel.spot`), ilovalarda ilovaning oʻzi tepada. U yerda narsa topilmasa, sarlavha ostida shuni aytadi (`missed`). Boʻlimdan chiqilsa, odatdagi tartib qaytadi. Avval tartib, keyin `current` oʻzgaradi: sahifa chiqib kelayotganda tartibi oʻzgargan roʻyxat eskisini koʻrsatib qoladi.
 - "Dasturchilar uchun" qatorlari `DeveloperScanner.isUsed` bitta belgi topsa ham chiqadi: ortiqcha qator zarar qilmaydi, yetishmagani esa diskni toʻldirgan narsani yashiradi. Odam Koʻrinish menyusida yoki sozlamalarda oʻzgartirsa, `developer.shown` yoziladi va panel ham shunga qaraydi. Yashirilgan boʻlim "Umumiy" va qidiruvda ham oʻqilmaydi (`AppModel.parts`).
 - "Umumiy"dagi katta son `safeParts` da belgilangan hajmlar yigʻindisi, qatorlar ham shu hajmni koʻrsatadi. Topilgan jami hajm izohda.
 - Eng kichik oyna 980x660. Qatorlar joy yetmasa 34 dan 26 pt gacha zichlashadi. Yangi boʻlim yoki yozuv qoʻshilsa, shu oʻlchamda eng uzun yozuv bilan koʻr: `CHINNI_SIZE=980x660 CHINNI_LANG=ru … Chinni -access.asked YES`. Sigʻmagan panel ilgari tozalash tugmasini oynadan pastga surib yuborgan edi.
