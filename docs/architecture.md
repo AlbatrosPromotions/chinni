@@ -202,6 +202,12 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Ruxsat bor-yoʻqligini oʻrnatilgan nusxadan bilish: `OwnName` orqali `--trash-size` (Savat oʻqilsa, ruxsat bor). tccd jurnalida `authValue=2` ruxsat, `0` rad.
 - Sinash (DEBUG, faqat sandbox bilan): `CHINNI_ACCESS=/fayl`, fayl paydo boʻlishi bilan ruxsat "berilgan" boʻladi. `--diary` ham `CHINNI_SANDBOX` ni tushunadi.
 
+## Sinov nusxasi orqada turadi (`Sources/Chinni/StayBehind.swift`)
+- Har qanday debug yigʻma faollashmaydi, klaviaturani olmaydi, oynalari hamma oynaning ostida turadi. `screencapture -l<oyna>` ularni baribir oladi. Oyna raqamini izlayotganda qatlam (`kCGWindowLayer`) 0 emas, -1. Qoʻlda sinash uchun: `CHINNI_FRONT=1`.
+- `.app` boʻlsa `build-app.sh` (`CONFIG=debug`) `LSUIElement` ham qoʻyadi: aks holda macOS ilovani birinchi qatoridan oldin oldinga chiqaradi.
+- Release yigʻma va eski versiyalar odatdagidek oldinga chiqadi. Yangilanish sinovi shunday: avval foydalanuvchidan vaqt soʻra.
+- Yigʻish xato bersa, eski nusxani ishga tushirma: skriptda yigʻishdan keyin toʻxtash boʻlsin.
+
 ## Yon panel
 - `Section` ekran, qator esa `Section.row`: qidiruv va yordamchi, katta va bir xil fayllar, xarita va tarix bitta qatorda (`pair`), tepadagi `PairSwitch` almashtiradi. Boshqa joydan har doim ekranning oʻziga havola beriladi (`current = .history`). Qatorga bosilsa, oxirgi koʻrilgan ekrani ochiladi, qidiruv qatori esa doim qidiruvni ochadi.
 - "Dasturchilar uchun" qatorlari `DeveloperScanner.isUsed` bitta belgi topsa ham chiqadi: ortiqcha qator zarar qilmaydi, yetishmagani esa diskni toʻldirgan narsani yashiradi. Odam Koʻrinish menyusida yoki sozlamalarda oʻzgartirsa, `developer.shown` yoziladi va panel ham shunga qaraydi. Yashirilgan boʻlim "Umumiy" va qidiruvda ham oʻqilmaydi (`AppModel.parts`).
