@@ -112,3 +112,8 @@ enum HistoryText {
     }
     static func restored(until day: Int) -> String { tr("\(short(day))gaça tiklangan") }
 }
+
+extension String {
+    /// A day's name opens a heading with a capital letter and stays small inside a sentence.
+    var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
+}

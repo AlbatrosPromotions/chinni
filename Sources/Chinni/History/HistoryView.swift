@@ -204,7 +204,7 @@ private struct HistoryList: View {
         let rows = model.rows, most = max(1, rows.first?.added ?? 1)
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Text(model.picked.map { HistoryText.name($0) } ?? HistoryText.lastMonth).font(.ui(13, .semibold)).contentTransition(.opacity)
+                Text(model.picked.map { HistoryText.name($0).capitalizedFirst } ?? HistoryText.lastMonth).font(.ui(13, .semibold)).contentTransition(.opacity)
                 if let seam = traced, model.picked == nil {
                     Text(HistoryText.restored(until: seam)).font(.ui(12)).foregroundStyle(.secondary).lineLimit(1).help(HistoryText.traced(until: seam))
                 }
