@@ -1,11 +1,10 @@
 #!/bin/zsh
-# Builds dist/Chinni.app. Pass --universal to include Intel Macs.
+# Builds dist/Chinni.app, for Apple silicon only.
 # OUT=folder, INFO=plist and CONFIG=debug let the update test build throwaway copies.
 set -euo pipefail
 cd "${0:A:h}/.."
 VERSION="${VERSION:-0.8.1}"
-flags=(-c "${CONFIG:-release}")
-[[ "${1:-}" == "--universal" ]] && flags+=(--arch arm64 --arch x86_64)
+flags=(-c "${CONFIG:-release}" --arch arm64)
 swift build "${flags[@]}" --product Chinni
 products="$(swift build "${flags[@]}" --show-bin-path)"
 
@@ -35,6 +34,9 @@ plutil -lint -s "$menu/Contents/Info.plist"
 sparkle="$app/Contents/Frameworks/Sparkle.framework"
 ditto "$products/Sparkle.framework" "$sparkle"
 rm -rf "$sparkle"/{XPCServices,Headers,PrivateHeaders,Modules} "$sparkle"/Versions/B/{XPCServices,Headers,PrivateHeaders,Modules}
+
+# It comes for both processors, and half of it would never run.
+for f in "$sparkle"/Versions/B/{Sparkle,Autoupdate,Updater.app/Contents/MacOS/Updater}; do lipo "$f" -thin arm64 -output "$f"; done
 
 # Signs with the Developer ID in this Mac's keychain when there is exactly one, else locally (as test copies are).
 # With a local signature other Macs ask to confirm the first launch, and the hardened runtime
