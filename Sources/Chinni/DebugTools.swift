@@ -78,6 +78,10 @@ import SwiftUI
             await driveMap(model, step: String(step), env)
             return
         }
+        if section == .history, ["demo", "first", "day", "lit", "steady"].contains(step) {
+            driveHistory(model, step: String(step))
+            return
+        }
         if section == .home, ["plate", "share", "film"].contains(step) || step.hasPrefix("ring") {
             model.showPlate()
             if step == "share" || step == "film" { try? await Task.sleep(for: .seconds(1)); model.isSharingPlate = true }
@@ -127,6 +131,51 @@ import SwiftUI
             try? await Task.sleep(for: .seconds(1.4))
             model.map.hovered = model.map.placed.first { MapText.name($0.node) == name }?.id
         }
+    }
+
+    /// `history:demo` shows a made-up month, `:first` the very first look, `:steady` a disk that does not fill,
+    /// `:day` picks the biggest day and `:lit` puts the pointer on the biggest owner's row.
+    private static func driveHistory(_ model: AppModel, step: String) {
+        let gb = Int64(1_000_000_000), today = DiskHistory.day()
+        let xcode = DiskOwner.program("Xcode"), docker = DiskOwner.program("Docker"), claude = DiskOwner.program("Claude"), figma = DiskOwner.program("Figma")
+        let films = DiskOwner.place("~/Movies"), loads = DiskOwner.place("~/Downloads")
+        let places: [DiskOwner: String] = [xcode: "~/Library/Developer/Xcode/DerivedData", docker: "~/Library/Containers/com.docker.docker", claude: "~/.claude/projects", figma: "~/Library/Application Support/Figma",
+                                           films: "~/Movies/Sayohat 2026", loads: "~/Downloads", .worktrees: "~/Projects/dokon/.claude/worktrees", .photos: "~/Pictures/Photos Library.photoslibrary"]
+        // Days back from today, in tenths of a GB; below zero is what went.
+        let story: [(Int, [(DiskOwner, Int)])] = [
+            (29, [(.system, 6)]), (28, [(docker, 12), (.small, 3)]), (26, [(.photos, 38), (docker, 9)]), (24, [(xcode, 21), (.photos, 10)]), (22, [(.worktrees, 52), (docker, 14), (.system, 6)]),
+            (21, [(docker, 8)]), (20, [(films, 26), (.small, 4)]), (18, [(xcode, 69), (.worktrees, 16), (.system, 5)]), (16, [(.photos, 14)]), (15, [(loads, 31), (docker, 11)]),
+            (13, [(docker, 22), (.worktrees, 12)]), (12, [(xcode, 11), (.worktrees, -56), (docker, -20)]), (10, [(films, 44), (.photos, 19), (docker, 8)]), (9, [(figma, 7)]), (8, [(docker, 10), (.worktrees, 6)]),
+            (6, [(.photos, 24), (claude, 6)]), (5, [(films, -41), (.small, 4)]), (4, [(.worktrees, 33), (xcode, 18)]), (3, [(xcode, 142), (docker, 13), (.system, 7)]), (2, [(loads, 20), (.photos, 12), (xcode, -10)]),
+            (1, [(films, 61), (.worktrees, 10), (.system, 5)]), (0, [(docker, 9), (.small, 2)])]
+        let noon = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: .now)!
+        let began = step == "first" ? 0 : 14, total = 494 * gb
+        var sizes: [DiskOwner: Int64] = [:], free = 24 * gb, diary = DiskDiary(), levels = DiskHistory(), traces: [Arrival] = []
+        for owner in places.keys { sizes[owner] = 30 * gb }
+        let spent = story.reduce(Int64(0)) { $0 + $1.1.reduce(0) { $0 + Int64($1.1) * gb / 10 } }
+        free += spent
+        for back in (0...29).reversed() {
+            let changes = story.first { $0.0 == back }?.1 ?? [], day = today - back, at = noon.addingTimeInterval(-Double(back) * 86_400)
+            var arrivals: [Arrival] = []
+            for (owner, tenths) in changes {
+                let bytes = Int64(tenths) * gb / 10
+                free -= bytes
+                if ![.system, .small].contains(owner) { sizes[owner, default: 0] += bytes }
+                if bytes > 0 { arrivals.append(Arrival(owner: owner, day: day, bytes: bytes, place: places[owner])) }
+            }
+            if step != "steady", step != "first" || back == 0 { levels.note(free, on: day) }
+            if step == "steady" { levels.note(200 * gb, on: day) }
+            if back >= began { traces += arrivals }
+            guard back <= began else { continue }
+            var roots = Dictionary(uniqueKeysWithValues: sizes.map { ("~/" + $0.key.word, DiskReading.Root(owner: $0.key, size: $0.value)) })
+            roots["~/crumbs"] = .init(owner: .small, size: gb)
+            diary.note(DiskReading(at: at, total: total, free: free, roots: roots), arrivals: back == began ? traces : arrivals, levels: levels)
+        }
+        model.disk = DiskSpace(total: total, free: free)
+        model.history.show(diary, levels: levels, total: total)
+        model[.history].phase = .results
+        if step == "day" { model.history.picked = today - 3 }
+        if step == "lit" { model.history.lit = xcode }
     }
 
     /// Real clicks and keys on the plate: into the biggest folder, up through the middle, in again, up with Escape.

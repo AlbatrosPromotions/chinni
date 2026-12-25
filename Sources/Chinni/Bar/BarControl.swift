@@ -97,6 +97,7 @@ import ServiceManagement
             print(size)
             exit(0)
         }
+        if a.contains(DiaryWork.argument) { DiaryWork.keepAndQuit() }
         if a.contains("--plate-art") { exit(MainActor.assumeIsolated { BarArt.paintOwn() } ? 0 : 1) }
         guard let i = a.firstIndex(of: "--bar-login"), a.count > i + 1 else { return }
         let service = SMAppService.loginItem(identifier: mainID + suffix)
@@ -145,6 +146,9 @@ import ServiceManagement
     /// Full Disk Access belongs to the main app, so it does the counting. nil without that access.
     nonisolated static func trashSize() async -> Int64? { await ask(["--trash-size"]).flatMap { Int64($0.trimmingCharacters(in: .whitespacesAndNewlines)) } }
 
+    /// Today's page of the disk's diary. Quiet work of some minutes.
+    nonisolated static func keepDiary() async { _ = await ask([DiaryWork.argument], limit: 960) }
+
     /// Pictures of this Mac's plate for the panel.
     static func paintPlate() async -> Bool {
         #if DEBUG
@@ -154,11 +158,11 @@ import ServiceManagement
     }
 
     /// Runs the main program for one short answer, answering for itself before macOS rather than for the menu bar.
-    nonisolated private static func ask(_ words: [String]) async -> String? {
+    nonisolated private static func ask(_ words: [String], limit: Double = 30) async -> String? {
         guard isBundled else { return nil }
         let program = mainApp.appending(path: "Contents/MacOS/Chinni").path
         return await withCheckedContinuation { c in
-            DispatchQueue.global(qos: .utility).async { c.resume(returning: OwnName.run(program, words)) }
+            DispatchQueue.global(qos: .utility).async { c.resume(returning: OwnName.run(program, words, limit: limit)) }
         }
     }
 }

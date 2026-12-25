@@ -124,9 +124,21 @@ final class BarModel {
             history.note(free, on: DiskHistory.day())
             store.history = history
             lookAtPlate(for: true)
+            keepDiary()
         }
         lookAtPlate()
         changed?()
+    }
+
+    @ObservationIgnored private var isKeeping = false
+    /// Once a day the main app is asked to write down who took the space. It reads quietly, so nobody notices.
+    private func keepDiary() {
+        guard !isKeeping, store.isDiaryDue else { return }
+        isKeeping = true
+        Task {
+            await BarControl.keepDiary()
+            isKeeping = false
+        }
     }
 
     /// Dust and flowers as the main window shows them.
@@ -429,7 +441,7 @@ extension DiskSpace {
 /// Kept with the main app's own settings, so both see the same.
 @MainActor struct BarStore {
     nonisolated(unsafe) private let d: UserDefaults
-    init() { d = BarControl.isHelper ? UserDefaults(suiteName: BarControl.mainID) ?? .standard : .standard }
+    nonisolated init() { d = BarControl.isHelper ? UserDefaults(suiteName: BarControl.mainID) ?? .standard : .standard }
 
     /// The person wants it in the menu bar.
     var wanted: Bool {
@@ -471,9 +483,10 @@ extension DiskSpace {
         get { d.string(forKey: "bar.version") }
         nonmutating set { d.set(newValue, forKey: "bar.version") }
     }
+    var isDiaryDue: Bool { DiaryWork.isDue(d) }
     /// What the daily look at worktrees last found, in bytes.
     var pile: Int64 { Int64(d.integer(forKey: "watch.pile")) }
-    var history: DiskHistory {
+    nonisolated var history: DiskHistory {
         get {
             let flat = d.array(forKey: "disk.history") as? [Int] ?? []
             return DiskHistory(stride(from: 0, to: flat.count - 1, by: 2).map { .init(day: flat[$0], free: Int64(flat[$0 + 1])) })

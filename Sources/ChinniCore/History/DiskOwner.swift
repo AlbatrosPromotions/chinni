@@ -209,5 +209,5 @@ struct DiskOwners: Sendable {
 }
 
 extension DiskOwner {
-    var isPlace: Bool { if case .place = self { true } else { false } }
+    public var isPlace: Bool { if case .place = self { true } else { false } }
 }

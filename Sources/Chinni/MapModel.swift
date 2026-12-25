@@ -213,13 +213,17 @@ final class MapModel {
     /// The section that can clean this place safely. The map itself never removes anything.
     func cleaner(home: URL) -> Section? {
         guard let node = focus else { return nil }
-        let p = node.path + "/", h = home.path
-        let match: Section? = if AgentScanner.covers(node.path, home: h) { .agents }
+        return Self.cleaner(node.path, home: home.path, isOwn: node.children.first.map { $0.kind == .file && $0.size >= LargeFileScanner.minimum } == true)
+    }
+
+    /// The same for any path. `isOwn` says that the person's own big files lie there.
+    static func cleaner(_ path: String, home h: String, isOwn: Bool) -> Section? {
+        let p = path + "/"
+        let match: Section? = if AgentScanner.covers(path, home: h) { .agents }
             else if p.hasPrefix(h + "/Library/Caches/") || p.hasPrefix(h + "/Library/Logs/") { .junk }
             else if p.hasPrefix(h + "/Library/Developer/") { .developer }
             else if p.hasPrefix("/Applications/") || p.hasPrefix(h + "/Applications/") { .apps }
-            else if !p.contains("/."), !p.hasPrefix(h + "/Library/"), p.hasPrefix(h + "/"),
-                    node.children.first.map({ $0.kind == .file && $0.size >= LargeFileScanner.minimum }) == true { .large }
+            else if isOwn, !p.contains("/."), !p.hasPrefix(h + "/Library/"), p.hasPrefix(h + "/") { .large }
             else { nil }
         return match.flatMap { Section.shown.contains($0) ? $0 : nil }
     }

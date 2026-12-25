@@ -77,7 +77,7 @@ struct Sidebar: View {
                     .transition(.opacity.combined(with: .offset(y: 10)))
             }
             if !model.fullAccess, !updates.isWaiting { AccessNote() }
-            if let disk = model.disk { DiskMeter(disk: disk) }
+            if let disk = model.disk { DiskMeter(disk: disk, forecast: model.history.forecast) { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.showHistory() } } }
         }
         .padding(.top, 58)
         .padding(.horizontal, 14)
@@ -87,7 +87,7 @@ struct Sidebar: View {
 
     private func size(of section: Section) -> Int64? {
         let m = model[section]
-        return ![.home, .search, .assistant].contains(section) && !m.items.isEmpty ? m.found : nil
+        return ![.home, .search, .assistant, .history].contains(section) && !m.items.isEmpty ? m.found : nil
     }
 }
 
@@ -178,6 +178,9 @@ struct SidebarRow: View {
 
 struct DiskMeter: View {
     let disk: DiskSpace
+    var forecast = DiskHistory.Forecast.steady
+    var open: () -> Void = {}
+    @State private var hovering = false
     @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
 
@@ -194,13 +197,28 @@ struct DiskMeter: View {
                 }
             }
             .frame(height: 4)
-            Text(tr("Disk hajmi \(Format.size(disk.total))"))
-                .font(.ui(11))
-                .foregroundStyle(.secondary)
+            // Said only while there is still time to do something, or it would be one more figure to ignore.
+            if case .fills(let days, _) = forecast, days <= Ribbon.sight {
+                Text(days < 1 ? tr("Bugun töladi") : tr("\(days) kunda töladi")).font(.ui(11, .semibold)).foregroundStyle(Warn())
+            } else {
+                Text(tr("Disk hajmi \(Format.size(disk.total))"))
+                    .font(.ui(11))
+                    .foregroundStyle(.secondary)
+            }
         }
         .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(.primary.opacity(hovering ? 0.05 : 0), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .padding(.vertical, -8)
+        .contentShape(Rectangle())
+        .onHover { hovering = $0 }
+        .onTapGesture(perform: open)
+        .help(tr("Disk nega töldi"))
+        .animation(.easeOut(duration: 0.15), value: hovering)
         .animation(.spring(duration: 0.9), value: disk)
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, open)
     }
 }
 

@@ -4,8 +4,8 @@ import Foundation
 /// Runs a program so that macOS asks what *it* may do, not what the program that started it may do.
 /// Without that, the menu bar would be judged by its own rights, and Full Disk Access is given to Chinni.app only.
 public enum OwnName {
-    /// What it printed, or nil when it failed or took longer than half a minute.
-    public static func run(_ program: String, _ words: [String]) -> String? {
+    /// What it printed, or nil when it failed or took longer than `limit` seconds.
+    public static func run(_ program: String, _ words: [String], limit: Double = 30) -> String? {
         var pipes: [Int32] = [0, 0]
         guard pipe(&pipes) == 0 else { return nil }
         defer { close(pipes[0]) }
@@ -28,7 +28,7 @@ public enum OwnName {
         guard ok == 0 else { return nil }
         let child = pid
         let late = DispatchWorkItem { kill(child, SIGTERM) }
-        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 30, execute: late)
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + limit, execute: late)
         let data = (try? FileHandle(fileDescriptor: pipes[0], closeOnDealloc: false).readToEnd()) ?? Data()
         var status: Int32 = 0
         while waitpid(child, &status, 0) == -1, errno == EINTR {}
