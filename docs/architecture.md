@@ -128,8 +128,8 @@ Uzoq ochilmagan loyiha bitta Apple Archive fayliga (`.aar`, LZFSE) siqiladi va `
 1. **Koʻrish** (`TreeFacts`): har bir faylning turi, hajmi, vaqti, ruxsati, bayrogʻi, ACL va xattrʼlari yoziladi. Oʻqib boʻlmaydigan, boshqa odamga tegishli, faqat iCloudʼda turgan, boshqa diskdagi yoki quvur/soket kabi narsa boʻlsa, loyiha umuman olinmaydi.
 2. **Siqish** (`IceBlock`): vaqtinchalik nomga yoziladi, `F_FULLFSYNC` bilan diskka tushiriladi.
 3. **Solishtirish**: arxiv keshsiz (`F_NOCACHE`) qayta oʻqiladi, asli bilan baytma-bayt va barcha belgilari bilan solishtiriladi. Keyin asli yana bir koʻriladi: shu orada oʻzgargan boʻlsa, muzlatish bekor.
-4. **Koʻchirish**: `Remover` → `SafetyGuard` orqali, turi `.project`. Savatga koʻchgandan keyin belgilar yana tekshiriladi, farq boʻlsa asli joyiga qaytariladi.
-5. **Oʻchirish**: alohida tasdiq bilan. Har bir asl oʻchishidan oldin arxiv boshidan oxirigacha yana oʻqiladi, buzuq boʻlsa asl qoladi.
+4. **Koʻchirish**: `Remover` → `SafetyGuard` orqali, turi `.project`. Koʻchirishdan oldin loyihani shu orada kimdir ochmaganmi, yana soʻraladi (siqish bir necha daqiqa ketadi). Savatga koʻchgandan keyin ham ochiqligi va belgilari tekshiriladi, farq boʻlsa asli joyiga qaytariladi, qaytmasa odamga aytiladi.
+5. **Oʻchirish**: alohida tasdiq bilan. Har bir asl oʻchishidan oldin arxiv boshidan oxirigacha yana oʻqiladi va Savatdagi papka aynan muzlatilgani ekani tekshiriladi: arxiv buzuq, papka oʻzgargan, almashgan yoki ochiq boʻlsa, u oʻchirilmaydi.
 
 Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME_EXCL)` bilan joyiga qoʻyiladi, yaʼni bor papkaning ustiga hech qachon yozilmaydi (joy band boʻlsa yoniga boshqa nom bilan). Arxiv faqat shundan keyin ketadi.
 - Har fayl uchun SHA-256 arxivning ichida ham bor: LZFSE oʻzi nazorat yigʻindisini saqlamaydi, `muz.json` yoʻqolsa ham buzilgan bayt bilinadi.
@@ -137,6 +137,8 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Shu nomli papka eski joyda turgani isbot emas. Muzdagi nusxa ortiqcha deb faqat `Remover` ikkalasini baytma-bayt solishtirgandan keyin ketadi (`Freezer.spare`).
 - Hajm: 96 ta tasodifiy boʻlak (hajmga qarab tanlangan) siqib koʻriladi. Koʻrsatilgan raqam taxmin, "~" bilan. Klon fayllar hisobga kirmaydi, chunki ular joy boʻshatmaydi.
 - Muzlatgich papkasi `SafetyGuard` da `.thawed` dan boshqa hamma turga yopiq, katta fayllar, bir xil fayllar va qidiruv ham uni oʻtkazib yuboradi.
+- Qaytarib boʻlmaydigan narsa muzlatishdan oldin rad etiladi: yoʻli juda uzun fayl, yozishni taqiqlagan ACL, odam aʼzo boʻlmagan guruhga alohida huquq bergan fayl.
+- Toʻliq disk ruxsati boʻlmasa, macOS Savat roʻyxatini yopadi, lekin dastur oʻzi koʻchirgan papkani oʻqiy va qaytara oladi. Bu kichik alohida dastur bilan sinalgan (2026-12-25, macOS 27.3), Çinnining oʻzi bilan emas.
 - Olinmaydigan loyihalar: hozir ishlatilayotgan, tashqarida worktreeʼsi bor yoki boshqasining git tarixi unga tayangan, iCloud papkasidagi, siqishdan foyda yoʻq.
 - Ayoz (`Frost`) bir marta hisoblanadi: igna qachon paydo boʻlishi (`birth`) saqlanadi, laganda ham, kartada ham faqat `frost` 0…1 oʻzgaradi. Kartaning naqshi loyiha nomidan chiqadi, doim bir xil.
 
