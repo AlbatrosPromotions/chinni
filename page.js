@@ -243,7 +243,7 @@ if (stage) {
 {
   const box = $('#popover'), tip = $('[data-tip]'), W = 376, H = 676;
   // Bosiladigan joylar: nomi, qaysi sahifa, chap, tepa, eni, boʻyi.
-  const SPOTS = [['Loyihalarni köriş', 'work', 22, 130, 117, 25], ['Disk', 'disk', 0, 200, 188, 97], ['Xotira', 'memory', 188, 200, 188, 97], ['Protsessor', 'processor', 0, 297, 188, 97], ['Batareya', 'battery', 188, 297, 188, 97],
+  const SPOTS = [['Loyihalarni köriş', 'work', 22, 142, 111, 26], ['Disk', 'disk', 0, 200, 188, 97], ['Xotira', 'memory', 188, 200, 188, 97], ['Protsessor', 'processor', 0, 297, 188, 97], ['Batareya', 'battery', 188, 297, 188, 97],
     ['Tarmoq', 'network', 0, 394, 188, 97], ['Loyihalar', 'work', 188, 394, 188, 97], ['Uxlatmayotganlar', 'awake', 0, 498, 376, 31], ['Oçiq portlar', 'work', 0, 529, 376, 31], ['Ulangan qurilmalar', 'gadgets', 0, 560, 376, 31]];
   const TOLD = {
     disk: 'Disk: 78 GB böş. Kuniga örtaça 4,1 GB qöşilyapti, şunday ketsa 2 haftada töladi.', memory: 'Xotira: 13,6 GB band. Pastda eng köp olgan ilovalar.', processor: 'Protsessor: 92% band, çip harorati 78 daraja. Pastda eng köp işlatayotgan ilovalar.',
