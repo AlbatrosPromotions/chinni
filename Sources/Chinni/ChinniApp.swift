@@ -30,6 +30,7 @@ struct ChinniApp: App {
 
     init() {
         TreeWalker.forbidCloudDownloads()
+        MenuWords.shared.begin()
         #if DEBUG
         DebugTools.runIfAsked()
         #endif
@@ -107,5 +108,7 @@ struct ChinniApp: App {
         Settings {
             SettingsView().environment(model).environment(updates).environment(watch)
         }
+        // This scene brings a "Settings…" of its own, in macOS's language, next to the one above.
+        .commandsRemoved()
     }
 }

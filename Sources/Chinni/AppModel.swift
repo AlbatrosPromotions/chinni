@@ -350,6 +350,7 @@ final class AppModel {
         guard language != self.language else { return }
         LanguageChoice.choose(language)
         self.language = language
+        MenuWords.shared.soon()
         // The labels under the sentence were worded when it was read.
         ask(search.text)
     }

@@ -1,5 +1,9 @@
 # Tarix
 
+## Keyingi versiya
+- Ilova menyusida ikkita "Sozlamalar" bor edi: biri bizniki, biri macOSʼniki. Bittasi qoldi.
+- macOS oʻzi qoʻshadigan menyular ham (Tahrir, Koʻrinish, Oyna, Yashirish, Chiqish) endi Çinni tilida, til almashtirilganda darhol oʻzgaradi. Avval ular Mac tilida chiqardi.
+
 ## 0.8.1 (2026-12-25)
 - Sayt va README 0.8.0 koʻrinishida, uch tilda: Mac shrifti, bitta moviy rang, boʻlimlar ilovadagi tartib va nomlarda, rasmlar chiqqan versiyadan. README rasmlarining qorongʻi koʻrinishi ham bor. Sinov nusxasi panel sahifalarini bitta ishga tushishda ketma-ket koʻrsatadi (`CHINNI_BAR="home/light disk/dark"`).
 - Yordamchini ulash sahifasi soddalashdi: 1. kalit oling, 2. shu yerga qoʻying. Har bir xizmat bitta qatorda, narxi va qisqa izohi bilan, bosilsa kalit beriladigan sahifa ochiladi. Kalit qoʻyilgach, uning kimniki ekani va shu xizmatning toʻliq sharti aytiladi, yuborishdan oldin.
