@@ -3,12 +3,15 @@ import SwiftUI
 
 struct SectionScreen: View {
     let model: SectionModel
+    @Environment(AppModel.self) private var app
 
     var body: some View {
         ZStack {
             // One view for the whole search, so the field keeps the keyboard while things move around it.
             if model.section == .search, [.intro, .scanning, .results].contains(model.phase) {
                 SearchView(model: model).transition(.phase)
+            } else if model.section == .home, app.isPlateOpen {
+                OwnPlateView().transition(.phase)
             } else {
                 switch model.phase {
                 case .intro: IntroView(model: model).transition(.phase)
@@ -25,10 +28,11 @@ struct SectionScreen: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(.easeInOut(duration: 0.4), value: model.phase)
+        .animation(.easeInOut(duration: 0.4), value: app.isPlateOpen)
     }
 }
 
-private extension AnyTransition {
+extension AnyTransition {
     static var phase: AnyTransition {
         .asymmetric(insertion: .opacity.combined(with: .offset(y: 16)).animation(.easeOut(duration: 0.5).delay(0.22)),
                     removal: .opacity.animation(.easeIn(duration: 0.15)))
@@ -42,7 +46,7 @@ struct IntroView: View {
     var body: some View {
         GeometryReader { geo in
             VStack(alignment: .leading, spacing: 0) {
-                Headline(text: model.section.headline, size: min(42, geo.size.width * 0.046))
+                Headline(text: model.section == .home && app.own.life.isFresh ? tr("Çinni toza,\nnaqşi ösyapti") : model.section.headline, size: min(42, geo.size.width * 0.046))
                 Text(model.section.intro)
                     .font(.ui(14))
                     .lineSpacing(4)
@@ -66,7 +70,7 @@ struct IntroView: View {
 }
 
 /// Lines are stacked by hand, because `Text` cannot set them closer than the font asks.
-private struct Headline: View {
+struct Headline: View {
     let text: String
     let size: CGFloat
     var body: some View {
@@ -171,7 +175,11 @@ struct DoneView: View {
                     }
                 }
                 .padding(.top, 24)
-                if o.removed.contains(where: { if case .worktree = $0.item.kind { true } else { false } }) { WatchOffer().padding(.top, 20) }
+                if !o.removed.isEmpty, app.own.isFirst {
+                    PlateNews().padding(.top, 20)
+                } else if o.removed.contains(where: { if case .worktree = $0.item.kind { true } else { false } }) {
+                    WatchOffer().padding(.top, 20)
+                }
                 if let notice = model.notice {
                     Text(notice.text).font(.ui(12)).multilineTextAlignment(.center).padding(.top, 14)
                 }

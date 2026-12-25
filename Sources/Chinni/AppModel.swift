@@ -64,10 +64,10 @@ enum Section: String, CaseIterable, Identifiable {
         case .map: tr("Har bir papka lagandagi bir bölak: qança katta bölsa, şunça köp joy olgan. Bosib içiga kirasiz, heç narsa öçmaydi.")
         }
     }
-    var style: PlateStyle {
+    @MainActor var style: PlateStyle {
         switch self {
         case .search: .search
-        case .home: .home
+        case .home: OwnPlate.shared.style
         case .agents: .worktrees
         case .developer: .developer
         case .junk: .junk
@@ -236,6 +236,12 @@ final class AppModel {
     var disk: DiskSpace?
     var fullAccess = true
     var gleam = 0
+    /// The plate of this Mac.
+    let own = OwnPlate.shared
+    /// "Umumiy" shows the plate itself instead of the list, and which part of it the pointer is at.
+    var isPlateOpen = false
+    var plateRing: PlateRing?
+    var isSharingPlate = false
     let search = SearchModel()
     let map = MapModel()
     /// Parts read at least once since the app opened.
@@ -280,6 +286,7 @@ final class AppModel {
 
     func refresh() {
         disk = DiskSpace.current(at: workspace.home)
+        if let disk { own.look(at: disk) }
         fullAccess = Self.hasFullAccess()
     }
 
@@ -300,6 +307,7 @@ final class AppModel {
     func scan(_ section: Section) {
         let model = self[section]
         model.task?.cancel()
+        if section == .home { isPlateOpen = false }
         model.notice = nil
         model.outcome = Outcome()
         model.sweep = 0
@@ -436,10 +444,19 @@ final class AppModel {
     /// `chinni://check`, sent by the menu bar. Anyone can send such an address, so it only ever looks and never removes.
     func follow(_ url: URL) {
         guard url.scheme == BarControl.scheme else { return }
+        if url.host() == "plate" { showPlate(); return }
         let section: Section? = switch url.host() { case "check": .home; case "map": .map; default: nil }
         guard let section else { return }
         current = section
         if [.intro, .results].contains(self[section].phase) { scan(section) }
+    }
+
+    /// Only when nothing is under way in "Umumiy".
+    func showPlate() {
+        guard [.intro, .results, .done].contains(self[.home].phase) else { current = .home; return }
+        if self[.home].phase == .done { finish(.home) }
+        current = .home
+        isPlateOpen = true
     }
 
     func cancel(_ section: Section) {
@@ -490,7 +507,10 @@ final class AppModel {
             self[.search].selection.subtract(gone)
             search.forget(gone)
             refreshSearch()
-            if !outcome.removed.isEmpty { map.isStale = true }
+            if !outcome.removed.isEmpty {
+                map.isStale = true
+                if let disk = DiskSpace.current(at: workspace.home) { own.wipe(disk) }
+            }
             model.outcome = outcome
             model.phase = .done
             gleam += 1
@@ -536,7 +556,8 @@ final class AppModel {
     func plate(for size: CGSize) -> PlateTarget {
         let m = self[current]
         // Search keeps its plate where the sentence put it, reading or not.
-        let place: Phase = current == .search && m.phase == .scanning ? (search.isBlank ? .intro : .results) : m.phase
+        let isOpen = current == .home && isPlateOpen
+        let place: Phase = isOpen ? .intro : current == .search && m.phase == .scanning ? (search.isBlank ? .intro : .results) : m.phase
         var t = PlateTarget()
         t.style = current.style
         t.gleam = gleam
@@ -546,6 +567,15 @@ final class AppModel {
         t.dust = place == .intro ? 0.62 : 0.80
         // Lighter here, or the inscription could not be read.
         if current == .search { t.dust = place == .intro ? 0.40 : 0.55 }
+        if current == .home {
+            // The plate of this Mac tells the truth: its dust is the disk's. What a scan finds shows on it too.
+            let found = Self.safeParts.reduce(0) { $0 + self[$1].selectedSize }
+            t.dust = own.life.dust
+            if place == .scanning { t.dust = max(t.dust, 0.45) }
+            if [.results, .cleaning, .done].contains(place), found > 0 || place != .results { t.dust = max(t.dust, 0.45 + 0.35 * min(1, Double(found) / 10e9)) }
+            t.bloom = own.life.bloom
+            if isOpen { t.focus = own.life.isWiped ? plateRing?.span : nil }
+        }
         if current == .map {
             t.scene = place == .results ? map.scene : .ornament
             t.lit = map.lit
@@ -555,6 +585,9 @@ final class AppModel {
         let space = w - side
         func at(_ x: CGFloat, _ y: CGFloat) { t.center = CGPoint(x: x / w, y: y / h) }
         switch place {
+        case .intro where isOpen:
+            t.radius = min(h * 0.40, space * 0.275)
+            at(side + space * 0.695, h * 0.5)
         case .intro:
             t.radius = min(h * 0.36, space * 0.255)
             at(side + space * 0.70, h * 0.5)

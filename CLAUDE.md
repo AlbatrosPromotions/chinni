@@ -22,6 +22,7 @@ Tanishlarga tekin tarqatiladi. Nomi "chinnidek toza" iborasidan; har boʻlimning
 - `Sources/Chinni`: oynalar, `PlateShader` (Metal, ishga tushganda yigʻiladi), `PlateRenderer` (animatsiya)
 - `Sources/Chinni/Fonts.swift`: shriftlar. Matnga `.font(.ui(…))`, sarlavha va katta raqamga `.display(…)` (`.font` ichida emas); `.system` faqat SF Symbol uchun
 - `Sources/ChinniCore/Language.swift`, `Translations.swift`: tillar. `Sources/Chinni/LanguageChoice.swift`: qaysi tilda ochilishi
+- `Sources/ChinniCore/Naqsh.swift`, `PlateLife.swift`, `Sources/Chinni/Plate`: har Macʼning oʻz lagani (naqsh, gullash va chang, chizish, sahifasi, ulashish). Naqsh tanlovlari tartibini oʻzgartirma
 - `Sources/ChinniCore/SmartSearch.swift`: gapni tushunish va qidirish. `Sources/Chinni/Search.swift`: qidiruv oynasi
 - `Sources/ChinniCore/DiskMap.swift`, `Sources/Chinni/Map*.swift`: disk xaritasi (oʻlchash, boʻlaklarni chizish, oyna)
 - `Sources/ChinniCore/CopyScanner.swift`, `Sources/Chinni/Copies.swift`: bir xil fayllar (topish, oʻchirishdan oldingi tekshiruv, rasmli roʻyxat)

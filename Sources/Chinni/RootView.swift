@@ -13,6 +13,8 @@ struct RootView: View {
             ZStack(alignment: .topLeading) {
                 PlateView(target: model.plate(for: geo.size), pointer: pointer)
                     .accessibilityHidden(true)
+                PlateDoor(place: model.plate(for: geo.size), size: geo.size, pointer: pointer)
+                    .id(model.language)
                 HStack(spacing: 0) {
                     Sidebar()
                         .id(model.language)
@@ -59,7 +61,11 @@ struct Sidebar: View {
             .padding(.bottom, 16)
             ForEach(Section.shown) { section in
                 SidebarRow(section: section, isCurrent: model.current == section, size: size(of: section), marker: marker) {
-                    withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.current = section }
+                    withAnimation(.spring(duration: 0.4, bounce: 0.12)) {
+                        // A second click on "Umumiy" leads back from the plate.
+                        if section == .home { model.isPlateOpen = false }
+                        model.current = section
+                    }
                 }
                 .padding(.bottom, section.endsBlock ? 8 : 0)
             }

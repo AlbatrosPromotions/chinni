@@ -123,12 +123,21 @@ final class BarModel {
             history = store.history
             history.note(free, on: DiskHistory.day())
             store.history = history
+            lookAtPlate(for: true)
         }
+        lookAtPlate()
         changed?()
+    }
+
+    /// Dust and flowers as the main window shows them.
+    private func lookAtPlate(for good: Bool = false) {
+        if good, let disk { OwnPlate.shared.look(at: disk) } else { OwnPlate.shared.catchUp() }
+        BarArt.shared.refresh()
     }
 
     func open() {
         LanguageChoice.apply()
+        lookAtPlate(for: true)
         page = nil; question = nil; word = nil; cursor = nil; isWiped = false; wipes = []
         awakeUntil = stay.isHolding ? stay.until : nil
         watching?.cancel()

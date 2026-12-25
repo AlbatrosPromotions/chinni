@@ -71,6 +71,9 @@ struct ChinniApp: App {
                 }
                 .keyboardShortcut("f")
             }
+            CommandGroup(before: .toolbar) {
+                Button(model.say("Laganim")) { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.showPlate() } }.keyboardShortcut("l")
+            }
             CommandGroup(after: .appInfo) {
                 Picker(model.say("Til"), selection: Binding(get: { model.language }, set: { model.speak($0) })) {
                     ForEach(Language.allCases) { Text($0.name).tag($0) }

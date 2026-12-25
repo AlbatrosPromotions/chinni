@@ -1,3 +1,4 @@
+import ChinniCore
 import MetalKit
 import simd
 
@@ -14,6 +15,10 @@ struct PlateTarget: Equatable {
     /// Increase to send one gleam across the glaze.
     var gleam = 0
     var style: PlateStyle = .home
+    /// How far this Mac's own ornament has grown, 0...1.
+    var bloom: Double = 0
+    /// The part of the plate being spoken of; the rest steps back.
+    var focus: ClosedRange<Float>?
     /// Only the disk map has these: its painting, and the tiles under the pointer.
     var scene: MapScene?
     var lit: Set<Int> = []
@@ -23,6 +28,10 @@ struct PlateStyle: Equatable {
     var motif: Int
     var glaze: SIMD3<Float>
     var accent: SIMD3<Float>
+    /// Only the plate of this Mac has a third colour, a clay of its own and an ornament that no other has.
+    var flower: SIMD3<Float> = .zero
+    var body: SIMD3<Float> = [0.968, 0.958, 0.932]
+    var naqsh: Naqsh?
 
     static let home = PlateStyle(motif: 0, glaze: [0.070, 0.190, 0.560], accent: [0.120, 0.560, 0.620])
     static let worktrees = PlateStyle(motif: 1, glaze: [0.020, 0.400, 0.440], accent: [0.080, 0.190, 0.500])
@@ -56,6 +65,17 @@ private struct Uniforms {
     var heart: Float = 1
     var glaze = SIMD4<Float>()
     var accent = SIMD4<Float>()
+    var flower = SIMD4<Float>()
+    var body = SIMD4<Float>()
+    var wind = SIMD2<Float>()
+    var focus = SIMD2<Float>()
+    var front: Float = 0
+    var breeze: Float = 0
+    var hush: Float = 0
+    var lobes: Float = 32
+    var detail: Float = 0
+    var painted: Float = 1
+    var grown = SIMD2<Float>()
 }
 
 /// Critically damped spring: quick, never overshoots.
@@ -81,6 +101,12 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
     private var x = Spring(0.7, response: 0.85), y = Spring(0.5, response: 0.85), radius = Spring(230, response: 0.85)
     private var dust = Spring(0.6, response: 1.1), scan = Spring(0, response: 0.6), sweep = Spring(0, response: 0.45)
     private var tiltX = Spring(0, response: 0.7), tiltY = Spring(0, response: 0.7), spinRate = Spring(0, response: 1.4), heart = Spring(1, response: 0.5)
+    /// Leaves and flowers that have begun before `kept` are whole, those up to `goal` open as `front` passes. None is ever left half open.
+    private var front = Spring(0, response: 3.4), bloom = 0.0, kept = 0.0, goal = 0.0
+    private static let longest = 0.33
+    private var breeze = Spring(0, response: 2.2), hush = Spring(0, response: 0.45), painted = Spring(0, response: 0.9)
+    private var wind = SIMD2<Double>(), focus = SIMD2<Float>(0, 1)
+    private let art: OwnArt
     private var spin = 0.0, time = 0.0, gleam = 1.0, flip = 0.0, flipping = false
     private var shown: PlateStyle, next: PlateStyle
     private var last: CFTimeInterval?
@@ -115,6 +141,7 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
             grains = try device.makeRenderPipelineState(descriptor: b)
             guard let painter = MapPainter(device: device, library: library) else { return nil }
             self.painter = painter
+            art = OwnArt(device: device, queue: queue)
         } catch {
             NSLog("Chinni shader: \(error)")
             return nil
@@ -128,11 +155,20 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
         x.target = t.center.x; y.target = t.center.y; radius.target = t.radius
         dust.target = t.dust; scan.target = t.scanning ? 1 : 0; sweep.target = t.sweep
         spinRate.target = t.spinning && !reduceMotion ? 0.16 : 0
+        grow(to: t.bloom)
+        hush.target = t.focus == nil ? 0 : 1
+        if let f = t.focus { focus = [f.lowerBound, f.upperBound] }
+        if let n = t.style.naqsh { art.want(n) { [weak self] in self?.wake() } }
         if let scene = t.scene {
             painter.aim(scene, lit: t.lit, instantly: reduceMotion)
             heart.target = scene.isOrnament ? 1 : 0
         }
-        if t.sweep == 0 { sweep.value = 0; sweep.velocity = 0 }
+        if t.sweep == 0 {
+            // What was swept stays swept; new dust only settles on it.
+            if sweep.value > 0.9 { dust.value = 0; dust.velocity = 0 }
+            sweep.value = 0
+            sweep.velocity = 0
+        }
         if t.gleam > gleamsSeen { gleamsSeen = t.gleam; gleam = 0 }
         if t.style != next {
             next = t.style
@@ -140,10 +176,28 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
         }
         if !started || reduceMotion {
             started = true
-            for path in [\PlateRenderer.x, \.y, \.radius, \.dust, \.heart] { self[keyPath: path].value = self[keyPath: path].target; self[keyPath: path].velocity = 0 }
+            for path in [\PlateRenderer.x, \.y, \.radius, \.dust, \.heart] + (reduceMotion ? [\.hush] : []) { self[keyPath: path].value = self[keyPath: path].target; self[keyPath: path].velocity = 0 }
         }
         target = t
         wake()
+    }
+
+    private func grow(to end: Double) {
+        guard !reduceMotion else { return settle(end) }
+        guard abs(end - bloom) > 0.0005 else { return }
+        bloom = end
+        if kept == goal {
+            // Opens from its first leaf, closes from its last flower.
+            let isOpening = end > kept
+            (kept, goal) = (min(kept, end), max(kept, end))
+            front.value = isOpening ? kept - 0.03 : goal + Self.longest
+            front.velocity = 0
+        } else if end >= kept { goal = end } else { kept = end }
+        front.target = end >= goal ? end + Self.longest : end - 0.03
+    }
+    private func settle(_ end: Double) {
+        (bloom, kept, goal) = (end, end, end)
+        (front.value, front.target, front.velocity) = (end, end, 0)
     }
 
     func pointer(_ p: CGPoint?) {
@@ -152,6 +206,12 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
         let lean = target.scene == nil ? 0.16 : 0.05
         tiltX.target = p.map { ($0.x - 0.5) * lean } ?? 0
         tiltY.target = p.map { (0.5 - $0.y) * lean } ?? 0
+        if let p, let size = view?.bounds.size {
+            // The flowers stir where the pointer passes.
+            let at = SIMD2((p.x - x.value) * size.width, (y.value - p.y) * size.height) / radius.value, step = simd_distance(at, wind)
+            wind = at
+            if simd_length(at) < 1.15, step > 0.004 { breeze.value = min(1, breeze.value + min(0.25, step * 1.6)); breeze.velocity = 0 }
+        }
         wake()
     }
 
@@ -163,7 +223,8 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
     private var showsMap: Bool { shown.motif == PlateStyle.map.motif }
     private var resting: Bool {
         !target.scanning && !target.spinning && !flipping && gleam >= 1 && (!showsMap || painter.resting)
-            && [x, y, radius, dust, scan, sweep, tiltX, tiltY, spinRate, heart].allSatisfy(\.resting)
+            && [x, y, radius, dust, scan, sweep, tiltX, tiltY, spinRate, heart, front, breeze, hush].allSatisfy(\.resting)
+            && (shown.naqsh == nil || painted.resting && painted.value > 0.5)
     }
 
     private func advance() {
@@ -171,7 +232,16 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
         let dt = min(0.05, last.map { now - $0 } ?? 1 / 60)
         last = now
         time += reduceMotion ? 0 : dt
-        for path in [\PlateRenderer.x, \.y, \.radius, \.dust, \.scan, \.sweep, \.tiltX, \.tiltY, \.spinRate, \.heart] { self[keyPath: path].step(dt) }
+        for path in [\PlateRenderer.x, \.y, \.radius, \.dust, \.scan, \.sweep, \.tiltX, \.tiltY, \.spinRate, \.heart, \.breeze, \.hush] { self[keyPath: path].step(dt) }
+        // The ornament is painted beside the window's own work, and nothing grows before it is there.
+        if art.ready == shown.naqsh, shown.naqsh != nil {
+            painted.target = 1
+            painted.step(dt)
+            if painted.value > 0.6, kept != goal {
+                front.step(dt)
+                if front.resting { settle(bloom) }
+            }
+        }
         painter.step(dt, spin: spinRate.value)
         spin += spinRate.value * dt
         if gleam < 1 { gleam = min(1, gleam + dt / 1.5) }
@@ -216,9 +286,23 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
         u.accent = SIMD4(shown.accent, 1)
         u.turn = Float(painter.turn)
         u.heart = Float(heart.value)
+        u.flower = SIMD4(shown.flower, 1)
+        u.body = SIMD4(shown.body, 1)
+        u.wind = SIMD2<Float>(wind)
+        u.focus = focus
+        u.front = Float(front.value)
+        u.grown = [Float(art.settled(kept)), Float(art.settled(goal))]
+        u.breeze = Float(breeze.value)
+        u.hush = Float(hush.value)
+        u.lobes = Float(shown.naqsh?.lobes ?? 32)
+        u.painted = Float(painted.value)
+        // Which size of the painting fits the plate on screen.
+        u.detail = Float(max(0, log2(Double(art.side) / max(1, radius.value * 2 * scale))))
         let painting = showsMap ? painter.paint(buffer, side: Int(target.radius * 2 * scale)) : painter.blank
         guard let e = buffer.makeRenderCommandEncoder(descriptor: pass) else { return }
         e.setFragmentTexture(painting, index: 0)
+        for (i, t) in (art.ready == shown.naqsh ? art.textures : []).enumerated() { e.setFragmentTexture(t, index: 1 + i) }
+        if art.ready != shown.naqsh || art.textures.isEmpty { for i in 1...4 { e.setFragmentTexture(painter.blank, index: i) } }
         let length = MemoryLayout<Uniforms>.stride
         e.setRenderPipelineState(plate)
         e.setFragmentBytes(&u, length: length, index: 0)
@@ -232,13 +316,30 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
         e.endEncoding()
     }
 
+    /// What moves in a film: everything a frame needs besides its target, set by hand instead of by the clock.
+    struct Pose { var gleam = 1.0, grown = 1.0, tilt = SIMD2<Double>(), spin = 0.0, time = 0.0 }
+
     /// Draws one still frame, for the app icon.
-    func still(_ t: PlateTarget, size: CGSize, scale: CGFloat) -> CGImage? {
+    func still(_ t: PlateTarget, _ pose: Pose = Pose(), size: CGSize, scale: CGFloat) -> CGImage? {
+        guard let (bytes, width, height) = frame(t, pose, size: size, scale: scale) else { return nil }
+        let info = CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        guard let provider = CGDataProvider(data: Data(bytes) as CFData) else { return nil }
+        return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
+                       space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGBitmapInfo(rawValue: info),
+                       provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+    }
+
+    /// The same as raw BGRA rows.
+    func frame(_ t: PlateTarget, _ pose: Pose, size: CGSize, scale: CGFloat) -> (bytes: [UInt8], width: Int, height: Int)? {
         aim(t)
-        gleam = 1
+        gleam = pose.gleam
         shown = t.style
         painter.finish()
-        for path in [\PlateRenderer.x, \.y, \.radius, \.dust, \.scan, \.sweep, \.heart] { self[keyPath: path].value = self[keyPath: path].target }
+        if let n = t.style.naqsh { art.make(n, side: Int(min(3072, max(768, t.radius * 2 * scale)))); painted.target = 1 }
+        for path in [\PlateRenderer.x, \.y, \.radius, \.dust, \.scan, \.sweep, \.heart, \.hush, \.painted] { self[keyPath: path].value = self[keyPath: path].target }
+        settle(t.bloom)
+        if pose.grown < 1 { kept = 0; front.value = pose.grown * (t.bloom + Self.longest) }
+        (tiltX.value, tiltY.value, spin, time) = (pose.tilt.x, pose.tilt.y, pose.spin, pose.time)
         let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: Int(size.width * scale), height: Int(size.height * scale), mipmapped: false)
         d.usage = [.renderTarget, .shaderRead]
         d.storageMode = .shared
@@ -253,10 +354,6 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
         let row = d.width * 4
         var bytes = [UInt8](repeating: 0, count: row * d.height)
         texture.getBytes(&bytes, bytesPerRow: row, from: MTLRegionMake2D(0, 0, d.width, d.height), mipmapLevel: 0)
-        let info = CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
-        guard let provider = CGDataProvider(data: Data(bytes) as CFData) else { return nil }
-        return CGImage(width: d.width, height: d.height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: row,
-                       space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGBitmapInfo(rawValue: info),
-                       provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+        return (bytes, d.width, d.height)
     }
 }

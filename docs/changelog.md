@@ -1,6 +1,9 @@
 # Tarix
 
 ## Keyingi versiya
+- Jonli lagan: har bir Macʼning oʻz oʻzbek naqshi bor va u hech qachon oʻzgarmaydi. Birinchi tozalashda chang ostidan chiqadi, disk toza tursa oʻttiz kun davomida gullaydi, disk toʻlsa yana chang bosadi. "Umumiy"dagi laganga bosilsa, naqsh qaysi maktabdan ekani va har gulning maʼnosi koʻrinadi.
+- Laganni doʻstlarga rasm yoki 7 soniyalik video qilib yuborish mumkin. Ichida Mac va fayllar haqida hech narsa yoʻq.
+- Menyu qatoridagi belgi va panelda ham shu Macʼning lagani turadi.
 - AI agentlar boʻlimi (oldingi Worktreeʼlar): Claude Code, Cursor, Codex, Windsurf, Antigravity va boshqalardan qolgan worktree, kesh, eski versiya, suhbat, vaqtinchalik fayl va modellar bir joyda, turlarga ajratilgan. Suhbat va modellar oldindan belgilanmaydi, kirish kalitlari, sozlama va xotira roʻyxatga ham chiqmaydi.
 - Codex, Cursor, Grok va Windsurf yaratgan worktreeʼlar ham agentniki deb taniladi.
 - Dasturchi axlati Hugging Face papkasini butunligicha taklif qilmaydi: ichida kirish kaliti bor edi.

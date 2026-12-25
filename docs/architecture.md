@@ -123,6 +123,18 @@ Worktreeʼlar boʻlimining davomi: agentlardan qolgan hamma narsa bitta boʻlimd
 - Laganning oʻrni bitta joyda, `MapFrame` da: renderer ham, bosishni sezadigan qism ham shundan oladi.
 - Sinash: `CHINNI_WALK=map:demo` (uydirma disk), `CHINNI_OPEN="Uy papkasi/Projects"`, `CHINNI_HOVER`, `CHINNI_TOUCH=1` (haqiqiy bosishlar), `CHINNI_SIZE=980x660`.
 
+## Jonli lagan (`Naqsh`, `PlateLife`, `Sources/Chinni/Plate`)
+- `Naqsh`: Macʼning apparat raqami (IOPlatformUUID) SHA-256 dan oʻtkaziladi, naqshning har tanlovi xeshning oʻz baytlaridan olinadi. Raqam hech qayerga yozilmaydi va yuborilmaydi. **Tanlovlar tartibi, soni va baytlar oʻrni oʻzgarmasin**: aks holda odamlarning lagani almashib qoladi (`PlateTests.platesNeverChange`). Yangi gul qoʻshish uchun yangi bayt kerak.
+- `PlateLife`: chang, toza kunlar (0 dan 30 gacha) va bosqich. Birinchi tozalashgacha lagan chang ostida. Tozalashdan keyin boʻsh joy diskning 5 foiziga kamaysa, chang toʻliq qaytadi; toza kunlar yigʻilganidan ikki barobar tez kamayadi. Asosiy ilova sozlamalarida (`plate.life`) saqlanadi, menyu qatori ham oʻsha yerdan oʻqib yozadi.
+- `NaqshPainter` naqshni CoreGraphics bilan bir marta chizadi (fon oqimida), `OwnArt` uni toʻrt teksturaga yuklaydi, shader (motiv 10) sir ostiga qoʻyadi. Shuning uchun boy naqsh har kadrda qayta hisoblanmaydi, tinch turgan oynada protsessor 0%.
+- Tekstura kanallari: asos (3 boʻyoq va zarhal), barglar (2 boʻyoq, niqob, zarhal qachon boshlanishi), gullar (3 boʻyoq, niqob), tugʻilish (barg va gul har nuqtada qachon chiqishi, oʻzi qachon boshlanishi).
+- Barg yoki gul yo bor, yo yoʻq: yarim ochilgan holda qolmaydi (`PlateRenderer.kept`, `goal`, `front`). `OwnArt.settled` chegarani ikki boshlanish oʻrtasiga suradi, aks holda kichraytirilgan teksturada qoʻshni gul chetidan nuqtalar chiqadi.
+- Boshqa boʻlimlarning lagani oʻzgarmagan. `PlateStyle.home` ilova belgisi, README va ilova bilan keladigan panel rasmlari uchun qolgan.
+- Menyu qatori Metal ishlatmaydi: `BarArt` asosiy ilovadan (`--plate-art`) toʻrt rasm chizdiradi, ular `~/Library/Caches/<id>/Plate` da turadi. Ular yoʻq boʻlsa, ilova bilan kelgani koʻrsatiladi. Panelda qizil va jigarrang sir oʻrniga sokin rang olinadi (`PlateStyle.calm`), chunki toʻq sariq u yerda ogohlantirish.
+- Ulashish: `PlateCard` rasm (1080×1350) va video (7,6 soniya, H.264) yasaydi. Yozuvda naqsh nomi, toza kunlar va sayt manzili bor, xolos.
+- `chinni://plate` lagan sahifasini ochadi.
+- Sinash (DEBUG): `CHINNI_PLATE=12|dusty|new` (kunlar, saqlanmaydi), `CHINNI_NAQSH=soʻz` (boshqa Macʼning lagani), `CHINNI_WALK=home:plate|share|film|ring0`, `--naqsh varaq.png` (koʻp lagan bir varaqda; `RIM`, `WALL`, `BLOOMS` va boshqalar bilan), `--card papka` (`FILM=1`, `DARK=1`), `--glyphs fayl.png`.
+
 ## Tuzoqlar
 - Ilova koʻchirilsa, launchd uni eski joydan ochmoqchi boʻladi (`EX_CONFIG`), holati esa `enabled` koʻrinadi. Qayta `register` yetmaydi, avval `unregister` kerak: `Watch.registerIfMoved`.
 - Bloklovchi ishni `DispatchQueue` ga berib Swift task ichida kutma: testlar qotib qolgan. `BulkMeasure` oddiy `Thread` ishlatadi.
