@@ -162,6 +162,7 @@ struct ConfirmSheet: View {
             let size = Format.size(items.reduce(0) { $0 + $1.size })
             Text(direct == 0 ? tr("\(size) Savatga köçirilsinmi?") : tr("\(size) tozalansinmi?")).display(24)
             Text(direct > 0 ? tr("\(direct) tasi Savatga tuşmaydi: darhol öçadi va qaytarib bölmaydi.")
+                 : risky == 0 && items.contains { if case .pieces(let p) = $0.kind { p.sort == .scratch } else { false } } ? tr("Hammasi qayta yaratiladi, serverda bor yoki eskirgan vaqtinça fayl.")
                  : risky == 0 ? tr("Hammasi qayta yaratiladi yoki serverda saqlangan.")
                  : items.allSatisfy { if case .copy = $0.kind { true } else { false } } ? tr("Har bir fayldan kamida bitta nusxa joyida qoladi.")
                  : tr("\(risky) tasini özingiz tanladingiz. Ularni yana bir körib çiqing."))

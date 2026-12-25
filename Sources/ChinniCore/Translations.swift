@@ -199,6 +199,10 @@ Clean up
 Переместить %1 в Корзину?
 Move %1 to the Trash?
 
+Hammasi qayta yaratiladi, serverda bor yoki eskirgan vaqtinça fayl.
+Всё это создастся заново, есть на сервере или это старые временные файлы.
+All of it gets recreated, is on the server, or is an old temporary file.
+
 Hammasi qayta yaratiladi yoki serverda saqlangan.
 Всё это создастся заново или уже есть на сервере.
 All of it can be recreated or is saved on the server.
