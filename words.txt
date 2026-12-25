@@ -588,17 +588,17 @@ Mac nega sekinlaşdi?
 Почему Mac стал медленным?
 Why has my Mac slowed down?
 
-Menyu qatoridagi kiçik lagan sababini bir gap bilan aytadi, yonida yeçim tugmasi turadi.
-Маленькая тарелка в строке меню назовёт причину одной фразой, а рядом будет кнопка с решением.
-The little plate in the menu bar tells you why in one sentence, with a button beside it that fixes it.
+Menyu qatoridagi kiçik lagan sababini bir gap bilan aytadi. Grafikda çöqqini bossangiz, öşa paytda Macʼni qaysi dasturlar band qilgani çiqadi.
+Маленькая тарелка в строке меню назовёт причину одной фразой. Нажмите на пик графика и увидите, какие программы нагружали Mac в тот момент.
+The little plate in the menu bar names the reason in one sentence. Press a peak on a graph to see which apps kept the Mac busy at that moment.
 
 Disk, xotira, protsessor, batareya, tarmoq
 Диск, память, процессор, батарея, сеть
 Disk, memory, processor, battery, network
 
-Hammasi bitta panelda. Kerak emasini yaşirasiz, joyini almaştirasiz
-Всё в одной панели. Ненужное можно скрыть, остальное переставить
-All in one panel. Hide what you don’t need, move the rest around
+Har biri öz kartasida, oxirgi beş daqiqa grafigi doim körinib turadi. Bir soat orqaga qaytib köriş mumkin
+У каждого своя карточка, график за последние пять минут виден всегда. Можно вернуться на час назад
+Each has its own card, with the last five minutes always on the graph. You can look back up to an hour
 
 Unutilib qolgan serverlar
 Забытые серверы
