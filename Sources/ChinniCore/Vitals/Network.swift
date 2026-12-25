@@ -134,9 +134,12 @@ public struct Gadget: Sendable, Equatable, Identifiable {
     public var id: String
     public var name: String
     public var kind: Kind
-    /// Lowest charge among its parts, 0 to 100. The case of a pair of earphones counts apart.
+    /// Lowest charge among its parts, 0 to 100. The case of a pair of earphones counts apart. nil when the device does not say.
     public var charge: Int?
     public var caseCharge: Int?
+    public var isCharging = false
+    /// Maker and model as Bluetooth numbers them.
+    var model: String?
     /// Only for disks.
     public var space: DiskSpace?
     public var volume: URL?
@@ -144,8 +147,12 @@ public struct Gadget: Sendable, Equatable, Identifiable {
         self.id = id; self.name = name; self.kind = kind; self.charge = charge; self.caseCharge = caseCharge; self.space = space; self.volume = volume
     }
 
+    /// Time to charge it. macOS warns about a mouse at the same level.
+    public var isLow: Bool { charge.map { $0 <= 20 && !isCharging } ?? false }
+
     static func read() -> [Gadget] {
-        let wireless = Shell.run("/usr/sbin/system_profiler", ["SPBluetoothDataType", "-json"], limit: 10).map { parse(Data($0.utf8)) } ?? []
+        var wireless = Shell.run("/usr/sbin/system_profiler", ["SPBluetoothDataType", "-json"], limit: 10).map { parse(Data($0.utf8)) } ?? []
+        if wireless.contains(where: { $0.charge == nil }) { wireless = fill(wireless, from: GadgetCharge.read()) }
         let keys: [URLResourceKey] = [.volumeIsInternalKey, .volumeLocalizedNameKey, .volumeIsBrowsableKey, .volumeTotalCapacityKey, .volumeAvailableCapacityKey, .volumeIsLocalKey]
         let disks = (FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: .skipHiddenVolumes) ?? []).compactMap { u -> Gadget? in
             guard let v = try? u.resourceValues(forKeys: Set(keys)), v.volumeIsInternal != true, v.volumeIsBrowsable == true, v.volumeIsLocal == true,
@@ -169,9 +176,55 @@ public struct Gadget: Sendable, Equatable, Identifiable {
             case "Phone", "Smartphone": .phone
             default: .other
             }
-            return Gadget(id: d["device_address"] as? String ?? name, name: name, kind: kind,
-                          charge: charge("Main") ?? [charge("Left"), charge("Right")].compactMap(\.self).min(), caseCharge: charge("Case"))
+            var g = Gadget(id: d["device_address"] as? String ?? name, name: name, kind: kind,
+                           charge: charge("Main") ?? [charge("Left"), charge("Right")].compactMap(\.self).min(), caseCharge: charge("Case"))
+            func number(_ key: String) -> Int? { (d[key] as? String).flatMap { Int($0.replacing("0x", with: ""), radix: 16) } }
+            if let maker = number("device_vendorID"), let model = number("device_productID") { g.model = "\(maker):\(model)" }
+            return g
         }
         .sorted { $0.name < $1.name }
+    }
+
+    /// A level goes to a device only when there is no doubt whose it is. Two mice of one name and model stay without one.
+    static func fill(_ all: [Gadget], from levels: [GadgetCharge]) -> [Gadget] {
+        all.map { g in
+            func only(_ mine: (Gadget) -> Bool, _ its: (GadgetCharge) -> Bool) -> GadgetCharge? {
+                let found = levels.filter(its)
+                return found.count == 1 && all.filter(mine).count == 1 ? found[0] : nil
+            }
+            guard g.charge == nil else { return g }
+            // A device renamed on this Mac may keep its maker's name in the other list.
+            let level = only({ $0.name == g.name }, { $0.name == g.name }) ?? g.model.flatMap { m in only({ $0.model == m }, { $0.model == m }) }
+            guard let level else { return g }
+            var out = g
+            out.charge = level.charge; out.isCharging = level.isCharging
+            return out
+        }
+    }
+}
+
+/// The list behind macOS's own battery widget. It knows the level of mice and keyboards of other makers, which
+/// `system_profiler` leaves out, and needs no permission: macOS asks the device, Çinni only reads the answer.
+struct GadgetCharge: Equatable {
+    var name: String
+    var model: String?
+    var charge: Int
+    var isCharging: Bool
+
+    static func read() -> [GadgetCharge] { Shell.run("/usr/bin/pmset", ["-g", "accps", "-xml"], limit: 5).map(parse) ?? [] }
+
+    /// One property list after another, this Mac's own battery among them.
+    static func parse(_ text: String) -> [GadgetCharge] {
+        text.components(separatedBy: "</plist>").compactMap { part in
+            let one = part.trimmingCharacters(in: .whitespacesAndNewlines) + "</plist>"
+            guard let d = try? PropertyListSerialization.propertyList(from: Data(one.utf8), format: nil) as? [String: Any],
+                  d["Type"] as? String == "Accessory Source", d["Part Identifier"] as? String != "Case", d["Is Present"] as? Bool != false,
+                  let name = d["Name"] as? String, !name.isEmpty,
+                  // A device that is on is never at 0: it means the level is not known yet.
+                  let now = d["Current Capacity"] as? Int, let full = d["Max Capacity"] as? Int, now > 0, now <= full else { return nil }
+            var out = GadgetCharge(name: name, charge: now * 100 / full, isCharging: d["Is Charging"] as? Bool ?? false)
+            if let maker = d["Vendor ID"] as? Int, let model = d["Product ID"] as? Int { out.model = "\(maker):\(model)" }
+            return out
+        }
     }
 }

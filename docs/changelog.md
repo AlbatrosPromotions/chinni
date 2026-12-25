@@ -34,6 +34,7 @@
 - Tozalash paytida nima boʻlayotgani koʻrinadi, Savatdan oʻchirishdagidek: qancha hajmdan qanchasi, nechta narsadan nechtasi, foizi, hozirgi narsaning nomi. "Toʻxtatish" (yoki Esc) hozirgi narsadan keyin toʻxtatadi, natija sahifasi "Toʻxtatildi" deydi va nechta narsa joyida qolganini aytadi. Bir zumda tugaydigan tozalashda raqamlar chiqmaydi.
 - Ochiq turgan panel ikki barobar yengil: bitta yadroning 12,3% i oʻrniga 6,3% i (M1 Pro). Raqamlar avvalgidek aylanib almashadi, lekin har kadrda qayta chizilmaydi.
 - Menyu qatoridagi panel yozib borayotganda oʻzi yopilib qolishi mumkin edi: roʻyxatga olingan dastur hisobi oʻqilguncha tugab qolsa. Endi bunday dastur shunchaki oʻtkazib yuboriladi.
+- "Ulangan qurilmalar" da boshqa ishlab chiqaruvchilarning sichqoncha va klaviaturalari (masalan, Logitech MX Master 3S) quvvati ham foizda chiqadi. 20% va undan past boʻlsa, toʻq sariq rangda "Quvvati oz qoldi, zaryadlab qöying" deydi. Qurilma quvvatini aytmasa, hech narsa yozilmaydi.
 
 ## 0.9.0 (2026-12-25)
 _Chiqqan kuni toʻxtatib turildi: menyu qatoridagi panel yopilib qolishi mumkin. Hammaga yana 0.8.2 taklif qilinadi._

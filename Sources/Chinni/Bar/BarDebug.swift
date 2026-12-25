@@ -29,7 +29,7 @@ enum BarDebug {
     // MARK: Pictures
 
     /// `--bar CHINNI_BAR=home|disk|…` shows only the panel, behind other windows and without a menu bar item.
-    /// `CHINNI_BAR_DEMO=calm|login|busy|full|filling|frozen` fills it with a made-up Mac instead of this one.
+    /// `CHINNI_BAR_DEMO=calm|login|busy|full|filling|frozen|low` fills it with a made-up Mac instead of this one.
     static var isPosing: Bool { ProcessInfo.processInfo.environment["CHINNI_BAR"] != nil }
 
     @MainActor private static var stage: NSWindow?
@@ -247,7 +247,7 @@ extension BarModel {
         var slow = Slow()
         slow.health = BatteryHealth(capacity: 91, needsService: false)
         slow.drive = DriveHealth(worn: 4, written: 38_400 * gb, warns: false)
-        slow.gadgets = [Gadget(id: "1", name: "AirPods Pro", kind: .headphones, charge: 64, caseCharge: 80), Gadget(id: "2", name: "Magic Mouse", kind: .mouse, charge: 41),
+        slow.gadgets = [Gadget(id: "1", name: "AirPods Pro", kind: .headphones, charge: 64, caseCharge: 80), Gadget(id: "2", name: "Magic Mouse", kind: .mouse, charge: mood == "low" ? 12 : 41),
                         Gadget(id: "3", name: BarDebug.word("Zaxira disk", "Резервный диск", "Backup disk"), kind: .disk, space: DiskSpace(total: 2000 * gb, free: 640 * gb), volume: URL(filePath: "/Volumes/zaxira"))]
         slow.firewall = true
         let today = DiskHistory.day(), free = v.disk?.free ?? 0
