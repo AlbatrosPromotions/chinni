@@ -124,6 +124,70 @@ h1, h2 { font-family: var(--display); font-weight: 440; letter-spacing: -.026em;
 .phone .strip span:first-child { right: 100px; } .phone .strip span:last-child { right: 16px; }
 .phone .screen { left: 17px; right: 17px; top: 262px; width: auto; height: 568px; border-radius: 18px; }
 
+/* AI agentlar: turlar tasmasi va roʻyxat */
+.tile.wide.agents { height: 468px; }
+.tabs { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; padding: 2px 4px 8px; border-bottom: 1px solid rgb(29 31 36 / .09); margin-bottom: 4px; }
+.tabs span { padding: 7px 10px; border-radius: 11px; font-size: 13.5px; line-height: 1.3; font-weight: 500; white-space: nowrap; }
+.tabs span:first-child { background: #dcecec; }
+.tabs small { display: block; font-size: 12.5px; font-weight: 400; color: #565c68; font-feature-settings: "tnum"; }
+.phone .tile.wide.agents { height: 716px; --y: 300px; }
+.phone .tabs { padding: 2px 0 8px; } .phone .tabs span { padding: 7px 7px; font-size: 13px; }
+
+/* Disk tarixi: abr mato */
+.tile.wide.past { --d: 236px; --x: 566px; --y: -56px; height: 562px; background: linear-gradient(160deg, var(--a), var(--b) 78%); }
+.past .words { width: 470px; bottom: auto; display: block; }
+.cloth { position: absolute; left: 24px; right: 24px; top: 206px; height: 288px; }
+.cloth canvas { display: block; width: 100%; height: 100%; }
+.cloth p, .cloth span { position: absolute; left: 0; top: 0; margin: 0; white-space: nowrap; font-size: 14px; line-height: 20px; color: rgb(255 255 255 / .82); font-feature-settings: "tnum"; }
+.cloth b { font-weight: 600; color: #fff; } .cloth span b { font-size: 14px; }
+.dyes { position: absolute; left: 44px; right: 44px; bottom: 28px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 10px; font-size: 13.5px; font-weight: 500; white-space: nowrap; }
+.dyes li { display: flex; align-items: center; gap: 7px; } .dyes i { flex: none; width: 13px; height: 13px; border-radius: 4px; box-shadow: 0 0 0 1.5px rgb(255 255 255 / .85); }
+.dyes em { font-weight: 400; color: rgb(255 255 255 / .8); font-feature-settings: "tnum"; }
+.phone .tile.wide.past { --d: 184px; --x: 210px; --y: -84px; height: 640px; }
+.phone .past .words { top: 112px; width: auto; }
+.phone .cloth { left: 6px; right: 6px; top: 288px; height: 262px; } .phone .cloth p { font-size: 14px; }
+.phone .dyes { left: 26px; right: 16px; bottom: 26px; display: grid; grid-template-columns: auto auto; gap: 9px 8px; } .phone .dyes li:nth-child(5) { display: none; }
+
+/* Muzlatgich */
+.tile.icy { --d: 420px; --x: 100px; --y: 152px; }
+.ice { position: absolute; left: 20px; right: 20px; bottom: 20px; height: 122px; z-index: 2; border-radius: 18px; padding: 15px 16px 14px 18px; display: flex; flex-direction: column; overflow: hidden; isolation: isolate; color: #14293d; background: linear-gradient(118deg, transparent 30%, rgb(255 255 255 / .34) 36%, rgb(255 255 255 / .14) 52%, transparent 56%), linear-gradient(135deg, #cfe5f5, #a3c6e2); box-shadow: 0 14px 36px rgb(4 20 36 / .42); }
+.ice canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.ice b { font-weight: 600; font-size: 17px; line-height: 1.3; }
+.ice small { font-size: 14px; line-height: 1.4; margin-top: 2px; font-feature-settings: "tnum"; }
+.ice div { margin-top: auto; display: flex; align-items: center; justify-content: space-between; font-size: 13.5px; }
+.ice em { font-weight: 600; font-size: 14px; line-height: 34px; padding: 0 16px; border-radius: 17px; color: #1a3d5e; background: rgb(255 255 255 / .92); }
+.phone .tile.icy { --d: 380px; --x: 78px; --y: 164px; height: 404px; }
+.phone .ice { left: 14px; right: 14px; bottom: 14px; }
+
+/* AI yordamchi */
+.tile.wise { --d: 420px; --x: 86px; --y: 150px; }
+.wise .words p em { color: #fff; font-weight: 500; }
+.plan { position: absolute; left: 20px; right: 20px; bottom: 20px; z-index: 2; padding: 14px 18px 15px; border-radius: 18px; background: #fdfcfa; color: #1d1f24; box-shadow: 0 14px 36px rgb(16 20 2 / .42); }
+.plan > b { display: block; font: 500 19px/1.2 var(--display); letter-spacing: -.018em; padding-bottom: 9px; border-bottom: 1.5px solid #445016; }
+.plan ul { padding: 5px 0 9px; }
+.plan li { display: grid; grid-template-columns: 20px 1fr auto; gap: 11px; align-items: center; height: 33px; font-size: 14.5px; white-space: nowrap; }
+.plan .on .tick { background: #445016; } .plan li em, .plan p { font-feature-settings: "tnum"; }
+.plan .meter { height: 4px; border-radius: 2px; background: linear-gradient(90deg, #445016 86%, #e6e6de 86%); }
+.plan p { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; color: #565c68; } .plan p span { color: #1d1f24; font-weight: 600; }
+.phone .tile.wise { --d: 380px; --x: 60px; --y: 150px; height: 424px; }
+.phone .plan { left: 14px; right: 14px; bottom: 14px; padding: 14px 14px 15px; } .phone .plan li { font-size: 14px; gap: 9px; } .phone .plan p { font-size: 13px; }
+
+/* Jonli lagan: uch Macʼning uch lagani, uch xil yoshda */
+.tile.wide.alive { height: 506px; background: radial-gradient(ellipse 70% 62% at 50% 66%, var(--a), var(--b)); }
+.alive .words { right: 44px; width: auto; bottom: auto; display: grid; grid-template-columns: 300px 1fr; gap: 44px; align-items: start; }
+.alive .words p { margin-top: 4px; }
+.alive .plate { --d: 240px; --y: 172px; }
+.alive .age { position: absolute; top: 424px; width: 240px; z-index: 2; text-align: center; font-size: 14.5px; line-height: 1.4; color: rgb(255 255 255 / .8); }
+.alive .age b { display: block; font: 500 19px/1.3 var(--display); letter-spacing: -.015em; color: #fff; }
+.phone .tile.wide.alive { height: 826px; background: linear-gradient(170deg, var(--a), var(--b)); }
+.phone .alive .words { display: block; } .phone .alive .words p { margin-top: 12px; }
+.alive [data-place=young] { --x: 32px; left: 32px; } .alive [data-place=mine] { --x: 299px; left: 299px; } .alive [data-place=middle] { --x: 566px; left: 566px; }
+.phone .alive .plate[data-place=mine] { --d: 300px; --x: 25px; --y: 226px; left: 25px; } .phone .alive .age[data-place=mine] { top: 536px; left: 25px; width: 300px; }
+.phone .alive .plate:not([data-place=mine]) { --d: 146px; --y: 602px; } .phone .alive .age:not([data-place=mine]) { top: 756px; width: 162px; line-height: 1.3; }
+.phone .alive .plate[data-place=young] { --x: 18px; left: 18px; } .phone .alive .plate[data-place=middle] { --x: 186px; left: 186px; }
+.phone .alive .age[data-place=young] { left: 10px; } .phone .alive .age[data-place=middle] { left: 178px; }
+.phone .alive .age { font-size: 14px; } .phone .alive .age b { font-size: 17px; }
+
 /* Tugmalar */
 .button { display: grid; place-items: center; height: 52px; border-radius: 26px; font: 600 17px/1 var(--text); color: #fff; background: #15308c; box-shadow: inset 0 1px 0 rgb(255 255 255 / .34), inset 0 0 0 1px rgb(255 255 255 / .10); }
 .button.quiet { color: #1d1f24; background: #eceef2; box-shadow: none; }
@@ -140,19 +204,45 @@ h1, h2 { font-family: var(--display); font-weight: 440; letter-spacing: -.026em;
 <script type="module">
 import { openStage } from 'https://albatrospromotions.github.io/chinni/plate.js';
 import { DiskPlate, sample } from 'https://albatrospromotions.github.io/chinni/map.js';
+import { Ribbon, OWNERS, AHEAD, month, peak, rows } from 'https://albatrospromotions.github.io/chinni/ribbon.js';
+import { cardFrost } from 'https://albatrospromotions.github.io/chinni/frost.js';
+import { RISHTON, nameOf, ownStyle } from 'https://albatrospromotions.github.io/chinni/naqsh.js';
 
 const plate = (style, set = '') => `<div class="plate"><canvas data-style="${style}" data-set='${set}'></canvas></div>`;
-const tile = (t, more = '') => `<div class="tile ${t.shape ?? ''}" style="--a:${t.colors[0]};--b:${t.colors[1]}">${plate(t.style, t.set)}<div class="words"><h2>${t.title}</h2><p>${t.text}</p></div>${t.extra ?? ''}</div>`;
+const tile = t => `<div class="tile ${t.shape ?? ''}" style="--a:${t.colors[0]};--b:${t.colors[1]}">${t.style ? plate(t.style, t.set) : ''}<div class="words"><h2>${t.title}</h2><p>${t.text}</p></div>${t.extra ?? ''}</div>`;
+
+// Uch Mac: har birining naqshi oʻzidan, yoshi ham har xil.
+const MACS = {
+  young: { naqsh: { school: 'gijduvon', mix: 0, rim: 'qalampir', wall: 'ilon', well: 'gulbarg', heart: 'tulip', ground: 'well', edge: 'teeth', between: 'dots', fold: 8, lobes: 24, hand: 0x2a71c09b55e1n }, bloom: 0.16, age: 'Kurtak, birinçi kun' },
+  mine: { naqsh: RISHTON, bloom: 1, age: 'Zarhal, 30 kun toza' },
+  middle: { naqsh: { school: 'shahrisabz', mix: 0, rim: 'atirgul', wall: 'marjon', well: 'girih', heart: 'swirl', ground: 'rim', edge: 'scallops', between: 'sprig', fold: 10, lobes: 40, hand: 0x5d0be3917c42n }, bloom: 0.55, age: 'Ğunça, 3 kun toza' },
+};
+const gb = v => `${v.toFixed(1).replace('.', ',')} GB`;
 
 const TILES = {
-  worktrees: { shape: 'wide', style: 'worktrees', colors: ['#248a95', '#044c55'],
-    title: 'Claude qoldirgan iş nusxalari',
-    text: 'Iş tugaydi, worktree diskda qoladi. Çinni içida saqlanmagan yoki yuborilmagan iş bor-yöqligini tekşiradi, faqat bexatarini belgilaydi. Xohlasangiz, yana yiğilganda xabar beradi.',
+  agents: { shape: 'wide agents', style: 'worktrees', colors: ['#248a95', '#044c55'],
+    title: 'AI agentlardan qolgan fayllar',
+    text: 'Claude Code, Cursor, Codex va boşqalar diskda iş nusxalari, keş, suhbat va modellar qoldiradi. Çinni hammasini bir joyga yiğadi, iş nusxalarida saqlanmagan iş bor-yöqligini tekşiradi va faqat bexatarini belgilaydi.',
     extra: `<ul class="list">
+      <div class="tabs"><span>Worktreeʼlar<small>10,0 GB</small></span><span>Keş<small>3,9 GB</small></span><span>Suhbatlar<small>740 MB</small></span><span>Modellar<small>14,9 GB</small></span></div>
       <li class="on"><i class="tick"></i><span><b>login-sahifasi</b><small>Hammasi serverda saqlangan</small></span><em>2,4 GB</em></li>
       <li class="on"><i class="tick"></i><span><b>eski-katalog</b><small>Hammasi serverda saqlangan</small></span><em>3,1 GB</em></li>
       <li><i class="tick"></i><span><b>tolov-xatosi</b><small class="warn">Saqlanmagan özgarişlar: 3 ta fayl</small></span><em>1,8 GB</em></li>
     </ul>` },
+  history: { shape: 'wide past', style: 'history', colors: ['#a93a74', '#4d0a2c'],
+    title: 'Diskni kim töldirdi?',
+    text: 'Har kun matoga bitta sarv bölib tuşadi: rangi kim joy olganini, böyi qança olganini bildiradi. Töqilmagan iplar esa disk tölgunça qolgan kunlar.',
+    extra: `<div class="cloth"><canvas data-cloth></canvas></div><ul class="dyes">${rows(month).slice(0, 5).map(r => `<li><i style="background:rgb(${OWNERS[r.who][2].map(v => Math.round(v * 255)).join(' ')})"></i>${OWNERS[r.who][0]}<em>+${gb(r.added)}</em></li>`).join('')}</ul>` },
+  freezer: { shape: 'icy', style: 'freezer', set: '{"frozen":true}', colors: ['#5b8fba', '#143450'],
+    title: 'Eski loyihalar muzda uxlaydi', text: 'Öçirişga közingiz qiymasa, muzlatib qöying. Bir bosişda qaytadi.',
+    extra: `<div class="ice"><canvas data-ice></canvas><b>sayt-2023</b><small>1,9 GB edi, muzda 640 MB</small><div>3 oydan beri muzda<em>Qaytariş</em></div></div>` },
+  assistant: { shape: 'wise', style: 'assistant', colors: ['#7c8a36', '#2c340d'],
+    title: 'AI yordamçi reja tuzadi', text: 'Yangi, sinov bosqiçida. Claude, OpenAI yoki Gemini kalitingiz bilan işlaydi.',
+    extra: `<div class="plan"><b>Videoga 50 GB joy kerak</b><ul><li class="on"><i class="tick"></i><span>Qayta yiğiladigan keşlar</span><em>14,6 GB</em></li><li class="on"><i class="tick"></i><span>Tugagan iş nusxalari</span><em>7,2 GB</em></li><li><i class="tick"></i><span>Eski katta videolar</span><em>11,3 GB</em></li></ul><div class="meter"></div><p>21,4 GB böş edi<span>Yana 6,8 GB kerak</span></p></div>` },
+  alive: { shape: 'wide alive', colors: ['#3a58b8', '#0c1846'],
+    title: 'Har bir Macʼning öz lagani',
+    text: '12 milliondan ortiq naqşdan biri sizniki. Disk toza turgani sari gullaydi, disk tölsa, çang bosadi. Rasmini yoki qisqa videosini döstlarga yuborasiz.',
+    extra: ['young', 'mine', 'middle'].map(k => `<div class="plate" data-place="${k}"><canvas data-mac="${k}"></canvas></div><p class="age" data-place="${k}"><b>${nameOf(MACS[k].naqsh)}</b>${MACS[k].age}</p>`).join('') },
   developer: { style: 'developer', shape: 'left', colors: ['#6152b4', '#281d5c'],
     title: 'Dasturçi axlati', text: 'Xcode, simulyatorlar, Docker va paketlardan qolgan fayllar. Faqat qayta yiğiladigani belgilanadi.' },
   map: { style: 'map', shape: 'wide whole', colors: ['#2f78aa', '#0a3352'],
@@ -186,22 +276,51 @@ const ART = {
 
 const root = document.getElementById('art'), stage = openStage();
 stage.still = true;
+/** Toʻqib boʻlingan mato: eng katta kun va toʻladigan kun yozuvi bilan. */
+const weave = canvas => {
+  const cloth = new Ribbon(canvas), box = canvas.parentElement, say = (tag, html, x, y) => { const e = document.createElement(tag); e.innerHTML = html; box.append(e); e.style.transform = `translate(${Math.min(Math.max(20, x - e.offsetWidth / 2), cloth.width - 20 - e.offsetWidth)}px, ${y}px)`; };
+  cloth.still = cloth.woven = true; cloth.progress = 1; cloth.light = .42; cloth.draw();
+  say('p', `Xcode <b>+${gb(peak.all.xcode)}</b>`, cloth.x(cloth.shown.indexOf(peak)), 6);
+  say('span', '<b>bugun</b>', cloth.x(cloth.days - 1), cloth.height - 22);
+  say('span', `<b>${AHEAD} ${cloth.width < 520 ? 'kun qoldi' : 'kundan keyin töladi'}</b>`, cloth.width, cloth.height - 22);
+};
+/** Muz kartasining qirovi: chetida qalin, yozuv ustida siyrak (saytdagi bilan bir xil). */
+const freeze = canvas => {
+  const w = canvas.clientWidth, h = canvas.clientHeight, c = canvas.getContext('2d'), paths = [new Path2D(), new Path2D(), new Path2D()];
+  canvas.width = w * 2; canvas.height = h * 2; c.scale(2, 2); c.lineCap = 'round';
+  for (const [ax, ay, bx, by, , width] of cardFrost(w, h, 11)) { const p = paths[width > .62 ? 0 : width > .36 ? 1 : 2]; p.moveTo(ax, ay); p.lineTo(bx, by); }
+  [[1.5, .95], [1, .78], [.7, .56]].forEach(([width, a], i) => { c.lineWidth = width; c.strokeStyle = `rgb(255 255 255 / ${a * .95})`; c.stroke(paths[i]); });
+  const g = c.createRadialGradient(w * .4, h * .42, 0, w * .4, h * .42, w * .66);
+  g.addColorStop(0, 'rgb(0 0 0 / .16)'); g.addColorStop(.45, 'rgb(0 0 0 / .30)'); g.addColorStop(1, '#000');
+  c.globalCompositeOperation = 'destination-in'; c.fillStyle = g; c.fillRect(0, 0, w, h);
+};
 window.show = async ({ kind, args = [], dark, phone }) => {
   root.className = `${dark ? 'dark' : ''} ${phone ? 'phone' : ''}`;
   root.innerHTML = ART[kind](args);
   await Promise.all(['440 50px "Red Hat Display"', '500 20px "Red Hat Display"', '400 17px "Red Hat Text"', '500 15px "Red Hat Text"', '600 17px "Red Hat Text"'].map(f => document.fonts.load(f, 'Çş')));
   await Promise.all([...root.querySelectorAll('img')].map(i => i.decode()));
-  window.plates = [...root.querySelectorAll('canvas')].map(c => {
-    const p = stage.add(c, { style: c.dataset.style, dust: 0, dark: kind === 'hero' ? dark : true });
+  for (const c of root.querySelectorAll('[data-cloth]')) weave(c);
+  for (const c of root.querySelectorAll('[data-ice]')) freeze(c);
+  if (args.includes('freezer')) { stage.warm('freezer'); await new Promise(r => setTimeout(r, 4000)); }
+  window.plates = [...root.querySelectorAll('.plate canvas')].map(c => {
+    const mac = MACS[c.dataset.mac], p = stage.add(c, { style: mac ? ownStyle(mac.naqsh) : c.dataset.style, dust: 0, dark: kind === 'hero' ? dark : true });
     p.time = 1.2;
+    if (mac || c.dataset.style === 'home') p.grow(mac?.bloom ?? 1, true);
     if (c.dataset.style === 'map') p.scene = new DiskPlate(sample());
-    const { dust = 0, ...rest } = JSON.parse(c.dataset.set || '{}');
+    const { dust = 0, frozen, ...rest } = JSON.parse(c.dataset.set || '{}');
+    if (frozen) p.freeze(true);
     p.dust.set(dust); Object.assign(p, rest);
     stage.draw(p);
     return p;
   });
 };
-window.pose = ({ dust, sweep = 0, gleam = 1 }) => { const p = window.plates[0]; p.dust.set(dust); p.sweep = sweep; p.gleam = gleam; stage.draw(p); };
+// grown: 0 kurtak, 1 toʻliq gullagan va zarhalli.
+window.pose = ({ dust, sweep = 0, gleam = 1, grown = 0 }) => {
+  const p = window.plates[0];
+  p.dust.set(dust); p.sweep = sweep; p.gleam = gleam;
+  p.bloom = p.goal = 1; p.kept = .3; p.front.set(.27 + grown * 1.06);
+  stage.draw(p);
+};
 window.ready = true;
 </script>
 </html>

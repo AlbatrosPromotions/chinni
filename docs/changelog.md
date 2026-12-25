@@ -14,6 +14,7 @@
 - AI agentlar boʻlimi (oldingi Worktreeʼlar): Claude Code, Cursor, Codex, Windsurf, Antigravity va boshqalardan qolgan worktree, kesh, eski versiya, suhbat, vaqtinchalik fayl va modellar bir joyda, turlarga ajratilgan. Suhbat va modellar oldindan belgilanmaydi, kirish kalitlari, sozlama va xotira roʻyxatga ham chiqmaydi.
 - Codex, Cursor, Grok va Windsurf yaratgan worktreeʼlar ham agentniki deb taniladi.
 - Dasturchi axlati Hugging Face papkasini butunligicha taklif qilmaydi: ichida kirish kaliti bor edi.
+- GitHub sahifasi va sayt yangi lagan bilan: AI agentlar, disk tarixi, muzlatgich, AI yordamchi va jonli lagan boʻlimlari qoʻshildi. Muqovadagi lagan supurilgach gullaydi.
 
 ## 0.6.0 (2026-12-25)
 - Dasturchi axlati boʻlimi: Xcode, simulyatorlar, paketlar keshi, muharrirlar, Android, Docker.
