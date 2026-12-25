@@ -209,6 +209,12 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Release yigʻma va eski versiyalar odatdagidek oldinga chiqadi. Yangilanish sinovi shunday: avval foydalanuvchidan vaqt soʻra.
 - Yigʻish xato bersa, eski nusxani ishga tushirma: skriptda yigʻishdan keyin toʻxtash boʻlsin.
 
+## Ilova menyusi (`Sources/Chinni/MenuWords.swift`)
+- macOS oʻzi qoʻshadigan menyularni (Tahrir, Yashirish, Chiqish, oyna oʻlchamlari) Mac tilida beradi, oʻzbekchasi esa umuman yoʻq. `MenuWords` ularni Çinni tiliga oʻgiradi: `action` boʻyicha yoki AppKitʼning oʻz soʻzi (`MenuCommands`) boʻyicha topadi. macOS yangi band qoʻshsa yoki nomini almashtirsa, qayta yuradi.
+- "Xizmatlar" ichidagi bandlar boshqa dasturlarniki, ularga tegilmaydi. Çinni haqidagi oyna va fayl tanlash oynasi ham macOSʼniki.
+- `Settings` sahnasi oʻzining "Settings…" bandini qoʻshadi, shuning uchun unda `.commandsRemoved()` turadi.
+- SwiftUI oʻz bandlarini faqat menyu ochilayotganda yangilaydi. Sinash: `CHINNI_MENU=1`.
+
 ## Yon panel
 - `Section` ekran, qator esa `Section.row`: qidiruv va yordamchi, katta va bir xil fayllar, xarita va tarix bitta qatorda (`pair`), tepadagi `PairSwitch` almashtiradi. Boshqa joydan har doim ekranning oʻziga havola beriladi (`current = .history`). Qatorga bosilsa, oxirgi koʻrilgan ekrani ochiladi, qidiruv qatori esa doim qidiruvni ochadi.
 - "Dasturchilar uchun" qatorlari `DeveloperScanner.isUsed` bitta belgi topsa ham chiqadi: ortiqcha qator zarar qilmaydi, yetishmagani esa diskni toʻldirgan narsani yashiradi. Odam Koʻrinish menyusida yoki sozlamalarda oʻzgartirsa, `developer.shown` yoziladi va panel ham shunga qaraydi. Yashirilgan boʻlim "Umumiy" va qidiruvda ham oʻqilmaydi (`AppModel.parts`).

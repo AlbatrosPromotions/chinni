@@ -3898,5 +3898,249 @@ Paid separately
 Tekin darajasi bor
 Можно бесплатно
 Has a free tier
+
+Tahrir
+Правка
+Edit
+
+Avtotöldiriş
+Автозаполнение
+AutoFill
+
+Kontakt…
+Контакт…
+Contact…
+
+Parollar…
+Пароли…
+Passwords…
+
+Bank kartasi…
+Кредитная карта…
+Credit Card…
+
+Emoji va belgilar
+Эмодзи и символы
+Emoji & Symbols
+
+Aytib yozdiriş…
+Начать диктовку…
+Start Dictation…
+
+Aytib yozdirişni töxtatiş
+Остановить диктовку
+Stop Dictation
+
+Köriniş
+Вид
+View
+
+Oyna
+Окно
+Window
+
+Yordam
+Справка
+Help
+
+Butun ekranga yoyiş
+Перейти в полноэкранный режим
+Enter Full Screen
+
+Butun ekrandan çiqiş
+Выйти из полноэкранного режима
+Exit Full Screen
+
+Hamma oynani yiğiştiriş
+Убрать все окна в Dock
+Minimize All
+
+Hamma oynani kattalaştiriş
+Изменить масштаб всех окон
+Zoom All
+
+Oldinga terib çiqiş
+Разместить на переднем плане
+Arrange in Front
+
+Ekranni töldiriş
+Заполнить
+Fill
+
+Ekran ortasiga
+Поместить в центре
+Center
+
+Joyi va ölçami
+Переместить и изменить размер
+Move & Resize
+
+Butun ekranda yonma-yon
+Плитка на весь экран
+Full Screen Tile
+
+Oldingi ölçamga qaytariş
+Вернуть к предыдущему размеру
+Return to Previous Size
+
+Ekranning yarmi
+По краям
+Halves
+
+Oynalarni joylaş
+Расставить
+Arrange
+
+Çapda
+Слева
+Left
+
+Öngda
+Справа
+Right
+
+Tepada
+Вверху
+Top
+
+Pastda
+Внизу
+Bottom
+
+Tepada çapda
+Вверху слева
+Top Left
+
+Tepada öngda
+Вверху справа
+Top Right
+
+Pastda çapda
+Внизу слева
+Bottom Left
+
+Pastda öngda
+Внизу справа
+Bottom Right
+
+Çapda va öngda
+Слева и справа
+Left & Right
+
+Öngda va çapda
+Справа и слева
+Right & Left
+
+Tepada va pastda
+Вверху и внизу
+Top & Bottom
+
+Pastda va tepada
+Внизу и вверху
+Bottom & Top
+
+Çapda va çoraklarda
+Слева и по углам
+Left & Quarters
+
+Öngda va çoraklarda
+Справа и по углам
+Right & Quarters
+
+Tepada va çoraklarda
+Вверху и по углам
+Top & Quarters
+
+Pastda va çoraklarda
+Внизу и по углам
+Bottom & Quarters
+
+Ekranning çap tomoni
+Слева на экране
+Left of Screen
+
+Ekranning öng tomoni
+Справа на экране
+Right of Screen
+
+Yonidagi oynani almaştiriş
+Заменить окно-плитку
+Replace Tiled Window
+
+Oynani yonma-yonlikdan çiqariş
+Удалить окно с переднего плана
+Remove Window from Set
+
+Çinni haqida
+О приложении «Çinni»
+About Çinni
+
+Çinnini yaşiriş
+Скрыть Çinni
+Hide Çinni
+
+Boşqalarini yaşiriş
+Скрыть остальные
+Hide Others
+
+Hammasini körsatiş
+Показать все
+Show All
+
+Çinnidan çiqiş
+Завершить Çinni
+Quit Çinni
+
+Ortga qaytariş
+Отменить
+Undo
+
+Qayta bajariş
+Повторить
+Redo
+
+Qirqib oliş
+Вырезать
+Cut
+
+Qöyiş
+Вставить
+Paste
+
+Belgilanganni öçiriş
+Удалить
+Delete
+
+Oynani yopiş
+Закрыть окно
+Close Window
+
+Oynani yiğiştiriş
+Убрать в Dock
+Minimize
+
+Oynani kattalaştiriş
+Изменить масштаб
+Zoom
+
+Hammasini oldinga çiqariş
+Все окна — на передний план
+Bring All to Front
+
+Xizmatlar
+Службы
+Services
+
+Ekranning çoragi
+По углам
+Quarters
+
+Çoraklarda
+По углам
+Quarters
+
+Hamma oynani yopiş
+Закрыть все
+Close All
 """#
 }

@@ -123,7 +123,42 @@ import SwiftUI
     }
 
     /// `CHINNI_WALK=agents:scan` stops after that phase. Removal is allowed only inside a sandbox.
+    private static func printMenus() {
+        func show(_ menu: NSMenu, _ depth: Int) {
+            for i in menu.items {
+                print(String(repeating: "    ", count: depth) + (i.isSeparatorItem ? "---" : "\(i.title)  [\(i.action.map(NSStringFromSelector) ?? "-")] \(i.keyEquivalent)\(i.isHidden ? " hidden" : "")\(i.isAlternate ? " alternate" : "")"))
+                if let sub = i.submenu { show(sub, depth + 1) }
+            }
+        }
+        if let main = NSApp.mainMenu { show(main, 0) }
+        fflush(stdout)
+    }
+
     static func drive(_ model: AppModel) async {
+        // `CHINNI_MENU=1` prints the menus, switches the language, prints them again and presses the settings item.
+        if ProcessInfo.processInfo.environment["CHINNI_MENU"] != nil {
+            try? await Task.sleep(for: .seconds(3))
+            // Items macOS adds only to an open menu, under its own words.
+            let kit = Bundle(for: NSWindow.self)
+            for key in ["Fill", "Center", "Move & Resize", "Left & Right", "Quarters_Header", "Full Screen Tile", "Enter Full Screen"] {
+                NSApp.windowsMenu?.addItem(withTitle: kit.localizedString(forKey: key, value: nil, table: "MenuCommands"), action: nil, keyEquivalent: "")
+            }
+            try? await Task.sleep(for: .seconds(1))
+            printMenus()
+            model.speak(model.language == .uz ? .ru : .uz)
+            try? await Task.sleep(for: .seconds(1))
+            // SwiftUI rewords its own items only when the menu is about to open.
+            for menu in NSApp.mainMenu?.items.compactMap(\.submenu) ?? [] {
+                menu.delegate?.menuNeedsUpdate?(menu); menu.delegate?.menuWillOpen?(menu); menu.update()
+            }
+            try? await Task.sleep(for: .seconds(1))
+            printMenus()
+            if let first = NSApp.mainMenu?.items.first?.submenu, let i = first.items.firstIndex(where: { $0.keyEquivalent == "," }) {
+                first.performActionForItem(at: i)
+                try? await Task.sleep(for: .seconds(1))
+                print("windows:", NSApp.windows.filter(\.isVisible).map(\.title)); fflush(stdout)
+            }
+        }
         let env = ProcessInfo.processInfo.environment
         guard let walk = env["CHINNI_WALK"]?.split(separator: ":"), let section = walk.first.flatMap({ $0 == "welcome" ? .home : Section(rawValue: String($0)) }) else { return }
         if let look = env["CHINNI_LOOK"] { NSApp.appearance = NSAppearance(named: look == "dark" ? .darkAqua : .aqua) }
