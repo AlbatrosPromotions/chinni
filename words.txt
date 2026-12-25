@@ -50,9 +50,9 @@ Macʼga yuboriş
 Отправить на Mac
 Send to my Mac
 
-M çipli Mac uçun (M1 va undan keyingi), macOS 15 va undan yangi
-Для Mac с чипом M (M1 и новее), macOS 15 и новее
-For Macs with an M chip (M1 or newer), macOS 15 or later
+macOS 15 va undan yangi. Özbekça, rusça va inglizça.
+macOS 15 и новее. На узбекском, русском и английском.
+macOS 15 or later. In Uzbek, Russian and English.
 
 Çang bosgan çinni lagan
 Фарфоровая тарелка под слоем пыли
@@ -718,6 +718,10 @@ Macʼingiz ham çinnidek toza bölsin
 Пусть и ваш Mac будет чистым, как фарфор
 Let your Mac be as clean as china
 
+macOS 15 va undan yangi
+macOS 15 и новее
+macOS 15 or later
+
 Yuklab olingan zipni oçing.
 Откройте скачанный zip.
 Open the downloaded zip.
@@ -730,9 +734,9 @@ Oçib, “Birinçi tekşiruv” tugmasini bosing.
 Откройте и нажмите «Первая проверка».
 Open it and press “First check”.
 
-Apple tekşiruvidan ötgan. Özbekça, rusça va inglizça işlaydi. Yangi versiya çiqsa, ilova özi aytadi. Intel protsessorli Macʼda işlamaydi.
-Прошло проверку Apple. Работает на узбекском, русском и английском. О новой версии сообщит само приложение. На Mac с процессором Intel не работает.
-Notarized by Apple. Speaks Uzbek, Russian and English. The app tells you when a new version is out. It does not run on Macs with an Intel processor.
+Apple tekşiruvidan ötgan. Özbekça, rusça va inglizça işlaydi. Yangi versiya çiqsa, ilova özi aytadi. Intel protsessorli Macʼda hali sinab körilmagan.
+Прошло проверку Apple. Работает на узбекском, русском и английском. О новой версии сообщит само приложение. На Mac с процессором Intel ещё не проверялось.
+Notarized by Apple. Speaks Uzbek, Russian and English. The app tells you when a new version is out. Not yet tried on a Mac with an Intel processor.
 
 Kodi GitHubʼda oçiq
 Код открыт на GitHub
@@ -742,13 +746,13 @@ Versiyalar
 Версии
 Versions
 
-Çinni M çipli Macʼda işlaydi (M1 va undan keyingi). Havolani özingizga yuborib, Macʼda oçing.
-Çinni работает на Mac с чипом M (M1 и новее). Отправьте ссылку себе и откройте её там.
-Çinni runs on a Mac with an M chip (M1 or newer). Send yourself the link and open it there.
+Çinni Macʼda işlaydi. Havolani özingizga yuborib, Macʼda oçing.
+Çinni работает на Mac. Отправьте ссылку себе и откройте её там.
+Çinni runs on a Mac. Send yourself the link and open it there.
 
-Faqat M çipli Mac uçun (M1 va undan keyingi), macOS 15 va undan yangi
-Только для Mac с чипом M (M1 и новее), macOS 15 и новее
-Only for Macs with an M chip (M1 or newer), macOS 15 or later
+Faqat Mac uçun: macOS 15 va undan yangi
+Только для Mac: macOS 15 и новее
+For Mac only: macOS 15 or later
 
 Havola nusxalandi. Uni Macʼda oçing.
 Ссылка скопирована. Откройте её на Mac.
