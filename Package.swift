@@ -7,7 +7,7 @@ let package = Package(
     products: [.library(name: "ChinniCore", targets: ["ChinniCore"])],
     dependencies: [.package(url: "https://github.com/sparkle-project/Sparkle", from: "2.11.1")],
     targets: [
-        .target(name: "ChinniCore"),
+        .target(name: "ChinniCore", linkerSettings: [.linkedLibrary("AppleArchive")]),
         .executableTarget(
             name: "Chinni",
             dependencies: ["ChinniCore", .product(name: "Sparkle", package: "Sparkle")],

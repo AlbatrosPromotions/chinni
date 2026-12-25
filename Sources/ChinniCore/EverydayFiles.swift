@@ -138,11 +138,11 @@ public struct EverydayFiles: Sendable {
 
     // MARK: The answer
 
-    /// Not in Library, not hidden, not a part of an app, a photo library or a package manager's folder.
+    /// Not in Library, not in the freezer, not hidden, not a part of an app, a photo library or a package manager's folder.
     static func isOrdinary(_ path: String, home: URL) -> Bool {
         guard path.hasPrefix(home.path + "/") else { return false }
         let parts = path.dropFirst(home.path.count + 1).split(separator: "/")
-        guard parts.first != "Library", !parts.contains(where: { $0.hasPrefix(".") || $0 == "node_modules" || $0 == "Pods" }) else { return false }
+        guard parts.first != "Library", parts.first.map(String.init) != Workspace.freezerName, !parts.contains(where: { $0.hasPrefix(".") || $0 == "node_modules" || $0 == "Pods" }) else { return false }
         return !parts.dropLast().contains { $0.contains(".") && closed.contains(($0 as NSString).pathExtension.lowercased()) }
     }
     static let closed: Set<String> = ["app", "bundle", "framework", "photoslibrary", "photolibrary", "musiclibrary", "tvlibrary", "imovielibrary", "fcpbundle", "xcodeproj", "xcworkspace", "xcassets", "utm", "pvm", "vmwarevm",

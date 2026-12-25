@@ -11,8 +11,10 @@ import SwiftUI
         if let i = args.firstIndex(of: "--bar-art"), args.count > i + 1 { BarDebug.paint(to: URL(filePath: args[i + 1])); exit(0) }
         if args.contains("--copies") { countCopies() }
         if args.contains("--agents") { countAgents() }
+        if let i = args.firstIndex(where: { $0 == "--muzlat" || $0 == "--erit" }), args.count > i + 1 { freeze(args[i + 1], back: args[i] == "--erit") }
         if args.contains("--history") { readHistory() }
         if let i = args.firstIndex(of: "--naqsh"), args.count > i + 1 { drawPlates(to: URL(filePath: args[i + 1])); exit(0) }
+        if let i = args.firstIndex(of: "--ayoz"), args.count > i + 1 { drawFrost(to: URL(filePath: args[i + 1])); exit(0) }
         if let i = args.firstIndex(of: "--glyphs"), args.count > i + 1 { BarDebug.drawGlyphs(to: URL(filePath: args[i + 1])); exit(0) }
         if let i = args.firstIndex(of: "--card"), args.count > i + 1 { drawCard(to: URL(filePath: args[i + 1])) }
         guard let i = args.firstIndex(of: "--icon"), args.count > i + 1 else { return }
@@ -55,6 +57,41 @@ import SwiftUI
             }
             print("sets \(sets.count), files \(items.count), \(Date().timeIntervalSince(began)) s")
             exit(0)
+        }
+        dispatchMain()
+    }
+
+    /// The freezer's plate at several stages of freezing, on both rooms.
+    private static func drawFrost(to folder: URL) {
+        guard let device = MTLCreateSystemDefaultDevice(), let r = PlateRenderer(device: device, format: .bgra8Unorm) else { return }
+        for dark in [false, true] {
+            r.dark = dark
+            for (i, frost) in [0, 0.15, 0.35, 0.6, 0.85, 1].enumerated() {
+                var t = PlateTarget()
+                t.style = .freezer; t.center = CGPoint(x: 0.5, y: 0.5); t.radius = 210; t.dust = 0; t.frost = frost
+                guard let image = r.still(t, size: CGSize(width: 470, height: 470), scale: 2) else { return }
+                try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: folder.appending(path: "ayoz-\(dark ? "tun" : "kun")-\(i).png"))
+            }
+        }
+    }
+
+    /// `--muzlat Projects/dokon` and `--erit dokon` without a window, to be killed at any moment. Only inside a sandbox.
+    private static func freeze(_ name: String, back: Bool) -> Never {
+        guard let path = ProcessInfo.processInfo.environment["CHINNI_SANDBOX"] else { fatalError("CHINNI_SANDBOX") }
+        let space = Workspace.sandbox(URL(filePath: path).resolvingSymlinksInPath())
+        Task.detached {
+            let freezer = Freezer(space), remover = Remover(space, git: nil, runningApps: { [] })
+            freezer.tidy()
+            do {
+                if back {
+                    guard let f = freezer.list().first(where: { $0.name == name }) else { print("?"); exit(2) }
+                    print(try await freezer.thaw(f, remover: remover).url.path)
+                } else {
+                    guard let p = try await ProjectScanner(space).scan(progress: { _ in }).first(where: { $0.url.path.hasSuffix("/" + name) }) else { print("?"); exit(2) }
+                    print(try await freezer.freeze(p, remover: remover).0.archive.path)
+                }
+                exit(0)
+            } catch { print(error); exit(1) }
         }
         dispatchMain()
     }
@@ -110,6 +147,10 @@ import SwiftUI
             if step.hasPrefix("ring") { try? await Task.sleep(for: .seconds(4)); model.plateRing = step.last?.wholeNumberValue.flatMap(PlateRing.init) }
             return
         }
+        if section == .freezer, step != "intro" {
+            await driveFreezer(model, step: String(step), env)
+            return
+        }
         guard step != "intro" else { return }
         model.scan(section)
         guard step != "scan" else { return }
@@ -130,6 +171,49 @@ import SwiftUI
         if step == "clean", section == .large || section == .apps { model[section].selection = Set(model[section].items.filter { $0.verdict != .blocked }.map(\.id)) }
         try? await Task.sleep(for: .seconds(1))
         model.clean(section)
+    }
+
+    /// `freezer:results` finds old projects, `:ticked` ticks the oldest, `:freeze` stops in the middle of freezing, `:done` ends it, `:erased` erases the originals too,
+    /// `:ice` goes back to the shelf, `:melt` stops in the middle of thawing, `:back` ends it, `:thaw` only thaws what an earlier run has frozen. All but the first need a sandbox.
+    private static func driveFreezer(_ model: AppModel, step: String, _ env: [String: String]) async {
+        let f = model.freezer, m = model[.freezer]
+        func wait(_ limit: Double = 60, _ done: () -> Bool) async { let end = Date() + limit; while !done(), Date() < end { try? await Task.sleep(for: .milliseconds(30)) } }
+        guard step != "open" else { return }
+        // Thaws what an earlier run has frozen.
+        if step == "thaw", env["CHINNI_SANDBOX"] != nil, let first = f.frozen.first {
+            model.thaw(first)
+            await wait(5) { f.isBusy }
+            await wait { !f.isBusy }
+            print("thawed:", f.fates[first.id].map { "\($0)" } ?? "stopped"); fflush(stdout)
+            return
+        }
+        model.scan(.freezer)
+        guard step != "scan" else { return }
+        await wait { m.phase != .scanning }
+        guard step != "results", env["CHINNI_SANDBOX"] != nil else { return }
+        f.selection = Set((f.projects ?? []).filter { $0.blocked == nil && $0.age == .halfYear }.map(\.id))
+        guard step != "ticked" else { return }
+        try? await Task.sleep(for: .seconds(1))
+        model.freezePicked()
+        guard step != "freeze" else { return }
+        await wait { m.phase == .done }
+        for r in m.outcome.removed { print("in the Trash:", r.trashed?.path ?? "-", "exists:", r.trashed.map { FileManager.default.fileExists(atPath: $0.path) } ?? false) }
+        for r in m.outcome.failures { print("failed:", r.item.name, r.reason) }
+        fflush(stdout)
+        guard step != "done" else { return }
+        try? await Task.sleep(for: .seconds(0.6))
+        if step == "erased" {
+            let there = m.outcome.trashed.compactMap(\.trashed)
+            model.eraseOriginals()
+            await wait { f.isErasing }
+            await wait { !f.isErasing }
+            print("erased:", m.outcome.erased, "left in the Trash:", there.filter { FileManager.default.fileExists(atPath: $0.path) }.map(\.path)); fflush(stdout)
+            return
+        }
+        model.finish(.freezer)
+        guard step != "ice" else { return }
+        try? await Task.sleep(for: .seconds(3))
+        if let first = f.frozen.first { model.thaw(first) }
     }
 
     /// `map:demo` shows a made-up disk, `map:results` reads the real or pretend one. `CHINNI_OPEN=Projects/dokon` walks into folders,

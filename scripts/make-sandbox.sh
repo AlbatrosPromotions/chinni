@@ -70,3 +70,13 @@ esac
 T
 chmod +x $root/bin/$t; done
 echo "ready: $root"
+# Old projects for the freezer: text that presses well, some of it untouched for years.
+lines() { mkdir -p "${1:h}"; perl -e 'srand 7; for (1..$ARGV[0]) { printf "%d qator %d %x\n", $_, rand 1e5, rand 1e9 }' $2 > "$1"; }
+p=$h/Projects; o=$h/Desktop/Kurs
+lines $p/uy-oyini/Assets/Scenes/bosh.unity 2600000; lines $p/uy-oyini/Assets/Scripts/Player.cs 90000; mkdir -p $p/uy-oyini/ProjectSettings; print x > $p/uy-oyini/ProjectSettings/ProjectVersion.txt; aged $p/uy-oyini 520
+lines $p/sayt-2023/src/data.json 1500000; print '{}' > $p/sayt-2023/package.json; lines $p/sayt-2023/node_modules/lib/index.js 700000
+g $p/sayt-2023 init -b main; print node_modules > $p/sayt-2023/.gitignore; g $p/sayt-2023 add .; g $p/sayt-2023 commit -m bir; print ish > $p/sayt-2023/yarim-qolgan.txt; aged $p/sayt-2023 410
+lines $o/diplom-dasturi/main.py 60000; lines $o/diplom-dasturi/natija.csv 900000; print x > $o/diplom-dasturi/requirements.txt; aged $o/diplom-dasturi 230
+lines $p/ob-havo/lib/main.dart 640000; print x > $p/ob-havo/pubspec.yaml; aged $p/ob-havo 95
+fill $p/musiqa-pleyer/audio.bin 30000000; print x > $p/musiqa-pleyer/Package.swift; aged $p/musiqa-pleyer 300
+lines $p/bozor/app/Http/Kernel.php 1100000; print x > $p/bozor/composer.json; g $p/bozor init -b main; g $p/bozor add .; g $p/bozor commit -m bir

@@ -53,6 +53,20 @@ public struct Remover: Sendable {
         case .tool(let job):
             try workspace.tools.run(job)
             return Removed(item: item, trashed: nil)
+        case .project(let frozen):
+            let freezer = Freezer(workspace)
+            try freezer.confirm(frozen, standsFor: item.url)
+            // Pressing takes minutes, and somebody may have opened the project meanwhile.
+            try freezer.waitUntilFree(item.url)
+            guard try TreeFacts.read(item.url).print == frozen.record?.tree else { throw FreezeError.changed }
+            let trashed = try await trash(item.url)
+            // Opened or written to while it moved: a program would go on working in the Trash, so the folder goes back.
+            do { try freezer.confirm(original: trashed, of: frozen) } catch {
+                do { try FileManager.default.moveItem(at: trashed, to: item.url) } catch { throw FreezeError.leftInTrash }
+                throw error
+            }
+            return Removed(item: item, trashed: trashed)
+        case .thawed(let proof): try Freezer(workspace).confirm(proof, of: item.url)
         case .junk, .largeFile: break
         }
 
@@ -105,12 +119,21 @@ public struct Remover: Sendable {
 
     /// Permanently erases things this app itself moved to the Trash.
     public func erase(_ removed: Removed) throws {
-        for url in [removed.trashed].compactMap({ $0 }) + removed.others { try erase(url) }
+        // From here on the frozen copy is the only one: the folder in the Trash must still be the one that was frozen, and the copy is read through once more.
+        let isProject = if case .project(let frozen) = removed.item.kind {
+            try {
+                guard let trashed = removed.trashed else { throw SafetyError.missing }
+                try Freezer(workspace).confirm(frozen, standsFor: removed.item.url)
+                try Freezer(workspace).confirm(original: trashed, of: frozen)
+                return true
+            }()
+        } else { false }
+        for url in [removed.trashed].compactMap({ $0 }) + removed.others { try erase(url, isProject: isProject) }
         // Until now the simulator could be put back, so Xcode kept its record.
         if case .simulator(let id) = removed.item.kind { workspace.tools.forget(simulator: id) }
     }
 
-    private func erase(_ trashed: URL) throws {
+    private func erase(_ trashed: URL, isProject: Bool) throws {
         let url = SafetyGuard.canonical(trashed)
         let inTrash = if let folder = workspace.trashOverride {
             SafetyGuard.isInside(url, folder)
@@ -118,6 +141,9 @@ public struct Remover: Sendable {
             url.deletingLastPathComponent().lastPathComponent == ".Trash" || url.path.contains("/.Trashes/")
         }
         guard inTrash else { throw SafetyError.outsideAllowedArea }
-        try FileManager.default.removeItem(at: url)
+        do { try FileManager.default.removeItem(at: url) } catch {
+            guard isProject else { throw error }
+            try Freezer.wipe(url)
+        }
     }
 }
