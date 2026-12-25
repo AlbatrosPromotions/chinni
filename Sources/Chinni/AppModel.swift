@@ -3,7 +3,7 @@ import ChinniCore
 import Observation
 
 enum Section: String, CaseIterable, Identifiable {
-    case search, home, worktrees, developer, junk, large, copies, apps, map
+    case search, home, agents, developer, junk, large, copies, apps, map
     var id: String { rawValue }
 
     /// Not built yet, so the sidebar leaves them out. Take a section out of here once it works.
@@ -16,7 +16,7 @@ enum Section: String, CaseIterable, Identifiable {
         switch self {
         case .search: tr("Qidiruv")
         case .home: tr("Umumiy")
-        case .worktrees: tr("Worktreeʼlar")
+        case .agents: tr("AI agentlar")
         case .developer: tr("Dasturçi axlati")
         case .junk: tr("Keraksiz fayllar")
         case .large: tr("Katta fayllar")
@@ -29,7 +29,7 @@ enum Section: String, CaseIterable, Identifiable {
         switch self {
         case .search: "magnifyingglass"
         case .home: "circle.circle"
-        case .worktrees: "arrow.triangle.branch"
+        case .agents: "arrow.triangle.branch"
         case .developer: "hammer"
         case .junk: "wind"
         case .large: "square.stack.3d.up"
@@ -42,7 +42,7 @@ enum Section: String, CaseIterable, Identifiable {
         switch self {
         case .search: tr("Nimani qidiramiz?")
         case .home: tr("Çangni artamiz,\nçinni qoladi")
-        case .worktrees: tr("Claude qoldirgan\niş nusxalari")
+        case .agents: tr("AI agentlar\nqoldirgan izlar")
         case .developer: tr("Dasturlaşdan\nqolgan çiqindi")
         case .junk: tr("Yiğilib qolgan\nkeş va jurnallar")
         case .large: tr("Joyni yeb yotgan\nkatta fayllar")
@@ -55,7 +55,7 @@ enum Section: String, CaseIterable, Identifiable {
         switch self {
         case .search: tr("Oddiy gap bilan yozing: nima, qança katta, qaçondan beri kerak emas.")
         case .home: tr("Worktreeʼlar, keş, katta fayllar va ilovalarni bir yöla körib çiqadi. Siz tasdiqlamagunça heç narsa öçmaydi.")
-        case .worktrees: tr("Har bir worktree içida saqlanmagan yoki yuborilmagan iş bor-yöqligi tekşiriladi. Faqat bexatarlari belgilanadi.")
+        case .agents: tr("Claude Code, Cursor, Codex va boşqalardan qolgan worktree, keş, eski suhbat va modellar. Saqlanmagan işingiz bor-yöqligi tekşiriladi, faqat bexatarlari belgilanadi.")
         case .developer: tr("Xcode, simulyator, Docker va npm qoldiqlari. Faqat qayta yiğiladigan yoki yuklanadiganlari belgilanadi.")
         case .junk: tr("Ilovalar özi qayta yaratadigan fayllar. Oçiq turgan ilovalarnikiga tegilmaydi.")
         case .large: tr("100 MB dan katta fayllar, uzoq vaqt oçilmaganlari alohida. Qaysi biri kerakligini özingiz hal qilasiz.")
@@ -68,7 +68,7 @@ enum Section: String, CaseIterable, Identifiable {
         switch self {
         case .search: .search
         case .home: .home
-        case .worktrees: .worktrees
+        case .agents: .worktrees
         case .developer: .developer
         case .junk: .junk
         case .large: .large
@@ -98,8 +98,8 @@ struct RowGroup: Identifiable, Equatable {
     var size: Int64
     /// Only for files saved more than once.
     var sets: [CopySet] = []
-    /// What the button in the group's header ticks: safe rows, simulators that can no longer be opened, or all copies but one.
-    var quick: [CleanItem] { !sets.isEmpty ? sets.flatMap(\.extras) : items.filter { $0.verdict == .safe || (title == DeveloperScanner.deadSimulators && $0.verdict == .review) } }
+    /// What the button in the group's header ticks: safe rows, simulators that can no longer be opened, logs of helper agents, or all copies but one.
+    var quick: [CleanItem] { !sets.isEmpty ? sets.flatMap(\.extras) : items.filter { $0.verdict == .safe || ([DeveloperScanner.deadSimulators, AgentScanner.helpers].contains(title) && $0.verdict == .review) } }
     /// Caches listed under their own worktree are not counted apart.
     var count: Int {
         if !sets.isEmpty { return sets.count }
@@ -122,6 +122,15 @@ final class SectionModel: Identifiable {
     var selection: Set<String> = [] { didSet { recount() } }
     var outcome = Outcome()
     var notice: Phrase?
+    /// The one kind of things the person is looking at. nil shows all.
+    var family: AgentFamily?
+    struct Share: Identifiable, Equatable { var id: AgentFamily, size: Int64 }
+    private(set) var families: [Share] = []
+    var visible: [RowGroup] { family.map { f in groups.filter { $0.items.first.map(AgentFamily.of) == f } } ?? groups }
+    /// What is ticked of one kind.
+    func ticked(_ family: AgentFamily?) -> Int64 {
+        family == nil ? selectedSize : items.reduce(0) { selection.contains($1.id) && AgentFamily.of($1) == family ? $0 + $1.size : $0 }
+    }
     @ObservationIgnored var task: Task<Void, Never>?
 
     init(_ section: Section) { self.section = section }
@@ -135,8 +144,13 @@ final class SectionModel: Identifiable {
         groups = Dictionary(grouping: items, by: \.group)
             .map { RowGroup(title: $0, items: $1, size: Self.total($1)) }
             .sorted { $0.size > $1.size }
-        // Developer junk is mostly the person's own choice, so what is already ticked comes first.
-        if section == .developer { groups = groups.filter { $0.items.contains(where: \.preselected) } + groups.filter { !$0.items.contains(where: \.preselected) } }
+        if section == .agents {
+            let kinds = Dictionary(grouping: items, by: AgentFamily.of)
+            families = AgentFamily.allCases.compactMap { f in kinds[f].map { Share(id: f, size: Self.total($0)) } }
+            if let family, kinds[family] == nil { self.family = nil }
+        }
+        // Much here is the person's own choice, so what is already ticked comes first.
+        if section == .developer || section == .agents { groups = groups.filter { $0.items.contains(where: \.preselected) } + groups.filter { !$0.items.contains(where: \.preselected) } }
         selection = keeping.map { $0.intersection(items.map(\.id)) } ?? Set(items.lazy.filter(\.preselected).map(\.id))
     }
 
@@ -260,9 +274,9 @@ final class AppModel {
     func say(_ p: Phrase) -> String { p.text(in: language) }
 
     /// What "Umumiy" and search read. Slow sections stay out of it.
-    static let parts: [Section] = [.worktrees, .developer, .junk, .large, .apps]
+    static let parts: [Section] = [.agents, .developer, .junk, .large, .apps]
     /// Parts that preselect safe things, so "Umumiy" can clean them in one go.
-    static let safeParts: [Section] = [.worktrees, .developer, .junk]
+    static let safeParts: [Section] = [.agents, .developer, .junk]
 
     func refresh() {
         disk = DiskSpace.current(at: workspace.home)
@@ -317,30 +331,33 @@ final class AppModel {
 
     private func fill(_ section: Section, reportingTo model: SectionModel) async throws {
         let target = self[section], workspace = workspace, running = Self.runningApps()
-        let share = Share()
-        let report: ProgressHandler = { p in
-            Task { @MainActor in
-                guard model.phase == .scanning else { return }
-                let step = share.advance(to: p)
-                model.progress = ScanProgress(path: p.path, bytesFound: model.progress.bytesFound + step.0, itemsFound: model.progress.itemsFound + step.1)
+        func counter() -> ProgressHandler {
+            let share = Share()
+            return { p in
+                Task { @MainActor in
+                    guard model.phase == .scanning else { return }
+                    let step = share.advance(to: p)
+                    model.progress = ScanProgress(path: p.path, bytesFound: model.progress.bytesFound + step.0, itemsFound: model.progress.itemsFound + step.1)
+                }
             }
         }
+        let report = counter()
         switch section {
         case .home, .search: return
         case .map:
             map.show(try await DiskMapScanner(workspace, fullAccess: Self.hasFullAccess()).scan(disk: DiskSpace.current(at: workspace.home), progress: report))
             return
-        case .worktrees:
-            guard let git else {
-                target.show([])
-                read.insert(section)
-                target.notice = "Bu Macʼda git örnatilmagan, şuning uçun worktreeʼlar tekşirilmadi."
-                return
+        case .agents:
+            async let traces = AgentScanner(workspace, runningApps: running).scan(progress: counter())
+            var worktrees: [CleanItem] = []
+            if let git {
+                let scanner = WorktreeScanner(workspace, git: git)
+                let repositories = try await scanner.repositories(progress: report)
+                Watch.remember(repositories)
+                worktrees = try await scanner.scan(repositories, progress: report)
             }
-            let scanner = WorktreeScanner(workspace, git: git)
-            let repositories = try await scanner.repositories(progress: report)
-            Watch.remember(repositories)
-            target.show(try await scanner.scan(repositories, progress: report))
+            target.show(worktrees + (try await traces))
+            if git == nil { target.notice = "Bu Macʼda git örnatilmagan, şuning uçun worktreeʼlar tekşirilmadi." }
         case .developer: target.show(try await DeveloperScanner(workspace, runningApps: running).scan(progress: report))
         case .junk: target.show(try await JunkScanner(workspace, runningApps: running).scan(progress: report))
         case .large: target.show(try await LargeFileScanner(workspace).scan(progress: report))
@@ -384,7 +401,7 @@ final class AppModel {
 
     /// Hands search the newest lists, keeping the sentence and whatever is still ticked.
     private func refreshSearch() {
-        let items = [Section.worktrees, .developer, .junk, .large].flatMap { self[$0].items }
+        let items = [Section.agents, .developer, .junk, .large].flatMap { self[$0].items }
         search.prepare(items: items, apps: self[.apps].apps, home: workspace.home, showingIn: self[.search])
     }
 
@@ -411,8 +428,9 @@ final class AppModel {
 
     /// Where the notification leads: a fresh look, unless something is under way there.
     func showWorktrees() {
-        current = .worktrees
-        if [.intro, .results].contains(self[.worktrees].phase) { scan(.worktrees) }
+        current = .agents
+        self[.agents].family = nil
+        if [.intro, .results].contains(self[.agents].phase) { scan(.agents) }
     }
 
     /// `chinni://check`, sent by the menu bar. Anyone can send such an address, so it only ever looks and never removes.

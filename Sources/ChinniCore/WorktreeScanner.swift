@@ -29,7 +29,7 @@ public struct WorktreeScanner: Sendable {
             let state = inspect(url, repository: repo, listed: listed, nested: measure.nestedRepositories, busy: busy)
             meter.note(path: url.path, bytes: measure.size, items: 1)
             let quiet = Date().timeIntervalSince(state.lastActivity) > Self.quietPeriod
-            let mayPreselect = quiet && Self.isClaudeMade(url)
+            let mayPreselect = quiet && Self.isAgentMade(url)
             var rows = [CleanItem(
                 url: url, kind: .worktree(repository: repo),
                 name: url.lastPathComponent, group: .plain(repo.lastPathComponent),
@@ -51,8 +51,15 @@ public struct WorktreeScanner: Sendable {
         return items.sorted { ($0.first?.size ?? 0) > ($1.first?.size ?? 0) }.flatMap { $0 }
     }
 
-    public static func isClaudeMade(_ url: URL) -> Bool {
-        url.path.contains("/.claude/worktrees/") || url.path.contains("/.claude-worktrees/")
+    /// Folders in which Claude Code, Codex, Cursor, Grok and Windsurf make worktrees of their own.
+    private static let claudeFolders = ["/.claude/worktrees/", "/.claude-worktrees/"]
+    private static let agentFolders = claudeFolders + [".codex", ".cursor", ".grok", ".windsurf"].map { "/\($0)/worktrees/" }
+    public static func isAgentMade(_ url: URL) -> Bool { agentFolders.contains { url.path.contains($0) } }
+
+    /// The project a path belongs to, also when it leads into a worktree inside that project.
+    static func project(of path: String) -> String {
+        for folder in claudeFolders { if let r = path.range(of: folder) { return String(path[..<r.lowerBound]) } }
+        return path
     }
 
     // MARK: Finding repositories

@@ -53,9 +53,11 @@ private extension Sandbox {
     @Test func ticksOnlyWhatComesBackByItself() async throws {
         let s = try Sandbox(); try s.tools()
         let comesBack = ["Library/Developer/Xcode/DerivedData/Chinni-abcdefghijklmnopqrstuvwxyzab", ".npm/_cacache", "Library/Caches/Homebrew"]
-        let needsAnEye = ["Library/Developer/Xcode/Archives/2026-05-01", "Library/pnpm/store", ".npm/_npx", ".cache/huggingface", ".cache/ishim", ".android/avd/Pixel.avd", ".m2/repository"]
+        let needsAnEye = ["Library/Developer/Xcode/Archives/2026-05-01", "Library/pnpm/store", ".npm/_npx", ".cache/ishim", ".android/avd/Pixel.avd", ".m2/repository"]
         for p in comesBack + needsAnEye { try s.file("\(p)/d", bytes: 1_500_000) }
         try s.file(".npm/_logs/d", bytes: 1_500_000)
+        // This one belongs to AI agents.
+        try s.file(".cache/huggingface/hub/models--a--b/d", bytes: 1_500_000)
         let items = try await s.scanDeveloper()
         let home = s.workspace.home.path + "/"
         #expect(Set(items.map { $0.url.path.replacingOccurrences(of: home, with: "") }) == Set(comesBack + needsAnEye))

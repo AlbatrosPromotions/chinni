@@ -31,9 +31,9 @@ Worktreeʼlar
 Worktree
 Worktrees
 
-Claude worktreeʼlari
-Worktree от Claude
-Claude worktrees
+AI agentlar
+ИИ-агенты
+AI agents
 
 Dasturçi axlati
 Разработка
@@ -67,9 +67,9 @@ What shall we find?
 Пыль сметём,\nфарфор цел
 The dust goes,\nthe china stays
 
-Claude qoldirgan\niş nusxalari
-Рабочие копии\nпосле Claude
-Working copies\nClaude left
+AI agentlar\nqoldirgan izlar
+Что остаётся\nот ИИ-агентов
+What AI agents\nleave behind
 
 Dasturlaşdan\nqolgan çiqindi
 Что осталось\nот разработки
@@ -103,9 +103,9 @@ Worktreeʼlar, keş, katta fayllar va ilovalarni bir yöla körib çiqadi. Siz t
 Проверит сразу worktree, кэш, большие файлы и приложения. Без вашего согласия ничего не удалится.
 Looks through worktrees, caches, large files and apps in one go. Nothing is removed until you agree.
 
-Har bir worktree içida saqlanmagan yoki yuborilmagan iş bor-yöqligi tekşiriladi. Faqat bexatarlari belgilanadi.
-В каждом worktree ищет несохранённую и неотправленную работу. Отмечает только то, что удалить безопасно.
-Checks every worktree for unsaved or unpushed work. Only the safe ones get selected.
+Claude Code, Cursor, Codex va boşqalardan qolgan worktree, keş, eski suhbat va modellar. Saqlanmagan işingiz bor-yöqligi tekşiriladi, faqat bexatarlari belgilanadi.
+Worktree, кэш, старые чаты и модели от Claude Code, Cursor, Codex и других. Проверяем, нет ли там несохранённой работы, и отмечаем только безопасное.
+Worktrees, caches, old chats and models from Claude Code, Cursor, Codex and others. Checked for unsaved work, and only what is safe gets ticked.
 
 Xcode, simulyator, Docker va npm qoldiqlari. Faqat qayta yiğiladigan yoki yuklanadiganlari belgilanadi.
 Остатки Xcode, симулятора, Docker и npm. Отмечает только то, что соберётся или скачается заново.
@@ -963,17 +963,17 @@ Oçilmaydigan simulyatorlar
 Нерабочие симуляторы
 Simulators that cannot open
 
-Boşqa keş va modellar
-Другой кэш и модели
-Other caches and models
+Boşqa keş
+Другой кэш
+Other caches
 
 Kerak bölsa, özi qayta yuklaydi
 При необходимости скачается заново
 Downloaded again when needed
 
-Yuklab olingan modellar, qayta yuklaş uzoq çöziladi
-Скачанные модели, качать заново долго
-Downloaded models, slow to get again
+Yuklab olingan model, qayta yuklaş uzoq çöziladi
+Скачанная модель, качать заново долго
+Downloaded model, slow to get again
 
 Sinov brauzerlari, keyin qölda qayta yuklanadi
 Браузеры для тестов, скачать заново придётся вручную
@@ -1123,9 +1123,9 @@ Tizim fayli
 Образ системы
 System image
 
-Ollama modellari
-Модели Ollama
-Ollama models
+PyTorch modellari
+Модели PyTorch
+PyTorch models
 
 Nima ekanini bilsangiz, tanlang
 Выбирайте, если знаете, что это
@@ -2234,5 +2234,133 @@ Select extras
 Har bir fayldan kamida bitta nusxa joyida qoladi.
 Хотя бы одна копия каждого файла останется на месте.
 At least one copy of every file stays where it is.
+
+Eski suhbatlar
+Старые чаты
+Old chats
+
+Yordamçi agentlar yozuvlari
+Записи агентов-помощников
+Helper agent logs
+
+Vaqtinça fayllar
+Временные файлы
+Temporary files
+
+Keş va eski versiyalar
+Кэш и старые версии
+Caches and old versions
+
+Modellar va muhitlar
+Модели и среды
+Models and environments
+
+Eski versiya, örniga yangisi kelgan
+Старая версия, есть более новая
+Old version, a newer one is here
+
+Claude Code (Claude ilovasida)
+Claude Code (в приложении Claude)
+Claude Code (in the Claude app)
+
+Claude Code (Cowork uçun)
+Claude Code (для Cowork)
+Claude Code (for Cowork)
+
+Claude özgartirgan fayllarning avvalgi nusxalari, rewind uçun
+Прежние копии файлов, которые менял Claude, для rewind
+Earlier copies of files Claude changed, for rewind
+
+Claude Code: fayllar tarixi
+Claude Code: история файлов
+Claude Code: file history
+
+opencode özgarişlarni qaytariş uçun saqlagan nusxalar
+Копии, по которым opencode отменяет изменения
+Copies opencode keeps to undo changes
+
+opencode: fayllar tarixi
+opencode: история файлов
+opencode: file history
+
+Windsurf brauzeri
+Браузер Windsurf
+Windsurf browser
+
+Codex işlatadigan dasturlar, kerak bölsa qayta yuklanadi
+Программы для Codex, при необходимости скачаются заново
+Programs Codex uses, downloaded again when needed
+
+Codex muhiti
+Среда Codex
+Codex environment
+
+ModelScope modellari
+Модели ModelScope
+ModelScope models
+
+Whisper modellari
+Модели Whisper
+Whisper models
+
+%@ keşi
+Кэш %1
+%1 cache
+
+%@ ta suhbat, 30 kundan beri tegilmagan. Öçsa, qaytib kirib bölmaydi
+%1 {1:чат|чата|чатов}, не трогали 30 дней. После удаления открыть не получится
+%1 {1:chat|chats}, untouched for 30 days. Cannot be opened once gone
+
+%@ ta suhbatdan. Suhbatlarning özi joyida qoladi
+Из %1 {1:чата|чатов|чатов}. Сами чаты останутся на месте
+From %1 {1:chat|chats}. The chats themselves stay
+
+%@ ta suhbatdan qolgan, kamida 3 kundan beri tegilmagan
+Остались от %1 {1:чата|чатов|чатов}, не трогали минимум 3 дня
+Left by %1 {1:chat|chats}, untouched for at least 3 days
+
+Içida repozitoriy bor, avval körib çiqing
+Внутри есть репозиторий, сначала посмотрите
+Has a repository inside, look at it first
+
+Yaqinda işlatilgan, suhbat davom etayotgan bölişi mumkin
+Использовали недавно, чат может ещё идти
+Used lately, the chat may still be going on
+
+Boşqa %@ ta loyiha
+Ещё %1 {1:проект|проекта|проектов}
+%1 more {1:project|projects}
+
+uy papkasi
+домашняя папка
+home folder
+
+Claude Cowork muhiti
+Среда Claude Cowork
+Claude Cowork environment
+
+Suhbatlar joyida qoladi. Cowork oçilsa, taxminan 2 GB qayta yuklanadi
+Чаты останутся. При запуске Cowork скачается около 2 ГБ
+Chats stay. Opening Cowork downloads about 2 GB again
+
+boşqa model ham şu fayllardan foydalanadi
+эти файлы нужны и другой модели
+another model needs these files too
+
+Hammasi
+Всё
+All
+
+Suhbatlar
+Чаты
+Chats
+
+Vaqtinça
+Временные
+Temporary
+
+Modellar
+Модели
+Models
 """#
 }
