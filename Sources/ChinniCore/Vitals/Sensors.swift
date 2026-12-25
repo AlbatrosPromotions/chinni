@@ -23,7 +23,6 @@ final class Sensors {
     func read() -> SensorReading {
         let t = hid?.read() ?? []
         var r = Self.sort(t)
-        if r.chip == nil { r.chip = ["TC0P", "TC0D", "TC0E", "TC0F"].lazy.compactMap { self.smc?.number($0) }.first(where: Self.isLikely) }
         if r.battery == nil { r.battery = smc?.number("TB0T").flatMap { Self.isLikely($0) ? $0 : nil } }
         if let n = smc?.number("FNum"), n > 0 {
             r.fans = (0..<Int(min(n, 4))).compactMap { smc?.number("F\($0)Ac") }.filter { $0 >= 0 && $0 < 20_000 }
@@ -138,9 +137,6 @@ private final class SMC {
             switch type {
             case "flt ": return Double(b.loadUnaligned(as: Float.self))
             case "ui8 ": return Double(b[0])
-            // Intel Macs: fixed point, high byte first.
-            case "sp78": return Double(Int16(bitPattern: UInt16(b[0]) << 8 | UInt16(b[1]))) / 256
-            case "fpe2": return Double(UInt16(b[0]) << 8 | UInt16(b[1])) / 4
             default: return nil
             }
         }

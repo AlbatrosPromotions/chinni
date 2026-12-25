@@ -88,7 +88,7 @@ public struct Feedback: Sendable, Equatable {
         }
     }
 
-    /// "MacBook Pro (16-inch, 2021), Apple M1 Pro". Intel Macs do not know their own name, only "MacBookPro16,1".
+    /// "MacBook Pro (16-inch, 2021), Apple M1 Pro". A Mac that does not tell its name is "MacBookPro18,1".
     static let machine: String? = {
         let parts = [productName ?? text("hw.model"), text("machdep.cpu.brand_string")].compactMap(\.self)
         return parts.isEmpty ? nil : parts.joined(separator: ", ")

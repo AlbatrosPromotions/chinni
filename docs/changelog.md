@@ -1,9 +1,16 @@
 # Tarix
 
 ## Keyingi versiya
+- Menyu qatoridagi panelning birinchi sahifasi yangilandi: har bir qiymat oʻz kartasida, oxirgi besh daqiqa grafigi doim koʻrinib va yurib turadi. Tugmalar (Joy boʻshatish, Boʻshatish…, Tejash) kursorsiz ham joyida, kursor kelganda hech narsa siljimaydi yoki paydo boʻlmaydi.
+- Kartadagi grafikda choʻqqini bossangiz, panel tepasida oʻsha soniya va uni band qilgan uch dastur chiqadi, qolgan kartalar ham oʻsha soniyani koʻrsatadi. "Hozirga qaytish" bilan qaytiladi. Qotish joyi grafikda toʻq sariq nuqta.
+- Panel yopilib bir daqiqa ichida qayta ochilsa, qolgan joyidan davom etadi.
 - Panel endi doim yozib boradi: har soniyada protsessor, xotira, disk, tarmoq va quvvat, oxirgi bir soat. Grafiklar panel ochilganda allaqachon toʻla.
 - Grafikni bossangiz yoki sursangiz, oʻsha soniyada qaysi dasturlar ishlagani chiqadi: nomi, belgisi, qancha ishlatgani va hali ochiq boʻlsa yopish tugmasi. "5 daqiqa" va "1 soat" koʻrinishi bor.
 - Mac qotib qolgan boʻlsa, panel buni birinchi aytadi: necha soniya, qachon va kim sababchi. Grafikda oʻsha joy toʻq sariq.
+- Tozalash, Savatdan oʻchirish yoki muzlatish paytida oyna yopilsa, ish yarmida uzilmaydi: orqada davom etadi, Dockʼdagi belgi bosilsa oyna natijasi bilan qaytadi. Ilovadan chiqishda "Iş hali tugamadi" deb soʻraladi: tugatib chiqish, toʻxtatib chiqish yoki bekor qilish. Mac oʻchirilayotganda soʻralmaydi, hozirgi narsa tugatiladi va qolganiga tegilmaydi.
+- Çinni endi faqat M chipli (M1 va undan keyingi) Maclar uchun yigʻiladi. Intel Macʼdagi nusxaga bu versiya taklif qilinmaydi, u 0.8.2 da qoladi. Ilova 64 MB dan 33 MB ga, yuklanadigan fayl 19 MB dan 10 MB ga tushdi.
+- Papkalar tezroq va yengilroq oʻqiladi (240 ming fayl, M1 Pro): qidirishda protsessor ishi 10,6 dan taxminan 3 soniyaga tushdi.
+- macOS siqib qoʻygan fayllar hajmi 0 deb koʻrsatilardi, endi haqiqiy hajmi sanaladi. Ilovalar hajmi shuning hisobiga kattaroq chiqishi mumkin.
 
 ## 0.8.2 (2026-12-25)
 - Savatdan oʻchirish paytida nima boʻlayotgani koʻrinadi: necha GB dan qanchasi, nechta narsa, foizi va hozir nima oʻchayotgani. Qolgan vaqt faqat taxmin barqaror boʻlsa yoziladi. Toʻxtatsa boʻladi (hozirgi narsa oxirigacha oʻchadi), boshqa boʻlimga oʻtsa davom etadi. "Çinnidek toza" faqat tugagach chiqadi, yonida boʻsh joy oldin va keyin.

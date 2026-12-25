@@ -1563,10 +1563,6 @@ Stop the forgotten server
 Остановить %1 {1:забытый сервер|забытых сервера|забытых серверов}
 Stop %1 forgotten {1:server|servers}
 
-Loyihalarni köriş
-Посмотреть проекты
-See projects
-
 Loyihani köriş
 Посмотреть проект
 See project
@@ -1675,14 +1671,6 @@ yetişmayapti
 не хватает
 not enough
 
-ventilyator aylanyapti
-вентилятор крутится
-fan is on
-
-ventilyator jim
-вентилятор не крутится
-fan is off
-
 %@da töladi
 зарядится через %1
 full in %1
@@ -1778,14 +1766,6 @@ Running for %1, no connections
 Çinni, %@ gaça
 Çinni, до %1
 Çinni, until %1
-
-Heç kim
-Никто
-Nobody
-
-%@ va yana %@ ta
-%1 и ещё %2
-%1 and %2 more
 
 Mac siz aytgunça uxlamaydi.
 Mac не уснёт, пока вы не скажете.
@@ -1967,10 +1947,6 @@ Yesterday
 %1 с назад
 %1 s ago
 
-Loyihalarda köriş
-В проектах
-See in projects
-
 böş, jami %@
 свободно, всего %1
 free of %1
@@ -1990,10 +1966,6 @@ Unneeded project copies
 Körişga ruxsat yöq
 Нет доступа
 No access
-
-Savatni oçiş
-Открыть Корзину
-Open Trash
 
 SSD holati
 Состояние SSD
@@ -2398,10 +2370,6 @@ Open Çinni
 Uxlatiş
 Усыпить
 Sleep
-
-Quvvatni tejaş
-Экономия энергии
-Save power
 
 Tezlikni ölçaş
 Измерить скорость
@@ -4322,5 +4290,25 @@ Stopped. %1 {1:item is|items are} still in the Trash
 Böş joy: %@ edi, endi %@.
 Свободно: было %1, стало %2.
 Free space: %1 before, %2 now.
+
+Iş hali tugamadi
+Работа ещё не закончена
+Still working
+
+Çinni işni orqada tugatib, keyin özi yopiladi. Töxtatsangiz, hozirgi narsadan keyin yopiladi, qolganlariga tegilmaydi.
+Çinni закончит в фоне и закроется. Если остановить, она закроется после текущего объекта и не тронет остальные.
+Çinni can finish in the background and then quit. If you stop it, it quits after the current item and leaves the rest alone.
+
+Tugatib çiqiş
+Закончить и выйти
+Finish and Quit
+
+Töxtatib çiqiş
+Остановить и выйти
+Stop and Quit
+
+Töxtatildi. Qolgan %@ ta narsa joyida turibdi
+Остановлено. Осталось на месте: %1
+Stopped. %1 {1:item is|items are} still in place
 """#
 }

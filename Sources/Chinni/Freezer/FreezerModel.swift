@@ -192,14 +192,11 @@ extension AppModel {
         if m.phase == .results, freezer.isEmpty { m.phase = .intro }
     }
 
-    private func working(_ reason: String, _ work: () async -> Void) async {
+    private func working(_ work: () async -> Void) async {
         beginWork()
-        // Neither sleep nor a quick log-out in the middle of it.
-        let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .suddenTerminationDisabled], reason: reason)
         await work()
-        ProcessInfo.processInfo.endActivity(activity)
-        endWork()
         refresh()
+        endWork()
     }
 
     func freezePicked() {
@@ -208,7 +205,7 @@ extension AppModel {
         m.outcome = Outcome()
         m.phase = .cleaning
         m.task = Task {
-            await working("Freezing") {
+            await working {
                 await freezer.freeze(picked, in: workspace, with: remover) { outcome in
                     m.outcome = outcome
                     if outcome.removed.isEmpty, outcome.failures.isEmpty { m.phase = freezer.isEmpty ? .intro : .results; return }
@@ -221,11 +218,11 @@ extension AppModel {
 
     func thaw(_ f: Frozen) {
         guard !freezer.isBusy, self[.freezer].phase == .results else { return }
-        Task { await working("Thawing") { await freezer.thaw(f, in: workspace, with: remover) } }
+        Task { await working { await freezer.thaw(f, in: workspace, with: remover) } }
     }
     func dropSpare(_ f: Frozen) {
         guard !freezer.isBusy, self[.freezer].phase == .results else { return }
-        Task { await working("Comparing") { await freezer.dropSpare(f, in: workspace, with: remover) } }
+        Task { await working { await freezer.dropSpare(f, in: workspace, with: remover) } }
     }
 
     /// Erases the originals for good, each one only after its frozen copy has been read through once more.
@@ -233,7 +230,7 @@ extension AppModel {
         let m = self[.freezer], removed = freezer.waiting(m.outcome)
         guard !freezer.isErasing, !removed.isEmpty else { return }
         Task {
-            await working("Erasing") {
+            await working {
                 let failed = await freezer.erase(removed, with: remover)
                 m.outcome.failures = failed
                 m.outcome.erased = failed.isEmpty

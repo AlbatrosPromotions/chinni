@@ -1,12 +1,12 @@
 # Chinni
 
-macOS uchun tozalash ilovasi (SwiftUI, Swift 6, SwiftPM, macOS 15+). Interfeys oʻzbekcha, 2026-yil oktabrda qabul qilingan yangi alifboda: Ö Ğ Ş Ç, tutuq belgisi `ʼ`, "ng" oʻzgarmaydi. Fayl nomi, yoʻl, buyruq va `branch` kabi atamalar oʻz holicha. Ruscha va inglizcha tarjimasi bor: yangi matn `tr("…")` ichida va `Translations.swift` da uch tilda.
+macOS uchun tozalash ilovasi (SwiftUI, Swift 6, SwiftPM, macOS 15+, faqat M chipli Mac: Intel va Windows haqida oʻylanmaydi, M1 asos). Interfeys oʻzbekcha, 2026-yil oktabrda qabul qilingan yangi alifboda: Ö Ğ Ş Ç, tutuq belgisi `ʼ`, "ng" oʻzgarmaydi. Fayl nomi, yoʻl, buyruq va `branch` kabi atamalar oʻz holicha. Ruscha va inglizcha tarjimasi bor: yangi matn `tr("…")` ichida va `Translations.swift` da uch tilda.
 Ekranda nomi "Çinni", fayl, bundle id va repo nomi `Chinni`.
 Tanishlarga tekin tarqatiladi. Nomi "chinnidek toza" iborasidan; har boʻlimning oʻz lagani bor, rangi bitta: chinni moviysi (faqat Macʼning oʻz lagani rangli).
 
 ## Buyruqlar
 - Test: `swift test` (faqat vaqtinchalik papkada ishlaydi)
-- Tayyor ilova: `scripts/build-app.sh` → `dist/Chinni.app` (`--universal`: Intel uchun ham)
+- Tayyor ilova: `scripts/build-app.sh` → `dist/Chinni.app` (faqat M chip)
 - Belgi: `scripts/make-icon.sh`
 - Yangi versiya: `docs/releases/<versiya>.txt` (va `.ru.txt`, `.en.txt`) yoz, `scripts/release.sh <versiya>` (tayyorlaydi), `--publish` (hammaga chiqadi, avval foydalanuvchidan soʻra)
 - Xavfsiz sinash: `scripts/make-sandbox.sh /yoʻl`, keyin `CHINNI_SANDBOX=/yoʻl .build/debug/Chinni`

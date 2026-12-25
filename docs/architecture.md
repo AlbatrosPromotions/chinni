@@ -11,7 +11,7 @@
 Worktree qolishi kerak boʻlsa, ichidagi qayta yigʻiladigan papkalar alohida taklif qilinadi. Shart: git uni eʼtiborsiz qoldiradi va nomi asbobga xos (`node_modules`) yoki yonida yigʻish fayli bor (`build` + `build.gradle`). Yalangʻoch `out` ishonchsiz: ichida soatlab yaratilgan audio chiqqan.
 
 ## Hajm
-`BulkMeasure` `ATTR_CMNEXT_PRIVATESIZE` ni oʻqiydi: APFS klonlari bilan umumiy bloklar sanalmaydi. Koʻrsatilgan son kafolatlangan eng kam miqdor. `du` koʻproq koʻrsatadi.
+`BulkMeasure` `ATTR_CMNEXT_PRIVATESIZE` ni oʻqiydi: APFS klonlari bilan umumiy bloklar sanalmaydi. Lekin faqat klon boʻlishi mumkin fayldan (`EF_MAY_SHARE_BLOCKS`) soʻraydi: hammadan soʻralsa, ishning uchdan ikkisi shunga ketadi. macOS siqqan fayllar esa "0" deb javob beradi, vaholanki oʻchirilsa joyi boʻshaydi. Papka oʻqiydigan iplar butun ilovada toʻrttadan oshmaydi (`Readers`): M1 Pro da 8 tasi 4 tasidan ikki barobar sekin. Koʻrsatilgan son kafolatlangan eng kam miqdor. `du` koʻproq koʻrsatadi.
 
 ## Yozuv
 Shrift bitta: macOS ning oʻz shrifti (San Francisco), uch tilda ham. Ilova ichida shrift fayli yoʻq. Bezakli shriftlar (Noto Serif, keyin Red Hat) ikki marta "oʻqish qiyin" deb qaytarilgan.
@@ -49,7 +49,7 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - Yuklash hisobi `DownloadPace` da (tezlik oxirgi 3 soniyaniki). Maʼlumot soniyasiga minglab marta keladi, shuning uchun u kuzatilmaydi: oyna uni soniyasiga 5 marta oʻzi oʻqiydi.
 - Oynani serversiz koʻrish: `CHINNI_UPDATE=available|downloading|silent|verifying|waiting|installing|failed`.
 - Sparkle versiyani `CFBundleVersion` boʻyicha solishtiradi, u `VERSION` bilan bir xil.
-- Tozalash yoki oʻchirish ketayotganda ilova qayta ochilmaydi (`AppModel.working`). Varaq (sheet) ochiq boʻlsa macOS ilovani yopmaydi, shuning uchun oʻrnatishdan oldin yopiladi.
+- Tozalash yoki oʻchirish ketayotganda ilova qayta ochilmaydi (`AppModel.working`, "Oynani yopish va chiqish"ga qarang). Varaq (sheet) ochiq boʻlsa macOS ilovani yopmaydi, shuning uchun oʻrnatishdan oldin yopiladi.
 - Developer ID boʻlmasa hardened runtime oʻchiq: aks holda macOS Sparkleʼni yuklamaydi. Bunday imzoda har yangilanishdan keyin toʻliq disk ruxsatini qayta berish kerak boʻladi. macOS ruxsatni imzo bilan birga yozadi: ad-hoc nusxaga berilgan ruxsat Developer ID li nusxaga oʻtmaydi, tugma yoqiq koʻrinsa ham. Tugmani oʻchirib yoqish yetmaydi, `−` va `+` kerak. Jurnalda: tccd "Failed to match existing code requirement".
 - `release.sh` ilovani Apple tekshiruvidan oʻtkazadi (`scripts/notarize.sh`, Xcodeʼga kirilgan hisob orqali). Boshqa Macʼda ogohlantirishsiz ochilishi shunga bogʻliq.
 - Sinash: `Info.plist` nusxasida boshqa id, sinov kaliti, `http://127.0.0.1` manzili va `NSAllowsLocalNetworking`; keyin `CONFIG=debug KEY_FILE=… INFO=… BASE_URL=… RELEASE_DIR=… scripts/release.sh` va `CHINNI_UPDATE=install`.
@@ -90,7 +90,9 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - **Orqaga qarash** (`LookBack.swift`): grafik bosilsa yoki surilsa, `BarModel.hold` oʻsha soniyani ushlaydi va sahifada hozirgi holat oʻrniga oʻsha paytdagi dasturlar chiqadi (`Then`). Bosish 10 soniya yaqinidagi choʻqqiga yoki qotishga tortiladi (`meant`), surish esa aynan kursor ostini oladi. Ustun ichida eng baland soniya qoladi (`Second.columns`), choʻqqi yoʻqolmaydi. Esc avval hozirga qaytaradi, keyin sahifadan chiqadi.
 - Hujjatsiz funksiyalar (harorat, ventilyator, SSD) ishlash paytida `dlsym` bilan topiladi. Topilmasa, qiymat koʻrsatilmaydi, ilova yiqilmaydi.
 - Sozlamalar asosiy ilovaning `UserDefaults` ida (`bar.*`, `disk.history`), til ham oʻsha yerdan.
-- Katak tinch turadi: nom, son, chiziq. `alert` (`BarText.alert`) boʻlsa, ikki-uch soʻzi sarlavha yonida, yechimi (`deed`) esa kursorsiz ham koʻrinadi; tepadagi gap oʻsha tugmani allaqachon taklif qilgan boʻlsa, takrorlanmaydi. Yangi `alert` ruscha bilan 144 pt qatorga sigʻsin.
+- **Birinchi sahifa** (`BarHome`, `BarCards`): tepada bitta gap (tartibi: savol, javob soʻzi, ushlangan soniya, qotish, tashxis; "Mac yonganda chiqsinmi" faqat hammasi joyida boʻlsa), ostida ikkitadan kartalar, qatorlar va doimiy uch soʻz. Oʻlchamlar `BarFrame` da. Kursor kelganda faqat fon toʻqlashadi va belgi yorishadi: hech narsa paydo boʻlmaydi, siljimaydi (`.spot`, `Touch`). Soʻz (`Deed`) doim koʻrinadi, uch nuqta "avval soʻrayman" degani.
+- Kartadagi grafik (`Spark`) oxirgi 5 daqiqa (`BarModel.reach`), hammasida bir xil vaqt. Kursor bitta kartada oʻsha soniyani koʻrsatadi, bosish hammasida ushlaydi (`hold(_:by:)`, `by` sabab qaysi oʻlchovdan qidirilishini aytadi) va tepada `PastHead` chiqadi. Hisob `Strip` da, ichki sahifadagi katta grafik ham shundan foydalanadi. Ushlangan soniya sahifa almashganda qoladi, 5 daqiqadan eskirsa birinchi sahifada qoʻyib yuboriladi.
+- `alert` (`BarText.alert`) va izoh bitta 12 pt qatorda: sigʻmasa izoh tushib qoladi, ogohlantirish qoladi. Yangi soʻzni ruschada tekshir (`BarText.brief` ruscha va inglizcha qisqaroq).
 - Hech narsa soʻramasdan toʻxtatilmaydi. Ilovaga ⌘Q kabi yopilish soʻrovi, boshqa jarayonga SIGTERM (`Stopper`); majburlab oʻldirish yoʻq. Pid boshlangan vaqti bilan birga solishtiriladi. Tizim jarayonlari va boshqa foydalanuvchiniki rad etiladi.
 - "Unutilgan" server: bir kundan beri ochiq, hech kim ulanmagan, maʼlumotlar bazasi yoki Docker emas, uni launchd yoki boshqa dastur ushlab turmaydi va Herd/Valet sayti unga yoʻnaltirilmagan (`Keepers`). launchd ushlab turganini SIGTERM toʻxtata olmaydi, qayta yonadi: unga `launchctl bootout` ishlatiladi va keyingi kirishda yana yonishi aytiladi.
 - Claude va boshqa vositalar ilova sifatida yopish uchun taklif qilinmaydi: ish yarmida qoladi. Loyiha sahifasida alohida, ogohlantirish bilan toʻxtatiladi.
@@ -98,7 +100,7 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - Savat hajmini asosiy ilova sanaydi (`--trash-size`), chunki toʻliq disk ruxsati unda. Kirishda ochilishni ham u roʻyxatga oladi (`--bar-login`). Ikkalasi `OwnName` orqali, oʻz nomidan ishga tushadi.
 - Disk qachon toʻlishi kunlik boʻsh joydan hisoblanadi, kamida 5 kun kerak. Katta tozalash boʻlgan kunlar hisobga kirmaydi.
 - Internet tezligi faqat bosilganda, macOSʼning `networkQuality` vositasi bilan oʻlchanadi.
-- Sinash (DEBUG): `--vitals` hamma qiymatni yozadi. `CHINNI_BAR=home|disk|… .build/debug/Chinni --bar` panelni boshqa oynalar ortida ochadi, `CHINNI_BAR_DEMO=calm|busy|full|filling|frozen` soxta maʼlumot beradi, `CHINNI_BAR_PLAY="move 90 370; click"` haqiqiy sichqonchaga tegmasdan bosib koʻradi. Tayyor nusxada `CHINNI_BAR_TRY="click; wait 5; esc"` menyudagi belgining oʻzini bosadi, `tape /fayl` yozuvni faylga chiqaradi.
+- Sinash (DEBUG): `--vitals` hamma qiymatni yozadi. `CHINNI_BAR=home|disk|… .build/debug/Chinni --bar` panelni boshqa oynalar ortida ochadi, `CHINNI_BAR_DEMO=calm|login|busy|full|filling|frozen` soxta maʼlumot beradi, `CHINNI_BAR_PLAY="move 90 370; click"` haqiqiy sichqonchaga tegmasdan bosib koʻradi. Tayyor nusxada `CHINNI_BAR_TRY="click; wait 5; esc"` menyudagi belgining oʻzini bosadi, `tape /fayl` yozuvni faylga chiqaradi. Orqadagi oynada SwiftUI kursorni sezmaydi, shuning uchun soxta kursor `PointedByHand` orqali aytiladi: kursorga javob beradigan yangi narsa `.pointed` dan foydalansin, `.onHover` dan emas.
 - Kirishda ochilish faqat Developer ID bilan imzolangan nusxada ishlaydi. Mahalliy imzoda macOS "Operation not permitted" deydi, panel esa ochilaveradi.
 
 ## Keraksiz fayllar (`JunkScanner`, `AppNames`)
@@ -222,6 +224,13 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - "Töxtatiş" hozirgi narsani oxirigacha oʻchiradi: yarmi oʻchgan papka Savatda butundek koʻrinmasin.
 - Qolgan vaqt (`EraseGuess`) taxmin bir necha soniya barqaror tursagina chiqadi.
 - "Böş joy" macOS hisobidan olinadi va faqat koʻpaygan boʻlsa yoziladi. Boshqa dasturlar ham shu paytda yozadi, shuning uchun oʻchirilgan hajmga teng chiqmasligi mumkin.
+
+## Oynani yopish va chiqish (`Sources/Chinni/Leaving.swift`)
+- Fayllarga tegadigan har qanday ish `beginWork()` bilan boshlanib `endWork()` bilan tugaydi. `working` nol boʻlmaguncha ilova chiqmaydi: shu ikkisisiz yozilgan yangi ish oyna yopilganda yarmida uziladi.
+- Ish yoʻq paytda oyna yopilsa, ilova ham yopiladi (avvalgidek). Ish ketayotgan boʻlsa, oynasiz davom etadi va Dockʼda qoladi. Dock bosilsa `ChinniApp` dagi `.task` yana ishga tushadi, shuning uchun undagi hammasi ikki marta chaqirishga chidashi kerak.
+- Chiqishda savol (`NSAlert`, chunki oyna yopiq boʻlishi mumkin). "Tugatib" va "toʻxtatib" ilovani yashiradi, `whenFree` ish tugagach yopadi. Odam ilovani qaytarsa, `whenFree` bekor boʻladi.
+- Mac oʻchirilayotgan yoki hisobdan chiqilayotgan boʻlsa (`kAEQuitReason`), savolsiz `stopWork()`: hozirgi narsa tugatiladi, keyin javob beriladi.
+- Toʻxtatish hech qachon `Task.cancel()` bilan qilinmaydi: `try? await Task.sleep` lar darhol qaytib, bosh oqim boʻsh aylanadi. `isStopping` belgisi keyingi narsadan oldin koʻriladi.
 
 ## Ilova menyusi (`Sources/Chinni/MenuWords.swift`)
 - macOS oʻzi qoʻshadigan menyularni (Tahrir, Yashirish, Chiqish, oyna oʻlchamlari) Mac tilida beradi, oʻzbekchasi esa umuman yoʻq. `MenuWords` ularni Çinni tiliga oʻgiradi: `action` boʻyicha yoki AppKitʼning oʻz soʻzi (`MenuCommands`) boʻyicha topadi. macOS yangi band qoʻshsa yoki nomini almashtirsa, qayta yuradi.

@@ -17,12 +17,14 @@ key=(--account chinni); [[ -n "${KEY_FILE:-}" ]] && key=(--ed-key-file "$KEY_FIL
 
 out="${RELEASE_DIR:-dist/release.noindex/$version}"
 rm -rf "$out"; mkdir -p "$out"
-VERSION="$version" OUT="$out" scripts/build-app.sh ${UNIVERSAL---universal}
+VERSION="$version" OUT="$out" scripts/build-app.sh
+[[ "$(lipo -archs "$out/Chinni.app/Contents/MacOS/Chinni")" == arm64 ]] || { echo "not built for Apple silicon"; exit 1; }
 [[ -n "$(plutil -extract SUPublicEDKey raw "$out/Chinni.app/Contents/Info.plist")" ]] || { echo "SUPublicEDKey is empty: this build could never update"; exit 1; }
 # Test copies are signed locally and stay on this Mac.
 [[ -n "${KEY_FILE:-}" ]] || scripts/notarize.sh "$out/Chinni.app"
 ditto -c -k --keepParent "$out/Chinni.app" "$out/Chinni.zip"
 
+# hardwareRequirements below keeps this from Intel Macs, which cannot open it. Every version since 0.3.0 understands it.
 # Older versions of the app ignore these two elements.
 translated=""
 for language in ru en; do
@@ -43,6 +45,7 @@ signature="$("$tools/sign_update" "${key[@]}" "$out/Chinni.zip")"
       <sparkle:version>$version</sparkle:version>
       <sparkle:shortVersionString>$version</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
       <description sparkle:format="plain-text"><![CDATA[$(<"$notes")]]></description>
 $translated      <enclosure url="$base/Chinni.zip" type="application/octet-stream" $signature />
     </item>
