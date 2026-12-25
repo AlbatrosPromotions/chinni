@@ -4,4 +4,3 @@ Disk xaritasi: qaysi papka qança joy olgani lagandagi bölaklarda körinadi
 Bir xil fayllar: bir neça marta saqlangan rasm, video va hujjatlarni topadi
 Menyu qatorida kiçik Çinni: disk, xotira, protsessor va batareya holati
 Qidiruv 100 MB dan kiçik fayllarni ham topadi va oddiy gapni yaxşiroq tuşunadi
-Ilova boşqa papkaga köçirilsa, worktree ogohlantirişi uni keyingi oçganingizda yana işlaydi
