@@ -101,7 +101,7 @@ private struct BarCard: View {
                 }
                 .frame(height: 16)
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(said.figure?.number ?? BarText.none).display(.medium, digits: true).contentTransition(.numericText())
+                    RollingFigure(text: said.figure?.number ?? BarText.none).display(.medium, digits: true)
                     Text(said.figure?.unit ?? "").font(.ui(.note, .medium)).foregroundStyle(.soft).minimumScaleFactor(0.85)
                     Spacer(minLength: 4)
                     Chevron(isLit: hovering).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 7.5 }
@@ -154,6 +154,25 @@ private struct BarCard: View {
         guard let alert = said.alert else { return rest }
         let warning = Text(alert).fontWeight(.semibold).foregroundStyle(Warn())
         return said.note == nil ? warning : Text("\(warning), \(rest)")
+    }
+}
+
+/// Digits that roll when they change, as `.numericText` does. That one draws and blurs the text anew for every frame, on the processor, and with six
+/// cards it cost twice as much as the rest of the open panel. Here each digit is drawn once and only moved.
+private struct RollingFigure: View {
+    let text: String
+    var body: some View {
+        let all = Array(text)
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            // Counted from the right, so that ones stay ones when a figure grows longer.
+            ForEach(Array(all.indices.reversed()), id: \.self) { place in
+                let digit = all[all.count - 1 - place]
+                ZStack(alignment: Alignment(horizontal: .center, vertical: .firstTextBaseline)) {
+                    Text(String(digit)).fixedSize().id(digit)
+                        .transition(.asymmetric(insertion: .offset(y: 9).combined(with: .opacity), removal: .offset(y: -9).combined(with: .opacity)))
+                }
+            }
+        }
     }
 }
 

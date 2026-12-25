@@ -1,6 +1,7 @@
 # Tarix
 
 ## Keyingi versiya
+- Ochiq turgan panel ikki barobar yengil: bitta yadroning 12,3% i oʻrniga 6,3% i (M1 Pro). Raqamlar avvalgidek aylanib almashadi, lekin har kadrda qayta chizilmaydi.
 - Menyu qatoridagi panel yozib borayotganda oʻzi yopilib qolishi mumkin edi: roʻyxatga olingan dastur hisobi oʻqilguncha tugab qolsa. Endi bunday dastur shunchaki oʻtkazib yuboriladi.
 
 ## 0.9.0 (2026-12-25)
