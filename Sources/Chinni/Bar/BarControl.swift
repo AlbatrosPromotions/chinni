@@ -26,6 +26,9 @@ import ServiceManagement
     private static var running: [NSRunningApplication] { NSRunningApplication.runningApplications(withBundleIdentifier: mainID + suffix) }
     private static var service: SMAppService { .loginItem(identifier: mainID + suffix) }
 
+    /// Version and place. One left over from before an update or a move is started again.
+    static let stamp = "\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "") \(mainApp.path)"
+
     // MARK: From the main app
 
     static var isWanted: Bool { BarStore().wanted }
@@ -33,17 +36,28 @@ import ServiceManagement
     /// Called when the main app starts, and when the person flips the switch.
     static func show() {
         guard isBundled, isWanted, !mainApp.path.contains("/AppTranslocation/") else { return }
-        let old = running
-        let mine = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
-        if !old.isEmpty, BarStore().version == mine { return }
-        old.forEach { $0.terminate() }
         Task {
+            await registerIfMoved()
+            let old = running
+            if !old.isEmpty, BarStore().version == stamp { return }
+            old.forEach { $0.terminate() }
             for _ in 0..<20 where !old.allSatisfy(\.isTerminated) { try? await Task.sleep(for: .milliseconds(100)) }
             let how = NSWorkspace.OpenConfiguration()
             how.activates = false
             how.addsToRecentItems = false
             do { _ = try await NSWorkspace.shared.openApplication(at: helper, configuration: how) } catch { NSLog("Chinni menu bar: \(error)") }
         }
+    }
+
+    /// After a move macOS still opens the old place at login, and fails there; see `Watch.registerIfMoved`.
+    private static func registerIfMoved() async {
+        let store = BarStore()
+        guard store.startsAtLogin, store.place != mainApp.path else { return }
+        try? await service.unregister()
+        do { try service.register() } catch { return NSLog("Chinni at login: \(error)") }
+        store.place = mainApp.path
+        // Registering also starts it. Two starting at the same moment would both step back.
+        for _ in 0..<30 where running.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
     }
 
     static func set(_ on: Bool) {
@@ -72,6 +86,7 @@ import ServiceManagement
             NSLog("Chinni at login: \(error), status \(service.status.rawValue)")
             exit(1)
         }
+        UserDefaults.standard.set(a[i + 1] == "on" ? mainApp.path : nil, forKey: BarStore.place)
         exit(a[i + 1] == "on" && service.status != .enabled ? 1 : 0)
     }
 

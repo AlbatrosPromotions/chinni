@@ -30,7 +30,7 @@ final class BarApp: NSObject, NSApplicationDelegate {
         if let id = Bundle.main.bundleIdentifier,
            NSRunningApplication.runningApplications(withBundleIdentifier: id).contains(where: { $0.processIdentifier != getpid() && !$0.isTerminated }) { exit(0) }
         guard model.store.wanted else { exit(0) }
-        model.store.version = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
+        model.store.version = BarControl.stamp
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.autosaveName = "Chinni"
         item.button?.target = self

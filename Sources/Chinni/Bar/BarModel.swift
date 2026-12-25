@@ -431,6 +431,12 @@ extension DiskSpace {
         get { d.bool(forKey: "bar.login") }
         nonmutating set { d.set(newValue, forKey: "bar.login") }
     }
+    /// Where the app stood when it was registered for that.
+    nonisolated static let place = "bar.place"
+    var place: String? {
+        get { d.string(forKey: Self.place) }
+        nonmutating set { d.set(newValue, forKey: Self.place) }
+    }
     var askedAboutLogin: Bool {
         get { d.bool(forKey: "bar.askedLogin") }
         nonmutating set { d.set(newValue, forKey: "bar.askedLogin") }
@@ -451,7 +457,7 @@ extension DiskSpace {
         get { d.stringArray(forKey: "bar.hidden") ?? [] }
         nonmutating set { d.set(newValue, forKey: "bar.hidden") }
     }
-    /// The version of the running menu bar, so that an updated app knows to start it again.
+    /// `BarControl.stamp` of the running menu bar, so that an updated or moved app knows to start it again.
     var version: String? {
         get { d.string(forKey: "bar.version") }
         nonmutating set { d.set(newValue, forKey: "bar.version") }
