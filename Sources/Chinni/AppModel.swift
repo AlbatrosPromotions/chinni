@@ -138,6 +138,26 @@ struct Outcome: Equatable {
     var trashed: [Removed] { removed.filter { $0.trashed != nil && !gone.contains($0.item.id) } }
 }
 
+extension ListOrder {
+    var title: String {
+        switch self {
+        case .size: tr("Kattasi oldin")
+        case .date: tr("Eskisi oldin")
+        case .name: tr("Nomi böyiça")
+        case .kind: tr("Turi böyiça")
+        }
+    }
+    static func of(_ s: Section) -> [ListOrder] {
+        switch s {
+        case .large: [.size, .date, .name, .kind]
+        case .agents, .developer, .copies, .apps: [.size, .date, .name]
+        // Caches are written to all the time, so there a date says nothing.
+        case .junk: [.size, .name]
+        default: []
+        }
+    }
+}
+
 /// One group of rows, already sorted, so views never sort while drawing.
 struct RowGroup: Identifiable, Equatable {
     var id: Phrase { title }
@@ -168,6 +188,23 @@ final class SectionModel: Identifiable {
     private(set) var apps: [InstalledApp] = []
     private(set) var found: Int64 = 0
     private(set) var selectedSize: Int64 = 0
+    /// How much of what was found comes ticked by itself, because it is made anew or lies on a server.
+    private(set) var safeSize: Int64 = 0
+    var order: ListOrder {
+        didSet {
+            guard order != oldValue else { return }
+            UserDefaults.standard.set(order.rawValue, forKey: "order." + section.rawValue)
+            layOut()
+        }
+    }
+    /// The file being looked at without opening it.
+    var shown: URL?
+    /// False when there is nothing to look at but a folder.
+    func look(_ id: String) -> Bool {
+        guard let item = items.first(where: { $0.id == id }), item.canBeSeen else { return false }
+        shown = item.url
+        return true
+    }
     private(set) var items: [CleanItem] = []
     var selection: Set<String> = [] { didSet { recount() } }
     var outcome = Outcome()
@@ -197,7 +234,10 @@ final class SectionModel: Identifiable {
     }
     @ObservationIgnored var task: Task<Void, Never>?
 
-    init(_ section: Section) { self.section = section }
+    init(_ section: Section) {
+        self.section = section
+        order = UserDefaults.standard.string(forKey: "order." + section.rawValue).flatMap(ListOrder.init).flatMap { ListOrder.of(section).contains($0) ? $0 : nil } ?? .size
+    }
 
     /// `keeping` replaces the usual preselection: search never ticks anything by itself.
     func show(_ items: [CleanItem], apps: [InstalledApp] = [], keeping: Set<String>? = nil) {
@@ -205,17 +245,32 @@ final class SectionModel: Identifiable {
         self.items = items
         self.apps = apps
         found = Self.total(items)
-        groups = Dictionary(grouping: items, by: \.group)
-            .map { RowGroup(title: $0, items: $1, size: Self.total($1)) }
-            .sorted { $0.size > $1.size }
+        safeSize = Self.total(items.filter(\.preselected))
+        layOut()
         if section == .agents {
             let kinds = Dictionary(grouping: items, by: AgentFamily.of)
             families = AgentFamily.allCases.compactMap { f in kinds[f].map { Share(id: f, size: Self.total($0)) } }
             if let family, kinds[family] == nil { self.family = nil }
         }
+        selection = keeping.map { $0.intersection(items.map(\.id)) } ?? Set(items.lazy.filter(\.preselected).map(\.id))
+    }
+
+    /// Puts the rows in order. Ticks are not touched.
+    private func layOut() {
+        if section == .copies {
+            groups = groups.map { g in
+                var g = g
+                g.sets = order == .size ? g.sets.sorted { $0.size > $1.size } : g.sets.sorted { order.comes($0.kept, $1.kept) }
+                return g
+            }
+            return
+        }
+        apps = order == .size ? apps.sorted { $0.total > $1.total } : apps.sorted { order.comes($0.app, $1.app) }
+        groups = Dictionary(grouping: items, by: { order == .kind ? FileSort.of($0.url).title : $0.group })
+            .map { RowGroup(title: $0, items: order.sorted($1), size: Self.total($1)) }
+            .sorted { $0.size > $1.size }
         // Much here is the person's own choice, so what is already ticked comes first.
         if section == .developer || section == .agents { groups = groups.filter { $0.items.contains(where: \.preselected) } + groups.filter { !$0.items.contains(where: \.preselected) } }
-        selection = keeping.map { $0.intersection(items.map(\.id)) } ?? Set(items.lazy.filter(\.preselected).map(\.id))
     }
 
     /// The list was read anew. What was ticked or unticked by hand stays so.
@@ -239,6 +294,7 @@ final class SectionModel: Identifiable {
             let own = sets.filter { $0.kept.group == title }
             return own.isEmpty ? nil : RowGroup(title: title, items: own.flatMap { [$0.kept] + $0.extras }, size: own.reduce(0) { $0 + $1.size }, sets: own)
         }
+        layOut()
         selection = selection.intersection(sets.flatMap { $0.extras.map(\.id) })
     }
 

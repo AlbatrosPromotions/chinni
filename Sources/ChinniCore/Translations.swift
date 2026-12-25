@@ -3987,6 +3987,134 @@ scanned yesterday at %1
 проверено %1 в %2
 scanned %1 at %2
 
+Kattasi oldin
+Сначала крупные
+Largest first
+
+Eskisi oldin
+Сначала старые
+Oldest first
+
+Nomi böyiça
+По имени
+By name
+
+Turi böyiça
+По виду
+By kind
+
+Tartib
+Порядок
+Order
+
+Suratlar
+Картинки
+Pictures
+
+Musiqa va ovoz
+Музыка и звук
+Music and sound
+
+Arxivlar
+Архивы
+Archives
+
+Örnatiş fayllari va disk obrazlari
+Установщики и образы дисков
+Installers and disk images
+
+Ilovalar va virtual kompyuterlar
+Приложения и виртуальные машины
+Apps and virtual machines
+
+jami %@. Keraksizini özingiz tanlaysiz.
+всего %1. Ненужные выбираете вы.
+%1 in all. You choose what goes.
+
+bexatari %@
+безопасно %1
+%1 safe to clean
+
+%@ oçilgan
+открыто %1
+opened %1
+
+Oçmasdan köriş
+Просмотреть
+Quick Look
+
+Oçmasdan köriş (böş joy tugmasi)
+Просмотреть (пробел)
+Quick Look (space bar)
+
+Belgilaş
+Отметить
+Tick
+
+Yölini nusxalaş
+Скопировать путь
+Copy path
+
+Qoldiqlarni yaşiriş
+Скрыть остатки
+Hide leftovers
+
+Belgilasangiz, şu yerda çiqadi.
+Отметьте что‑нибудь, и оно появится здесь.
+Tick something and it will show up here.
+
+olinmaydi
+останется
+stays
+
+%@ öçirilsinmi?
+Удалить %1?
+Uninstall %1?
+
+%@ ta ilova öçirilsinmi?
+Удалить приложения: %1?
+Uninstall %1 apps?
+
+Ilova qoldiqlari bilan Savatga köçadi, u yerdan qaytarsa böladi.
+Приложение и его остатки переедут в Корзину, оттуда их можно вернуть.
+The app and its leftovers move to the Trash. You can put them back from there.
+
+%@ öçirildi
+%1 удалено
+%1 uninstalled
+
+%@ ta ilova öçirildi
+Удалено приложений: %1
+%1 apps uninstalled
+
+Qoldiqlar öçirildi
+Остатки удалены
+Leftovers removed
+
+Öçiriş
+Удалить
+Uninstall
+
+Ilovada saqlangan maʼlumotlar
+Данные, сохранённые в приложении
+Data saved in the app
+
+Ilova sozlamalari
+Настройки приложения
+App settings
+
+Iş yozuvlari
+Журналы работы
+Activity logs
+
+Özi işga tuşadigan qismi
+Часть, которая запускается сама
+Part that starts by itself
+
+Ilovaning özi
+Само приложение
+The app itself
+
 Tekşiruv tugamagan
 Проверка не закончена
 Scan not finished

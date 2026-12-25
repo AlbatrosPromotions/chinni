@@ -189,4 +189,6 @@ enum LastUse {
         let known = [kMDItemLastUsedDate!, kMDItemDateAdded!].compactMap { MDItemCopyAttribute(item, $0) as? Date }
         return known.isEmpty ? max(modified, accessed) : max(modified, known.max()!)
     }
+    /// Only what the person opened, as Finder tells it.
+    static func opened(_ url: URL) -> Date? { MDItemCreate(nil, url.path as CFString).flatMap { MDItemCopyAttribute($0, kMDItemLastUsedDate) as? Date } }
 }

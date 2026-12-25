@@ -1,6 +1,12 @@
 # Tarix
 
 ## Keyingi versiya
+- Roʻyxatlarni saralasa boʻladi: kattasi, eskisi, nomi, katta fayllarda turi boʻyicha ham (video, arxiv, oʻrnatish fayllari). Tanlov har boʻlimda esda qoladi.
+- Finderʼda koʻrsatish, "Shunisi qolsin" va disk tarixidagi boʻlimga oʻtish tugmalari doim koʻrinadi, kursor kutmaydi. Finder belgisi endi papka. Qatorda oʻng tugma menyusi bor: belgilash, ochmasdan koʻrish, Finderʼda koʻrsatish, yoʻlini nusxalash.
+- Katta va bir xil fayllarni ochmasdan koʻrsa boʻladi: koʻz belgisi yoki boʻsh joy tugmasi. Belgilash endi Return bilan (koʻrsatib boʻlmaydigan qatorda boʻsh joy tugmasi ham belgilaydi).
+- Tasdiqlash oynasi boʻlimlarga ajratilgan, belgini shu yerda olsa boʻladi, toʻq sariq belgi yonida sababi yozilgan.
+- Ilovalar: sarlavhada soni turadi (jami hajmi axlat emas), qatorda oxirgi marta qachon ochilgani, tugma "Oʻchirish", natija "Figma oʻchirildi". Qoldiqlar papka nomi bilan emas, oddiy soʻz bilan: ilova sozlamalari, vaqtincha fayllar, saqlangan maʼlumotlar.
+- "AI agentlar" va "Dasturchi axlati" jami yonida bexatarini ham yozadi, "Umumiy"dagi son bilan bir xil. Yon menyudagi "Katta fayllar" soniga bir xil fayllar ham kirdi, almashtirgichda har birining hajmi turadi.
 - Panel: soʻralganda yopilmagan dastur yonida "Majburan yopish…" chiqadi va saqlanmagan ish yoʻqolishi aytiladi. Bazaga taklif qilinmaydi.
 - Panel: internet tezligini oʻlchashda qancha qolgani koʻrinadi, "Toʻxtatish" bor (kartaning oʻzida ham).
 - Panel: Savat qatorida Chinni koʻchirgan hajm va "boʻshatish…" turadi, u ilovadagi tasdiq savolini ochadi.

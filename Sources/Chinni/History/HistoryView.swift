@@ -269,24 +269,12 @@ private struct HistoryRow: View {
                 Text(detail).font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).truncationMode(.middle)
             }
             Spacer(minLength: 8)
-            if hovering {
-                if let place, !place.isEmpty { RevealButton(url: URL(filePath: place.home(app.workspace))) }
-                if let cleaner {
-                    Button { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { app.current = cleaner } } label: {
-                        HStack(spacing: 5) {
-                            Text(cleaner.title)
-                            Image(systemName: "arrow.right").font(.system(size: 10, weight: .semibold))
-                        }
-                        .font(.ui(.note, .medium))
-                        .padding(.horizontal, 10)
-                        .frame(height: 24)
-                        .background(.primary.opacity(0.07), in: Capsule())
-                        .contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
+            if let cleaner {
+                Button(cleaner.title) { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { app.current = cleaner } }
+                    .buttonStyle(.words).font(.ui(.note)).fixedSize()
                     .help(MapText.cleanIn(cleaner.title))
-                }
             }
+            if let place, !place.isEmpty { RevealButton(url: URL(filePath: place.home(app.workspace))) }
             VStack(alignment: .trailing, spacing: 1) {
                 if sum.added > 0 { Text(HistoryText.added(sum.added)).font(.ui(.body, .medium, digits: true)) }
                 if sum.removed > 0 {

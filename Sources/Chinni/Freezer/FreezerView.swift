@@ -160,7 +160,7 @@ private struct ProjectRow: View {
                     .font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).truncationMode(.middle)
             }
             Spacer(minLength: 12)
-            RevealButton(url: item.url).opacity(hovering ? 1 : 0)
+            RevealButton(url: item.url)
             if let ago = Format.ago(item.lastUsed) { Text(ago).font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).fixedSize().frame(minWidth: 84, alignment: .trailing) }
             VStack(alignment: .trailing, spacing: 2) {
                 Text(Format.size(item.size)).font(.ui(.body, .medium, digits: true))

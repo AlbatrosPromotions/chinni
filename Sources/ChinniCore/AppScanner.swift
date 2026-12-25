@@ -5,6 +5,8 @@ public struct InstalledApp: Identifiable, Sendable, Equatable, Codable {
     public var app: CleanItem
     public var leftovers: [CleanItem]
     public let bundleID: String
+    /// When the person opened it last, as Finder says it. nil when macOS does not know.
+    public var opened: Date?
     public var total: Int64 { app.size + leftovers.reduce(0) { $0 + $1.size } }
 }
 
@@ -40,9 +42,10 @@ public struct AppScanner: Sendable {
             let isOpen = running.contains(id)
             let m = try TreeWalker.measure(url)
             let used = (try? url.resourceValues(forKeys: [.contentAccessDateKey]))?.contentAccessDate
+            let opened = LastUse.opened(url)
             let name = url.deletingPathExtension().lastPathComponent
             let app = CleanItem(url: url, kind: .application(bundleID: id), name: name, group: "Ilovalar",
-                                note: isOpen ? "Hozir oçiq, avval yoping" : .plain(id), size: m.size, lastUsed: used,
+                                note: isOpen ? "Hozir oçiq, avval yoping" : .plain(id), size: m.size, lastUsed: opened ?? used,
                                 verdict: isOpen ? .blocked : .review)
             var leftovers: [CleanItem] = []
             // Two copies of one app share their files, so those stay until the last copy goes.
@@ -50,14 +53,25 @@ public struct AppScanner: Sendable {
                 for (file, folder) in candidates where Self.belongs(file.lastPathComponent, to: id, installed: ids) {
                     let size = try TreeWalker.measure(file).size
                     leftovers.append(CleanItem(url: file, kind: .leftover(bundleID: id), name: file.lastPathComponent,
-                                               group: .plain(name), note: .plain(folder), size: size,
+                                               group: .plain(name), note: Self.what(folder), size: size,
                                                verdict: isOpen ? .blocked : .review))
                 }
             }
-            let result = InstalledApp(app: app, leftovers: leftovers.sorted { $0.size > $1.size }, bundleID: id)
+            let result = InstalledApp(app: app, leftovers: leftovers.sorted { $0.size > $1.size }, bundleID: id, opened: opened)
             meter.note(path: url.path, bytes: result.total, items: 1)
             return result
         }.sorted { $0.total > $1.total }
+    }
+
+    /// What an app keeps in a folder of the library, in words that need no knowledge of macOS.
+    static func what(_ folder: String) -> Phrase {
+        switch folder {
+        case "Application Support", "Containers": "Ilovada saqlangan maʼlumotlar"
+        case "Preferences": "Ilova sozlamalari"
+        case "Logs": "Iş yozuvlari"
+        case "LaunchAgents": "Özi işga tuşadigan qismi"
+        default: "Vaqtinça fayllar"
+        }
     }
 
     /// Every app in the folders for apps, with its inner name.

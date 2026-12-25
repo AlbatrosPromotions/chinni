@@ -314,7 +314,7 @@ private struct SearchResults: View {
                     .padding(.bottom, 8)
                 }
                 .modifier(Panel())
-                .modifier(KeyWalk(rows: { rows(search) }, press: model.press, fold: model.unfold, leave: { search.focus += 1 }, enter: search.walk))
+                .modifier(KeyWalk(rows: { rows(search) }, press: model.press, look: model.look, fold: model.unfold, leave: { search.focus += 1 }, enter: search.walk))
                 CleanBar(count: model.selection.count, bytes: model.selectedSize, direct: model.selected.count(where: \.skipsTrash), action: clean)
                     .disabled(model.phase != .results)
             }
