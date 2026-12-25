@@ -24,7 +24,14 @@ enum BarDebug {
         if let demo = env["CHINNI_BAR_DEMO"] { model.pretend(demo); BarArt.shared.refresh() } else { model.open(); model.rest() }
         Task {
             try? await Task.sleep(for: .milliseconds(300))
-            if let page = env["CHINNI_BAR"].flatMap(BarModel.Page.init) { model.go(page) }
+            // `CHINNI_BAR="home/light disk/dark"` shows them one after another, so that pictures need one start and not one each.
+            let tour = (env["CHINNI_BAR"] ?? "").split(separator: " ").map { $0.split(separator: "/").map(String.init) }
+            for (i, stop) in tour.enumerated() {
+                if i > 0 { try? await Task.sleep(for: .seconds(4)) }
+                if stop.count > 1 { NSApp.appearance = NSAppearance(named: stop[1] == "dark" ? .darkAqua : .aqua) }
+                if let page = BarModel.Page(rawValue: stop[0]) { model.go(page) }
+                if tour.count > 1 { FileHandle.standardError.write(Data("tour \(stop.joined(separator: "-"))\n".utf8)) }
+            }
             if let film = env["CHINNI_BAR_PLAY"] { await Hand(panel: panel, model: model).play(film) }
         }
     }

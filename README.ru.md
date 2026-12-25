@@ -22,63 +22,94 @@
 
 <a href="https://albatrospromotions.github.io/chinni/ru/#nima">
   <picture>
-    <source media="(max-width: 767px)" srcset="docs/img/ru/agentlar-telefon.webp">
-    <img src="docs/img/ru/agentlar.webp" width="100%" alt="Что остаётся от ИИ-агентов: Claude Code, Cursor, Codex и другие оставляют на диске рабочие копии, кэш, чаты и модели. Çinni собирает всё в одном месте, проверяет, нет ли в копиях несохранённой работы, и отмечает только безопасное.">
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/oyna-tun-telefon.webp">
+    <source media="(max-width: 767px)" srcset="docs/img/ru/oyna-telefon.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/oyna-tun.webp">
+    <img src="docs/img/ru/oyna.webp" width="100%" alt="Окно Çinni. Одна проверка показывает всё: 21,7 ГБ можно безопасно освободить сейчас. Лишние файлы 4,1 ГБ, ИИ-агенты 9,3 ГБ, разработка 8,3 ГБ. Большие файлы и приложения выбираете вы сами.">
   </picture>
 </a>
 
 <a href="https://albatrospromotions.github.io/chinni/ru/#nima">
   <picture>
-    <source media="(max-width: 767px)" srcset="docs/img/ru/dasturchi-telefon.webp">
-    <img src="docs/img/ru/dasturchi.webp" width="100%" alt="Что осталось от разработки: файлы Xcode, симуляторов, Docker и пакетов, отмечается только то, что соберётся заново. Накопившийся кэш и журналы: файлы, которые приложения создадут заново, файлы открытых приложений остаются нетронутыми.">
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/fayllar-tun-telefon.webp">
+    <source media="(max-width: 767px)" srcset="docs/img/ru/fayllar-telefon.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/fayllar-tun.webp">
+    <img src="docs/img/ru/fayllar.webp" width="100%" alt="Лишние файлы: накопившиеся временные файлы, приложения создадут их заново, а файлы открытых приложений остаются нетронутыми. Большие файлы: всё, что больше 100 МБ, давно не открытое показано отдельно.">
   </picture>
 </a>
 
 <a href="https://albatrospromotions.github.io/chinni/ru/#nima">
   <picture>
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/nusxalar-tun-telefon.webp">
+    <source media="(max-width: 767px)" srcset="docs/img/ru/nusxalar-telefon.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/nusxalar-tun.webp">
+    <img src="docs/img/ru/nusxalar.webp" width="100%" alt="Одно и то же, но дважды: фото, видео и документы с одинаковым содержимым под разными именами, один файл всегда остаётся. Удаление без остатков: находит временные файлы и настройки приложения и убирает их вместе с ним.">
+  </picture>
+</a>
+
+<a href="https://albatrospromotions.github.io/chinni/ru/#nima">
+  <picture>
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/xarita-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ru/xarita-telefon.webp">
-    <img src="docs/img/ru/xarita.webp" width="100%" alt="Чем занят ваш диск: каждая папка — часть тарелки, чем она больше, тем больше места занято. Выберите папку, чтобы войти внутрь. Белый фарфор — свободное место.">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/xarita-tun.webp">
+    <img src="docs/img/ru/xarita.webp" width="100%" alt="Чем занят ваш диск: каждая папка — часть тарелки, чем она больше, тем больше места занято. Нажмите, чтобы войти внутрь. Белый фарфор — свободное место.">
   </picture>
 </a>
 
 <a href="https://albatrospromotions.github.io/chinni/ru/#tarix">
   <picture>
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/tarix-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ru/tarix-telefon.webp">
-    <img src="docs/img/ru/tarix.webp" width="100%" alt="Кто заполнил диск? Каждый день вплетается в ткань кипарисом: цвет показывает, кто занял место, высота — сколько. А нити без узора — дни, оставшиеся до полного диска.">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/tarix-tun.webp">
+    <img src="docs/img/ru/tarix.webp" width="100%" alt="Кто заполнил диск? Каждый день вплетается в ткань кипарисом: чем он выше, тем больше места занято. А нити без узора — дни, оставшиеся до полного диска.">
   </picture>
 </a>
 
 <a href="https://albatrospromotions.github.io/chinni/ru/#nima">
   <picture>
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/qidiruv-tun-telefon.webp">
+    <source media="(max-width: 767px)" srcset="docs/img/ru/qidiruv-telefon.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/qidiruv-tun.webp">
+    <img src="docs/img/ru/qidiruv.webp" width="100%" alt="Поиск обычными словами: пишете «старые видео больше 1 ГБ» на русском, узбекском или английском, и Çinni понимает. ИИ-помощник составит план: функция пока пробная, работает с вашим ключом Claude, OpenAI или Gemini.">
+  </picture>
+</a>
+
+### Для разработчиков
+
+Эти разделы видны только на тех Mac, где они нужны.
+
+<a href="https://albatrospromotions.github.io/chinni/ru/#nima">
+  <picture>
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/agentlar-tun-telefon.webp">
+    <source media="(max-width: 767px)" srcset="docs/img/ru/agentlar-telefon.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/agentlar-tun.webp">
+    <img src="docs/img/ru/agentlar.webp" width="100%" alt="Что остаётся от ИИ-агентов: Claude Code, Cursor, Codex и другие оставляют на диске копии проектов, чаты и модели. Çinni проверяет, нет ли в копиях несохранённой работы, и отмечает только безопасное.">
+  </picture>
+</a>
+
+<a href="https://albatrospromotions.github.io/chinni/ru/#nima">
+  <picture>
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/muzlatgich-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ru/muzlatgich-telefon.webp">
-    <img src="docs/img/ru/muzlatgich.webp" width="100%" alt="Старые проекты спят во льду: проект, который жалко удалить, сжимается и возвращается одним нажатием. ИИ-помощник, функция новая, пока пробная: вы описываете проблему обычными словами, он составляет план. Работает с вашим ключом Claude, OpenAI или Gemini.">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/muzlatgich-tun.webp">
+    <img src="docs/img/ru/muzlatgich.webp" width="100%" alt="Что осталось от разработки: файлы Xcode, симуляторов, Docker и пакетов, отмечается только то, что соберётся заново. Старые проекты спят во льду: проект, который жалко удалить, замораживается и возвращается одним нажатием.">
   </picture>
 </a>
 
 <a href="https://albatrospromotions.github.io/chinni/ru/#menyu">
   <picture>
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/menyu-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ru/menyu-telefon.webp">
-    <img src="docs/img/ru/menyu.webp" width="100%" alt="Почему Mac тормозит? Маленькая тарелка в строке меню назовёт причину одной фразой. Диск, память, процессор, батарея и сеть в одной панели. Забытый сервер можно остановить прямо здесь.">
-  </picture>
-</a>
-
-<a href="https://albatrospromotions.github.io/chinni/ru/#nima">
-  <picture>
-    <source media="(max-width: 767px)" srcset="docs/img/ru/nusxalar-telefon.webp">
-    <img src="docs/img/ru/nusxalar.webp" width="100%" alt="Большие файлы: всё, что больше 100 МБ, давно не открытое показано отдельно. Одно и то же, но дважды: фото, видео и документы с одинаковым содержимым под разными именами, один файл всегда остаётся.">
-  </picture>
-</a>
-
-<a href="https://albatrospromotions.github.io/chinni/ru/#nima">
-  <picture>
-    <source media="(max-width: 767px)" srcset="docs/img/ru/ilovalar-telefon.webp">
-    <img src="docs/img/ru/ilovalar.webp" width="100%" alt="Удаление без остатков: находит кэш, настройки и другие следы приложения и убирает их вместе с ним. Поиск обычными словами: пишете «старые видео больше 1 ГБ» на русском, узбекском или английском, и Çinni понимает.">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/menyu-tun.webp">
+    <img src="docs/img/ru/menyu.webp" width="100%" alt="Почему Mac тормозит? Маленькая тарелка в строке меню назовёт причину одной фразой, а рядом будет кнопка с решением. Диск, память, процессор, батарея и сеть в одной панели.">
   </picture>
 </a>
 
 <a href="https://albatrospromotions.github.io/chinni/ru/#lagan">
   <picture>
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/lagan-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ru/lagan-telefon.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/lagan-tun.webp">
     <img src="docs/img/ru/lagan.webp" width="100%" alt="У каждого Mac своя тарелка: один узор из более чем 12 миллионов — ваш. Пока на диске чисто, он цветёт, а когда диск заполнится, тарелка запылится. Её можно отправить друзьям картинкой или коротким видео.">
   </picture>
 </a>
@@ -90,18 +121,11 @@
 - **Удаление навсегда подтверждается отдельно.** Но и тогда удалится только то, что перенесено туда через Çinni.
 - **Имена файлов не покидают ваш Mac.** И то, что вы пишете в поиске, тоже. Только если вы включите ИИ-помощника со своим ключом, он получит названия папок и приложений, их размеры и даты. Перед отправкой вы видите список и убираете из него лишнее.
 
-<a href="https://albatrospromotions.github.io/chinni/ru/">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/oyna-tun.webp">
-    <img src="docs/img/ru/oyna.webp" width="100%" alt="Окно Çinni: уборка закончена, тарелка блестит. Место можно освободить сразу или оставить всё в Корзине.">
-  </picture>
-</a>
-
 ### Установка
 
 1. Скачайте и откройте [Chinni.zip](https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Chinni.zip).
 2. Перенесите `Chinni.app` в папку «Программы».
-3. Откройте и нажмите «Проверить».
+3. Откройте и нажмите «Первая проверка».
 
 О новой версии сообщит само приложение. На Mac с процессором Intel ещё не проверялось.
 

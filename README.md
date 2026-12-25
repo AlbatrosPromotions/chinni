@@ -22,63 +22,94 @@
 
 <a href="https://albatrospromotions.github.io/chinni/#nima">
   <picture>
-    <source media="(max-width: 767px)" srcset="docs/img/agentlar-telefon.webp">
-    <img src="docs/img/agentlar.webp" width="100%" alt="AI agentlardan qolgan fayllar: Claude Code, Cursor, Codex va boşqalar diskda iş nusxalari, keş, suhbat va modellar qoldiradi. Çinni hammasini bir joyga yiğadi, iş nusxalarida saqlanmagan iş bor-yöqligini tekşiradi va faqat bexatarini belgilaydi.">
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/oyna-tun-telefon.webp">
+    <source media="(max-width: 767px)" srcset="docs/img/oyna-telefon.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/oyna-tun.webp">
+    <img src="docs/img/oyna.webp" width="100%" alt="Çinni oynasi. Bitta tekşiruv hammasini körsatadi: 21,7 GB joyni hozir bexatar böşatiş mumkin. Keraksiz fayllar 4,1 GB, AI agentlar 9,3 GB, dasturçi axlati 8,3 GB. Katta fayllar va ilovalarni özingiz tanlaysiz.">
   </picture>
 </a>
 
 <a href="https://albatrospromotions.github.io/chinni/#nima">
   <picture>
-    <source media="(max-width: 767px)" srcset="docs/img/dasturchi-telefon.webp">
-    <img src="docs/img/dasturchi.webp" width="100%" alt="Dasturçi axlati: Xcode, simulyatorlar, Docker va paketlardan qolgan fayllar, faqat qayta yiğiladigani belgilanadi. Keraksiz fayllar: ilovalar özi qayta yaratadigan keş va jurnallar, oçiq turgan ilovalarnikiga tegilmaydi.">
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/fayllar-tun-telefon.webp">
+    <source media="(max-width: 767px)" srcset="docs/img/fayllar-telefon.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/fayllar-tun.webp">
+    <img src="docs/img/fayllar.webp" width="100%" alt="Keraksiz fayllar: yiğilib qolgan vaqtinça fayllar, ilovalar ularni özi qayta yaratadi, oçiq turgan ilovalarnikiga tegilmaydi. Katta fayllar: 100 MB dan kattalari, uzoq vaqt oçilmaganlari alohida körinadi.">
   </picture>
 </a>
 
 <a href="https://albatrospromotions.github.io/chinni/#nima">
   <picture>
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/nusxalar-tun-telefon.webp">
+    <source media="(max-width: 767px)" srcset="docs/img/nusxalar-telefon.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/nusxalar-tun.webp">
+    <img src="docs/img/nusxalar.webp" width="100%" alt="Bir xil fayllar: nomi har xil, içi bir xil rasm, video va hujjatlar, bittasi har doim joyida qoladi. Ilovani izi bilan öçiriş: vaqtinça fayllari va sozlamalarini ham topib, ilova bilan birga oladi.">
+  </picture>
+</a>
+
+<a href="https://albatrospromotions.github.io/chinni/#nima">
+  <picture>
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/xarita-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/xarita-telefon.webp">
-    <img src="docs/img/xarita.webp" width="100%" alt="Disk xaritasi, diskda nima qança joy oladi. Har bir papka lagandagi bir bölak: qança katta bölsa, şunça köp joy olgan. Bosib içiga kirasiz. Oq çinni hali böş joy.">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/xarita-tun.webp">
+    <img src="docs/img/xarita.webp" width="100%" alt="Diskda nima qança joy oladi. Har papka lagandagi bir bölak: qança katta bölsa, şunça köp joy olgan. Bosib, içiga kirasiz. Oq çinni hali böş joy.">
   </picture>
 </a>
 
 <a href="https://albatrospromotions.github.io/chinni/#tarix">
   <picture>
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/tarix-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/tarix-telefon.webp">
-    <img src="docs/img/tarix.webp" width="100%" alt="Diskni kim töldirdi? Har kun matoga bitta sarv bölib tuşadi: rangi kim joy olganini, böyi qança olganini bildiradi. Töqilmagan iplar esa disk tölgunça qolgan kunlar.">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/tarix-tun.webp">
+    <img src="docs/img/tarix.webp" width="100%" alt="Diskni kim töldirdi? Har kun matoga bitta sarv bölib tuşadi: qança baland bölsa, şunça köp joy olingan. Töqilmagan iplar esa disk tölgunça qolgan kunlar.">
   </picture>
 </a>
 
 <a href="https://albatrospromotions.github.io/chinni/#nima">
   <picture>
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/qidiruv-tun-telefon.webp">
+    <source media="(max-width: 767px)" srcset="docs/img/qidiruv-telefon.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/qidiruv-tun.webp">
+    <img src="docs/img/qidiruv.webp" width="100%" alt="Oddiy gap bilan qidiriş: “1 GB dan katta eski videolar” deb özbekça, rusça yoki inglizça yozasiz, Çinni özi tuşunadi. AI yordamçi reja tuzadi: sinov bosqiçida, öz Claude, OpenAI yoki Gemini kalitingiz bilan işlaydi.">
+  </picture>
+</a>
+
+### Dasturçilar uçun
+
+Bu bölimlar faqat kerak bölgan Macʼda çiqadi.
+
+<a href="https://albatrospromotions.github.io/chinni/#nima">
+  <picture>
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/agentlar-tun-telefon.webp">
+    <source media="(max-width: 767px)" srcset="docs/img/agentlar-telefon.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/agentlar-tun.webp">
+    <img src="docs/img/agentlar.webp" width="100%" alt="AI agentlar qoldirgan izlar: Claude Code, Cursor, Codex va boşqalar diskda loyiha nusxalari, suhbat va modellar qoldiradi. Çinni nusxalarda saqlanmagan iş yöqligini tekşiradi va faqat bexatarini belgilaydi.">
+  </picture>
+</a>
+
+<a href="https://albatrospromotions.github.io/chinni/#nima">
+  <picture>
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/muzlatgich-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/muzlatgich-telefon.webp">
-    <img src="docs/img/muzlatgich.webp" width="100%" alt="Muzlatgiç: öçirişga közingiz qiymagan eski loyihani siqib qöyadi, bir bosişda qaytaradi. AI yordamçi, yangi, sinov bosqiçida: muammoni oddiy gap bilan aytasiz, u reja tuzadi. Claude, OpenAI yoki Gemini kalitingiz bilan işlaydi.">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/muzlatgich-tun.webp">
+    <img src="docs/img/muzlatgich.webp" width="100%" alt="Dasturçi axlati: Xcode, simulyatorlar, Docker va paketlardan qolgan fayllar, faqat qayta yiğiladigani belgilanadi. Eski loyihalar muzda uxlaydi: öçirişga közingiz qiymasa, muzlatib qöyasiz, bir bosişda qaytadi.">
   </picture>
 </a>
 
 <a href="https://albatrospromotions.github.io/chinni/#menyu">
   <picture>
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/menyu-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/menyu-telefon.webp">
-    <img src="docs/img/menyu.webp" width="100%" alt="Mac nega sekinlaşdi? Menyu qatoridagi kiçik lagan sababini bir gap bilan aytadi. Disk, xotira, protsessor, batareya va tarmoq bitta panelda. Unutilib qolgan serverni şu yerdan töxtatasiz.">
-  </picture>
-</a>
-
-<a href="https://albatrospromotions.github.io/chinni/#nima">
-  <picture>
-    <source media="(max-width: 767px)" srcset="docs/img/nusxalar-telefon.webp">
-    <img src="docs/img/nusxalar.webp" width="100%" alt="Katta fayllar: 100 MB dan kattalari, uzoq vaqt oçilmaganlari alohida körinadi. Bir xil fayllar: nomi har xil, içi bir xil rasm, video va hujjatlar, bittasi har doim joyida qoladi.">
-  </picture>
-</a>
-
-<a href="https://albatrospromotions.github.io/chinni/#nima">
-  <picture>
-    <source media="(max-width: 767px)" srcset="docs/img/ilovalar-telefon.webp">
-    <img src="docs/img/ilovalar.webp" width="100%" alt="Ilovani izi bilan öçiriş: keşi, sozlamalari va boşqa qoldiqlarini ham topib, ilova bilan birga oladi. Oddiy gap bilan qidiriş: “1 GB dan katta eski videolar” deb özbekça, rusça yoki inglizça yozasiz, Çinni özi tuşunadi.">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/menyu-tun.webp">
+    <img src="docs/img/menyu.webp" width="100%" alt="Mac nega sekinlaşdi? Menyu qatoridagi kiçik lagan sababini bir gap bilan aytadi, yonida yeçim tugmasi turadi. Disk, xotira, protsessor, batareya va tarmoq bitta panelda.">
   </picture>
 </a>
 
 <a href="https://albatrospromotions.github.io/chinni/#lagan">
   <picture>
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/lagan-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/lagan-telefon.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/lagan-tun.webp">
     <img src="docs/img/lagan.webp" width="100%" alt="Har bir Macʼning öz lagani: 12 milliondan ortiq naqşdan biri sizniki. Disk toza turgani sari gullaydi, disk tölsa, çang bosadi. Rasmini yoki qisqa videosini döstlarga yuborasiz.">
   </picture>
 </a>
@@ -90,18 +121,11 @@
 - **Butunlay öçiriş alohida söraladi.** Şunda ham faqat Çinni köçirgan narsalar öçadi.
 - **Fayl nomlari Macʼdan taşqariga çiqmaydi.** Qidiruvga yozganingiz ham. Faqat AI yordamçini öz kalitingiz bilan yoqsangiz, unga papka va ilova nomlari, hajmi va sanasi boradi. Yuborişdan oldin röyxatni körib, keraksizini olib taşlaysiz.
 
-<a href="https://albatrospromotions.github.io/chinni/">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/oyna-tun.webp">
-    <img src="docs/img/oyna.webp" width="100%" alt="Çinni oynasi: tozalaş tugagan, lagan yaltirab turibdi. Joyni hozir böşatiş yoki narsalarni Savatda qoldiriş mumkin.">
-  </picture>
-</a>
-
 ### Örnatiş
 
 1. [Chinni.zip](https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Chinni.zip) ni yuklab olib, oçing.
 2. `Chinni.app` ni Applications papkasiga olib öting.
-3. Oçib, “Tekşiriş” tugmasini bosing.
+3. Oçib, “Birinçi tekşiruv” tugmasini bosing.
 
 Yangi versiya çiqsa, ilova özi aytadi. Intel protsessorli Macʼda hali sinab körilmagan.
 

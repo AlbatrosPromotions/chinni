@@ -110,6 +110,18 @@ import SwiftUI
         dispatchMain()
     }
 
+    /// `CHINNI_TIMES=150` makes a pretend Mac's small files look like a real one's.
+    private static func grow(_ model: AppModel, _ times: Double) {
+        func grown(_ i: CleanItem) -> CleanItem {
+            CleanItem(url: i.url, kind: i.kind, name: i.name, group: i.group, note: i.note, size: Int64(Double(i.size) * times), lastUsed: i.lastUsed, verdict: i.verdict, preselected: i.preselected)
+        }
+        for part in model.parts {
+            var apps = model[part].apps
+            for n in apps.indices { apps[n].app = grown(apps[n].app); apps[n].leftovers = apps[n].leftovers.map(grown) }
+            model[part].show(model[part].items.map(grown), apps: apps)
+        }
+    }
+
     /// `CHINNI_WALK=agents:scan` stops after that phase. Removal is allowed only inside a sandbox.
     static func drive(_ model: AppModel) async {
         let env = ProcessInfo.processInfo.environment
@@ -157,6 +169,10 @@ import SwiftUI
         model.scan(section)
         guard step != "scan" else { return }
         while model[section].phase == .scanning { try? await Task.sleep(for: .milliseconds(50)) }
+        if section == .home, let times = env["CHINNI_TIMES"].flatMap(Double.init), env["CHINNI_SANDBOX"] != nil {
+            grow(model, times)
+            model.disk = DiskSpace(total: 994_000_000_000, free: 78_000_000_000)
+        }
         if section == .copies, ["ticked", "swap", "clean"].contains(step) {
             let m = model[.copies]
             m.selection = Set(m.groups.flatMap(\.quick).map(\.id))
@@ -372,23 +388,15 @@ import SwiftUI
     }
 
     /// `assistant:connect`, `:ask`, `:typed`, `:review`, `:send`, `:plan`, `:picked`, `:done`, `:keys`, with `scripts/pretend-ai.py` answering.
-    /// `CHINNI_TIMES=150` makes a pretend Mac's small files look like a real one's.
     private static func driveAssistant(_ model: AppModel, step: String, _ env: [String: String]) async {
         let a = model.assistant, section = model[.assistant]
         func wait(_ stage: AssistantModel.Stage) async { for _ in 0..<600 where a.stage != stage { try? await Task.sleep(for: .milliseconds(50)) } }
         if step == "connect" { a.addKey(); a.pasted = env["CHINNI_PASTE"] ?? ""; if env["CHINNI_PRESS"] != nil { a.connect() }; return }
         guard step != "ask" else { return }
         if let times = env["CHINNI_TIMES"].flatMap(Double.init), env["CHINNI_SANDBOX"] != nil {
-            func grown(_ i: CleanItem) -> CleanItem {
-                CleanItem(url: i.url, kind: i.kind, name: i.name, group: i.group, note: i.note, size: Int64(Double(i.size) * times), lastUsed: i.lastUsed, verdict: i.verdict, preselected: i.preselected)
-            }
             await model.readRest(for: .assistant)
             section.phase = .intro
-            for part in model.parts {
-                var apps = model[part].apps
-                for n in apps.indices { apps[n].app = grown(apps[n].app); apps[n].leftovers = apps[n].leftovers.map(grown) }
-                model[part].show(model[part].items.map(grown), apps: apps)
-            }
+            grow(model, times)
             model.disk = DiskSpace(total: 494_000_000_000, free: 21_400_000_000)
         }
         if step == "keys" { await typeQuestion(model); return }

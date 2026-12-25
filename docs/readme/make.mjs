@@ -1,7 +1,7 @@
 // README rasmlarini uch tilda yigʻadi: node docs/readme/make.mjs [nom…]. Oʻzbekchasi docs/img da, ruschasi docs/img/ru da (nomi ru/agentlar), inglizchasi docs/img/en da.
 // Kerak: Playwright (PLAYWRIGHT=node_modules yoʻli), Chromium (CHROME=yoʻli), img2webp va cwebp (brew install webp).
 // Lagan, disk xaritasi, mato va qirov saytdagi plate.js, map.js, ribbon.js, frost.js, naqsh.js va words.js dan olinadi (SITE=papka boʻlsa, gh-pages ning shu nusxasidan). screens/ dagilar
-// ilovaning oʻzidan namuna maʼlumot bilan olingan: --bar CHINNI_BAR=home CHINNI_BAR_DEMO=busy va sandboxʼda CHINNI_WALK=home:clean. Yangi boʻlim: art.html dagi TILES ga yozuv, bu yerda ROWS ga nomi, README ga <picture>.
+// ilovaning oʻzidan namuna maʼlumot bilan olingan: --bar CHINNI_BAR="home/light home/dark" CHINNI_BAR_DEMO=busy va sandboxʼda CHINNI_WALK=home:results CHINNI_TIMES=40. Yangi boʻlim: art.html dagi TILES ga yozuv, bu yerda ROWS ga nomi, README ga <picture>.
 import { createRequire } from 'module';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
@@ -11,15 +11,16 @@ const here = import.meta.dirname, repo = path.join(here, '../..'), out = path.jo
 const { chromium } = createRequire(path.join(process.env.PLAYWRIGHT ?? path.join(repo, 'node_modules'), '/'))('playwright');
 const run = promisify(execFile);
 
-const ROWS = { agentlar: ['agents'], dasturchi: ['developer', 'junk'], xarita: ['map'], tarix: ['history'], muzlatgich: ['freezer', 'assistant'], menyu: ['menu'], nusxalar: ['large', 'copies'], ilovalar: ['apps', 'search'], lagan: ['alive'] };
+const ROWS = { fayllar: ['junk', 'large'], nusxalar: ['copies', 'apps'], xarita: ['map'], tarix: ['history'], qidiruv: ['search', 'assistant'], agentlar: ['agents'], muzlatgich: ['developer', 'freezer'], menyu: ['menu'], lagan: ['alive'] };
 const jobs = {};
 for (const lang of ['uz', 'ru', 'en']) {
 const at = lang === 'uz' ? '' : `${lang}/`;
 for (const phone of [false, true]) {
   const p = phone ? '-telefon' : '';
-  for (const [name, args] of Object.entries(ROWS)) jobs[`${at}${name}${p}`] = { lang, kind: 'row', args, phone, q: 84 };
   for (const dark of [false, true]) {
     const d = dark ? '-tun' : '';
+    for (const [name, args] of Object.entries(ROWS)) jobs[`${at}${name}${d}${p}`] = { lang, kind: 'row', args, dark, phone, q: 84 };
+    jobs[`${at}oyna${d}${p}`] = { lang, kind: 'window', args: [`/screens/${at}window-${dark ? 'dark' : 'light'}.webp`], dark, phone, q: 84 };
     jobs[`${at}muqova${d}${p}`] = { lang, kind: 'hero', dark, phone, film: true };
     jobs[`${at}muqova${d}${p}-tinch`] = { lang, kind: 'hero', dark, phone, pose: { dust: 0.62, sweep: 0.66, grown: 1 }, q: 84 };
   }
@@ -28,7 +29,6 @@ for (const dark of [false, true]) {
   const d = dark ? '-tun' : '';
   jobs[`${at}tugma-yuklash${d}`] = { lang, kind: 'button', args: ['download', 140], dark, q: 90 };
   jobs[`${at}tugma-sayt${d}`] = { lang, kind: 'button', args: ['site', 134], dark, q: 90 };
-  jobs[`${at}oyna${d}`] = { lang, kind: 'window', args: [`/screens/${at}window-${dark ? 'dark' : 'light'}.webp`], dark, q: 84 };
 }
 }
 
@@ -47,7 +47,7 @@ const page = await browser.newPage({ viewport: { width: 1000, height: 1000 }, de
 page.on('pageerror', e => { console.error(e.message); process.exitCode = 1; });
 await page.route('http://readme.local/**', route => {
   const p = new URL(route.request().url()).pathname;
-  const file = p.startsWith('/fonts/') || p.startsWith('/screens/') ? path.join(here, p) : path.join(here, 'art.html');
+  const file = p.startsWith('/screens/') ? path.join(here, p) : path.join(here, 'art.html');
   route.fulfill({ path: file });
 });
 if (process.env.SITE) await page.route('https://albatrospromotions.github.io/chinni/**', route => route.fulfill({ path: path.join(process.env.SITE, path.basename(new URL(route.request().url()).pathname)), headers: { 'access-control-allow-origin': '*' } }));
