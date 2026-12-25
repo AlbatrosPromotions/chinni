@@ -252,6 +252,7 @@ private struct AskView: View {
         .frame(maxHeight: .infinity, alignment: .leading)
         .animation(.spring(duration: 0.45, bounce: 0.06), value: blank)
         .animation(.easeOut(duration: 0.3), value: working)
+        .animation(.easeOut(duration: 0.25), value: a.draft)
         .onAppear { focused = true }
         .onChange(of: a.focus) { focused = true }
     }
@@ -326,12 +327,15 @@ private struct AnswerComing: View {
                     status(s < 4 ? tr("\(a.provider?.name ?? "") öylayapti") : tr("\(a.provider?.name ?? "") öylayapti, \(s) soniya"))
                 }
             } else {
+                // New words just appear. Faded in, each piece would show the old and the new text on top of each other.
                 Text(d.answer).font(.ui(15)).lineSpacing(5).fixedSize(horizontal: false, vertical: true)
+                    .transaction { $0.animation = nil }
+                    .geometryGroup()
                 VStack(alignment: .leading, spacing: 9) {
                     ForEach(Array(d.titles.enumerated()), id: \.offset) { _, title in
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
                             RoundedRectangle(cornerRadius: 1).fill(palette.mark(scheme)).frame(width: 10, height: 2).offset(y: -4)
-                            Text(title).font(.ui(13, .medium)).lineLimit(2)
+                            Text(title).font(.ui(13, .medium)).lineLimit(2).transaction { $0.animation = nil }.geometryGroup()
                         }
                         .transition(.opacity.combined(with: .offset(y: 8)))
                     }
@@ -343,7 +347,10 @@ private struct AnswerComing: View {
         }
         .animation(.easeOut(duration: 0.25), value: d)
     }
-    private func status(_ s: String) -> some View { Text(s).font(.ui(14, digits: true)).foregroundStyle(.secondary).contentTransition(.numericText()) }
+    private func status(_ s: String) -> some View {
+        Text(s).font(.ui(14, digits: true)).foregroundStyle(.secondary).contentTransition(.numericText())
+            .transition(.asymmetric(insertion: .opacity, removal: .identity))
+    }
 }
 
 // MARK: What will be sent
