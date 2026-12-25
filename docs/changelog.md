@@ -3,6 +3,8 @@
 ## Keyingi versiya
 - Toʻliq disk ruxsati toʻgʻri taniladi. Çinni uni bitta faylni ochib bilardi, macOS 27.3 da esa oʻsha fayl boʻlmasligi mumkin: ruxsat berilgan boʻlsa ham "yoʻq" derdi, disk tarixining kundalik yozuvi ham yurmasdi.
 - Ruxsat haqidagi yozuv ruxsat ishlashi bilan oʻzi yoʻqoladi va uni yopib qoʻyish mumkin.
+- Sayt va GitHub sahifasi rus va ingliz tillarida ham bor: matni, menyu paneli va ilova rasmlari oʻsha tilda. Til sahifaning tepasidan tanlanadi.
+- Naqsh nomlaridagi ikki imlo xatosi tuzatildi (kulollari, qoʻchqorogʻi).
 
 ## 0.7.0 (2026-12-25)
 - Muzlatgich: uzoq tegilmagan loyihalar oʻchirilmasdan bitta faylga siqiladi, git tarixi, saqlanmagan ishlar, ruxsat va havolalar bilan. Asli faqat arxiv baytma-bayt tekshirilgandan keyin Savatga koʻchadi. Kerak boʻlganda bir bosishda joyiga qaytadi, Çinni boʻlmasa macOS oʻzi ochadi.
