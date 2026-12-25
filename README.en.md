@@ -18,7 +18,7 @@
 
 <p align="center"><a href="README.md">Özbekça</a> · <a href="README.ru.md">Русский</a> · <b>English</b></p>
 
-<p align="center">Çinni, say “chin-nee”, is Uzbek for china.<br>For Macs with an M chip (M1 or newer), macOS 15 or later.<br>Free, notarized by Apple. In Uzbek, Russian and English.</p>
+<p align="center">Çinni, say “chin-nee”, is Uzbek for china.<br>macOS 15 or later. Free, notarized by Apple. In Uzbek, Russian and English.</p>
 
 <a href="https://albatrospromotions.github.io/chinni/en/#nima">
   <picture>
@@ -127,7 +127,7 @@ These sections appear only on Macs that need them.
 2. Move `Chinni.app` to the Applications folder.
 3. Open it and press “First check”.
 
-The app tells you when a new version is out. It does not run on Macs with an Intel processor.
+The app tells you when a new version is out. Not yet tried on a Mac with an Intel processor.
 
 <details>
 <summary>Build from source</summary>
