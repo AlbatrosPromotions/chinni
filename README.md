@@ -18,7 +18,7 @@
 
 <p align="center"><b>Özbekça</b> · <a href="README.ru.md">Русский</a> · <a href="README.en.md">English</a></p>
 
-<p align="center">macOS 15 va undan yangi. Bepul, Apple tekşiruvidan ötgan.<br>Özbekça, rusça va inglizça.</p>
+<p align="center">M çipli Mac uçun (M1 va undan keyingi), macOS 15 va undan yangi.<br>Bepul, Apple tekşiruvidan ötgan. Özbekça, rusça va inglizça.</p>
 
 <a href="https://albatrospromotions.github.io/chinni/#nima">
   <picture>
@@ -127,7 +127,7 @@ Bu bölimlar faqat kerak bölgan Macʼda çiqadi.
 2. `Chinni.app` ni Applications papkasiga olib öting.
 3. Oçib, “Birinçi tekşiruv” tugmasini bosing.
 
-Yangi versiya çiqsa, ilova özi aytadi. Intel protsessorli Macʼda hali sinab körilmagan.
+Yangi versiya çiqsa, ilova özi aytadi. Intel protsessorli Macʼda işlamaydi.
 
 <details>
 <summary>Kodidan yiğiş</summary>
