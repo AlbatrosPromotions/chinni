@@ -1,6 +1,7 @@
 # Tarix
 
 ## Keyingi versiya
+- Tozalash, Savatdan oʻchirish yoki muzlatish paytida oyna yopilsa, ish yarmida uzilmaydi: orqada davom etadi, Dockʼdagi belgi bosilsa oyna natijasi bilan qaytadi. Ilovadan chiqishda "Iş hali tugamadi" deb soʻraladi: tugatib chiqish, toʻxtatib chiqish yoki bekor qilish. Mac oʻchirilayotganda soʻralmaydi, hozirgi narsa tugatiladi va qolganiga tegilmaydi.
 - Çinni endi faqat M chipli (M1 va undan keyingi) Maclar uchun yigʻiladi. Intel Macʼdagi nusxaga bu versiya taklif qilinmaydi, u 0.8.2 da qoladi. Ilova 64 MB dan 33 MB ga, yuklanadigan fayl 19 MB dan 10 MB ga tushdi.
 - Papkalar tezroq va yengilroq oʻqiladi (240 ming fayl, M1 Pro): qidirishda protsessor ishi 10,6 dan taxminan 3 soniyaga tushdi.
 - macOS siqib qoʻygan fayllar hajmi 0 deb koʻrsatilardi, endi haqiqiy hajmi sanaladi. Ilovalar hajmi shuning hisobiga kattaroq chiqishi mumkin.

@@ -4166,5 +4166,25 @@ Stopped. %1 {1:item is|items are} still in the Trash
 Böş joy: %@ edi, endi %@.
 Свободно: было %1, стало %2.
 Free space: %1 before, %2 now.
+
+Iş hali tugamadi
+Работа ещё не закончена
+Still working
+
+Çinni işni orqada tugatib, keyin özi yopiladi. Töxtatsangiz, hozirgi narsadan keyin yopiladi, qolganlariga tegilmaydi.
+Çinni закончит в фоне и закроется. Если остановить, она закроется после текущего объекта и не тронет остальные.
+Çinni can finish in the background and then quit. If you stop it, it quits after the current item and leaves the rest alone.
+
+Tugatib çiqiş
+Закончить и выйти
+Finish and Quit
+
+Töxtatib çiqiş
+Остановить и выйти
+Stop and Quit
+
+Töxtatildi. Qolgan %@ ta narsa joyida turibdi
+Остановлено. Осталось на месте: %1
+Stopped. %1 {1:item is|items are} still in place
 """#
 }

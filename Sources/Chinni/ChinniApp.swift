@@ -27,6 +27,7 @@ struct ChinniApp: App {
     @State private var model = AppModel()
     @State private var updates = Updates()
     @State private var watch = Watch()
+    @NSApplicationDelegateAdaptor private var leaving: Leaving
 
     init() {
         TreeWalker.forbidCloudDownloads()
@@ -45,6 +46,7 @@ struct ChinniApp: App {
                 .environment(\.locale, model.language.locale)
                 .frame(minWidth: 980, minHeight: 660)
                 .task {
+                    leaving.model = model
                     updates.isAppBusy = { model.working > 0 }
                     updates.start()
                     watch.open = { $0 == .filling ? model.showHistory() : model.showWorktrees() }

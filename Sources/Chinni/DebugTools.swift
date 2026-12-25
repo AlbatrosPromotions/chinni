@@ -134,7 +134,12 @@ import SwiftUI
         fflush(stdout)
     }
 
+    private static var hasDriven = false
+
     static func drive(_ model: AppModel) async {
+        // The window can come back after it was closed.
+        guard !hasDriven else { return }
+        hasDriven = true
         // `CHINNI_MENU=1` prints the menus, switches the language, prints them again and presses the settings item.
         if ProcessInfo.processInfo.environment["CHINNI_MENU"] != nil {
             try? await Task.sleep(for: .seconds(3))

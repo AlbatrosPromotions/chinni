@@ -49,7 +49,7 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - Yuklash hisobi `DownloadPace` da (tezlik oxirgi 3 soniyaniki). Maʼlumot soniyasiga minglab marta keladi, shuning uchun u kuzatilmaydi: oyna uni soniyasiga 5 marta oʻzi oʻqiydi.
 - Oynani serversiz koʻrish: `CHINNI_UPDATE=available|downloading|silent|verifying|waiting|installing|failed`.
 - Sparkle versiyani `CFBundleVersion` boʻyicha solishtiradi, u `VERSION` bilan bir xil.
-- Tozalash yoki oʻchirish ketayotganda ilova qayta ochilmaydi (`AppModel.working`). Varaq (sheet) ochiq boʻlsa macOS ilovani yopmaydi, shuning uchun oʻrnatishdan oldin yopiladi.
+- Tozalash yoki oʻchirish ketayotganda ilova qayta ochilmaydi (`AppModel.working`, "Oynani yopish va chiqish"ga qarang). Varaq (sheet) ochiq boʻlsa macOS ilovani yopmaydi, shuning uchun oʻrnatishdan oldin yopiladi.
 - Developer ID boʻlmasa hardened runtime oʻchiq: aks holda macOS Sparkleʼni yuklamaydi. Bunday imzoda har yangilanishdan keyin toʻliq disk ruxsatini qayta berish kerak boʻladi. macOS ruxsatni imzo bilan birga yozadi: ad-hoc nusxaga berilgan ruxsat Developer ID li nusxaga oʻtmaydi, tugma yoqiq koʻrinsa ham. Tugmani oʻchirib yoqish yetmaydi, `−` va `+` kerak. Jurnalda: tccd "Failed to match existing code requirement".
 - `release.sh` ilovani Apple tekshiruvidan oʻtkazadi (`scripts/notarize.sh`, Xcodeʼga kirilgan hisob orqali). Boshqa Macʼda ogohlantirishsiz ochilishi shunga bogʻliq.
 - Sinash: `Info.plist` nusxasida boshqa id, sinov kaliti, `http://127.0.0.1` manzili va `NSAllowsLocalNetworking`; keyin `CONFIG=debug KEY_FILE=… INFO=… BASE_URL=… RELEASE_DIR=… scripts/release.sh` va `CHINNI_UPDATE=install`.
@@ -215,6 +215,13 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - "Töxtatiş" hozirgi narsani oxirigacha oʻchiradi: yarmi oʻchgan papka Savatda butundek koʻrinmasin.
 - Qolgan vaqt (`EraseGuess`) taxmin bir necha soniya barqaror tursagina chiqadi.
 - "Böş joy" macOS hisobidan olinadi va faqat koʻpaygan boʻlsa yoziladi. Boshqa dasturlar ham shu paytda yozadi, shuning uchun oʻchirilgan hajmga teng chiqmasligi mumkin.
+
+## Oynani yopish va chiqish (`Sources/Chinni/Leaving.swift`)
+- Fayllarga tegadigan har qanday ish `beginWork()` bilan boshlanib `endWork()` bilan tugaydi. `working` nol boʻlmaguncha ilova chiqmaydi: shu ikkisisiz yozilgan yangi ish oyna yopilganda yarmida uziladi.
+- Ish yoʻq paytda oyna yopilsa, ilova ham yopiladi (avvalgidek). Ish ketayotgan boʻlsa, oynasiz davom etadi va Dockʼda qoladi. Dock bosilsa `ChinniApp` dagi `.task` yana ishga tushadi, shuning uchun undagi hammasi ikki marta chaqirishga chidashi kerak.
+- Chiqishda savol (`NSAlert`, chunki oyna yopiq boʻlishi mumkin). "Tugatib" va "toʻxtatib" ilovani yashiradi, `whenFree` ish tugagach yopadi. Odam ilovani qaytarsa, `whenFree` bekor boʻladi.
+- Mac oʻchirilayotgan yoki hisobdan chiqilayotgan boʻlsa (`kAEQuitReason`), savolsiz `stopWork()`: hozirgi narsa tugatiladi, keyin javob beriladi.
+- Toʻxtatish hech qachon `Task.cancel()` bilan qilinmaydi: `try? await Task.sleep` lar darhol qaytib, bosh oqim boʻsh aylanadi. `isStopping` belgisi keyingi narsadan oldin koʻriladi.
 
 ## Ilova menyusi (`Sources/Chinni/MenuWords.swift`)
 - macOS oʻzi qoʻshadigan menyularni (Tahrir, Yashirish, Chiqish, oyna oʻlchamlari) Mac tilida beradi, oʻzbekchasi esa umuman yoʻq. `MenuWords` ularni Çinni tiliga oʻgiradi: `action` boʻyicha yoki AppKitʼning oʻz soʻzi (`MenuCommands`) boʻyicha topadi. macOS yangi band qoʻshsa yoki nomini almashtirsa, qayta yuradi.

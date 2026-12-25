@@ -156,6 +156,8 @@ final class SectionModel: Identifiable {
     var phase = Phase.intro
     var progress = ScanProgress()
     var sweep = 0.0
+    /// The clean-up ends after the item it is at.
+    @ObservationIgnored var isStopping = false
     private(set) var groups: [RowGroup] = []
     private(set) var apps: [InstalledApp] = []
     private(set) var found: Int64 = 0
@@ -320,10 +322,30 @@ final class AppModel {
     let feedback = FeedbackModel()
     /// Parts read at least once since the app opened.
     private(set) var read: Set<Section> = []
-    /// Clean-ups and erasures under way. The app must not restart for an update until this is zero.
+    /// Clean-ups, erasures and freezings under way. The app must not quit or restart for an update until this is zero.
     private(set) var working = 0
-    func beginWork() { working += 1 }
-    func endWork() { working -= 1 }
+    @ObservationIgnored private var activity: NSObjectProtocol?
+    /// Called once, when nothing is under way any more.
+    @ObservationIgnored var whenFree: (() -> Void)?
+    func beginWork() {
+        // Neither sleep nor a quick log-out in the middle of it.
+        if working == 0 { activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .suddenTerminationDisabled], reason: "Working on files") }
+        working += 1
+    }
+    func endWork() {
+        working -= 1
+        guard working == 0 else { return }
+        if let activity { ProcessInfo.processInfo.endActivity(activity) }
+        activity = nil
+        let next = whenFree
+        whenFree = nil
+        next?()
+    }
+    /// What is under way is finished, the rest stays where it is.
+    func stopWork() {
+        for m in sections.values { m.isStopping = true; m.eraser?.stop() }
+        freezer.stop()
+    }
 
     init() {
         #if DEBUG
@@ -676,16 +698,19 @@ final class AppModel {
         let remover = Remover(workspace, git: git, runningApps: { Self.runningApps() })
         model.sweep = 0.02
         model.phase = .cleaning
-        working += 1
+        model.isStopping = false
+        beginWork()
         model.task = Task {
-            defer { working -= 1 }
-            var outcome = Outcome()
+            defer { endWork() }
+            var outcome = Outcome(), gone: Set<String> = []
             let began = Date()
-            for (i, item) in items.enumerated() {
+            for (i, item) in items.enumerated() where !model.isStopping {
                 do {
                     let r = try await Task.detached(priority: .userInitiated) { try await remover.moveToTrash(item) }.value
                     outcome.removed.append(r)
+                    gone.insert(item.id)
                 } catch SafetyError.missing {
+                    gone.insert(item.id)
                     continue
                 } catch {
                     outcome.failures.append(RemovalFailure(item: item, reason: error.localizedDescription))
@@ -698,7 +723,6 @@ final class AppModel {
                 model.sweep = min(1, Date().timeIntervalSince(began) / 2.8)
             }
             try? await Task.sleep(for: .milliseconds(650))
-            let gone = Set(items.map(\.id)).subtracting(outcome.failures.map(\.item.id))
             // The same file can be listed in several sections.
             for (section, list) in sections where section != .search && !list.items.isEmpty { list.drop(gone) }
             self[.search].selection.subtract(gone)
@@ -709,6 +733,8 @@ final class AppModel {
                 if let disk = DiskSpace.current(at: workspace.home) { own.wipe(disk) }
             }
             model.outcome = outcome
+            let left = items.count - gone.count - outcome.failures.count
+            model.notice = left > 0 ? "Töxtatildi. Qolgan \(left) ta narsa joyida turibdi" : nil
             model.phase = .done
             gleam += 1
             refresh()
@@ -722,15 +748,13 @@ final class AppModel {
         let model = self[section], removed = model.outcome.trashed, all = model.outcome.removed
         guard !model.isErasing, !removed.isEmpty else { return }
         let remover = Remover(workspace, git: git, runningApps: { Self.runningApps() })
-        working += 1
+        beginWork()
         let meter = EraseMeter(removed, at: Self.uptime)
         model.eraser = meter
         model.notice = nil
         let home = workspace.home, before = model.outcome.room?.before ?? DiskSpace.current(at: home)?.free
-        // Neither sleep nor a quick log-out in the middle of it.
-        let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .suddenTerminationDisabled], reason: "Erasing")
         Task {
-            defer { working -= 1; ProcessInfo.processInfo.endActivity(activity) }
+            defer { endWork() }
             let (gone, failed) = await Task.detached(priority: .userInitiated) { () -> (Set<String>, [Removed]) in
                 var gone: Set<String> = [], failed: [Removed] = []
                 for r in removed where !meter.wasStopped {
