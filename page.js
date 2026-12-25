@@ -1,11 +1,17 @@
 import { openStage } from './plate.js';
 import { DiskPlate, sample, gigabytes, share as part, canOpen } from './map.js';
+import { RISHTON, another, nameOf, ownStyle, ringsOf } from './naqsh.js';
+import { cardFrost } from './frost.js';
+import { Ribbon, OWNERS, AHEAD, DAYS, month, peak, rows as owners } from './ribbon.js';
 
 const root = document.documentElement, $ = (s, at = document) => at.querySelector(s), $$ = (s, at = document) => [...at.querySelectorAll(s)];
-const media = q => matchMedia(q);
+const media = q => matchMedia(q), make = (tag, props, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 const still = media('(prefers-reduced-motion: reduce)'), night = media('(prefers-color-scheme: dark)'), touch = media('(pointer: coarse)').matches;
 const stage = openStage();
 if (stage) root.classList.add('live');
+/** Sahna kerak boʻlganda bir marta boshlanadi. */
+const once = (at, threshold, act, rootMargin = '0px') => { const o = new IntersectionObserver(seen => { if (seen.some(e => e.isIntersecting)) { o.disconnect(); act(); } }, { threshold, rootMargin }); o.observe(at); };
+const themed = [];
 
 // MARK: Kun va tun
 
@@ -13,6 +19,7 @@ function theme() {
   const dark = root.dataset.theme ? root.dataset.theme === 'dark' : night.matches;
   root.classList.toggle('dark-room', dark);
   if (stage) { stage.dark = dark; stage.still = still.matches; stage.redraw(); }
+  themed.forEach(f => f(dark));
 }
 night.addEventListener('change', theme); still.addEventListener('change', theme);
 new MutationObserver(theme).observe(root, { attributeFilter: ['data-theme'] });
@@ -39,6 +46,8 @@ async function share() {
 const plates = new Map();
 if (stage) for (const c of $$('[data-plate]')) plates.set(c, stage.add(c, { style: c.dataset.plate, dark: 'dark' in c.dataset ? true : null, wipe: !!c.closest('.dish') }));
 const plateIn = at => plates.get($('canvas', at));
+// Lagan chizilmaydigan brauzerda oʻrniga surati turadi.
+if (!stage) for (const c of $$('.vitrine canvas, .last canvas')) c.before(Object.assign(new Image(1100, 1100), { src: 'img/gul.webp', alt: '' }));
 
 $$('[data-download]').forEach(a => a.addEventListener('click', () => {
   plateIn($('#dish'))?.sweepClean(0, 1.6);
@@ -74,10 +83,15 @@ if (hero) {
     const to = at(x, y);
     if (from && Math.hypot(to[0] - from[0], to[1] - from[1]) < 0.015) return;
     touched = true;
-    if (from && !done && hero.wipe(from, to, width) > 0.66) { done = true; hero.sweepClean(0, 1.3); }
+    if (from && !done) {
+      const part = hero.wipe(from, to, width);
+      hero.grow(0.3 + 0.7 * Math.min(1, part));
+      if (part > 0.66) { done = true; hero.sweepClean(0, 1.3); }
+    }
     from = to;
   };
-  hero.onclean = () => { done = true; hint.textContent = 'Çinnidek toza'; };
+  hero.grow(0.3, true);
+  hero.onclean = () => { done = true; hero.grow(1); hint.textContent = 'Çinnidek toza. Disk şunday tursa, naqşi gullaydi'; };
   box.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') rub(e.clientX, e.clientY, 0.21); });
   box.addEventListener('pointerleave', () => { from = null; });
   // Yuqoriga-pastga siljitish sahifaniki boʻlib qoladi, yonga surish artadi.
@@ -103,30 +117,43 @@ if (hero) {
 
 // MARK: Boʻlimlar. Keng ekranda bitta lagan agʻdarilib turadi, telefonda har birining oʻzi bor.
 
-const pin = plateIn($('.pin')), disk = new DiskPlate(sample()), steps = $$('article[data-step]');
+const disk = new DiskPlate(sample()), steps = $$('article[data-step]'), pinOf = at => plateIn($('.pin', at.closest('.does')));
+const pin = plateIn($('.pin')), pinMap = $('.pin'), smallOf = step => plateIn($(`article[data-step=${step}]`));
 let current = 'worktrees', cleaned = false;
+/** Boʻlimning koʻrinib turgan lagani: keng ekranda umumiysi, telefonda oʻziniki. */
+const plateOf = step => { const small = smallOf(step), wide = pinOf($(`article[data-step=${step}]`)); return small?.canvas.offsetParent ? small : current === step ? wide : null; };
 if (stage) {
-  const small = plateIn($('[data-step=map]'));
+  const small = smallOf('map');
   pin.scene = small.scene = disk;
   const watch = new IntersectionObserver(seen => {
     for (const e of seen) if (e.isIntersecting) { const p = plates.get(e.target); p.sweepClean(0.15); if (p === small) disk.unfold(stage.still); watch.unobserve(e.target); }
   }, { threshold: 0.6 });
   const middle = new IntersectionObserver(seen => {
     for (const e of seen) if (e.isIntersecting) {
-      const step = current = e.target.dataset.step;
-      pin.autoSweep = step === 'worktrees' && !cleaned ? null : { delay: 0.3 };
-      pin.turnTo(step);
-      $('.pin').classList.toggle('touch', step === 'map');
+      const step = current = e.target.dataset.step, wide = pinOf(e.target);
+      wide.autoSweep = step === 'worktrees' && !cleaned ? null : { delay: 0.3 };
+      if (wide.next === step && wide.autoSweep) wide.sweepClean(0.3); else wide.turnTo(step);
+      pinMap.classList.toggle('touch', step === 'map');
     }
   }, { rootMargin: '-50% 0px -50% 0px' });
   steps.forEach(s => { middle.observe(s); watch.observe($('canvas', s)); });
+  watch.observe($('.history canvas'));
+  const last = plateIn($('.last'));
+  last.grow(still.matches ? 1 : 0.48, true); last.onclean = () => last.grow(1);
   watch.observe($('.last canvas'));
+  // Qolgan ikki xil lagan boʻsh vaqtda tayyorlanadi: siljitganda sahifa toʻxtab qolmaydi.
+  const idle = window.requestIdleCallback ?? (f => setTimeout(f, 300));
+  setTimeout(() => idle(() => { stage.warm('junk'); idle(() => stage.warm('freezer')); }), 2600);
 }
 
 // Namuna roʻyxat: belgilanadi, tozalanadi, joyiga qaytadi.
 {
   const demo = $('#demo'), rows = $$('.row:enabled', demo), sum = $('[data-sum]', demo), count = $('[data-count]', demo), clean = $('[data-clean]', demo);
-  const gb = mb => `${(mb / 1000).toFixed(1).replace('.', ',')} GB`;
+  const gb = mb => `${(mb / 1000).toFixed(1).replace('.', ',')} GB`, tabs = $$('[data-tab]', demo);
+  tabs.forEach(t => t.addEventListener('click', () => {
+    tabs.forEach(o => o.setAttribute('aria-pressed', o === t));
+    $$('[data-of]', demo).forEach(b => { b.hidden = b.dataset.of !== t.dataset.tab; });
+  }));
   const picked = () => rows.filter(r => r.getAttribute('aria-pressed') === 'true');
   const total = () => gb(picked().reduce((n, r) => n + +r.dataset.mb, 0));
   const show = () => {
@@ -160,7 +187,6 @@ if (stage) {
 
 {
   const box = $('#folders'), rows = $('[data-rows]', box), crumbs = $('[data-crumbs]', box), LONGEST = 7;
-  const make = (tag, props, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
   const size = n => { const [v, unit] = gigabytes(n); return `${String(v).replace('.', ',')} ${unit}`; };
   const repaint = () => { if (stage) { for (const p of stage.plates) if (p.scene === disk) p.dirty = true; stage.wake(); } };
   const light = id => { if (disk.light(id)) { for (const r of rows.children) r.classList.toggle('lit', +r.dataset.id === id); repaint(); } };
@@ -217,7 +243,7 @@ if (stage) {
 {
   const box = $('#popover'), tip = $('[data-tip]'), W = 376, H = 676;
   // Bosiladigan joylar: nomi, qaysi sahifa, chap, tepa, eni, boʻyi.
-  const SPOTS = [['Loyihalarni köriş', 'work', 22, 142, 111, 26], ['Disk', 'disk', 0, 200, 188, 97], ['Xotira', 'memory', 188, 200, 188, 97], ['Protsessor', 'processor', 0, 297, 188, 97], ['Batareya', 'battery', 188, 297, 188, 97],
+  const SPOTS = [['Loyihalarni köriş', 'work', 22, 130, 117, 25], ['Disk', 'disk', 0, 200, 188, 97], ['Xotira', 'memory', 188, 200, 188, 97], ['Protsessor', 'processor', 0, 297, 188, 97], ['Batareya', 'battery', 188, 297, 188, 97],
     ['Tarmoq', 'network', 0, 394, 188, 97], ['Loyihalar', 'work', 188, 394, 188, 97], ['Uxlatmayotganlar', 'awake', 0, 498, 376, 31], ['Oçiq portlar', 'work', 0, 529, 376, 31], ['Ulangan qurilmalar', 'gadgets', 0, 560, 376, 31]];
   const TOLD = {
     disk: 'Disk: 78 GB böş. Kuniga örtaça 4,1 GB qöşilyapti, şunday ketsa 2 haftada töladi.', memory: 'Xotira: 13,6 GB band. Pastda eng köp olgan ilovalar.', processor: 'Protsessor: 92% band, çip harorati 78 daraja. Pastda eng köp işlatayotgan ilovalar.',
@@ -256,8 +282,7 @@ if (stage) {
   new MutationObserver(dress).observe(root, { attributeFilter: ['class'] });
   dress();
   // Sahifalar panel koʻringanda yuklab qoʻyiladi, bosganda kutdirmaydi.
-  const near = new IntersectionObserver(seen => { if (seen.some(e => e.isIntersecting)) { near.disconnect(); for (const page of new Set(SPOTS.map(s => s[1]))) new Image().src = src(page); } }, { rootMargin: '300px' });
-  near.observe(box);
+  once(box, 0, () => { for (const page of new Set(SPOTS.map(s => s[1]))) new Image().src = src(page); }, '300px');
 }
 
 // MARK: Qidiruv: gap yoziladi, keyin boʻlaklarga ajraladi
@@ -279,8 +304,239 @@ if (stage) {
   };
   // Tanlangan gap tepada yozilgani uchun roʻyxatdan tushadi, fokus qoʻshnisiga oʻtadi.
   tries.forEach(b => b.addEventListener('click', () => { say(b); tries.find(t => t !== b).focus({ preventScroll: true }); }));
-  if (!still.matches) {
-    const once = new IntersectionObserver(seen => { if (seen.some(e => e.isIntersecting)) { once.disconnect(); say(tries[0]); } }, { threshold: 0.7 });
-    once.observe(ask);
+  if (!still.matches) once(ask, 0.7, () => say(tries[0]));
+}
+
+// MARK: Disk tarixi: mato bir marta toʻqiladi, kun ustida toʻxtasa oʻsha kun, egasi ustida toʻxtasa oʻsha rang qoladi
+
+{
+  const box = $('#cloth'), tag = $('[data-tag]'), dates = $('[data-dates]'), list = $('[data-owners]'), story = $('[data-story]');
+  const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], WEEK = ['yakşanba', 'duşanba', 'seşanba', 'çorşanba', 'payşanba', 'juma', 'şanba'];
+  const day = back => { const d = new Date(); d.setDate(d.getDate() - back); return d; }, short = back => { const d = day(back); return `${d.getDate()}-${MONTHS[d.getMonth()]}`; };
+  const big = t => t[0].toUpperCase() + t.slice(1), gb = v => `${v.toFixed(1).replace('.', ',')} GB`, name = back => back ? `${WEEK[day(back).getDay()]}, ${short(back)}` : `bugun, ${short(0)}`;
+  let cloth = null, picked = null, held = null;
+  try { cloth = new Ribbon($('canvas', box)); } catch (e) { box.hidden = true; console.warn('Mato çizilmadi:', e.message); }
+
+  const place = (e, x) => { const w = e.offsetWidth; e.style.transform = `translate(${Math.round(Math.min(Math.max(20, x - w / 2), box.clientWidth - 20 - w))}px, ${e === tag ? 6 : 0}px)`; };
+  const say = d => { tag.replaceChildren(name(d.back), ...(d.added || !d.removed ? [make('b', { textContent: `+${gb(d.added)}` })] : []), ...(d.removed ? [` −${gb(d.removed)}`] : [])); };
+  const fill = () => {
+    const all = owners(picked === null ? month : [cloth.shown[picked]]).slice(0, 8);
+    list.replaceChildren(...(all.length ? all.map(r => {
+      const [title, where, color] = OWNERS[r.who], li = make('li', {}, make('i', {}), make('span', {}, make('b', { textContent: title }), make('small', { textContent: where || 'Yangilanişlar va vaqtinçalik fayllar' })), make('em', { className: r.added ? '' : 'away', textContent: r.added ? `+${gb(r.added)}` : `−${gb(r.removed)}` }));
+      li.firstChild.style.setProperty('--tile', color.map(v => Math.round(v * 255)).join(' '));
+      li.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') cloth?.show(r.who); });
+      li.addEventListener('pointerleave', () => cloth?.show(null));
+      return li;
+    }) : [make('li', { textContent: 'Bu kuni sezilarli özgariş bölmagan' })]));
+  };
+  const first = `${big(WEEK[day(peak.back).getDay()])} kuni Xcode 14,2\u00a0GB qöşdi. Kuniga örtaça 2,5\u00a0GB qöşilyapti, şunday ketsa, disk ${AHEAD}\u00a0kundan keyin töladi.`;
+  const show = i => {
+    if (i === picked) return;
+    picked = i;
+    cloth.choose(i);
+    const d = i === null ? peak : cloth.shown[i], at = cloth.shown.indexOf(d);
+    say(d); place(tag, cloth.x(at)); fill();
+    box.setAttribute('aria-valuenow', DAYS - 1 - d.back); box.setAttribute('aria-valuetext', tag.textContent);
+  };
+  if (cloth) {
+    themed.push(dark => { cloth.dark = dark; cloth.still = still.matches; cloth.wake(); });
+    cloth.dark = root.classList.contains('dark-room'); cloth.still = still.matches;
+    const lay = cloth.onmeasure = () => {
+      const last = cloth.days - 1;
+      const marks = cloth.shown.map((d, i) => [d.back, i]).filter(([back, i]) => day(back).getDay() === 1 && i > 0 && i < last - 2).map(([back, i]) => [make('span', { textContent: short(back) }), cloth.x(i)]);
+      marks.push([make('span', { className: 'now', textContent: 'bugun' }), cloth.x(last)], [make('span', { className: 'end', textContent: `${short(-AHEAD)}, ${cloth.width < 520 ? 'töla' : 'disk töladi'}` }), cloth.beam]);
+      dates.replaceChildren(...marks.map(m => m[0])); marks.forEach(m => place(...m));
+      place(tag, cloth.x(picked ?? cloth.shown.indexOf(peak)));
+    };
+    say(peak); lay();
+    document.fonts?.ready.then(lay);
+    const at = e => { const b = box.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+    box.addEventListener('pointermove', e => {
+      const [x, y] = at(e);
+      if (e.pointerType !== 'touch') cloth.pointer(x, y);
+      if (e.pointerType !== 'touch' || e.buttons) show(cloth.column(x) ?? held);
+    });
+    box.addEventListener('pointerleave', () => { cloth.pointer(null); show(held); });
+    box.addEventListener('click', e => { const i = cloth.column(at(e)[0]); held = i === held ? null : i; show(held); });
+    box.addEventListener('keydown', e => {
+      const move = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (move) { e.preventDefault(); held = Math.min(cloth.days - 1, Math.max(0, (held ?? cloth.shown.indexOf(peak)) + move)); show(held); } else if (e.key === 'Escape') { held = null; show(null); }
+    });
+    box.addEventListener('blur', () => { if (!touch) { held = null; show(null); } });
+    once(box, 0.35, () => cloth.weave());
   }
+  story.textContent = first;
+  fill();
+}
+
+// MARK: Muzlatgich: loyiha siqiladi, solishtiriladi, muzlaydi. Bir bosishda erib qaytadi
+
+{
+  const W = 262, wait = ms => new Promise(r => setTimeout(r, still.matches ? 0 : ms));
+  const ices = $$('#ice .block').map((block, n) => {
+    const canvas = $('canvas', block), c = canvas.getContext('2d'), text = $('p', block), foot = $('div', block), small = $('small', foot), button = $('button', foot);
+    const told = n ? { whole: ['1,2 GB, 7 oydan beri tegilmagan', 'muzda ~410 MB'], frozen: ['1,2 GB edi, muzda 410 MB', 'Muzda: bugun'] } : { whole: ['Joyiga qaytdi: ~/Projects', 'muzda ~640 MB'], frozen: ['1,9 GB edi, muzda 640 MB', '3 oydan beri muzda'] };
+    let needles = null, grown = block.dataset.is === 'frozen' ? 1 : 0, goal = grown, warm = 0, warmGoal = 0, at = [0, 0], frame = 0, last = 0, drops = 0;
+    const draw = () => {
+      const w = block.clientWidth, h = block.clientHeight, k = Math.min(devicePixelRatio || 1, 2);
+      if (!w) return;
+      if (canvas.width !== Math.round(w * k) || canvas.height !== Math.round(h * k)) { canvas.width = Math.round(w * k); canvas.height = Math.round(h * k); needles = null; }
+      needles ??= cardFrost(w, h, 11 + n * 6);
+      c.setTransform(k, 0, 0, k, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, w, h);
+      if (grown < 0.001) return;
+      const dark = root.classList.contains('dark-room') ? 0.62 : 0.95, until = grown * 1.06;
+      const paths = [new Path2D(), new Path2D(), new Path2D()], young = new Path2D();
+      for (const [ax, ay, bx, by, birth, width] of needles) if (birth <= until) {
+        const p = paths[width > 0.62 ? 0 : width > 0.36 ? 1 : 2];
+        p.moveTo(ax, ay); p.lineTo(bx, by);
+        if (grown < 0.98 && until - birth < 0.07) { young.moveTo(ax, ay); young.lineTo(bx, by); }
+      }
+      c.lineCap = 'round';
+      [[1.5, 0.95], [1, 0.78], [0.7, 0.56]].forEach(([width, a], i) => { c.lineWidth = width; c.strokeStyle = `rgb(255 255 255 / ${a * dark})`; c.stroke(paths[i]); });
+      c.lineWidth = 1.7; c.strokeStyle = '#fff'; c.stroke(young);
+      // Chetida qalin, yozuv ustida siyrak, pointer isitgan joyda yoʻq.
+      const g = c.createRadialGradient(w * 0.4, h * 0.42, 0, w * 0.4, h * 0.42, w * 0.66);
+      g.addColorStop(0, 'rgb(0 0 0 / .16)'); g.addColorStop(0.45, 'rgb(0 0 0 / .30)'); g.addColorStop(1, '#000');
+      c.globalCompositeOperation = 'destination-in'; c.fillStyle = g; c.fillRect(0, 0, w, h);
+      if (warm > 0.01) {
+        const r = 46 * (0.35 + 0.65 * warm), s = c.createRadialGradient(...at, 0, ...at, r);
+        s.addColorStop(0, `rgb(0 0 0 / ${warm})`); s.addColorStop(0.5, `rgb(0 0 0 / ${warm * 0.85})`); s.addColorStop(1, 'transparent');
+        c.globalCompositeOperation = 'destination-out'; c.fillStyle = s; c.fillRect(0, 0, w, h);
+      }
+      if (goal < grown && !still.matches) {
+        c.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 9; i++) {
+          const rnd = v => { const f = Math.sin((i + 1) * v) * 43758.5; return f - Math.floor(f); }, x = (0.05 + 0.9 * rnd(12.9)) * w, size = 1.6 + 1.8 * rnd(78.2), t = (drops / (1.5 + 1.9 * rnd(37.7)) + rnd(4.1)) % 1, y = t ** 2.6 * (h + 14) - 4, tail = Math.min(16, t * t * 22);
+          const l = c.createLinearGradient(0, y - tail, 0, y); l.addColorStop(0, 'rgb(255 255 255 / 0)'); l.addColorStop(1, 'rgb(255 255 255 / .6)');
+          c.fillStyle = l; c.fillRect(x - size * 0.4, y - tail, size * 0.8, tail);
+          c.fillStyle = 'rgb(255 255 255 / .9)'; c.beginPath(); c.ellipse(x, y, size, size * 1.25, 0, 0, 7); c.fill();
+          c.fillStyle = 'rgb(128 179 219 / .75)'; c.beginPath(); c.ellipse(x, y + size * 0.3, size * 0.5, size * 0.7, 0, 0, 7); c.fill();
+        }
+      }
+    };
+    const tick = now => {
+      const dt = Math.min(0.05, last ? (now - last) / 1000 : 1 / 60);
+      last = now; drops += dt;
+      grown = goal > grown ? Math.min(goal, grown + dt / 2) : Math.max(goal, grown - dt / 1.9);
+      warm += (warmGoal - warm) * (1 - Math.exp(-dt * (warmGoal ? 5 : 2.2)));
+      draw();
+      frame = grown !== goal || Math.abs(warm - warmGoal) > 0.01 ? requestAnimationFrame(tick) : (last = 0);
+    };
+    const wake = () => { if (still.matches) { grown = goal; draw(); } else frame ||= requestAnimationFrame(tick); };
+    const say = is => { [text.textContent, small.textContent] = told[is]; button.textContent = is === 'whole' ? 'Muzlatiş' : 'Qaytariş'; foot.replaceChildren(small, button); };
+    const busy = async stages => {
+      const words = make('small', {}), bar = make('i', {}), meter = make('span', { className: 'meter' }, bar), had = document.activeElement === button;
+      foot.replaceChildren(make('div', { style: 'flex: 1; display: grid; gap: 8px' }, words, meter));
+      let part = 0;
+      for (const [title, to, ms] of stages) { words.textContent = title; await wait(30); bar.style.transitionDuration = `${ms}ms`; bar.style.setProperty('--part', part = to); await wait(ms); }
+      return () => { if (had) button.focus({ preventScroll: true }); };
+    };
+    button.addEventListener('click', async () => {
+      const freezes = block.dataset.is === 'whole', plate = plateOf('freezer');
+      if (freezes) {
+        const back = await busy([['Siqilmoqda, asliga hali tegilmadi', 0.6, 1500], ['Asli bilan soliştirilmoqda', 1, 1100]]);
+        block.dataset.is = 'frozen'; goal = 1; plate?.freeze(true);
+        say('frozen'); back();
+      } else {
+        block.dataset.is = 'melting'; goal = 0; plate?.freeze(false); wake();
+        const back = await busy([['Eritilmoqda', 1, 1900]]);
+        block.dataset.is = 'whole'; say('whole'); back();
+      }
+      wake();
+    });
+    block.addEventListener('pointermove', e => { if (e.pointerType === 'touch' || still.matches || !grown) return; const b = block.getBoundingClientRect(); at = [e.clientX - b.left, e.clientY - b.top]; warmGoal = 1; wake(); });
+    block.addEventListener('pointerleave', () => { warmGoal = 0; wake(); });
+    new ResizeObserver(draw).observe(block);
+    return draw;
+  });
+  themed.push(() => ices.forEach(draw => draw()));
+}
+
+// MARK: AI yordamchi: savol, reja, maqsadga yetish
+
+{
+  const box = $('#plan'), line = $('[data-line]', box), answer = $('[data-answer]', box), asks = $$('[data-ask]');
+  const FREE = 21.4, GOAL = 50, gb = v => `${v.toFixed(1).replace('.', ',')} GB`;
+  const PLANS = {
+    room: { told: 'Avval özi qayta yiğiladiganlarini olamiz. Eski videolarni ham körib çiqsangiz, 50 GB ga yetadi.', goal: true, steps: [
+      ['Qayta yiğiladigan keşlarni tozalaş', 'Ilovalar kerak bölsa ularni özi qayta yaratadi', 14.6, true], ['Tugagan iş nusxalarini oliş', 'Ikki oydan beri tegilmagan, işi serverda turibdi', 7.2, true],
+      ['Eski katta videolarni köriş', 'Uzoq vaqt oçilmagan. Kerakli bölsa, taşqi diskka köçiring', 11.3, false]] },
+    slow: { told: 'Xotira toraygan, şuning uçun Mac uni diskka köçirib işlayapti. Bir ilovani yopib, unutilgan serverni töxtatsangiz, yengillaşadi.', steps: [
+      ['Eng köp xotira olgan ilovani yopiş', 'Safari oçiq sahifalarini keyin tiklaydi', '3,1 GB', true], ['Unutilgan serverni töxtatiş', '5173-portga uç kundan beri heç kim ulanmagan', '640 MB', true],
+      ['Kun oxirida Macʼni qayta yoqiş', 'Diskka köçirilgan xotira şunda butunlay böşaydi', '', false]] },
+  };
+  let timer = 0;
+  const plan = key => {
+    const { told, goal, steps: all } = PLANS[key];
+    const rows = all.map(([title, why, size, on]) => {
+      const b = make('button', { type: 'button', className: 'row' }, make('i', { className: 'tick' }), make('span', {}, make('b', { textContent: title }), make('small', { textContent: why })), make('em', { textContent: typeof size === 'number' ? gb(size) : size }));
+      b.setAttribute('aria-pressed', on);
+      b.addEventListener('click', () => { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); count(); });
+      return b;
+    });
+    const bar = make('i', {}), left = make('b', {}), foot = make('div', { className: 'goal' }, make('span', { className: 'meter' }, bar), make('p', { ariaLive: 'polite' }, make('span', { textContent: `Hozir ${gb(FREE)} böş, maqsad ${GOAL} GB` }), left));
+    const count = () => {
+      if (!goal) return;
+      const free = rows.reduce((n, r, i) => n + (r.getAttribute('aria-pressed') === 'true' ? all[i][2] : 0), FREE), met = free >= GOAL;
+      bar.style.setProperty('--part', Math.min(1, free / GOAL)); foot.classList.toggle('met', met);
+      left.textContent = met ? 'Maqsadga yetadi' : `Yana ${gb(GOAL - free)} kerak`;
+    };
+    answer.replaceChildren(make('p', { className: 'told', textContent: told }), ...rows, ...(goal ? [foot] : []));
+    [...answer.children].forEach((e, i) => { e.style.animationDelay = `${i * 0.09}s`; });
+    if (still.matches) count(); else { bar.style.setProperty('--part', FREE / GOAL); left.textContent = ''; setTimeout(count, 620); }
+  };
+  const say = b => {
+    clearInterval(timer);
+    asks.forEach(a => a.setAttribute('aria-pressed', a === b));
+    const text = [...b.textContent];
+    if (still.matches) { line.textContent = b.textContent; plan(b.dataset.ask); return; }
+    let n = 0;
+    line.textContent = ''; answer.replaceChildren(); box.classList.add('typing');
+    timer = setInterval(() => { line.textContent = text.slice(0, ++n).join(''); if (n >= text.length) { clearInterval(timer); setTimeout(() => { box.classList.remove('typing'); plan(b.dataset.ask); }, 380); } }, 42);
+  };
+  asks.forEach(b => b.addEventListener('click', () => { say(b); asks.find(a => a !== b).focus({ preventScroll: true }); }));
+  plan('room');
+  if (!still.matches) once(box, 0.5, () => say(asks[0]));
+}
+
+// MARK: Jonli lagan: qanday oʻsadi, halqalari nimani bildiradi, boshqa Macʼniki qanday
+
+if (stage) {
+  const box = $('.living'), plate = plateIn($('.vitrine')), dish = $('.vitrine .plate'), marks = $$('.grow button'), rings = $$('[data-rings] button'), title = $('[data-name]');
+  const BLOOMS = [0.16, 0.30, 0.48, 0.70, 1], SPANS = [[0.708, 0.962], [0.500, 0.706], [0, 0.496]];
+  let naqsh = RISHTON, stageNow = 0, timer = 0;
+  const reach = i => {
+    stageNow = i;
+    marks.forEach((m, k) => { m.classList.toggle('on', k <= i); m.setAttribute('aria-pressed', k === i); });
+    $('.grow').style.setProperty('--at', i);
+    plate.grow(BLOOMS[i]);
+  };
+  const css = v => `rgb(${v.map(x => Math.round(x * 255)).join(' ')})`;
+  const say = () => {
+    // Boʻlimning rangi ham laganniki boʻladi.
+    const { glaze } = ownStyle(naqsh);
+    box.style.setProperty('--glaze', css(glaze)); box.style.setProperty('--bright', css(glaze.map(v => v + (1 - v) * 0.52)));
+    title.textContent = nameOf(naqsh); ringsOf(naqsh).forEach(([name, meaning], i) => { $('b', rings[i]).textContent = name; $('small', rings[i]).textContent = meaning; });
+  };
+  marks.forEach((m, i) => m.addEventListener('click', () => { clearInterval(timer); reach(i); }));
+  let held = null;
+  const look = i => { plate.look(i === null ? null : SPANS[i]); rings.forEach((r, k) => { r.classList.toggle('lit', k === i); r.setAttribute('aria-pressed', k === held); }); };
+  rings.forEach((r, i) => {
+    r.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') look(i); });
+    r.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') look(held); });
+    r.addEventListener('click', () => { held = held === i ? null : i; look(held); });
+  });
+  dish.addEventListener('pointermove', e => {
+    const b = dish.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * 2 - 1, y = 1 - (e.clientY - b.top) / b.height * 2, r = Math.hypot(x, y);
+    plate.stir(x, y);
+    if (e.pointerType !== 'touch') rings.forEach((b, k) => b.classList.toggle('lit', k === held || r >= SPANS[k][0] && r <= SPANS[k][1]));
+  });
+  dish.addEventListener('pointerleave', () => look(held));
+  plate.grow(BLOOMS[0], true);
+  plate.onturn = () => { plate.sweep = 1; say(); plate.grow(BLOOMS[stageNow]); };
+  $('[data-other]').addEventListener('click', () => { clearInterval(timer); held = null; look(null); naqsh = another(naqsh); plate.turnTo(ownStyle(naqsh), 0); if (stageNow < 3) reach(4); });
+  say();
+  reach(still.matches ? 4 : 0);
+  // Birinchi koʻrganda oʻzi oʻsib beradi: kurtakdan zarhalgacha.
+  once(dish, 0.6, () => { plate.sweepClean(0.1, 1.5); if (!still.matches) setTimeout(() => { timer = setInterval(() => { if (stageNow >= 4) clearInterval(timer); else reach(stageNow + 1); }, 1050); }, 1500); });
 }

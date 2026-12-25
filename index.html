@@ -5,14 +5,14 @@
 <title>Çinni: Mac uçun bepul tozalaş ilovasi</title>
 <meta name="claude:search" content="Çinni ilovasining yuklab olish sahifasi. Chang bosgan chinni lagan sichqoncha yoki barmoq bilan artiladi, pastda ilova nima qilishi va yuklab olish tugmasi bor. Download page of a free Mac cleaner app with an interactive porcelain plate.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Keraksiz fayl, keş va Claude worktreeʼlarini topib beradi. Siz tasdiqlamagunça heç narsa öçmaydi.">
+<meta name="description" content="Keraksiz fayl, keş va AI agentlar qoldiğini topib beradi. Siz tasdiqlamagunça heç narsa öçmaydi.">
 <meta name="theme-color" content="#f8f7f5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111626" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://albatrospromotions.github.io/chinni/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://albatrospromotions.github.io/chinni/">
 <meta property="og:title" content="Çinni: Mac uçun bepul tozalaş ilovasi">
-<meta property="og:description" content="Keraksiz fayl, keş va Claude worktreeʼlarini topib beradi. Siz tasdiqlamagunça heç narsa öçmaydi.">
+<meta property="og:description" content="Keraksiz fayl, keş va AI agentlar qoldiğini topib beradi. Siz tasdiqlamagunça heç narsa öçmaydi.">
 <meta property="og:image" content="https://albatrospromotions.github.io/chinni/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -55,16 +55,39 @@
 
       <article data-step="worktrees">
         <div class="plate" aria-hidden="true"><canvas data-plate="worktrees"></canvas></div>
-        <h2>Claude qoldirgan iş nusxalari</h2>
-        <p>Claude Code işlar uçun loyihaning alohida nusxasini oçadi: worktree. Iş tugaydi, nusxa diskda qoladi. Çinni har birida saqlanmagan yoki yuborilmagan iş bor-yöqligini tekşiradi va faqat bexatarlarini belgilaydi.</p>
+        <h2>AI agentlardan qolgan fayllar</h2>
+        <p>Claude Code, Cursor, Codex va boşqalar diskda iş nusxalari, keş, suhbat va modellar qoldiradi. Çinni hammasini bir joyga yiğadi, iş nusxalarida saqlanmagan yoki yuborilmagan iş bor-yöqligini tekşiradi va faqat bexatarini belgilaydi.</p>
         <div class="panel" id="demo">
-          <button type="button" class="row" aria-pressed="true" data-mb="2400"><i class="tick"></i><span><b>login-sahifasi</b><small>Hammasi serverda saqlangan</small></span><time>12 kun oldin</time><em>2,4 GB</em></button>
-          <button type="button" class="row" aria-pressed="true" data-mb="3100"><i class="tick"></i><span><b>eski-katalog</b><small>Hammasi serverda saqlangan</small></span><time>2 oy oldin</time><em>3,1 GB</em></button>
-          <button type="button" class="row" aria-pressed="false" data-mb="1800"><i class="tick"></i><span><b>tolov-xatosi</b><small class="warn">Saqlanmagan özgarişlar: 3 ta fayl</small></span><time>5 kun oldin</time><em>1,8 GB</em></button>
-          <button type="button" class="row" disabled><i class="tick lock"></i><span><b>yangi-dizayn</b><small class="warn">Hozir işlatilmoqda</small></span><time>bugun</time><em>2,7 GB</em></button>
-          <div class="bar"><p aria-live="polite"><b data-sum>5,5 GB tanlandi</b><small data-count>2 ta, avval Savatga köçadi</small></p><button type="button" class="glaze small" data-clean>Tozalaş</button></div>
+          <div class="tabs" role="group" aria-label="Fayl turi">
+            <button type="button" aria-pressed="true" data-tab="trees">Worktreeʼlar<small>10,0 GB</small></button>
+            <button type="button" aria-pressed="false" data-tab="cache">Keş<small>3,9 GB</small></button>
+            <button type="button" aria-pressed="false" data-tab="chats">Suhbatlar<small>740 MB</small></button>
+            <button type="button" aria-pressed="false" data-tab="models">Modellar<small>14,9 GB</small></button>
+          </div>
+          <div class="rows">
+            <div data-of="trees">
+              <button type="button" class="row" aria-pressed="true" data-mb="2400"><i class="tick"></i><span><b>login-sahifasi</b><small>Hammasi serverda saqlangan</small></span><time>12 kun oldin</time><em>2,4 GB</em></button>
+              <button type="button" class="row" aria-pressed="true" data-mb="3100"><i class="tick"></i><span><b>eski-katalog</b><small>Hammasi serverda saqlangan</small></span><time>2 oy oldin</time><em>3,1 GB</em></button>
+              <button type="button" class="row" aria-pressed="false" data-mb="1800"><i class="tick"></i><span><b>tolov-xatosi</b><small class="warn">Saqlanmagan özgarişlar: 3 ta fayl</small></span><time>5 kun oldin</time><em>1,8 GB</em></button>
+              <button type="button" class="row" disabled><i class="tick lock"></i><span><b>yangi-dizayn</b><small class="warn">Hozir işlatilmoqda</small></span><time>bugun</time><em>2,7 GB</em></button>
+            </div>
+            <div data-of="cache" hidden>
+              <button type="button" class="row" aria-pressed="true" data-mb="1900"><i class="tick"></i><span><b>Cursor keşi</b><small>Cursor özi qayta yaratadi</small></span><time>bugun</time><em>1,9 GB</em></button>
+              <button type="button" class="row" aria-pressed="true" data-mb="800"><i class="tick"></i><span><b>Claude Code: 4 ta eski versiya</b><small>Örniga yangisi kelgan</small></span><time>20 kun oldin</time><em>800 MB</em></button>
+              <button type="button" class="row" aria-pressed="false" data-mb="1200"><i class="tick"></i><span><b>Claude keşi</b><small class="warn">Ilova hozir oçiq, avval yoping</small></span><time>bugun</time><em>1,2 GB</em></button>
+            </div>
+            <div data-of="chats" hidden>
+              <button type="button" class="row" aria-pressed="false" data-mb="520"><i class="tick"></i><span><b>Claude Code: dokon</b><small>38 ta suhbat. Öçsa, qaytib kirib bölmaydi</small></span><time>2 oy oldin</time><em>520 MB</em></button>
+              <button type="button" class="row" aria-pressed="false" data-mb="220"><i class="tick"></i><span><b>Codex</b><small>17 ta suhbat. Öçsa, qaytib kirib bölmaydi</small></span><time>1 oy oldin</time><em>220 MB</em></button>
+            </div>
+            <div data-of="models" hidden>
+              <button type="button" class="row" aria-pressed="false" data-mb="5200"><i class="tick"></i><span><b>Ollama: qwen3:8b</b><small>Qayta yuklaş uzoq çöziladi</small></span><time>4 oy oldin</time><em>5,2 GB</em></button>
+              <button type="button" class="row" aria-pressed="false" data-mb="9700"><i class="tick"></i><span><b>Claude Cowork muhiti</b><small>Suhbatlar qoladi, muhit qayta yuklanadi</small></span><time>1 oy oldin</time><em>9,7 GB</em></button>
+            </div>
+          </div>
+          <div class="bar"><p aria-live="polite"><b data-sum>8,2 GB tanlandi</b><small data-count>4 ta, avval Savatga köçadi</small></p><button type="button" class="glaze small" data-clean>Tozalaş</button></div>
         </div>
-        <p class="aside">Röyxat namuna, belgilab körsangiz böladi. Ilovada nusxalar yana yiğilib ketsa, Çinni xabar beradi. Buni özingiz yoqasiz.</p>
+        <p class="aside">Röyxat namuna, belgilab körsangiz böladi. Kalit, sozlama va agent xotirasi heç qaçon röyxatga kirmaydi. Iş nusxalari yana yiğilib ketsa, Çinni xabar beradi, buni özingiz yoqasiz.</p>
       </article>
 
       <article data-step="developer">
@@ -100,6 +123,42 @@
           <nav class="crumbs" data-crumbs aria-label="Papka yöli"></nav>
           <div data-rows></div>
         </div></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="history" id="tarix" data-step="history">
+    <div class="top">
+      <div class="words">
+        <h2>Diskni kim töldirdi?</h2>
+        <p>Har kun matoga bitta sarv bölib tuşadi: rangi kim joy olganini, böyi qança olganini bildiradi. Tepadan osilganlari böşagan joy. Töqilmagan iplar esa disk tölguniça qolgan kunlar.</p>
+      </div>
+      <div class="plate" aria-hidden="true"><canvas data-plate="history"></canvas></div>
+    </div>
+    <div class="cloth" id="cloth" tabindex="0" role="slider" aria-label="Diskning oxirgi kunlari" aria-valuemin="0" aria-valuemax="29" aria-valuenow="26">
+      <canvas aria-hidden="true"></canvas>
+      <p class="tag" data-tag></p>
+      <div class="dates" data-dates aria-hidden="true"></div>
+    </div>
+    <div class="story">
+      <p data-story>Seşanba kuni Xcode 14,2 GB qöşdi. Kuniga örtaça 2,5 GB qöşilyapti, şunday ketsa, disk 9 kundan keyin töladi.</p>
+      <ul data-owners></ul>
+    </div>
+  </section>
+
+  <section class="does">
+    <div class="pin" aria-hidden="true"><div><div class="plate"><canvas data-plate="freezer"></canvas></div></div></div>
+    <div class="steps">
+
+      <article data-step="freezer">
+        <div class="plate" aria-hidden="true"><canvas data-plate="freezer"></canvas></div>
+        <h2>Eski loyihalar muzda uxlaydi</h2>
+        <p>Öçirişga közingiz qiymaydigan loyihani Çinni bitta faylga siqib qöyadi, git tarixi va saqlanmagan işlari bilan birga. Kerak bölganda bir bosişda qaytadi.</p>
+        <div class="ice" id="ice">
+          <div class="block" data-is="frozen"><canvas aria-hidden="true"></canvas><b>sayt-2023</b><p>1,9 GB edi, muzda 640 MB</p><div><small>3 oydan beri muzda</small><button type="button">Qaytariş</button></div></div>
+          <div class="block" data-is="whole"><canvas aria-hidden="true"></canvas><b>diplom-dasturi</b><p>1,2 GB, 7 oydan beri tegilmagan</p><div><small>muzda ~410 MB</small><button type="button">Muzlatiş</button></div></div>
+        </div>
+        <p class="aside">Muzlatilgan fayl asli bilan baytma-bayt soliştiriladi, faqat hammasi mos kelsa, asli Savatga köçadi. Uni Çinnisiz ham oçsa böladi: Finderʼda ikki marta bosiş kifoya.</p>
       </article>
 
       <article data-step="large">
@@ -158,6 +217,23 @@
           </div>
         </div>
       </article>
+
+      <article data-step="assistant">
+        <div class="plate" aria-hidden="true"><canvas data-plate="assistant"></canvas></div>
+        <h2>Muammoni ayting, reja tuzadi</h2>
+        <p>AI yordamçi Çinni topgan narsalarga qarab reja tuzadi. Tanlaş ham, tasdiqlaş ham sizda qoladi.</p>
+        <div class="panel plan" id="plan">
+          <p class="line" data-line>Videoga 50 GB joy kerak</p>
+          <div data-answer>
+            <p class="told">Avval özi qayta yiğiladiganlarini olamiz. Eski videolarni ham körib çiqsangiz, 50 GB ga yetadi.</p>
+          </div>
+        </div>
+        <div class="try" data-asks>
+          <button type="button" aria-pressed="true" data-ask="room">Videoga 50 GB joy kerak</button>
+          <button type="button" aria-pressed="false" data-ask="slow">Mac nega sekin?</button>
+        </div>
+        <p class="aside">Sinov bosqiçida. Claude, OpenAI yoki Gemini kalitingiz kerak, u Macʼning Keychainʼida turadi. Yordamçiga faqat papka va ilova nomlari, hajmi va sanasi boradi. Yuborişdan oldin röyxatni körib, keraksizini olib taşlaysiz.</p>
+      </article>
     </div>
   </section>
 
@@ -177,6 +253,33 @@
         <img src="img/panel/home-light.webp" width="376" height="676" loading="lazy" alt="Menyu qatoridagi panel. Protsessor töla band: dokon-sayti loyihasi 10 ta yadrodan 3,6 tasini band qilgan. Pastda disk, xotira, protsessor, batareya, tarmoq va loyihalar.">
       </div>
       <p class="hint" data-tip>Kataklarni bosib köring</p>
+    </div>
+  </section>
+
+  <section class="living" id="lagan">
+    <div class="words">
+      <h2>Har bir Macʼning öz lagani</h2>
+      <p>12 milliondan ortiq naqşdan biri sizniki. U birinçi tozalaşda çang ostidan çiqadi va disk toza turgani sari gullaydi. Disk tölsa, çang bosib, gullari yumiladi.</p>
+      <button type="button" class="glaze" data-other>Boşqa lagan köriş</button>
+    </div>
+    <div class="vitrine">
+      <div class="plate"><canvas data-plate="home"></canvas></div>
+      <div class="grow" role="group" aria-label="Neça kundan beri toza">
+          <button type="button" aria-pressed="false"><svg viewBox="0 0 22 22" aria-hidden="true"><path transform="translate(11 15) rotate(0)" d="M0 0Q3.4 -3.2 0 -6.4-3.4 -3.2 0 0z"/></svg><b>Kurtak</b><small>bugun</small></button>
+          <button type="button" aria-pressed="false"><svg viewBox="0 0 22 22" aria-hidden="true"><path transform="translate(11 15) rotate(-23.63)" d="M0 0Q3.4 -3.5 0 -7-3.4 -3.5 0 0z"/><path transform="translate(11 15) rotate(23.63)" d="M0 0Q3.4 -3.5 0 -7-3.4 -3.5 0 0z"/></svg><b>Barg</b><small>1 kun</small></button>
+          <button type="button" aria-pressed="false"><svg viewBox="0 0 22 22" aria-hidden="true"><path transform="translate(11 15) rotate(-53.29)" d="M0 0Q3.4 -3.9 0 -7.8-3.4 -3.9 0 0z"/><path transform="translate(11 15) rotate(0)" d="M0 0Q3.4 -3.9 0 -7.8-3.4 -3.9 0 0z"/><path transform="translate(11 15) rotate(53.29)" d="M0 0Q3.4 -3.9 0 -7.8-3.4 -3.9 0 0z"/></svg><b>Ğunça</b><small>3 kun</small></button>
+          <button type="button" aria-pressed="false"><svg viewBox="0 0 22 22" aria-hidden="true"><path transform="translate(11 11) rotate(0)" d="M0 0Q3.4 -3.9 0 -7.8-3.4 -3.9 0 0z"/><path transform="translate(11 11) rotate(60)" d="M0 0Q3.4 -3.9 0 -7.8-3.4 -3.9 0 0z"/><path transform="translate(11 11) rotate(120)" d="M0 0Q3.4 -3.9 0 -7.8-3.4 -3.9 0 0z"/><path transform="translate(11 11) rotate(180)" d="M0 0Q3.4 -3.9 0 -7.8-3.4 -3.9 0 0z"/><path transform="translate(11 11) rotate(240)" d="M0 0Q3.4 -3.9 0 -7.8-3.4 -3.9 0 0z"/><path transform="translate(11 11) rotate(300)" d="M0 0Q3.4 -3.9 0 -7.8-3.4 -3.9 0 0z"/></svg><b>Gul</b><small>7 kun</small></button>
+          <button type="button" aria-pressed="true"><svg viewBox="0 0 22 22" aria-hidden="true"><path transform="translate(11 11) rotate(0)" d="M0 0Q3.4 -4.2 0 -8.4-3.4 -4.2 0 0z"/><path transform="translate(11 11) rotate(45)" d="M0 0Q3.4 -4.2 0 -8.4-3.4 -4.2 0 0z"/><path transform="translate(11 11) rotate(90)" d="M0 0Q3.4 -4.2 0 -8.4-3.4 -4.2 0 0z"/><path transform="translate(11 11) rotate(135)" d="M0 0Q3.4 -4.2 0 -8.4-3.4 -4.2 0 0z"/><path transform="translate(11 11) rotate(180)" d="M0 0Q3.4 -4.2 0 -8.4-3.4 -4.2 0 0z"/><path transform="translate(11 11) rotate(225)" d="M0 0Q3.4 -4.2 0 -8.4-3.4 -4.2 0 0z"/><path transform="translate(11 11) rotate(270)" d="M0 0Q3.4 -4.2 0 -8.4-3.4 -4.2 0 0z"/><path transform="translate(11 11) rotate(315)" d="M0 0Q3.4 -4.2 0 -8.4-3.4 -4.2 0 0z"/><circle cx="11" cy="11" r="2.6"/></svg><b>Zarhal</b><small>30 kun</small></button>
+      </div>
+    </div>
+    <div class="legend">
+      <h3 data-name aria-live="polite">Rişton anori</h3>
+      <ul data-rings>
+        <li><button type="button" aria-pressed="false"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="17"/><circle class="band" cx="18" cy="18" r="14.4" stroke-width="5.2"/></svg><span><b>Anor</b><small>Tökinlik belgisi</small></span></button></li>
+        <li><button type="button" aria-pressed="false"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="17"/><circle class="band" cx="18" cy="18" r="10.2" stroke-width="3.6"/></svg><span><b>Islimi</b><small>Uzluksiz ösadigan novda</small></span></button></li>
+        <li><button type="button" aria-pressed="false"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="17"/><circle class="band" cx="18" cy="18" r="3.6" stroke-width="7.2"/></svg><span><b>Yulduz</b><small>Kökdagi eng yoruğ nuqta</small></span></button></li>
+      </ul>
+      <p class="aside">Laganingizni rasm yoki qisqa video qilib döstlarga yuborasiz. Içida faqat lagan va uning nomi böladi.</p>
     </div>
   </section>
 
