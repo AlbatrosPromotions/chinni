@@ -53,8 +53,6 @@ final class HistoryModel {
         if laid != ribbon { ribbon = laid }
     }
 
-    func weave() { weaving += 1 }
-
     /// Reads the disk with one quiet thread while the known days stay in place.
     func refresh(_ work: @escaping @MainActor () async -> Void) {
         guard !isRefreshing else { return }
@@ -64,14 +62,9 @@ final class HistoryModel {
             isRefreshing = false
         }
     }
-    func stopRefreshing() { refreshing?.cancel() }
 
     // MARK: What the list shows
 
-    struct Row: Identifiable, Equatable {
-        var id: DiskOwner { sum.owner }
-        var sum: DiskSum
-    }
     var rows: [DiskSum] {
         let pages = picked.map { day in diary.pages.filter { $0.day == day } } ?? diary.pages(last: Ribbon.days, today: today)
         // What only moved back and forth by crumbs is not worth a line.

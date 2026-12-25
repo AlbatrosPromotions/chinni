@@ -3164,7 +3164,7 @@ Mayda narsalar
 Small things
 
 AI agentlar oçgan nusxalar
-Копии проектов, созданные AI-агентами
+Копии проектов, созданные ИИ-агентами
 Copies made by AI agents
 
 macOS xotiradan diskka köçirgan qism

@@ -11,12 +11,34 @@ import SwiftUI
         if let i = args.firstIndex(of: "--bar-art"), args.count > i + 1 { BarDebug.paint(to: URL(filePath: args[i + 1])); exit(0) }
         if args.contains("--copies") { countCopies() }
         if args.contains("--agents") { countAgents() }
+        if args.contains("--history") { readHistory() }
         if let i = args.firstIndex(of: "--naqsh"), args.count > i + 1 { drawPlates(to: URL(filePath: args[i + 1])); exit(0) }
         if let i = args.firstIndex(of: "--glyphs"), args.count > i + 1 { BarDebug.drawGlyphs(to: URL(filePath: args[i + 1])); exit(0) }
         if let i = args.firstIndex(of: "--card"), args.count > i + 1 { drawCard(to: URL(filePath: args[i + 1])) }
         guard let i = args.firstIndex(of: "--icon"), args.count > i + 1 else { return }
         drawIcon(to: URL(filePath: args[i + 1]))
         exit(0)
+    }
+
+    /// Reads the real disk and prints what the first page of the diary would say. Nothing is written, so the diary the person uses stays as it is.
+    private static func readHistory() -> Never {
+        TreeWalker.forbidCloudDownloads()
+        Task.detached {
+            let began = Date(), w = Workspace.live
+            guard let disk = DiskSpace.current(at: w.home) else { exit(1) }
+            let full = AppModel.hasFullAccess()
+            do {
+                let found = try await DiskMapScanner(w, fullAccess: full).read(since: DiskDiary().since(), disk: disk, isQuiet: false) { _ in }
+                var diary = DiskDiary()
+                diary.note(found.reading, arrivals: found.arrivals)
+                print("full access \(full), \(found.reading.roots.count) roots, \(found.arrivals.count) arrivals, \(Date().timeIntervalSince(began)) s")
+                print(diary.answer())
+                for s in DiskDiary.sums(diary.pages(last: 30)).prefix(20) { print("  \(HistoryText.name(s.owner)): \(HistoryText.added(s.added)), \(s.place ?? "")") }
+                for p in diary.pages(last: 30) { print("  \(HistoryText.name(p.day)): \(Format.size(p.added))  " + p.changes.prefix(3).map { "\(HistoryText.name($0.owner)) \(Format.size($0.bytes))" }.joined(separator: ", ")) }
+            } catch { print(error) }
+            exit(0)
+        }
+        dispatchMain()
     }
 
     /// Reads the real home folder for equal files and prints only how many and how long it took. Nothing is named, nothing is moved.
