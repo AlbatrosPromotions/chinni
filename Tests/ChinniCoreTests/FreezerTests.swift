@@ -383,7 +383,8 @@ extension Sandbox: @unchecked Sendable {
 
     @Test func leavesAloneWhatIsStillNeeded() async throws {
         let s = try Sandbox(), repo = try s.repository(), scanner = ProjectScanner(s.workspace)
-        #expect(scanner.obstacle(to: repo) == nil)
+        // Git and Spotlight may still be looking at something made a moment ago.
+        try s.freezer().waitUntilFree(repo)
 
         let sleeper = Process()
         sleeper.executableURL = URL(filePath: "/bin/sleep"); sleeper.arguments = ["30"]; sleeper.currentDirectoryURL = repo
