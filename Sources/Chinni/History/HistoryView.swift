@@ -35,6 +35,7 @@ struct HistoryView: View {
 }
 
 private struct HistoryHeader: View {
+    private static let height: CGFloat = 180
     @Environment(AppModel.self) private var app
 
     var body: some View {
@@ -73,6 +74,8 @@ private struct HistoryHeader: View {
         .padding(.top, 44)
         // Room for the plate resting in the corner.
         .padding(.trailing, 232)
+        // Even with short words the name of a day must stay clear of the plate's lower rim.
+        .frame(minHeight: Self.height, alignment: .top)
         .animation(.easeOut(duration: 0.2), value: h.isRefreshing)
     }
 
@@ -313,7 +316,7 @@ private struct HistoryRow: View {
     }
     private var detail: String {
         let when = model.picked == nil && sum.added > 0 && sum.owner != .small ? HistoryText.most(on: sum.peak) : nil
-        return [HistoryText.about(sum.owner) ?? sum.place, when].compactMap(\.self).joined(separator: ", ")
+        return [HistoryText.about(sum.owner) ?? (sum.place == "~" ? nil : sum.place), when].compactMap(\.self).joined(separator: ", ")
     }
 }
 
