@@ -1,6 +1,8 @@
 // Disk tarixi: ilovadagi abr matoning oʻzi (Sources/Chinni/History/RibbonShader.swift, WebGL2 da).
 // Har kun bitta sarv: rangi kim joy olganini, boʻyi qancha olganini bildiradi. Hali toʻqilmagan iplar disk toʻladigan kungacha.
 
+import { tr } from './words.js';
+
 const { abs, min, max, round, floor, exp } = Math;
 export const DAYS = 30, AHEAD = 9, MOST = 6, SIDE = 20, EDGE = 12, ABOVE = 34, BELOW = 34;
 const SECONDS = 2.3;
@@ -9,13 +11,13 @@ const SECONDS = 2.3;
 export const OWNERS = {
   xcode:     ['Xcode', '~/Library/Developer/Xcode', [0.122, 0.310, 0.690]],
   films:     ['Movies', '~/Movies', [0.710, 0.416, 0.078]],
-  worktrees: ['Worktreeʼlar', '~/Projects/dokon/.claude/worktrees', [0.000, 0.537, 0.482]],
-  photos:    ['Fotolar', '~/Pictures/Photos Library', [0.722, 0.235, 0.149]],
+  worktrees: [tr('Worktreeʼlar'), tr('~/Projects/dokon/.claude/worktrees'), [0.000, 0.537, 0.482]],
+  photos:    [tr('Fotolar'), '~/Pictures/Photos Library', [0.722, 0.235, 0.149]],
   docker:    ['Docker', '~/Library/Containers/com.docker.docker', [0.478, 0.310, 0.690]],
   loads:     ['Downloads', '~/Downloads', [0.310, 0.490, 0.165]],
   figma:     ['Figma', '~/Library/Application Support/Figma', [0.345, 0.420, 0.515]],
   claude:    ['Claude', '~/.claude/projects', [0.560, 0.440, 0.390]],
-  rest:      ['macOS va mayda narsalar', '', [0.700, 0.675, 0.630]],
+  rest:      [tr('macOS va mayda narsalar'), '', [0.700, 0.675, 0.630]],
 };
 const NAMES = Object.keys(OWNERS);
 

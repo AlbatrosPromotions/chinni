@@ -1,6 +1,8 @@
 // Har Macʼning oʻz naqshi: Sources/Chinni/Plate/NaqshPainter.swift ning nusxasi. Oʻsha tanlov bilan oʻsha naqsh chiqadi.
 // Naqsh kanvaslarga chiziladi (qizil, yashil, koʻk kanal = uch boʻyoq), sir va yorugʻlikni plate.js beradi.
 
+import { tr } from './words.js';
+
 const SCHOOLS = ['rishton', 'gijduvon', 'xorazm', 'shahrisabz'];
 const RIMS = ['anor', 'bodom', 'qalampir', 'lola', 'qochqor', 'atirgul', 'paxta'];
 const WALLS = ['islimi', 'ilon', 'zanjira', 'tolqin', 'marjon', 'panjara'];
@@ -20,11 +22,11 @@ const COLORS = {
   shahrisabz: [[[0.500, 0.085, 0.070], [0.100, 0.280, 0.500], [0.870, 0.570, 0.120], CREAM], [[0.340, 0.060, 0.095], [0.720, 0.230, 0.100], [0.890, 0.630, 0.170], MILK]],
 };
 const WORDS = {
-  rishton: 'Rişton', gijduvon: 'Ğijduvon', xorazm: 'Xorazm', shahrisabz: 'Şahrisabz',
-  anor: ['anori', 'Anor', 'Tökinlik belgisi'], bodom: ['bodomi', 'Bodom', 'Uzoq umr va salomatlik'], qalampir: ['qalampiri', 'Qalampir', 'Yomonlikdan asraydi'],
-  lola: ['lolasi', 'Lola', 'Poklik belgisi'], qochqor: ['qöçqorağı', 'Qöçqorak', 'Kuç va jasorat'], atirgul: ['atirguli', 'Atirgul', 'Tinçlik va gözallik'], paxta: ['paxtasi', 'Paxta', 'Özbek çinnisining taniş guli'],
-  islimi: ['Islimi', 'Uzluksiz ösadigan novda'], ilon: ['Ilon izi', 'Yomon közdan asraydi'], zanjira: ['Zanjira', 'Bir-biriga örilgan halqalar'], tolqin: ['Tölqin', 'Aylanib oqadigan suv'], marjon: ['Marjon', 'Ipga tizilgan munçoq'], panjara: ['Panjara', 'Ganç derazalardagi töqima'],
-  girih: ['Girih', 'Boşi ham, oxiri ham yöq tugun'], gulbarg: ['Gulbarg', 'Bir-birini quçgan doiralar'], quyosh: ['Quyoş', 'Ortadan taralgan nurlar'], mehrob: ['Mehrob', 'Aylana turgan ravoqlar'], kosagul: ['Kosagul', 'Qatma-qat oçilgan gul'], yulduz: ['Yulduz', 'Kökdagi eng yoruğ nuqta'],
+  rishton: tr('Rişton'), gijduvon: tr('Ğijduvon'), xorazm: tr('Xorazm'), shahrisabz: tr('Şahrisabz'),
+  anor: [tr('anori'), tr('Anor'), tr('Tökinlik belgisi')], bodom: [tr('bodomi'), tr('Bodom'), tr('Uzoq umr va salomatlik')], qalampir: [tr('qalampiri'), tr('Qalampir'), tr('Yomonlikdan asraydi')],
+  lola: [tr('lolasi'), tr('Lola'), tr('Poklik belgisi')], qochqor: [tr('qöçqoragi'), tr('Qöçqorak'), tr('Kuç va jasorat')], atirgul: [tr('atirguli'), tr('Atirgul'), tr('Tinçlik va gözallik')], paxta: [tr('paxtasi'), tr('Paxta'), tr('Özbek çinnisining taniş guli')],
+  islimi: [tr('Islimi'), tr('Uzluksiz ösadigan novda')], ilon: [tr('Ilon izi'), tr('Yomon közdan asraydi')], zanjira: [tr('Zanjira'), tr('Bir-biriga örilgan halqalar')], tolqin: [tr('Tölqin'), tr('Aylanib oqadigan suv')], marjon: [tr('Marjon'), tr('Ipga tizilgan munçoq')], panjara: [tr('Panjara'), tr('Ganç derazalardagi töqima')],
+  girih: [tr('Girih'), tr('Boşi ham, oxiri ham yöq tugun')], gulbarg: [tr('Gulbarg'), tr('Bir-birini quçgan doiralar')], quyosh: [tr('Quyoş'), tr('Ortadan taralgan nurlar')], mehrob: [tr('Mehrob'), tr('Aylana turgan ravoqlar')], kosagul: [tr('Kosagul'), tr('Qatma-qat oçilgan gul')], yulduz: [tr('Yulduz'), tr('Kökdagi eng yoruğ nuqta')],
 };
 
 /** Ilova belgisidagi lagan. */

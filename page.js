@@ -1,8 +1,9 @@
 import { openStage } from './plate.js';
-import { DiskPlate, sample, gigabytes, share as part, canOpen } from './map.js';
+import { DiskPlate, sample, said, share as part, canOpen } from './map.js';
 import { RISHTON, another, nameOf, ownStyle, ringsOf } from './naqsh.js';
 import { cardFrost } from './frost.js';
 import { Ribbon, OWNERS, AHEAD, DAYS, month, peak, rows as owners } from './ribbon.js';
+import { lang, size, tr } from './words.js';
 
 const root = document.documentElement, $ = (s, at = document) => at.querySelector(s), $$ = (s, at = document) => [...at.querySelectorAll(s)];
 const media = q => matchMedia(q), make = (tag, props, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
@@ -11,7 +12,7 @@ const stage = openStage();
 if (stage) root.classList.add('live');
 /** Sahna kerak boʻlganda bir marta boshlanadi. */
 const once = (at, threshold, act, rootMargin = '0px') => { const o = new IntersectionObserver(seen => { if (seen.some(e => e.isIntersecting)) { o.disconnect(); act(); } }, { threshold, rootMargin }); o.observe(at); };
-const themed = [];
+const themed = [], picture = name => new URL(`img/${name}`, import.meta.url).href;
 
 // MARK: Kun va tun
 
@@ -32,13 +33,13 @@ const notes = text => $$('[data-note]').forEach(n => { n.textContent = text; });
 if (!isMac && touch) {
   $$('[data-download]').forEach(a => { a.hidden = true; });
   $$('[data-share]').forEach(b => { b.hidden = false; b.addEventListener('click', share); });
-  notes('Çinni Macʼda işlaydi. Havolani özingizga yuborib, Macʼda oçing.');
-} else if (!isMac) notes('Faqat Mac uçun: macOS 15 va undan yangi');
+  notes(tr('Çinni Macʼda işlaydi. Havolani özingizga yuborib, Macʼda oçing.'));
+} else if (!isMac) notes(tr('Faqat Mac uçun: macOS 15 va undan yangi'));
 
 async function share() {
   const url = location.origin + location.pathname;
   try { await navigator.share({ title: 'Çinni', url }); return; } catch (e) { if (e.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(url); notes('Havola nusxalandi. Uni Macʼda oçing.'); } catch { notes(`Macʼda şu manzilni oçing: ${url}`); }
+  try { await navigator.clipboard.writeText(url); notes(tr('Havola nusxalandi. Uni Macʼda oçing.')); } catch { notes(tr('Macʼda şu manzilni oçing: %@', url)); }
 }
 
 // MARK: Laganlar
@@ -47,11 +48,11 @@ const plates = new Map();
 if (stage) for (const c of $$('[data-plate]')) plates.set(c, stage.add(c, { style: c.dataset.plate, dark: 'dark' in c.dataset ? true : null, wipe: !!c.closest('.dish') }));
 const plateIn = at => plates.get($('canvas', at));
 // Lagan chizilmaydigan brauzerda oʻrniga surati turadi.
-if (!stage) for (const c of $$('.vitrine canvas, .last canvas')) c.before(Object.assign(new Image(1100, 1100), { src: 'img/gul.webp', alt: '' }));
+if (!stage) for (const c of $$('.vitrine canvas, .last canvas')) c.before(Object.assign(new Image(1100, 1100), { src: picture('gul.webp'), alt: '' }));
 
 $$('[data-download]').forEach(a => a.addEventListener('click', () => {
   plateIn($('#dish'))?.sweepClean(0, 1.6);
-  if (isMac) notes('Yuklanmoqda. Zipni oçib, Çinniʼni Applications papkasiga olib öting.');
+  if (isMac) notes(tr('Yuklanmoqda. Zipni oçib, Çinniʼni Applications papkasiga olib öting.'));
 }));
 
 // Koʻzga koʻringan lagan pointer yoki siljishga qarab ozgina ogʻadi, siri yaltiraydi.
@@ -77,7 +78,7 @@ const hero = plateIn($('#dish')), hint = $('[data-hint]');
 if (hero) {
   const box = $('#dish .plate');
   let from = null, touched = false, done = false;
-  hint.textContent = touch ? 'Barmoğingiz bilan artib köring' : 'Siçqonça bilan artib köring';
+  hint.textContent = touch ? tr('Barmoğingiz bilan artib köring') : tr('Siçqonça bilan artib köring');
   const at = (x, y) => { const b = box.getBoundingClientRect(); return [(x - b.left) / b.width * 2 - 1, 1 - (y - b.top) / b.height * 2]; };
   const rub = (x, y, width) => {
     const to = at(x, y);
@@ -91,7 +92,7 @@ if (hero) {
     from = to;
   };
   hero.grow(0.3, true);
-  hero.onclean = () => { done = true; hero.grow(1); hint.textContent = 'Çinnidek toza. Disk şunday tursa, naqşi gullaydi'; };
+  hero.onclean = () => { done = true; hero.grow(1); hint.textContent = tr('Çinnidek toza. Disk şunday tursa, naqşi gullaydi'); };
   box.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') rub(e.clientX, e.clientY, 0.21); });
   box.addEventListener('pointerleave', () => { from = null; });
   // Yuqoriga-pastga siljitish sahifaniki boʻlib qoladi, yonga surish artadi.
@@ -149,7 +150,7 @@ if (stage) {
 // Namuna roʻyxat: belgilanadi, tozalanadi, joyiga qaytadi.
 {
   const demo = $('#demo'), rows = $$('.row:enabled', demo), sum = $('[data-sum]', demo), count = $('[data-count]', demo), clean = $('[data-clean]', demo);
-  const gb = mb => `${(mb / 1000).toFixed(1).replace('.', ',')} GB`, tabs = $$('[data-tab]', demo);
+  const gb = mb => size((mb / 1000).toFixed(1)), tabs = $$('[data-tab]', demo);
   tabs.forEach(t => t.addEventListener('click', () => {
     tabs.forEach(o => o.setAttribute('aria-pressed', o === t));
     $$('[data-of]', demo).forEach(b => { b.hidden = b.dataset.of !== t.dataset.tab; });
@@ -158,8 +159,8 @@ if (stage) {
   const total = () => gb(picked().reduce((n, r) => n + +r.dataset.mb, 0));
   const show = () => {
     const n = picked().length;
-    sum.textContent = n ? `${total()} tanlandi` : 'Heç narsa tanlanmagan';
-    count.textContent = n ? `${n} ta, avval Savatga köçadi` : 'Belgilab köring';
+    sum.textContent = n ? tr('%@ tanlandi', total()) : tr('Heç narsa tanlanmagan');
+    count.textContent = n ? tr('%@ ta, avval Savatga köçadi', n) : tr('Belgilab köring');
     clean.disabled = !n;
   };
   rows.forEach(r => r.addEventListener('click', () => {
@@ -170,13 +171,13 @@ if (stage) {
   clean.addEventListener('click', () => {
     cleaned = !cleaned;
     if (cleaned) {
-      sum.textContent = `${total()} Savatga köçirildi`; count.textContent = 'Joy Savatdan öçirilgaç böşaydi';
+      sum.textContent = tr('%@ Savatga köçirildi', total()); count.textContent = tr('Joy Savatdan öçirilgaç böşaydi');
       picked().forEach(r => r.classList.add('gone'));
-      clean.textContent = 'Qaytariş';
+      clean.textContent = tr('Qaytariş');
       if (current === 'worktrees') pin?.sweepClean();
     } else {
       rows.forEach(r => r.classList.remove('gone'));
-      clean.textContent = 'Tozalaş';
+      clean.textContent = tr('Tozalaş');
       show();
       if (current === 'worktrees') pin?.soil();
     }
@@ -187,12 +188,11 @@ if (stage) {
 
 {
   const box = $('#folders'), rows = $('[data-rows]', box), crumbs = $('[data-crumbs]', box), LONGEST = 7;
-  const size = n => { const [v, unit] = gigabytes(n); return `${String(v).replace('.', ',')} ${unit}`; };
   const repaint = () => { if (stage) { for (const p of stage.plates) if (p.scene === disk) p.dirty = true; stage.wake(); } };
   const light = id => { if (disk.light(id)) { for (const r of rows.children) r.classList.toggle('lit', +r.dataset.id === id); repaint(); } };
   const row = (node, whole) => {
     const opens = canOpen(node), r = make(opens ? 'button' : 'div', { className: `folder${opens ? ' opens' : ''}` },
-      make('i', {}), make('span', { textContent: node.name }), make('small', { textContent: part(node.size, whole) }), make('em', { textContent: size(node.size) }));
+      make('i', {}), make('span', { textContent: node.name }), make('small', { textContent: part(node.size, whole) }), make('em', { textContent: said(node.size) }));
     r.dataset.id = node.id;
     r.firstChild.style.setProperty('--tile', disk.color(node).map(v => Math.round(v * 255)).join(' '));
     if (opens) { r.type = 'button'; r.addEventListener('click', () => { disk.open(node, still.matches); rows.firstChild.focus({ preventScroll: true }); }); }
@@ -203,7 +203,7 @@ if (stage) {
   const show = () => {
     const { focus, path } = disk, all = focus.children, shown = all.length > LONGEST ? all.slice(0, LONGEST - 1) : all, rest = all.slice(shown.length);
     rows.replaceChildren(...shown.map(n => row(n, focus.size)));
-    if (rest.length) rows.append(row({ id: -1, name: `Yana ${rest.length} ta`, children: [], size: rest.reduce((n, c) => n + c.size, 0) }, focus.size));
+    if (rest.length) rows.append(row({ id: -1, name: tr('Yana %@ ta', rest.length), children: [], size: rest.reduce((n, c) => n + c.size, 0) }, focus.size));
     [...rows.children].forEach((r, i) => { r.style.animationDelay = `${i * 0.025}s`; });
     crumbs.replaceChildren(...path.map((n, i) => {
       const b = make('button', { type: 'button', textContent: n.name, disabled: i === path.length - 1 });
@@ -234,7 +234,7 @@ if (stage) {
   const copies = $$('#same button');
   copies.forEach(b => b.addEventListener('click', () => copies.forEach(c => {
     c.setAttribute('aria-pressed', c === b);
-    $('small', c).textContent = c === b ? 'joyida qoladi' : 'şunisi qolsin';
+    $('small', c).textContent = c === b ? tr('joyida qoladi') : tr('şunisi qolsin');
   })));
 }
 
@@ -243,14 +243,14 @@ if (stage) {
 {
   const box = $('#popover'), tip = $('[data-tip]'), W = 376, H = 676;
   // Bosiladigan joylar: nomi, qaysi sahifa, chap, tepa, eni, boʻyi.
-  const SPOTS = [['Loyihalarni köriş', 'work', 22, 142, 111, 26], ['Disk', 'disk', 0, 200, 188, 97], ['Xotira', 'memory', 188, 200, 188, 97], ['Protsessor', 'processor', 0, 297, 188, 97], ['Batareya', 'battery', 188, 297, 188, 97],
-    ['Tarmoq', 'network', 0, 394, 188, 97], ['Loyihalar', 'work', 188, 394, 188, 97], ['Uxlatmayotganlar', 'awake', 0, 498, 376, 31], ['Oçiq portlar', 'work', 0, 529, 376, 31], ['Ulangan qurilmalar', 'gadgets', 0, 560, 376, 31]];
+  const SPOTS = [[tr('Loyihalarni köriş'), 'work', ...{ uz: [22, 142, 111, 26], ru: [22, 132, 145, 26], en: [22, 142, 92, 26] }[lang]], [tr('Disk'), 'disk', 0, 200, 188, 97], [tr('Xotira'), 'memory', 188, 200, 188, 97], [tr('Protsessor'), 'processor', 0, 297, 188, 97], [tr('Batareya'), 'battery', 188, 297, 188, 97],
+    [tr('Tarmoq'), 'network', 0, 394, 188, 97], [tr('Loyihalar'), 'work', 188, 394, 188, 97], [tr('Uxlatmayotganlar'), 'awake', 0, 498, 376, 31], [tr('Oçiq portlar'), 'work', 0, 529, 376, 31], [tr('Ulangan qurilmalar'), 'gadgets', 0, 560, 376, 31]];
   const TOLD = {
-    disk: 'Disk: 78 GB böş. Kuniga örtaça 4,1 GB qöşilyapti, şunday ketsa 2 haftada töladi.', memory: 'Xotira: 13,6 GB band. Pastda eng köp olgan ilovalar.', processor: 'Protsessor: 92% band, çip harorati 78 daraja. Pastda eng köp işlatayotgan ilovalar.',
-    battery: 'Batareya: 73%, yana 5 soat 12 daqiqa. Siğimi yangisiga nisbatan 91%.', network: 'Tarmoq: tezlik, Wi-Fi himoyasi va internet tezligini ölçaş tugmasi.', work: 'Loyihalar: har biri qança xotira olgani va oçiq portlar. 5173-port 3 kundan beri bekor, uni töxtatiş tugmasi bor.',
-    awake: 'Uxlatmayotganlar: Macʼni 1 yoki 4 soat uxlatmay turiş mumkin.', gadgets: 'Ulangan qurilmalar: AirPods, siçqonça va taşqi disk.',
+    disk: tr('Disk: 78 GB böş. Kuniga örtaça 4,1 GB qöşilyapti, şunday ketsa 2 haftada töladi.'), memory: tr('Xotira: 13,6 GB band. Pastda eng köp olgan ilovalar.'), processor: tr('Protsessor: 92% band, çip harorati 78 daraja. Pastda eng köp işlatayotgan ilovalar.'),
+    battery: tr('Batareya: 73%, yana 5 soat 12 daqiqa. Siğimi yangisiga nisbatan 91%.'), network: tr('Tarmoq: tezlik, Wi-Fi himoyasi va internet tezligini ölçaş tugmasi.'), work: tr('Loyihalar: har biri qança xotira olgani va oçiq portlar. 5173-port 3 kundan beri bekor, uni töxtatiş tugmasi bor.'),
+    awake: tr('Uxlatmayotganlar: Macʼni 1 yoki 4 soat uxlatmay turiş mumkin.'), gadgets: tr('Ulangan qurilmalar: AirPods, siçqonça va taşqi disk.'),
   };
-  const src = page => `img/panel/${page}-${root.classList.contains('dark-room') ? 'dark' : 'light'}.webp`;
+  const src = page => picture(`panel/${lang === 'uz' ? '' : `${lang}/`}${page}-${root.classList.contains('dark-room') ? 'dark' : 'light'}.webp`);
   const at = (e, [x, y, w, h]) => Object.assign(e.style, { left: `${x / W * 100}%`, top: `${y / H * 100}%`, width: `${w / W * 100}%`, height: `${h / H * 100}%` });
   const button = (name, rect, act) => { const b = Object.assign(document.createElement('button'), { type: 'button', onclick: act }); b.setAttribute('aria-label', name); at(b, rect); return b; };
   const home = $('img', box);
@@ -271,7 +271,7 @@ if (stage) {
     sheet = Object.assign(document.createElement('div'), { className: 'sheet' });
     const img = Object.assign(new Image(W, H), { src: src(page), alt: TOLD[page] });
     img.dataset.page = page;
-    const close = button('Orqaga', [6, 8, 40, 40], async () => { close.disabled = true; await unfold(rect, true).finished; sheet.remove(); sheet = null; spots.forEach(s => { s.inert = false; }); from.focus({ preventScroll: true }); });
+    const close = button(tr('Orqaga'), [6, 8, 40, 40], async () => { close.disabled = true; await unfold(rect, true).finished; sheet.remove(); sheet = null; spots.forEach(s => { s.inert = false; }); from.focus({ preventScroll: true }); });
     sheet.append(img, close);
     sheet.addEventListener('keydown', e => { if (e.key === 'Escape') close.click(); });
     box.append(sheet);
@@ -312,8 +312,10 @@ if (stage) {
 {
   const box = $('#cloth'), tag = $('[data-tag]'), dates = $('[data-dates]'), list = $('[data-owners]'), story = $('[data-story]');
   const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'], WEEK = ['yakşanba', 'duşanba', 'seşanba', 'çorşanba', 'payşanba', 'juma', 'şanba'];
-  const day = back => { const d = new Date(); d.setDate(d.getDate() - back); return d; }, short = back => { const d = day(back); return `${d.getDate()}-${MONTHS[d.getMonth()]}`; };
-  const big = t => t[0].toUpperCase() + t.slice(1), gb = v => `${v.toFixed(1).replace('.', ',')} GB`, name = back => back ? `${WEEK[day(back).getDay()]}, ${short(back)}` : `bugun, ${short(0)}`;
+  const ON = [tr('Yakşanba kuni'), tr('Duşanba kuni'), tr('Seşanba kuni'), tr('Çorşanba kuni'), tr('Payşanba kuni'), tr('Juma kuni'), tr('Şanba kuni')];
+  const intl = (d, ask) => new Intl.DateTimeFormat(lang === 'ru' ? 'ru' : 'en-GB', ask).format(d);
+  const day = back => { const d = new Date(); d.setDate(d.getDate() - back); return d; }, short = back => { const d = day(back); return lang === 'uz' ? `${d.getDate()}-${MONTHS[d.getMonth()]}` : intl(d, { day: 'numeric', month: 'long' }); }, week = back => lang === 'uz' ? WEEK[day(back).getDay()] : intl(day(back), { weekday: 'long' });
+  const gb = v => size(v.toFixed(1)), name = back => back ? `${week(back)}, ${short(back)}` : tr('bugun, %@', short(0));
   let cloth = null, picked = null, held = null;
   try { cloth = new Ribbon($('canvas', box)); } catch (e) { box.hidden = true; console.warn('Mato çizilmadi:', e.message); }
 
@@ -322,14 +324,14 @@ if (stage) {
   const fill = () => {
     const all = owners(picked === null ? month : [cloth.shown[picked]]).slice(0, 8);
     list.replaceChildren(...(all.length ? all.map(r => {
-      const [title, where, color] = OWNERS[r.who], li = make('li', {}, make('i', {}), make('span', {}, make('b', { textContent: title }), make('small', { textContent: where || 'Yangilanişlar va vaqtinçalik fayllar' })), make('em', { className: r.added ? '' : 'away', textContent: r.added ? `+${gb(r.added)}` : `−${gb(r.removed)}` }));
+      const [title, where, color] = OWNERS[r.who], li = make('li', {}, make('i', {}), make('span', {}, make('b', { textContent: title }), make('small', { textContent: where || tr('Yangilanişlar va vaqtinçalik fayllar') })), make('em', { className: r.added ? '' : 'away', textContent: r.added ? `+${gb(r.added)}` : `−${gb(r.removed)}` }));
       li.firstChild.style.setProperty('--tile', color.map(v => Math.round(v * 255)).join(' '));
       li.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') cloth?.show(r.who); });
       li.addEventListener('pointerleave', () => cloth?.show(null));
       return li;
-    }) : [make('li', { textContent: 'Bu kuni sezilarli özgariş bölmagan' })]));
+    }) : [make('li', { textContent: tr('Bu kuni sezilarli özgariş bölmagan') })]));
   };
-  const first = `${big(WEEK[day(peak.back).getDay()])} kuni Xcode 14,2\u00a0GB qöşdi. Kuniga örtaça 2,5\u00a0GB qöşilyapti, şunday ketsa, disk ${AHEAD}\u00a0kundan keyin töladi.`;
+  const first = tr('%@ Xcode 14,2 GB qöşdi. Kuniga örtaça 2,5 GB qöşilyapti, şunday ketsa, disk %@ kundan keyin töladi.', ON[day(peak.back).getDay()], AHEAD).replace(/(\d) /g, '$1\u00a0');
   const show = i => {
     if (i === picked) return;
     picked = i;
@@ -344,8 +346,10 @@ if (stage) {
     const lay = cloth.onmeasure = () => {
       const last = cloth.days - 1;
       const marks = cloth.shown.map((d, i) => [d.back, i]).filter(([back, i]) => day(back).getDay() === 1 && i > 0 && i < last - 2).map(([back, i]) => [make('span', { textContent: short(back) }), cloth.x(i)]);
-      marks.push([make('span', { className: 'now', textContent: 'bugun' }), cloth.x(last)], [make('span', { className: 'end', textContent: `${short(-AHEAD)}, ${cloth.width < 520 ? 'töla' : 'disk töladi'}` }), cloth.beam]);
+      marks.push([make('span', { className: 'now', textContent: tr('bugun') }), cloth.x(last)], [make('span', { className: 'end', textContent: cloth.width < 520 ? tr('%@, töla', short(-AHEAD)) : tr('%@, disk töladi', short(-AHEAD)) }), cloth.beam]);
       dates.replaceChildren(...marks.map(m => m[0])); marks.forEach(m => place(...m));
+      // Bir-biriga tegadigan sana yozilmaydi: «bugun» va «töladi» muhimroq.
+      let edge = Infinity; for (const [e] of [...marks].reverse()) { const r = e.getBoundingClientRect(); if (r.right > edge - 10) e.remove(); else edge = r.left; }
       place(tag, cloth.x(picked ?? cloth.shown.indexOf(peak)));
     };
     say(peak); lay();
@@ -375,7 +379,7 @@ if (stage) {
   const W = 262, wait = ms => new Promise(r => setTimeout(r, still.matches ? 0 : ms));
   const ices = $$('#ice .block').map((block, n) => {
     const canvas = $('canvas', block), c = canvas.getContext('2d'), text = $('p', block), foot = $('div', block), small = $('small', foot), button = $('button', foot);
-    const told = n ? { whole: ['1,2 GB, 7 oydan beri tegilmagan', 'muzda ~410 MB'], frozen: ['1,2 GB edi, muzda 410 MB', 'Muzda: bugun'] } : { whole: ['Joyiga qaytdi: ~/Projects', 'muzda ~640 MB'], frozen: ['1,9 GB edi, muzda 640 MB', '3 oydan beri muzda'] };
+    const told = n ? { whole: [tr('1,2 GB, 7 oydan beri tegilmagan'), tr('muzda ~410 MB')], frozen: [tr('1,2 GB edi, muzda 410 MB'), tr('Muzda: bugun')] } : { whole: [tr('Joyiga qaytdi: ~/Projects'), tr('muzda ~640 MB')], frozen: [tr('1,9 GB edi, muzda 640 MB'), tr('3 oydan beri muzda')] };
     let needles = null, grown = block.dataset.is === 'frozen' ? 1 : 0, goal = grown, warm = 0, warmGoal = 0, at = [0, 0], frame = 0, last = 0, drops = 0;
     const draw = () => {
       const w = block.clientWidth, h = block.clientHeight, k = Math.min(devicePixelRatio || 1, 2);
@@ -423,7 +427,7 @@ if (stage) {
       frame = grown !== goal || Math.abs(warm - warmGoal) > 0.01 ? requestAnimationFrame(tick) : (last = 0);
     };
     const wake = () => { if (still.matches) { grown = goal; draw(); } else frame ||= requestAnimationFrame(tick); };
-    const say = is => { [text.textContent, small.textContent] = told[is]; button.textContent = is === 'whole' ? 'Muzlatiş' : 'Qaytariş'; foot.replaceChildren(small, button); };
+    const say = is => { [text.textContent, small.textContent] = told[is]; button.textContent = is === 'whole' ? tr('Muzlatiş') : tr('Qaytariş'); foot.replaceChildren(small, button); };
     const busy = async stages => {
       const words = make('small', {}), bar = make('i', {}), meter = make('span', { className: 'meter' }, bar), had = document.activeElement === button;
       foot.replaceChildren(make('div', { style: 'flex: 1; display: grid; gap: 8px' }, words, meter));
@@ -434,12 +438,12 @@ if (stage) {
     button.addEventListener('click', async () => {
       const freezes = block.dataset.is === 'whole', plate = plateOf('freezer');
       if (freezes) {
-        const back = await busy([['Siqilmoqda, asliga hali tegilmadi', 0.6, 1500], ['Asli bilan soliştirilmoqda', 1, 1100]]);
+        const back = await busy([[tr('Siqilmoqda, asliga hali tegilmadi'), 0.6, 1500], [tr('Asli bilan soliştirilmoqda'), 1, 1100]]);
         block.dataset.is = 'frozen'; goal = 1; plate?.freeze(true);
         say('frozen'); back();
       } else {
         block.dataset.is = 'melting'; goal = 0; plate?.freeze(false); wake();
-        const back = await busy([['Eritilmoqda', 1, 1900]]);
+        const back = await busy([[tr('Eritilmoqda'), 1, 1900]]);
         block.dataset.is = 'whole'; say('whole'); back();
       }
       wake();
@@ -456,14 +460,14 @@ if (stage) {
 
 {
   const box = $('#plan'), line = $('[data-line]', box), answer = $('[data-answer]', box), asks = $$('[data-ask]');
-  const FREE = 21.4, GOAL = 50, gb = v => `${v.toFixed(1).replace('.', ',')} GB`;
+  const FREE = 21.4, GOAL = 50, gb = v => size(v.toFixed(1));
   const PLANS = {
-    room: { told: 'Avval özi qayta yiğiladiganlarini olamiz. Eski videolarni ham körib çiqsangiz, 50 GB ga yetadi.', goal: true, steps: [
-      ['Qayta yiğiladigan keşlarni tozalaş', 'Ilovalar kerak bölsa ularni özi qayta yaratadi', 14.6, true], ['Tugagan iş nusxalarini oliş', 'Ikki oydan beri tegilmagan, işi serverda turibdi', 7.2, true],
-      ['Eski katta videolarni köriş', 'Uzoq vaqt oçilmagan. Kerakli bölsa, taşqi diskka köçiring', 11.3, false]] },
-    slow: { told: 'Xotira toraygan, şuning uçun Mac uni diskka köçirib işlayapti. Bir ilovani yopib, unutilgan serverni töxtatsangiz, yengillaşadi.', steps: [
-      ['Eng köp xotira olgan ilovani yopiş', 'Safari oçiq sahifalarini keyin tiklaydi', '3,1 GB', true], ['Unutilgan serverni töxtatiş', '5173-portga uç kundan beri heç kim ulanmagan', '640 MB', true],
-      ['Kun oxirida Macʼni qayta yoqiş', 'Diskka köçirilgan xotira şunda butunlay böşaydi', '', false]] },
+    room: { told: tr('Avval özi qayta yiğiladiganlarini olamiz. Eski videolarni ham körib çiqsangiz, 50 GB ga yetadi.'), goal: true, steps: [
+      [tr('Qayta yiğiladigan keşlarni tozalaş'), tr('Ilovalar kerak bölsa ularni özi qayta yaratadi'), 14.6, true], [tr('Tugagan iş nusxalarini oliş'), tr('Ikki oydan beri tegilmagan, işi serverda turibdi'), 7.2, true],
+      [tr('Eski katta videolarni köriş'), tr('Uzoq vaqt oçilmagan. Kerakli bölsa, taşqi diskka köçiring'), 11.3, false]] },
+    slow: { told: tr('Xotira toraygan, şuning uçun Mac uni diskka köçirib işlayapti. Bir ilovani yopib, unutilgan serverni töxtatsangiz, yengillaşadi.'), steps: [
+      [tr('Eng köp xotira olgan ilovani yopiş'), tr('Safari oçiq sahifalarini keyin tiklaydi'), size(3.1), true], [tr('Unutilgan serverni töxtatiş'), tr('5173-portga uç kundan beri heç kim ulanmagan'), size(640, 'MB'), true],
+      [tr('Kun oxirida Macʼni qayta yoqiş'), tr('Diskka köçirilgan xotira şunda butunlay böşaydi'), '', false]] },
   };
   let timer = 0;
   const plan = key => {
@@ -474,12 +478,12 @@ if (stage) {
       b.addEventListener('click', () => { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); count(); });
       return b;
     });
-    const bar = make('i', {}), left = make('b', {}), foot = make('div', { className: 'goal' }, make('span', { className: 'meter' }, bar), make('p', { ariaLive: 'polite' }, make('span', { textContent: `Hozir ${gb(FREE)} böş, maqsad ${GOAL} GB` }), left));
+    const bar = make('i', {}), left = make('b', {}), foot = make('div', { className: 'goal' }, make('span', { className: 'meter' }, bar), make('p', { ariaLive: 'polite' }, make('span', { textContent: tr('Hozir %@ böş, maqsad %@', gb(FREE), size(GOAL)) }), left));
     const count = () => {
       if (!goal) return;
       const free = rows.reduce((n, r, i) => n + (r.getAttribute('aria-pressed') === 'true' ? all[i][2] : 0), FREE), met = free >= GOAL;
       bar.style.setProperty('--part', Math.min(1, free / GOAL)); foot.classList.toggle('met', met);
-      left.textContent = met ? 'Maqsadga yetadi' : `Yana ${gb(GOAL - free)} kerak`;
+      left.textContent = met ? tr('Maqsadga yetadi') : tr('Yana %@ kerak', gb(GOAL - free));
     };
     answer.replaceChildren(make('p', { className: 'told', textContent: told }), ...rows, ...(goal ? [foot] : []));
     [...answer.children].forEach((e, i) => { e.style.animationDelay = `${i * 0.09}s`; });

@@ -1,6 +1,8 @@
 // Disk xaritasi: ilovadagi MapModel.swift, MapPaint.swift va MapView.swift ning qisqa nusxasi. Papkalar uydirma.
 // Burchaklar aylananing ulushi, tepadan soat yoʻnalishida. Radiuslar lagan radiusining ulushi.
 
+import { FONTS, number, size, tr, unit } from './words.js';
+
 const RINGS = [[0.318, 0.492], [0.502, 0.690], [0.702, 0.822], [0.832, 0.932]], WELL = 0.300;
 const GLAZES = [[0.122, 0.310, 0.690], [0.710, 0.416, 0.078], [0.000, 0.537, 0.482], [0.722, 0.235, 0.149], [0.478, 0.310, 0.690], [0.310, 0.490, 0.165]];
 const CLAY = [0.640, 0.615, 0.575], INK = [0.150, 0.225, 0.330], PORCELAIN = [0.930, 0.915, 0.880];
@@ -18,20 +20,20 @@ const many = (name, size, count) => {
   return dir(name, parts.map((p, i) => file(`${name.toLowerCase().replaceAll(' ', '-')}-${i + 1}`, p / sum * size)));
 };
 export const sample = () => {
-  const home = dir('Uy papkasi', [
-    dir('Movies', [many('Sayohat 2025', 41, 8), many('Töy', 27, 5), many('Darslar', 22, 9)]),
-    dir('Projects', [dir('dokon', [many('worktrees', 24, 10), many('media', 3.4, 7), many('node_modules', 2.1, 16)]), many('taqvim', 18, 9), many('oyin', 11, 8), many('sayt', 6, 9)]),
+  const home = dir(tr('Uy papkasi'), [
+    dir('Movies', [many(tr('Sayohat 2025'), 41, 8), many(tr('Töy'), 27, 5), many(tr('Darslar'), 22, 9)]),
+    dir('Projects', [dir(tr('dokon'), [many('worktrees', 24, 10), many('media', 3.4, 7), many('node_modules', 2.1, 16)]), many(tr('taqvim'), 18, 9), many(tr('oyin'), 11, 8), many(tr('sayt'), 6, 9)]),
     dir('Library', [many('Application Support', 22, 14), many('Caches', 15, 12), many('Developer', 13, 7), many('Mail', 5, 5)]),
-    dir('Pictures', [many('Oila', 26, 9), many('Skanerlar', 9, 7), many('Ekran rasmlari', 5, 10)]),
+    dir('Pictures', [many(tr('Oila'), 26, 9), many(tr('Skanerlar'), 9, 7), many(tr('Ekran rasmlari'), 5, 10)]),
     many('Downloads', 33, 16), many('Documents', 13, 13), many('Music', 6, 8),
   ], 'home');
   const top = [home, many('Applications', 38, 20), many('Library', 10, 8),
-    { id: ++ids, name: 'macOS va boşqalar', kind: 'system', size: 52, children: [] }, { id: ++ids, name: 'Böş joy', kind: 'free', size: 92, children: [] }];
-  return { id: 0, name: 'Disk', kind: 'disk', children: top, size: top.reduce((n, c) => n + c.size, 0) };
+    { id: ++ids, name: tr('macOS va boşqalar'), kind: 'system', size: 52, children: [] }, { id: ++ids, name: tr('Böş joy'), kind: 'free', size: 92, children: [] }];
+  return { id: 0, name: tr('Disk'), kind: 'disk', children: top, size: top.reduce((n, c) => n + c.size, 0) };
 };
 
 export const gigabytes = n => n >= 1 ? [n >= 100 ? Math.round(n) : (Math.round(n * 10) / 10), 'GB'] : [Math.max(1, Math.round(n * 1000)), 'MB'];
-const said = n => { const [v, unit] = gigabytes(n); return `${String(v).replace('.', ',')} ${unit}`; };
+export const said = n => size(...gigabytes(n));
 export const share = (part, whole) => part / whole < 0.01 ? '<1%' : `${Math.round(part / whole * 100)}%`;
 export const canOpen = n => n.children.length > 0;
 
@@ -178,35 +180,35 @@ export class DiskPlate {
       }
     };
     ctx.fillStyle = isPale ? LETTER : '#fff';
-    ctx.font = `400 ${size * 0.86}px "Red Hat Text"`;
+    ctx.font = `400 ${size * 0.86}px ${FONTS.text}`;
     let amount = measure(said(p.node.size)); if (sum(amount) > room) amount = [];
-    ctx.font = `600 ${size}px "Red Hat Text"`;
+    ctx.font = `600 ${size}px ${FONTS.text}`;
     let name = measure(p.node.name);
     if (sum(name) > room) { const dots = measure('…'); while (name.length && sum(name) + dots[0][1] > room) name.pop(); if (name.length < 3) return; name.push(...dots); }
     ctx.globalAlpha = alpha;
     write(name, amount.length ? middle + (flips ? -gap : gap) : middle);
     ctx.globalAlpha = alpha * 0.9;
-    ctx.font = `400 ${size * 0.86}px "Red Hat Text"`;
+    ctx.font = `400 ${size * 0.86}px ${FONTS.text}`;
     write(amount, middle + (flips ? gap : -gap));
   }
   #heart(ctx, radius) {
     const place = this.lit === null ? null : this.placed.find(p => p.id === this.lit), node = place?.node ?? this.focus, whole = this.focus.size, well = radius * WELL;
     const isDisk = node.kind === 'disk', size = isDisk ? node.size - (node.children.find(c => c.kind === 'free')?.size ?? 0) : place?.isTail ? (place.to - place.from) * whole : node.size;
-    const [number, unit] = gigabytes(size), big = well * 0.40, small = well * 0.165;
-    const caption = isDisk ? `band, jami ${said(node.size)}` : node.kind === 'free' ? 'oq çinni, hali böş' : place ? share(size, whole) : 'örtasi orqaga qaytaradi';
+    const [amount, name] = gigabytes(size), big = well * 0.40, small = well * 0.165;
+    const caption = isDisk ? tr('band, jami %@', said(node.size)) : node.kind === 'free' ? tr('oq çinni, hali böş') : place ? share(size, whole) : tr('örtasi orqaga qaytaradi');
     ctx.fillStyle = LETTER;
-    ctx.font = `600 ${small}px "Red Hat Text"`; ctx.fillText(place?.isTail ? 'Qolgan maydalari' : node.name, 0, -big * 0.98, well * 1.6);
-    ctx.font = `440 ${big}px "Red Hat Display"`;
-    const text = String(number).replace('.', ','), w = ctx.measureText(text).width;
-    ctx.font = `500 ${big * 0.5}px "Red Hat Text"`;
-    const u = ctx.measureText(unit).width, gap = big * 0.14, left = -(w + gap + u) / 2;
+    ctx.font = `600 ${small}px ${FONTS.text}`; ctx.fillText(place?.isTail ? tr('Qolgan maydalari') : node.name, 0, -big * 0.98, well * 1.6);
+    ctx.font = `440 ${big}px ${FONTS.display}`;
+    const text = number(amount), w = ctx.measureText(text).width;
+    ctx.font = `500 ${big * 0.5}px ${FONTS.text}`;
+    const u = ctx.measureText(unit(name)).width, gap = big * 0.14, left = -(w + gap + u) / 2;
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    const alpha = ctx.globalAlpha; ctx.globalAlpha = alpha * 0.62; ctx.fillText(unit, left + w + gap, big * 0.36);
+    const alpha = ctx.globalAlpha; ctx.globalAlpha = alpha * 0.62; ctx.fillText(unit(name), left + w + gap, big * 0.36);
     ctx.globalAlpha = alpha;
-    ctx.font = `440 ${big}px "Red Hat Display"`; ctx.fillText(text, left, big * 0.36);
+    ctx.font = `440 ${big}px ${FONTS.display}`; ctx.fillText(text, left, big * 0.36);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.globalAlpha = alpha * 0.66;
-    ctx.font = `400 ${small * 0.92}px "Red Hat Text"`; ctx.fillText(caption, 0, big * 0.92, well * 1.7);
+    ctx.font = `400 ${small * 0.92}px ${FONTS.text}`; ctx.fillText(caption, 0, big * 0.92, well * 1.7);
     ctx.globalAlpha = alpha;
   }
 }
