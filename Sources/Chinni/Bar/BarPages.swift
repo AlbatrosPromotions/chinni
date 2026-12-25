@@ -535,7 +535,7 @@ private struct SettingsPage: View {
         OrderList(items: model.knownLines, title: BarText.title, symbol: BarText.symbol, isOn: { !model.hidden.contains("line-" + $0.rawValue) },
                   set: { model.setShown("line-" + $0.rawValue, $1) }, move: { model.move($0, before: $1) })
         Caption(tr("Lagan yonida turadigan son"))
-        BesidePicker(chosen: model.beside, free: model.disk?.free, isInPanel: true) { model.beside = $0 }
+        BesidePicker(chosen: model.beside, free: model.disk?.free, isInPanel: true) { model.beside = $0; BarControl.tellChanged() }
         Hairline()
         Toggle(isOn: Binding(get: { model.startsAtLogin }, set: { model.setLogin($0) })) {
             HStack(spacing: 10) {

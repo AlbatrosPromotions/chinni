@@ -117,7 +117,7 @@ import ServiceManagement
         }
     }
 
-    /// The menu bar keeps its own copy of the settings while it runs.
+    /// The menu bar and the settings window each keep their own copy of the settings while they are open.
     nonisolated static var changed: Notification.Name { .init(mainID + suffix + ".changed") }
     static func tellChanged() { if isBundled { DistributedNotificationCenter.default().postNotificationName(changed, object: nil, deliverImmediately: true) } }
 
@@ -173,6 +173,7 @@ import ServiceManagement
         store.startsAtLogin = false
         Task {
             _ = await setLogin(false)
+            tellChanged()
             NSApp.terminate(nil)
         }
     }

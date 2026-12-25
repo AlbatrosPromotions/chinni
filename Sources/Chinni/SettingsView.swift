@@ -192,24 +192,33 @@ private struct General: View {
 
 private struct MenuBar: View {
     @Environment(AppModel.self) private var app
-    @AppStorage("bar.wanted") private var isWanted = true
-    @AppStorage("bar.login") private var startsAtLogin = false
-    @AppStorage("bar.beside") private var chosen = BarModel.Beside.space.rawValue
+    // Not `@AppStorage`: the panel is another program, and what it writes there goes unnoticed.
+    @State private var isWanted = BarStore().wanted
+    @State private var startsAtLogin = BarStore().startsAtLogin
+    @State private var beside = BarStore().beside
     @State private var isRefused = false
-    private var beside: BarModel.Beside { .init(rawValue: chosen) ?? .space }
+    private func look() {
+        let store = BarStore()
+        (isWanted, startsAtLogin, beside) = (store.wanted, store.startsAtLogin, store.beside)
+    }
 
     var body: some View {
         Scene { desk }
         Card {
-            SwitchRow(symbol: "menubar.rectangle", title: tr("Menyu qatorida tursin"), isOn: Binding(get: { isWanted }, set: { BarControl.set($0) }),
+            SwitchRow(symbol: "menubar.rectangle", title: tr("Menyu qatorida tursin"), isOn: Binding(get: { isWanted }, set: { BarControl.set($0); look() }),
                       help: tr("Ekran tepasidagi kiçik lagan: disk, xotira, protsessor va batareya holati."))
             if isWanted {
-                BesidePicker(chosen: beside, free: app.disk?.free) { chosen = $0.rawValue; BarControl.tellChanged() }.padding(14)
-                SwitchRow(symbol: "power", title: tr("Mac yonganda özi çiqsin"), isOn: Binding(get: { startsAtLogin }, set: { on in Task { isRefused = await !BarControl.setLoginHere(on) } }))
+                BesidePicker(chosen: beside, free: app.disk?.free) { BarStore().beside = $0; look(); BarControl.tellChanged() }.padding(14)
+                SwitchRow(symbol: "power", title: tr("Mac yonganda özi çiqsin"), isOn: Binding(get: { startsAtLogin }, set: { on in
+                    startsAtLogin = on
+                    Task { isRefused = await !BarControl.setLoginHere(on); look() }
+                }))
                 if isRefused { Text(tr("macOS ruxsat bermadi. Tizim sozlamalarida Kiriş obyektlariga qarang.")).font(.ui(.note)).foregroundStyle(Warn()).padding(14) }
             }
         }
         .animation(.snappy(duration: 0.25), value: isWanted)
+        .onAppear(perform: look)
+        .onReceive(DistributedNotificationCenter.default().publisher(for: BarControl.changed).receive(on: DispatchQueue.main)) { _ in look() }
     }
 
     /// The right end of the menu bar, with the plate as it will look there and the panel it opens.
@@ -250,7 +259,7 @@ private struct MenuBar: View {
             }
         }
         .animation(.snappy(duration: 0.3), value: isWanted)
-        .animation(.snappy(duration: 0.3), value: chosen)
+        .animation(.snappy(duration: 0.3), value: beside)
     }
 }
 

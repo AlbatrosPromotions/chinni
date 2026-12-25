@@ -1,5 +1,8 @@
 # Tarix
 
+## Keyingi versiya
+- Sozlamalar oynasi ochiq turganda panelda qilingan oʻzgarish darhol koʻrinadi (lagan yonidagi son, Mac yonganda chiqishi, menyu qatoridan olish).
+
 ## 0.8.0 (2026-12-25)
 - Oʻqish osonlashdi: butun ilova va menyu qatoridagi panel macOS ning oʻz shriftida, uch tilda bir xil. Eng kichik yozuv 11 dan 12 ga, roʻyxatdagi nomlar 13 dan 14 ga oʻsdi, izohlar ancha toʻqlashdi, qatorlar orasi kengaydi. Oʻlchamlar 21 xildan 10 taga tushdi.
 - Bosiladigan soʻzlar (Qayta tekshirish, Hammasini tanlash, Ogohlantirish) endi tugma rangida, oddiy matndan ajralib turadi. Paneldagi kataklarda ichkariga olib kiradigan belgi doim koʻrinadi.
