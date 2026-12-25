@@ -246,12 +246,20 @@ for (const demo of $$('.demo')) {
 // MARK: Menyu qatoridagi panel: katak oʻz sahifasiga yoyiladi, ilovadagidek
 
 {
-  const box = $('#popover'), tip = $('[data-tip]'), W = 376, H = 700;
-  // Bosiladigan joylar: nomi, qaysi sahifa, chap, tepa, eni, boʻyi.
-  const SPOTS = [[tr('Loyihalarni köriş'), 'work', 22, 124, { uz: 123, ru: 159, en: 100 }[lang], 28], [tr('Disk'), 'disk', 0, 200, 188, 99], [tr('Xotira'), 'memory', 188, 200, 188, 99], [tr('Protsessor'), 'processor', 0, 299, 188, 99], [tr('Batareya'), 'battery', 188, 299, 188, 99],
-    [tr('Tarmoq'), 'network', 0, 398, 188, 99], [tr('Loyihalar'), 'work', 188, 398, 188, 99], [tr('Mac uxlaşiga xalaqit'), 'awake', 0, 505, 376, 33], [tr('Oçiq portlar'), 'work', 0, 539, 376, 33], [tr('Ulangan qurilmalar'), 'gadgets', 0, 573, 376, 33]];
+  const box = $('#popover'), tip = $('[data-tip]'), W = 376, H = 738;
+  // Bosiladigan joylar: nomi, qaysi sahifa, chap, tepa, eni, boʻyi. Grafik kartaning ustida turadi, shuning uchun undan keyin.
+  // Ruscha sarlavha uzunroq, kartalar pastroqdan boshlanadi.
+  const top = lang === 'ru' ? 180 : 172, tall = (548 - top) / 3;
+  const card = (name, page, column, row) => [name, page, column * 188, top + row * tall, 188, tall], line = (name, page, row) => [name, page, 0, 555 + row * 33, 376, 33];
+  const SPOTS = [[tr('Oşa paytni köriş'), 'moment', 22, { uz: 97, ru: 140, en: 123 }[lang], { uz: 121, ru: 166, en: 138 }[lang], 27],
+    card(tr('Disk'), 'disk', 0, 0), card(tr('Xotira'), 'memory', 1, 0), card(tr('Protsessor'), 'processor', 0, 1), card(tr('Batareya'), 'battery', 1, 1), card(tr('Tarmoq'), 'network', 0, 2), card(tr('Loyihalar'), 'work', 1, 2),
+    line(tr('Mac uxlaşiga xalaqit'), 'awake', 0), line(tr('Oçiq portlar'), 'work', 1), line(tr('Ulangan qurilmalar'), 'gadgets', 2),
+    [tr('Oşa paytni köriş'), 'moment', 136, top + tall + 46, 34, 42]];
+  // Sahifadan qaytish: strelka, oʻsha paytdan esa "Hozirga qaytiş".
+  const BACK = { moment: [tr('Hozirga qaytiş'), { uz: [14, 135, 97, 24], ru: [14, 135, 153, 24], en: [14, 151, 92, 24] }[lang]] };
   const TOLD = {
-    disk: tr('Disk: 78 GB böş. Kuniga örtaça 4,1 GB qöşilyapti, şunday ketsa 2 haftada töladi.'), memory: tr('Xotira: 13,6 GB band. Pastda eng köp olgan ilovalar.'), processor: tr('Protsessor: 92% band, çip harorati 78 daraja. Pastda eng köp işlatayotgan ilovalar.'),
+    moment: tr('22 soniya oldin Mac 3 soniya qotgan edi. Protsessorni band qilganlar: Xcode 68%, Safari 9%, ekran xizmati 6%.'),
+    disk: tr('Disk: 78 GB böş. Kuniga örtaça 4,1 GB qöşilyapti, şunday ketsa 2 haftada töladi.'), memory: tr('Xotira: 8 GB band, yetarli. Pastda eng köp olgan ilovalar.'), processor: tr('Protsessor: 13% band. Grafikda Mac qotgan payt belgilangan, pastda hozir eng köp işlatayotgan ilovalar.'),
     battery: tr('Batareya: 73%, yana 5 soat 12 daqiqa. Siğimi yangisiga nisbatan 91%.'), network: tr('Tarmoq: tezlik, Wi-Fi himoyasi va internet tezligini ölçaş tugmasi.'), work: tr('Loyihalar: har biri qança xotira olgani va oçiq portlar. 5173-port 3 kundan beri bekor, uni töxtatiş tugmasi bor.'),
     awake: tr('Mac uxlaşiga xalaqit: Music oçiq ekan, Mac özi uxlamaydi. Macʼni 1 yoki 4 soat uxlatmay turiş ham mumkin.'), gadgets: tr('Ulangan qurilmalar: AirPods, siçqonça va taşqi disk.'),
   };
@@ -268,20 +276,21 @@ for (const demo of $$('.demo')) {
   });
   box.append(...spots);
   const cut = ([x, y, w, h], round) => { const k = box.clientWidth / W; return `inset(${y * k}px ${(W - x - w) * k}px ${(H - y - h) * k}px ${x * k}px round ${round}px)`; };
-  const unfold = (rect, back) => sheet.animate([{ clipPath: cut(rect, 10), opacity: 0 }, { opacity: 1, offset: .35 }, { clipPath: cut([0, 0, W, H], 20), opacity: 1 }],
-    { duration: still.matches ? 0 : 420, easing: 'cubic-bezier(.3, .9, .3, 1)', fill: 'both', direction: back ? 'reverse' : 'normal' });
+  const unfold = (rect, back, page) => sheet.animate(page === 'moment' ? [{ opacity: 0 }, { opacity: 1 }] : [{ clipPath: cut(rect, 10), opacity: 0 }, { opacity: 1, offset: .35 }, { clipPath: cut([0, 0, W, H], 20), opacity: 1 }],
+    { duration: still.matches ? 0 : page === 'moment' ? 240 : 420, easing: 'cubic-bezier(.3, .9, .3, 1)', fill: 'both', direction: back ? 'reverse' : 'normal' });
   function open(page, rect, from) {
     if (sheet) return;
     tip.style.opacity = 0;
     sheet = Object.assign(document.createElement('div'), { className: 'sheet' });
     const img = Object.assign(new Image(W, H), { src: src(page), alt: TOLD[page] });
     img.dataset.page = page;
-    const close = button(tr('Orqaga'), [6, 8, 40, 40], async () => { close.disabled = true; await unfold(rect, true).finished; sheet.remove(); sheet = null; spots.forEach(s => { s.inert = false; }); from.focus({ preventScroll: true }); });
+    const [name, place] = BACK[page] ?? [tr('Orqaga'), [6, 8, 40, 40]];
+    const close = button(name, place, async () => { close.disabled = true; await unfold(rect, true, page).finished; sheet.remove(); sheet = null; spots.forEach(s => { s.inert = false; }); from.focus({ preventScroll: true }); });
     sheet.append(img, close);
     sheet.addEventListener('keydown', e => { if (e.key === 'Escape') close.click(); });
     box.append(sheet);
     spots.forEach(s => { s.inert = true; });
-    img.decode().catch(() => {}).then(() => { unfold(rect); close.focus({ preventScroll: true }); });
+    img.decode().catch(() => {}).then(() => { unfold(rect, false, page); close.focus({ preventScroll: true }); });
   }
   const dress = () => { home.src = src('home'); const i = sheet && $('img', sheet); if (i) i.src = src(i.dataset.page); };
   new MutationObserver(dress).observe(root, { attributeFilter: ['class'] });

@@ -426,9 +426,9 @@ Joyni yeb yotgan katta fayllar
 Большие файлы, съевшие место
 Large files eating up space
 
-100 MB dan kattalari, uzoq vaqt oçilmaganlari alohida. Qaysi biri kerakligini özingiz hal qilasiz.
-Всё, что больше 100 МБ, давно не открытое отдельно. Что из этого нужно, решаете вы.
-Everything over 100 MB, with the long unopened ones apart. You decide which to keep.
+100 MB dan kattalari, uzoq vaqt oçilmaganlari alohida. Hajmi yoki sanasi böyiça saralaysiz, faylni oçmasdan körib, özingiz hal qilasiz.
+Всё, что больше 100 МБ, давно не открытое показано отдельно. Сортируйте по размеру или дате, смотрите файл не открывая и решайте сами.
+Everything over 100 MB, with the long unopened ones apart. Sort by size or date, look at a file without opening it, and decide for yourself.
 
 sayohat-2024.mov
 отпуск-2024.mov
@@ -608,23 +608,23 @@ Qaysi port neça kundan beri bekor turganini körsatadi, şu yerning özida töx
 Видно, какой порт и сколько дней простаивает, остановить можно прямо здесь
 See which port has been idle and for how many days, and stop it right there
 
-Internet tezligi va uxlatmaslik
-Скорость интернета и режим без сна
-Internet speed and staying awake
+Qurilmalar quvvati, internet tezligi
+Заряд устройств, скорость интернета
+Device charge, internet speed
 
-Tezlikni ölçaydi, Macʼni kerakli vaqtgaça uxlatmay turadi
-Измеряет скорость и не даёт Mac уснуть, пока это нужно
-Measures the speed and keeps your Mac awake for as long as you need
+Siçqonça, klaviatura va quloqçin quvvatini körsatadi, tezlikni ölçaydi, Macʼni kerakli vaqtgaça uxlatmay turadi
+Показывает заряд мыши, клавиатуры и наушников, измеряет скорость и не даёт Mac уснуть, сколько нужно
+Shows the charge of your mouse, keyboard and headphones, measures the speed, keeps the Mac awake as long as you need
 
 78 GB
 
-Menyu qatoridagi panel. Protsessor töla band, eng köp olgani dokon-sayti loyihasi. Pastda disk, xotira, protsessor, batareya, tarmoq va loyihalar.
-Панель в строке меню. Процессор загружен полностью, больше всего занял проект shop-site. Ниже диск, память, процессор, батарея, сеть и проекты.
-The menu bar panel. The processor is fully busy, mostly with the project shop-site. Below are disk, memory, processor, battery, network and projects.
+Menyu qatoridagi panel. Mac 20 soniya oldin 3 soniya qotgan, protsessorni Xcode band qilgan edi. Pastda disk, xotira, protsessor, batareya, tarmoq va loyihalar, har biri öz grafigi bilan.
+Панель в строке меню. 20 секунд назад Mac завис на 3 секунды, процессор занимал Xcode. Ниже диск, память, процессор, батарея, сеть и проекты, у каждого свой график.
+The menu bar panel. The Mac froze for 3 seconds 20 seconds ago, when Xcode kept the processor busy. Below are disk, memory, processor, battery, network and projects, each with its own graph.
 
-Kataklarni bosib köring
-Нажмите на любую карточку
-Try pressing the tiles
+Grafikdagi töq sariq nuqtani yoki istalgan katakni bosing
+Нажмите на оранжевую точку графика или на любую карточку
+Press the orange dot on the graph, or any card
 
 Har bir Macʼning öz lagani
 У каждого Mac своя тарелка
@@ -702,9 +702,9 @@ Hammasi avval Savatga köçadi
 Всё сначала попадает в Корзину
 Everything goes to the Trash first
 
-Kerak bölib qolsa, Savatdan joyiga qaytarasiz.
-Если что-то понадобится, вы вернёте это из Корзины на место.
-If you need something after all, you put it back from there.
+Tozalaşni yarmida töxtatsa ham böladi. Fikringizdan qaytsangiz, “Qaytariş” tugmasi hammasini joyiga qöyadi.
+Очистку можно остановить на полпути. Передумали? Кнопка «Вернуть» положит всё на место.
+You can stop a cleanup halfway. Changed your mind? “Bring back” returns everything to its place.
 
 Butunlay öçiriş alohida söraladi
 Удаление навсегда подтверждается отдельно
@@ -810,10 +810,6 @@ Orqaga
 Назад
 Back
 
-Loyihalarni köriş
-Посмотреть проекты
-See projects
-
 Disk
 Диск
 Disk
@@ -854,13 +850,13 @@ Disk: 78 GB böş. Kuniga örtaça 4,1 GB qöşilyapti, şunday ketsa 2 haftada 
 Диск: свободно 78 ГБ. В среднем прибавляется 4,1 ГБ в день, при таком темпе заполнится за 2 недели.
 Disk: 78 GB free. About 4.1 GB is added a day, and at this pace it is full in 2 weeks.
 
-Xotira: 13,6 GB band. Pastda eng köp olgan ilovalar.
-Память: занято 13,6 ГБ. Ниже приложения, которые заняли больше всего.
-Memory: 13.6 GB used. Below are the apps that take the most.
+Xotira: 8 GB band, yetarli. Pastda eng köp olgan ilovalar.
+Память: занято 8 ГБ, хватает. Ниже приложения, которые заняли больше всего.
+Memory: 8 GB used, plenty left. Below are the apps that use the most.
 
-Protsessor: 92% band, çip harorati 78 daraja. Pastda eng köp işlatayotgan ilovalar.
-Процессор: занят на 92%, температура чипа 78 градусов. Ниже приложения, которые нагружают его больше всего.
-Processor: 92% busy, chip at 78 degrees. Below are the busiest apps.
+Protsessor: 13% band. Grafikda Mac qotgan payt belgilangan, pastda hozir eng köp işlatayotgan ilovalar.
+Процессор: занят на 13%. На графике отмечен момент зависания, ниже приложения, которые нагружают его сейчас.
+Processor: 13% busy. The graph marks the moment the Mac froze, and below are the busiest apps right now.
 
 Batareya: 73%, yana 5 soat 12 daqiqa. Siğimi yangisiga nisbatan 91%.
 Батарея: 73%, ещё на 5 часов 12 минут. Ёмкость 91% от новой.
@@ -1307,3 +1303,15 @@ The brightest point in the sky
 Ру
 
 En
+
+Oşa paytni köriş
+Показать этот момент
+Show that moment
+
+Hozirga qaytiş
+К текущему моменту
+Back to now
+
+22 soniya oldin Mac 3 soniya qotgan edi. Protsessorni band qilganlar: Xcode 68%, Safari 9%, ekran xizmati 6%.
+22 секунды назад Mac завис на 3 секунды. Процессор занимали Xcode 68%, Safari 9% и служба экрана 6%.
+22 seconds ago the Mac froze for 3 seconds. The processor was busy with Xcode 68%, Safari 9% and the screen service 6%.
