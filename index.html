@@ -40,7 +40,7 @@
       <div class="get" data-get>
         <a class="glaze" data-download href="https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Chinni.zip">Yuklab oliş</a>
         <button class="glaze" data-share type="button" hidden>Macʼga yuboriş</button>
-        <p class="note" data-note>macOS 15 va undan yangi</p>
+        <p class="note" data-note>macOS 15 va undan yangi. Özbekça, ruscha va inglizça.</p>
       </div>
     </div>
     <div class="dish" id="dish">
@@ -67,6 +67,21 @@
         <p class="aside">Röyxat namuna, belgilab körsangiz böladi. Ilovada nusxalar yana yiğilib ketsa, Çinni xabar beradi. Buni özingiz yoqasiz.</p>
       </article>
 
+      <article data-step="developer">
+        <div class="plate" aria-hidden="true"><canvas data-plate="developer"></canvas></div>
+        <h2>Dasturlaşdan qolgan çiqindi</h2>
+        <p>Xcode, simulyatorlar, Docker va paketlar yiğib qöygan fayllar. Faqat qayta yiğiladigan yoki qayta yuklanadiganlari belgilanadi.</p>
+        <div class="waste">
+          <div class="strip" aria-hidden="true"><i style="flex:146"></i><i style="flex:118"></i><i style="flex:92"></i><i style="flex:65"></i></div>
+          <dl>
+            <div><dt>Paketlar keşi</dt><dd>npm, Homebrew, Gradle. Kerak bölsa, özi qayta yuklaydi</dd><em>14,6 GB</em></div>
+            <div><dt>Xcode</dt><dd>Yiğiş natijalari. Xcode ularni qayta yiğadi</dd><em>11,8 GB</em></div>
+            <div><dt>Simulyatorlar</dt><dd>Eskilarini özingiz tanlaysiz</dd><em>9,2 GB</em></div>
+            <div><dt>Docker</dt><dd>Nomsiz obrazlar va yiğiş keşi, özingiz tanlaysiz</dd><em>6,5 GB</em></div>
+          </dl>
+        </div>
+      </article>
+
       <article data-step="junk">
         <div class="plate" aria-hidden="true"><canvas data-plate="junk"></canvas></div>
         <h2>Yiğilib qolgan keş va jurnallar</h2>
@@ -74,8 +89,17 @@
         <dl class="kinds">
           <div><dt>Ilovalar keşi</dt><dd>Ilova uni özi qayta yaratadi</dd></div>
           <div><dt>Jurnallar</dt><dd>Eski iş yozuvlari</dd></div>
-          <div><dt>Dasturlaş vositalari</dt><dd>Kerak bölsa qayta yuklanadi yoki yiğiladi</dd></div>
         </dl>
+      </article>
+
+      <article data-step="map">
+        <div class="plate" aria-hidden="true"><canvas data-plate="map"></canvas></div>
+        <h2>Diskda nima qança joy oladi</h2>
+        <p>Har bir papka lagandagi bir bölak: qança katta bölsa, şunça köp joy olgan. Oq çinni hali böş joy. Papkani bosib, içiga kirib köring.</p>
+        <div class="hold"><div class="panel folders" id="folders">
+          <nav class="crumbs" data-crumbs aria-label="Papka yöli"></nav>
+          <div data-rows></div>
+        </div></div>
       </article>
 
       <article data-step="large">
@@ -87,6 +111,23 @@
           <li><span>ubuntu-24.iso</span><small>1 yil oldin</small><em>5,7 GB</em><i style="--w:70%"></i></li>
           <li><span>töy-xom.mp4</span><small>7 oy oldin</small><em>3,1 GB</em><i style="--w:38%"></i></li>
         </ul>
+      </article>
+
+      <article data-step="copies">
+        <div class="plate" aria-hidden="true"><canvas data-plate="copies"></canvas></div>
+        <h2>Ikki marta saqlangan fayllar</h2>
+        <p>Nomi har xil bölsa ham, içi aynan bir xil rasm, video va hujjatlarni topadi. Bittasi har doim joyida qoladi, qaysi biri qolişini özingiz tanlaysiz.</p>
+        <div class="panel same" id="same">
+          <svg viewBox="0 0 84 84" aria-hidden="true"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#2f5f8f"/><stop offset=".55" stop-color="#e0a878"/><stop offset="1" stop-color="#f3d9b1"/></linearGradient><clipPath id="photo"><rect x="4" y="16" width="64" height="64" rx="9"/></clipPath></defs>
+            <rect class="under" x="16" y="4" width="64" height="64" rx="9"/><rect class="under" x="10" y="10" width="64" height="64" rx="9"/>
+            <g clip-path="url(#photo)"><path fill="url(#sky)" d="M4 16h64v64H4z"/><circle cx="54" cy="44" r="5" fill="#fff3d6"/><path fill="#1c4f66" d="M22 58c0-8 3-10 8-16l1-4 1 4c5 6 8 8 8 16z"/><path fill="#8a5a3c" d="M4 66h12V46h4v12h22V46h4v20h22v14H4z"/><path fill="#5d3a28" d="M27 80V68c0-4 4-6 4-6s4 2 4 6v12z"/></g></svg>
+          <div><p><b>Registon.jpg</b><small>3 nusxa, har biri 8 MB</small></p><em data-freed>16 MB</em></div>
+          <ul>
+            <li><button type="button" aria-pressed="true"><i class="tick"></i><span>~/Pictures/Registon.jpg</span><small>joyida qoladi</small></button></li>
+            <li><button type="button" aria-pressed="false"><i class="tick"></i><span>~/Pictures/Samarqand/IMG_2041.jpg</span><small>şunisi qolsin</small></button></li>
+            <li><button type="button" aria-pressed="false"><i class="tick"></i><span>~/Downloads/Registon (1).jpg</span><small>şunisi qolsin</small></button></li>
+          </ul>
+        </div>
       </article>
 
       <article data-step="apps">
@@ -105,17 +146,37 @@
       <article data-step="search">
         <div class="plate" aria-hidden="true"><canvas data-plate="search"></canvas></div>
         <h2>Oddiy gap bilan qidiriş</h2>
-        <p>Nima, qança katta, qaçondan beri kerak emas: şunday yozasiz, Çinni gapni özi bölaklarga ajratadi. Yozganingiz va fayl nomlari Macʼdan taşqariga çiqmaydi.</p>
+        <p>Nima, qança katta, qaçondan beri kerak emas: özbekça, ruscha yoki inglizça yozasiz, Çinni gapni özi bölaklarga ajratadi. Xato yozilgan söz va kiçik fayllarni ham topadi. Yozganingiz Macʼdan taşqariga çiqmaydi.</p>
         <div class="ask" id="ask">
           <p class="line" data-line>1 GB dan katta eski videolar</p>
           <ul class="chips" data-chips><li>1 GB dan katta</li><li>Video</li><li>6 oydan beri tegilmagan</li></ul>
           <div class="try">
             <button type="button" aria-pressed="true" data-parts="1 GB dan katta|Video|6 oydan beri tegilmagan">1 GB dan katta eski videolar</button>
-            <button type="button" aria-pressed="false" data-parts="1 oydan beri tegilmagan|Worktree">bir oydan beri oçilmagan worktreeʼlar</button>
-            <button type="button" aria-pressed="false" data-parts="Kattasidan boşlab|10 ta|Katta fayllar">eng katta 10 ta fayl</button>
+            <button type="button" aria-pressed="false" data-parts="Oxirgi 1 hafta|Yuklab olinganlarda|Rasm">oxirgi haftada yuklangan rasmlar</button>
+            <button type="button" aria-pressed="false" data-parts="“Akmal”|“şartnoma”">Akmal bilan şartnoma</button>
+            <button type="button" aria-pressed="false" data-parts="1 GB dan katta|Video|6 oydan beri tegilmagan" lang="ru">старые видео больше 1 ГБ</button>
           </div>
         </div>
       </article>
+    </div>
+  </section>
+
+  <section class="menu" id="menyu">
+    <div class="words">
+      <h2>Mac nega sekinlaşdi?</h2>
+      <p>Menyu qatoridagi kiçik lagan sababini bir gap bilan aytadi va nima qilişni taklif qiladi.</p>
+      <dl class="kinds">
+        <div><dt>Disk, xotira, protsessor, batareya, tarmoq</dt><dd>Hammasi bitta panelda. Kerak emasini yaşirasiz, joyini almaştirasiz</dd></div>
+        <div><dt>Unutilib qolgan serverlar</dt><dd>Qaysi port neça kundan beri bekor turganini körsatadi, şu yerning özida töxtatasiz</dd></div>
+        <div><dt>Internet tezligi va uxlatmaslik</dt><dd>Tezlikni ölçaydi, Macʼni kerakli vaqtgaça uxlatmay turadi</dd></div>
+      </dl>
+    </div>
+    <div class="desk">
+      <div class="menubar" aria-hidden="true"><span><svg viewBox="0 0 18 18" width="18" height="18"><g fill="none" stroke="currentColor"><circle cx="9" cy="9" r="7.6" stroke-width="1.5"/><circle cx="9" cy="9" r="4.3" stroke-width="1.1"/></g><path fill="currentColor" d="M9 9Q10 7.9 9 6.1 8 7.9 9 9zM9 9Q10.1 10 11.9 9 10.1 8 9 9zM9 9Q8 10.1 9 11.9 10 10.1 9 9zM9 9Q7.9 8 6.1 9 7.9 10 9 9z"/></svg>78 GB</span></div>
+      <div class="popover" id="popover">
+        <img src="img/panel/home-light.webp" width="376" height="676" loading="lazy" alt="Menyu qatoridagi panel. Protsessor töla band: dokon-sayti loyihasi 10 ta yadrodan 3,6 tasini band qilgan. Pastda disk, xotira, protsessor, batareya, tarmoq va loyihalar.">
+      </div>
+      <p class="hint" data-tip>Kataklarni bosib köring</p>
     </div>
   </section>
 
@@ -143,7 +204,7 @@
           <li>Çinniʼni Applications papkasiga olib öting.</li>
           <li>Oçib, “Tekşiriş” tugmasini bosing.</li>
         </ol>
-        <p class="small">Apple tekşiruvidan ötgan. Yangi versiya çiqsa, ilova özi aytadi. Intel protsessorli Macʼda hali sinab körilmagan.</p>
+        <p class="small">Apple tekşiruvidan ötgan. Özbekça, ruscha va inglizça işlaydi. Yangi versiya çiqsa, ilova özi aytadi. Intel protsessorli Macʼda hali sinab körilmagan.</p>
       </div>
     </section>
 

@@ -1,4 +1,5 @@
 import { openStage } from './plate.js';
+import { DiskPlate, sample, gigabytes, share as part, canOpen } from './map.js';
 
 const root = document.documentElement, $ = (s, at = document) => at.querySelector(s), $$ = (s, at = document) => [...at.querySelectorAll(s)];
 const media = q => matchMedia(q);
@@ -102,17 +103,20 @@ if (hero) {
 
 // MARK: Boʻlimlar. Keng ekranda bitta lagan agʻdarilib turadi, telefonda har birining oʻzi bor.
 
-const pin = plateIn($('.pin')), steps = $$('article[data-step]');
+const pin = plateIn($('.pin')), disk = new DiskPlate(sample()), steps = $$('article[data-step]');
 let current = 'worktrees', cleaned = false;
 if (stage) {
+  const small = plateIn($('[data-step=map]'));
+  pin.scene = small.scene = disk;
   const watch = new IntersectionObserver(seen => {
-    for (const e of seen) if (e.isIntersecting) { plates.get(e.target).sweepClean(0.15); watch.unobserve(e.target); }
+    for (const e of seen) if (e.isIntersecting) { const p = plates.get(e.target); p.sweepClean(0.15); if (p === small) disk.unfold(stage.still); watch.unobserve(e.target); }
   }, { threshold: 0.6 });
   const middle = new IntersectionObserver(seen => {
     for (const e of seen) if (e.isIntersecting) {
       const step = current = e.target.dataset.step;
       pin.autoSweep = step === 'worktrees' && !cleaned ? null : { delay: 0.3 };
       pin.turnTo(step);
+      $('.pin').classList.toggle('touch', step === 'map');
     }
   }, { rootMargin: '-50% 0px -50% 0px' });
   steps.forEach(s => { middle.observe(s); watch.observe($('canvas', s)); });
@@ -150,6 +154,110 @@ if (stage) {
       if (current === 'worktrees') pin?.soil();
     }
   });
+}
+
+// MARK: Disk xaritasi: roʻyxat va lagan bir narsani koʻrsatadi, ikkalasidan ham ichiga kirsa boʻladi
+
+{
+  const box = $('#folders'), rows = $('[data-rows]', box), crumbs = $('[data-crumbs]', box), LONGEST = 7;
+  const make = (tag, props, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
+  const size = n => { const [v, unit] = gigabytes(n); return `${String(v).replace('.', ',')} ${unit}`; };
+  const repaint = () => { if (stage) { for (const p of stage.plates) if (p.scene === disk) p.dirty = true; stage.wake(); } };
+  const light = id => { if (disk.light(id)) { for (const r of rows.children) r.classList.toggle('lit', +r.dataset.id === id); repaint(); } };
+  const row = (node, whole) => {
+    const opens = canOpen(node), r = make(opens ? 'button' : 'div', { className: `folder${opens ? ' opens' : ''}` },
+      make('i', {}), make('span', { textContent: node.name }), make('small', { textContent: part(node.size, whole) }), make('em', { textContent: size(node.size) }));
+    r.dataset.id = node.id;
+    r.firstChild.style.setProperty('--tile', disk.color(node).map(v => Math.round(v * 255)).join(' '));
+    if (opens) { r.type = 'button'; r.addEventListener('click', () => { disk.open(node, still.matches); rows.firstChild.focus({ preventScroll: true }); }); }
+    r.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') light(node.id); });
+    r.addEventListener('pointerleave', () => light(null));
+    return r;
+  };
+  const show = () => {
+    const { focus, path } = disk, all = focus.children, shown = all.length > LONGEST ? all.slice(0, LONGEST - 1) : all, rest = all.slice(shown.length);
+    rows.replaceChildren(...shown.map(n => row(n, focus.size)));
+    if (rest.length) rows.append(row({ id: -1, name: `Yana ${rest.length} ta`, children: [], size: rest.reduce((n, c) => n + c.size, 0) }, focus.size));
+    [...rows.children].forEach((r, i) => { r.style.animationDelay = `${i * 0.025}s`; });
+    crumbs.replaceChildren(...path.map((n, i) => {
+      const b = make('button', { type: 'button', textContent: n.name, disabled: i === path.length - 1 });
+      b.addEventListener('click', () => { disk.back(i + 1, still.matches); rows.firstChild.focus({ preventScroll: true }); });
+      return b;
+    }));
+    repaint();
+  };
+  disk.onchange = show;
+  show();
+  for (const plate of stage ? [$('.pin .plate'), $('[data-step=map] > .plate')] : []) {
+    const find = e => { const b = plate.getBoundingClientRect(); return disk.at((e.clientX - b.left) / b.width * 2 - 1, (e.clientY - b.top) / b.height * 2 - 1); };
+    const isBack = hit => hit === 'heart' && disk.path.length > 1;
+    plate.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') return;
+      const hit = find(e);
+      light(hit?.id ?? null);
+      plate.classList.toggle('opens', isBack(hit) || !!hit?.node && !hit.isTail && canOpen(hit.node));
+    });
+    plate.addEventListener('pointerleave', () => light(null));
+    plate.addEventListener('click', e => { const hit = find(e); if (isBack(hit)) disk.back(undefined, still.matches); else if (hit?.node && !hit.isTail) disk.open(hit.node, still.matches); });
+  }
+}
+
+// MARK: Bir xil fayllar: qaysi nusxa qolishini tanlash
+
+{
+  const copies = $$('#same button');
+  copies.forEach(b => b.addEventListener('click', () => copies.forEach(c => {
+    c.setAttribute('aria-pressed', c === b);
+    $('small', c).textContent = c === b ? 'joyida qoladi' : 'şunisi qolsin';
+  })));
+}
+
+// MARK: Menyu qatoridagi panel: katak oʻz sahifasiga yoyiladi, ilovadagidek
+
+{
+  const box = $('#popover'), tip = $('[data-tip]'), W = 376, H = 676;
+  // Bosiladigan joylar: nomi, qaysi sahifa, chap, tepa, eni, boʻyi.
+  const SPOTS = [['Loyihalarni köriş', 'work', 22, 142, 111, 26], ['Disk', 'disk', 0, 200, 188, 97], ['Xotira', 'memory', 188, 200, 188, 97], ['Protsessor', 'processor', 0, 297, 188, 97], ['Batareya', 'battery', 188, 297, 188, 97],
+    ['Tarmoq', 'network', 0, 394, 188, 97], ['Loyihalar', 'work', 188, 394, 188, 97], ['Uxlatmayotganlar', 'awake', 0, 498, 376, 31], ['Oçiq portlar', 'work', 0, 529, 376, 31], ['Ulangan qurilmalar', 'gadgets', 0, 560, 376, 31]];
+  const TOLD = {
+    disk: 'Disk: 78 GB böş. Kuniga örtaça 4,1 GB qöşilyapti, şunday ketsa 2 haftada töladi.', memory: 'Xotira: 13,6 GB band. Pastda eng köp olgan ilovalar.', processor: 'Protsessor: 92% band, çip harorati 78 daraja. Pastda eng köp işlatayotgan ilovalar.',
+    battery: 'Batareya: 73%, yana 5 soat 12 daqiqa. Siğimi yangisiga nisbatan 91%.', network: 'Tarmoq: tezlik, Wi-Fi himoyasi va internet tezligini ölçaş tugmasi.', work: 'Loyihalar: har biri qança xotira olgani va oçiq portlar. 5173-port 3 kundan beri bekor, uni töxtatiş tugmasi bor.',
+    awake: 'Uxlatmayotganlar: Macʼni 1 yoki 4 soat uxlatmay turiş mumkin.', gadgets: 'Ulangan qurilmalar: AirPods, siçqonça va taşqi disk.',
+  };
+  const src = page => `img/panel/${page}-${root.classList.contains('dark-room') ? 'dark' : 'light'}.webp`;
+  const at = (e, [x, y, w, h]) => Object.assign(e.style, { left: `${x / W * 100}%`, top: `${y / H * 100}%`, width: `${w / W * 100}%`, height: `${h / H * 100}%` });
+  const button = (name, rect, act) => { const b = Object.assign(document.createElement('button'), { type: 'button', onclick: act }); b.setAttribute('aria-label', name); at(b, rect); return b; };
+  const home = $('img', box);
+  let sheet = null;
+  const spots = SPOTS.map(([name, page, ...rect]) => {
+    const inset = rect[2] < 150 ? rect : rect[3] > 60 ? [rect[0] + 5, rect[1] + 5, rect[2] - 10, rect[3] - 10] : [rect[0] + 10, rect[1], rect[2] - 20, rect[3]];
+    const b = button(name, inset, () => open(page, rect, b));
+    if (rect[2] < 150) b.style.borderRadius = '13px';
+    return b;
+  });
+  box.append(...spots);
+  const cut = ([x, y, w, h], round) => { const k = box.clientWidth / W; return `inset(${y * k}px ${(W - x - w) * k}px ${(H - y - h) * k}px ${x * k}px round ${round}px)`; };
+  const unfold = (rect, back) => sheet.animate([{ clipPath: cut(rect, 10), opacity: 0 }, { opacity: 1, offset: .35 }, { clipPath: cut([0, 0, W, H], 20), opacity: 1 }],
+    { duration: still.matches ? 0 : 420, easing: 'cubic-bezier(.3, .9, .3, 1)', fill: 'both', direction: back ? 'reverse' : 'normal' });
+  function open(page, rect, from) {
+    if (sheet) return;
+    tip.style.opacity = 0;
+    sheet = Object.assign(document.createElement('div'), { className: 'sheet' });
+    const img = Object.assign(new Image(W, H), { src: src(page), alt: TOLD[page] });
+    img.dataset.page = page;
+    const close = button('Orqaga', [6, 8, 40, 40], async () => { close.disabled = true; await unfold(rect, true).finished; sheet.remove(); sheet = null; spots.forEach(s => { s.inert = false; }); from.focus({ preventScroll: true }); });
+    sheet.append(img, close);
+    sheet.addEventListener('keydown', e => { if (e.key === 'Escape') close.click(); });
+    box.append(sheet);
+    spots.forEach(s => { s.inert = true; });
+    img.decode().catch(() => {}).then(() => { unfold(rect); close.focus({ preventScroll: true }); });
+  }
+  const dress = () => { home.src = src('home'); const i = sheet && $('img', sheet); if (i) i.src = src(i.dataset.page); };
+  new MutationObserver(dress).observe(root, { attributeFilter: ['class'] });
+  dress();
+  // Sahifalar panel koʻringanda yuklab qoʻyiladi, bosganda kutdirmaydi.
+  const near = new IntersectionObserver(seen => { if (seen.some(e => e.isIntersecting)) { near.disconnect(); for (const page of new Set(SPOTS.map(s => s[1]))) new Image().src = src(page); } }, { rootMargin: '300px' });
+  near.observe(box);
 }
 
 // MARK: Qidiruv: gap yoziladi, keyin boʻlaklarga ajraladi

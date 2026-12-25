@@ -8,6 +8,9 @@ export const STYLES = {
   large:     { motif: 3, glaze: [0.330, 0.110, 0.270], accent: [0.780, 0.480, 0.140] },
   apps:      { motif: 4, glaze: [0.110, 0.360, 0.230], accent: [0.120, 0.250, 0.560] },
   search:    { motif: 5, glaze: [0.215, 0.125, 0.115], accent: [0.640, 0.170, 0.090] },
+  developer: { motif: 6, glaze: [0.225, 0.170, 0.470], accent: [0.760, 0.380, 0.150] },
+  copies:    { motif: 7, glaze: [0.500, 0.120, 0.170], accent: [0.130, 0.330, 0.420] },
+  map:       { motif: 8, glaze: [0.030, 0.300, 0.480], accent: [0.780, 0.500, 0.120] },
 };
 
 /** Canvas laganning oʻzidan shuncha marta katta: soya va uchgan changga joy. CSS dagi --spread bilan bir xil. */
@@ -41,7 +44,8 @@ void main() {
 }`;
 
 const PLATE_FS = COMMON + `
-uniform sampler2D uMask;
+uniform sampler2D uMask, uPainting;
+uniform float uHeart;    // xarita oʻrtasidagi yulduz, yozuv chiqsa yoʻqoladi
 out vec4 outColor;
 
 float noise(vec2 p) {
@@ -64,11 +68,11 @@ float leaf(float r, float a, float n, float rc, float len, float wid) {
 }
 
 vec2 ornament(float r, float a, int motif, float aa) {
-  float n = motif == 0 ? 8.0 : motif == 1 ? 12.0 : motif == 2 ? 10.0 : motif == 3 ? 9.0 : motif == 4 ? 16.0 : 7.0;
+  float n = motif == 0 ? 8.0 : motif == 1 ? 12.0 : motif == 2 ? 10.0 : motif == 3 ? 9.0 : motif == 4 ? 16.0 : motif == 6 ? 11.0 : motif == 7 ? 14.0 : motif == 8 ? 6.0 : 7.0;
   float main_ = 0.0, second = 0.0;
   if (r < 0.48) {
     vec2 p = r * vec2(cos(a), sin(a));
-    float skip = motif == 0 ? 2.0 : motif == 4 ? 5.0 : motif == 1 ? 4.0 : 3.0;
+    float skip = motif == 0 || motif == 8 ? 2.0 : motif == 4 || motif == 7 ? 5.0 : motif == 1 || motif == 6 ? 4.0 : 3.0;
     float c = 0.476 * cos(PI * skip / n), strands = 1e3;
     for (float j = 0.0; j < n; j++) {
       float b = 2.0 * PI * j / n + PI * skip / n;
@@ -150,8 +154,10 @@ void main() {
 
   if (r < 1.0 + 2.0 * aa) {
     float a = ang + uSpin;
+    // Xarita yassiroq va kamroq yaltiraydi: boʻlaklar va yozuvlar bir tekis oʻqilsin.
+    float calm = uMotif == 8 ? mix(0.34, 1.0, uHeart) : 1.0;
     float slope = 0.13 * r
-      + 0.62 * smoothstep(0.49, 0.58, r) * (1.0 - smoothstep(0.64, 0.73, r))
+      + 0.62 * calm * smoothstep(0.49, 0.58, r) * (1.0 - smoothstep(0.64, 0.73, r))
       + 0.10 * smoothstep(0.70, 0.80, r)
       - 1.35 * smoothstep(0.962, 1.0, r);
     vec2 dir = s / max(length(s), 1e-4);
@@ -159,18 +165,24 @@ void main() {
     vec3 N = normalize(vec3(-dir * slope + hand * 0.045 + uTilt * 0.9 + vec2(sinf_ * 0.9, 0.0), 1.0));
 
     vec2 local = r * vec2(cos(a), sin(a));
-    vec2 o = ornament(r, a, uMotif, aa);
+    vec2 o = uMotif != 8 ? ornament(r, a, uMotif, aa)
+      : r < 0.288 ? ornament(r / 0.60, a, uMotif, aa / 0.60) * uHeart
+      : vec2(max(ringLine(r, 0.302, 0.0016, aa), max(ringLine(r, 0.950, 0.0022, aa), smoothstep(0.968 - aa, 0.968 + aa, r))), 0.0);
     float wash = 0.80 + 0.34 * fbm(local * 7.0) - 0.10 * noise(local * 60.0);
     vec3 body = vec3(0.968, 0.958, 0.932) * (0.985 + 0.03 * noise(local * 9.0));
     vec3 paint = mix(uGlaze * 1.35 + 0.05, uGlaze * 0.62, saturate(wash));
     vec3 albedo = mix(body, paint, o.x * 0.96);
     albedo = mix(albedo, uAccent * (0.85 + 0.25 * wash), o.y * 0.94);
+    if (uMotif == 8) {
+      vec4 tile = texture(uPainting, length(s) * vec2(cos(ang), sin(ang)) * 0.5 + 0.5);
+      albedo = mix(albedo, tile.rgb / max(tile.a, 0.001) * mix(1.12, 0.86, saturate(wash)), tile.a * 0.97);
+    }
     albedo = mix(albedo, albedo * mix(vec3(1.0), uGlaze, 0.22), smoothstep(0.48, 0.60, r) * (1.0 - smoothstep(0.62, 0.72, r)) * 0.55);
 
     float drift = uTime * 0.25;
     vec3 L = normalize(vec3(-0.52 + 0.08 * sin(drift), 0.70 + 0.05 * cos(drift * 0.8), 0.78));
     float diffuse = saturate(dot(N, L));
-    float occlusion = 1.0 - 0.20 * smoothstep(0.44, 0.53, r) * (1.0 - smoothstep(0.55, 0.70, r));
+    float occlusion = 1.0 - 0.20 * calm * smoothstep(0.44, 0.53, r) * (1.0 - smoothstep(0.55, 0.70, r));
     vec3 lit = albedo * (mix(0.42, 0.40, uDark) + 0.74 * diffuse) * occlusion;
 
     // Chang.
@@ -206,7 +218,7 @@ void main() {
     float pane = smoothstep(0.17, 0.12, abs(e.x)) * smoothstep(0.23, 0.17, abs(e.y));
     pane *= 0.35 + 0.65 * smoothstep(0.006, 0.020, abs(e.x + 0.01)) * smoothstep(0.006, 0.020, abs(e.y));
     float fresnel = 0.045 + 0.60 * pow(1.0 - saturate(N.z), 3.0);
-    lit += pane * 0.40 * shine;
+    lit += pane * 0.40 * calm * calm * shine;
     lit += pow(saturate(dot(N, H)), 420.0) * 0.55 * shine;
     lit += fresnel * mix(vec3(0.80, 0.88, 1.0), uGlaze * 0.5 + 0.28, uDark) * 0.45 * shine;
 
@@ -275,6 +287,43 @@ void main() {
   vUv = corner; vAlpha = aGrain.w; vShade = hash(vec2(float(gl_InstanceID), 3.3));
 }`;
 
+// Disk xaritasining boʻlaklari: MapPaint.swift dagi bilan bir xil. Avval teksturaga, keyin sir ostiga tushadi.
+const TILE_VS = `#version 300 es
+precision highp float;
+layout(location = 0) in vec4 aSpan;   // qayerdan, qayergacha (radian, tepadan soat yoʻnalishida); ichki, tashqi radius
+layout(location = 1) in vec4 aColor;
+layout(location = 2) in float aGlow;
+uniform float uPixel;
+out vec2 vP; flat out vec4 vSpan; flat out vec4 vColor; flat out float vGlow;
+void main() {
+  float along = float(gl_VertexID / 2) / 64.0, pad = 3.0 * uPixel;
+  float a = mix(aSpan.x - pad / aSpan.z, aSpan.y + pad / aSpan.z, along);
+  float bulge = 1.0 / cos((aSpan.y - aSpan.x + 2.0 * pad) / 128.0);
+  float r = (gl_VertexID & 1) == 1 ? (aSpan.w + pad) * bulge : aSpan.z - pad;
+  vP = r * vec2(sin(a), cos(a)); vSpan = aSpan; vColor = aColor; vGlow = aGlow;
+  gl_Position = vec4(vP, 0.0, 1.0);
+}`;
+const TILE_FS = `#version 300 es
+precision highp float;
+in vec2 vP; flat in vec4 vSpan; flat in vec4 vColor; flat in float vGlow;
+uniform float uPixel;
+out vec4 outColor;
+void main() {
+  float r = length(vP), mid = (vSpan.x + vSpan.y) * 0.5, half_ = (vSpan.y - vSpan.x) * 0.5;
+  float a = atan(vP.x, vP.y) - mid;
+  a -= 6.28318530718 * round(a / 6.28318530718);
+  float gap = half_ > 3.1405 ? -1.0 : min(0.0036, half_ * r * 0.30);
+  vec2 size = vec2(half_ * r - gap, (vSpan.w - vSpan.z) * 0.5);
+  float round_ = min(0.011, min(size.x, size.y) * 0.8);
+  vec2 d = abs(vec2(a * r, r - (vSpan.z + vSpan.w) * 0.5)) - size + round_;
+  float edge = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - round_;
+  float cover = smoothstep(uPixel * 0.9, -uPixel * 0.9, edge) * vColor.a;
+  vec3 c = vColor.rgb * (1.0 - 0.16 * smoothstep(-0.016, 0.0, edge) * (1.0 - vGlow));
+  c = mix(c, min(vec3(1.0), c * 1.22 + 0.075), vGlow);
+  outColor = vec4(c * cover, cover);
+}`;
+const TILE_FLOATS = 9;
+
 /** Ilovadagi bilan bir xil prujina: tez, oshib ketmaydi. */
 class Spring {
   constructor(v, response) { this.value = this.target = v; this.velocity = 0; this.response = response; }
@@ -314,6 +363,7 @@ class Plate {
   #change() {
     this.shown = this.next; this.dust.set(this.arriving); this.sweep = 0; this.sweeping = null;
     if (this.autoSweep || this.stage.still) this.sweepClean(this.autoSweep?.delay ?? 0);
+    if (this.shown === 'map') this.scene?.unfold(this.stage.still);
     this.dirty = true;
   }
   sweepClean(delay = 0, seconds = 2.1) {
@@ -380,12 +430,13 @@ class Plate {
   }
 
   get resting() {
-    return !this.dirty && !this.sweeping && !this.flipping && this.gleam >= 1 && !this.grains.length
+    return !this.dirty && !(this.shown === 'map' && this.scene && !this.scene.resting) && !this.sweeping && !this.flipping && this.gleam >= 1 && !this.grains.length
       && this.dust.resting && this.scan.resting && this.tiltX.resting && this.tiltY.resting;
   }
   advance(dt) {
     this.dirty = false;
     this.time += dt;
+    if (this.shown === 'map') this.scene?.advance(dt);
     for (const s of [this.dust, this.scan, this.tiltX, this.tiltY]) s.step(dt);
     if (this.gleam < 1) this.gleam = Math.min(1, this.gleam + dt / 1.5);
     const w = this.sweeping;
@@ -420,7 +471,7 @@ class Stage {
     if (!this.gl) throw new Error('webgl2');
     this.#build();
     this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; });
-    this.canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.#build(); this.plates.forEach(p => { p.dirty = true; p.texture = null; p.maskDirty = true; }); this.wake(); });
+    this.canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.#build(); this.plates.forEach(p => { p.dirty = true; p.texture = p.painting = null; p.maskDirty = true; }); this.wake(); });
     this.seen = new IntersectionObserver(entries => {
       for (const e of entries) { const p = this.plates.find(p => p.canvas === e.target); p.visible = e.isIntersecting; if (p.visible) { p.dirty = true; } }
       this.wake();
@@ -446,6 +497,11 @@ class Stage {
     this.plateProgram = this.#program(PLATE_VS, PLATE_FS);
     this.sweepProgram = this.#program(SWEEP_VS, GRAIN_FS);
     this.freeProgram = this.#program(FREE_VS, GRAIN_FS);
+    this.tileProgram = this.#program(TILE_VS, TILE_FS);
+    this.tiles = gl.createVertexArray(); this.tileBuffer = gl.createBuffer(); this.target = gl.createFramebuffer();
+    gl.bindVertexArray(this.tiles);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.tileBuffer);
+    for (const [i, n, at] of [[0, 4, 0], [1, 4, 4], [2, 1, 8]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, TILE_FLOATS * 4, at * 4); gl.vertexAttribDivisor(i, 1); }
     this.empty = gl.createVertexArray();
     this.free = gl.createVertexArray(); this.buffer = gl.createBuffer(); this.data = new Float32Array(FREE_GRAINS * 4);
     gl.bindVertexArray(this.free);
@@ -484,7 +540,8 @@ class Stage {
     const scale = Math.min(Math.min(devicePixelRatio || 1, 2) * this.quality, 1900 / css), size = Math.round(css * scale);
     if (p.canvas.width !== size) p.canvas.width = p.canvas.height = size;
     if (this.canvas.width < size) this.canvas.width = this.canvas.height = size;
-    const style = STYLES[p.shown];
+    const style = STYLES[p.shown], map = p.shown === 'map' ? p.scene : null;
+    if (map) this.#paint(p, Math.round(size / SPREAD));
     gl.viewport(0, 0, size, size);
     gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, size, size);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -495,6 +552,8 @@ class Stage {
       if (at.uTilt) gl.uniform2f(at.uTilt, p.tiltX.value, p.tiltY.value);
       f('uRadius', size / 2 / SPREAD); f('uScale', scale); f('uTime', p.time % 3600); f('uDust', p.dust.value); f('uSweep', p.sweep);
       f('uScan', p.scan.value); f('uSpin', 0); f('uFlip', p.flip); f('uGleam', p.gleam); f('uDark', p.dark ? 1 : 0); f('uWiped', p.mask ? 1 : 0);
+      f('uHeart', map ? 0 : 1);
+      if (at.uPainting) gl.uniform1i(at.uPainting, 1);
       if (at.uMotif) gl.uniform1i(at.uMotif, style.motif);
       if (at.uGlaze) gl.uniform3fv(at.uGlaze, style.glaze);
       if (at.uAccent) gl.uniform3fv(at.uAccent, style.accent);
@@ -516,7 +575,36 @@ class Stage {
     }
     p.ctx.globalCompositeOperation = 'copy';
     p.ctx.drawImage(this.canvas, 0, this.canvas.height - size, size, size, 0, 0, size, size);
+    if (map && !p.flipping) { p.ctx.globalCompositeOperation = 'source-over'; map.letter(p.ctx, size / 2, size / 2 / SPREAD, scale, p.dust.value < 0.05 ? 1 : Math.min(1, Math.max(0, p.sweep * 4 - 3))); }
     if (!p.drawn) { p.drawn = true; p.canvas.parentNode.classList.add('drawn'); }
+  }
+  #paint(p, side) {
+    const gl = this.gl;
+    if (p.painting?.side === side && p.painting.version === p.scene.version) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, p.painting.texture); gl.activeTexture(gl.TEXTURE0); return; }
+    gl.activeTexture(gl.TEXTURE1);
+    if (p.painting?.side !== side) {
+      if (p.painting) gl.deleteTexture(p.painting.texture);
+      p.painting = { side, texture: gl.createTexture() };
+      gl.bindTexture(gl.TEXTURE_2D, p.painting.texture);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, side, side, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    }
+    p.painting.version = p.scene.version;
+    const tiles = p.scene.tiles();
+    // Oʻzi chizilayotgan tekstura bir vaqtda oʻqilmasin.
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.target);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, p.painting.texture, 0);
+    gl.viewport(0, 0, side, side); gl.disable(gl.SCISSOR_TEST);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(this.tileProgram.p); gl.uniform1f(this.tileProgram.at.uPixel, 2 / side);
+    gl.bindVertexArray(this.tiles); gl.bindBuffer(gl.ARRAY_BUFFER, this.tileBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(tiles.flat()), gl.DYNAMIC_DRAW);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 130, tiles.length);
+    gl.bindVertexArray(this.empty);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindTexture(gl.TEXTURE_2D, p.painting.texture);
+    gl.activeTexture(gl.TEXTURE0);
   }
   #upload(p) {
     const gl = this.gl;
