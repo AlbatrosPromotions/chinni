@@ -37,27 +37,42 @@ import ServiceManagement
     static func show() {
         guard isBundled, isWanted, !mainApp.path.contains("/AppTranslocation/") else { return }
         Task {
-            await registerIfMoved()
-            let old = running
-            if !old.isEmpty, BarStore().version == stamp { return }
-            old.forEach { $0.terminate() }
-            for _ in 0..<20 where !old.allSatisfy(\.isTerminated) { try? await Task.sleep(for: .milliseconds(100)) }
-            let how = NSWorkspace.OpenConfiguration()
-            how.activates = false
-            how.addsToRecentItems = false
-            do { _ = try await NSWorkspace.shared.openApplication(at: helper, configuration: how) } catch { NSLog("Chinni menu bar: \(error)") }
+            let store = BarStore(), old = running
+            // After a move macOS still opens the old place at login, and fails there; see `Watch.registerIfMoved`.
+            let isMoved = store.startsAtLogin && store.place != mainApp.path
+            if !isMoved, !old.isEmpty, store.version == stamp { return }
+            await quit(old)
+            if isMoved {
+                try? await service.unregister()
+                do { try service.register() } catch {
+                    NSLog("Chinni at login: \(error)")
+                    store.startsAtLogin = false
+                }
+                store.place = mainApp.path
+                // Registering also starts it. If it were opened here as well, one of the two would step back.
+                for _ in 0..<50 where store.startsAtLogin && running.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
+            }
+            if running.isEmpty { open { if let e = $0 { NSLog("Chinni menu bar: \(e)") } } }
         }
     }
 
-    /// After a move macOS still opens the old place at login, and fails there; see `Watch.registerIfMoved`.
-    private static func registerIfMoved() async {
-        let store = BarStore()
-        guard store.startsAtLogin, store.place != mainApp.path else { return }
-        try? await service.unregister()
-        do { try service.register() } catch { return NSLog("Chinni at login: \(error)") }
-        store.place = mainApp.path
-        // Registering also starts it. Two starting at the same moment would both step back.
-        for _ in 0..<30 where running.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
+    /// Always before unregistering: macOS stops by force the one it opened at login.
+    private static func quit(_ old: [NSRunningApplication]) async {
+        old.forEach { $0.terminate() }
+        for _ in 0..<30 where !old.allSatisfy(\.isTerminated) { try? await Task.sleep(for: .milliseconds(100)) }
+    }
+
+    /// Started with this word, the menu bar waits for the one before it to go, then opens the panel where the person left it.
+    nonisolated static let takesOver = "--take-over"
+    nonisolated private static func open(_ words: [String] = [], done: @escaping @Sendable (Error?) -> Void) {
+        let how = NSWorkspace.OpenConfiguration()
+        how.activates = false
+        how.addsToRecentItems = false
+        how.createsNewApplicationInstance = !words.isEmpty
+        how.arguments = words
+        // Otherwise macOS tells the person "ChinniMenu is not open anymore" when one steps back for another.
+        how.promptsUserIfNeeded = false
+        NSWorkspace.shared.openApplication(at: helper, configuration: how) { done($1) }
     }
 
     static func set(_ on: Bool) {
@@ -65,8 +80,10 @@ import ServiceManagement
         store.wanted = on
         if on { show(); return }
         store.startsAtLogin = false
-        if isBundled { Task { try? await service.unregister() } }
-        running.forEach { $0.terminate() }
+        Task {
+            await quit(running)
+            if isBundled { try? await service.unregister() }
+        }
     }
 
     /// `--bar-login on|off`, run by the menu bar in the main app's name: macOS lets only the main app register its helpers.
@@ -82,11 +99,17 @@ import ServiceManagement
         }
         guard let i = a.firstIndex(of: "--bar-login"), a.count > i + 1 else { return }
         let service = SMAppService.loginItem(identifier: mainID + suffix)
+        UserDefaults.standard.set(a[i + 1] == "on" ? mainApp.path : nil, forKey: BarStore.place)
+        // Unregistering stops the asking menu bar by force when macOS opened it at login. It only asked not to be opened next time, so another takes over.
+        if a[i + 1] == "off", ProcessInfo.processInfo.environment["XPC_SERVICE_NAME"] == mainID + suffix, UserDefaults.standard.object(forKey: "bar.wanted") as? Bool ?? true {
+            let opened = DispatchSemaphore(value: 0)
+            open([takesOver]) { _ in opened.signal() }
+            _ = opened.wait(timeout: .now() + 5)
+        }
         do { if a[i + 1] == "on" { try service.register() } else { try service.unregister() } } catch {
             NSLog("Chinni at login: \(error), status \(service.status.rawValue)")
             exit(1)
         }
-        UserDefaults.standard.set(a[i + 1] == "on" ? mainApp.path : nil, forKey: BarStore.place)
         exit(a[i + 1] == "on" && service.status != .enabled ? 1 : 0)
     }
 
@@ -108,7 +131,9 @@ import ServiceManagement
 
     /// Taken away by the person, from the menu bar itself.
     static func remove() {
-        BarStore().wanted = false
+        let store = BarStore()
+        store.wanted = false
+        store.startsAtLogin = false
         Task {
             _ = await setLogin(false)
             NSApp.terminate(nil)

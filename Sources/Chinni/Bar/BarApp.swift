@@ -27,9 +27,24 @@ final class BarApp: NSObject, NSApplicationDelegate {
         if BarDebug.isPosing { BarDebug.pose(self); return }
         #endif
         // Two plates side by side would help nobody.
-        if let id = Bundle.main.bundleIdentifier,
-           NSRunningApplication.runningApplications(withBundleIdentifier: id).contains(where: { $0.processIdentifier != getpid() && !$0.isTerminated }) { exit(0) }
-        guard model.store.wanted else { exit(0) }
+        if CommandLine.arguments.contains(BarControl.takesOver) {
+            Task {
+                for _ in 0..<60 where isAnotherRunning { try? await Task.sleep(for: .milliseconds(100)) }
+                start()
+                try? await Task.sleep(for: .milliseconds(250))
+                open()
+                model.go(.settings)
+            }
+        } else { start() }
+    }
+
+    private var isAnotherRunning: Bool {
+        guard let id = Bundle.main.bundleIdentifier else { return false }
+        return NSRunningApplication.runningApplications(withBundleIdentifier: id).contains { $0.processIdentifier != getpid() && !$0.isTerminated }
+    }
+
+    private func start() {
+        guard !isAnotherRunning, model.store.wanted else { exit(0) }
         model.store.version = BarControl.stamp
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.autosaveName = "Chinni"

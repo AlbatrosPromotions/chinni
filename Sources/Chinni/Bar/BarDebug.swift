@@ -28,8 +28,11 @@ enum BarDebug {
     }
 
     /// `CHINNI_BAR_TRY="click; wait 5; esc"` presses the real icon and keys, and writes down whether the panel is open.
+    /// One that macOS opened gets no environment, so it takes the same words once from the setting `bar.try`.
     @MainActor static func tryOut(_ app: BarApp, _ item: NSStatusItem) {
-        guard let play = ProcessInfo.processInfo.environment["CHINNI_BAR_TRY"] else { return }
+        let left = UserDefaults(suiteName: BarControl.mainID)
+        guard let play = ProcessInfo.processInfo.environment["CHINNI_BAR_TRY"] ?? left?.string(forKey: "bar.try") else { return }
+        left?.removeObject(forKey: "bar.try")
         Task {
             try? await Task.sleep(for: .seconds(1))
             for step in play.split(separator: ";") {
@@ -37,6 +40,8 @@ enum BarDebug {
                 switch w.first {
                 case "click": item.button?.performClick(nil)
                 case "wait": try? await Task.sleep(for: .seconds(Double(w[1]) ?? 1))
+                case "login": app.model.setLogin(w[1] == "on")
+                case "remove": BarControl.remove()
                 case "esc":
                     guard let p = app.panel, let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: p.windowNumber, context: nil, characters: "\u{1B}", charactersIgnoringModifiers: "\u{1B}", isARepeat: false, keyCode: 53) else { break }
                     NSApp.sendEvent(e)
