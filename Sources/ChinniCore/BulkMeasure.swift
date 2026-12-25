@@ -23,41 +23,38 @@ final class BulkMeasure: Sendable {
     }
 
     func run() throws -> TreeWalker.Measure {
-        // Most folders are small and finish right here. Only big trees are worth helpers.
-        // Helpers are plain threads: blocking a Swift task on a dispatch queue can starve both pools.
-        work(limit: 200, ownsTask: true)
+        Readers.sit()
         let helpers = DispatchGroup()
-        if shared.withLock({ !$0.pending.isEmpty && !$0.cancelled }) {
-            for _ in 0..<3 {
-                helpers.enter()
-                let thread = Thread { self.work(limit: .max, ownsTask: false); helpers.leave() }
-                thread.qualityOfService = .utility
-                thread.start()
-            }
-            work(limit: .max, ownsTask: true)
-        }
+        work(helpers)
+        Readers.leave()
         helpers.wait()
         try Task.checkCancellation()
         return shared.withLock { $0.total }
     }
 
-    private func work(limit: Int, ownsTask: Bool) {
+    /// With a group this is the thread that began. It alone knows of the task being cancelled, calls for help and waits to the end.
+    /// Helpers go home as soon as nothing is left to pick up, so that their seat is free for another folder.
+    private func work(_ helpers: DispatchGroup?) {
         let capacity = 128 * 1024
         let buffer = UnsafeMutableRawPointer.allocate(byteCount: capacity, alignment: 16)
         defer { buffer.deallocate() }
-        enum Next { case folder(String), wait, stop }
+        enum Next { case folder(String, waiting: Int), wait, stop }
         var done = 0
-        while done < limit {
-            if ownsTask, Task.isCancelled { shared.withLock { $0.cancelled = true } }
+        while true {
+            if helpers != nil, Task.isCancelled { shared.withLock { $0.cancelled = true } }
             let next: Next = shared.withLock { s in
                 if s.cancelled { return .stop }
-                if let f = s.pending.popLast() { s.active += 1; return .folder(f) }
-                return s.active == 0 ? .stop : .wait
+                if let f = s.pending.popLast() { s.active += 1; return .folder(f, waiting: s.pending.count) }
+                return s.active == 0 || helpers == nil ? .stop : .wait
             }
             switch next {
             case .stop: return
             case .wait: usleep(300)
-            case .folder(let path): read(path, buffer, capacity); done += 1
+            case .folder(let path, let waiting):
+                // Most folders are small and finish right here. Only big trees are worth helpers.
+                if let helpers, done >= 200, done % 32 == 0, waiting > 8 { _ = Readers.help(.utility, helpers) { self.work(nil) } }
+                read(path, buffer, capacity)
+                done += 1
             }
         }
     }
