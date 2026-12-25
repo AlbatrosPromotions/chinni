@@ -123,6 +123,23 @@ Worktreeʼlar boʻlimining davomi: agentlardan qolgan hamma narsa bitta boʻlimd
 - Laganning oʻrni bitta joyda, `MapFrame` da: renderer ham, bosishni sezadigan qism ham shundan oladi.
 - Sinash: `CHINNI_WALK=map:demo` (uydirma disk), `CHINNI_OPEN="Uy papkasi/Projects"`, `CHINNI_HOVER`, `CHINNI_TOUCH=1` (haqiqiy bosishlar), `CHINNI_SIZE=980x660`.
 
+## Muzlatgich (`Sources/ChinniCore/Freezer`, `Sources/Chinni/Freezer`)
+Uzoq ochilmagan loyiha bitta Apple Archive fayliga (`.aar`, LZFSE) siqiladi va `~/Chinni Muzlatgich/<nom>/` da turadi. Papka ataylab koʻrinadigan joyda va fayl oddiy macOS arxivi: Çinni boʻlmasa ham ikki marta bosib ochiladi. Muzdagi nusxa yagona nusxa boʻlib qoladi, shuning uchun tartib qatʼiy:
+1. **Koʻrish** (`TreeFacts`): har bir faylning turi, hajmi, vaqti, ruxsati, bayrogʻi, ACL va xattrʼlari yoziladi. Oʻqib boʻlmaydigan, boshqa odamga tegishli, faqat iCloudʼda turgan, boshqa diskdagi yoki quvur/soket kabi narsa boʻlsa, loyiha umuman olinmaydi.
+2. **Siqish** (`IceBlock`): vaqtinchalik nomga yoziladi, `F_FULLFSYNC` bilan diskka tushiriladi.
+3. **Solishtirish**: arxiv keshsiz (`F_NOCACHE`) qayta oʻqiladi, asli bilan baytma-bayt va barcha belgilari bilan solishtiriladi. Keyin asli yana bir koʻriladi: shu orada oʻzgargan boʻlsa, muzlatish bekor.
+4. **Koʻchirish**: `Remover` → `SafetyGuard` orqali, turi `.project`. Savatga koʻchgandan keyin belgilar yana tekshiriladi, farq boʻlsa asli joyiga qaytariladi.
+5. **Oʻchirish**: alohida tasdiq bilan. Har bir asl oʻchishidan oldin arxiv boshidan oxirigacha yana oʻqiladi, buzuq boʻlsa asl qoladi.
+
+Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME_EXCL)` bilan joyiga qoʻyiladi, yaʼni bor papkaning ustiga hech qachon yozilmaydi (joy band boʻlsa yoniga boshqa nom bilan). Arxiv faqat shundan keyin ketadi.
+- Har fayl uchun SHA-256 arxivning ichida ham bor: LZFSE oʻzi nazorat yigʻindisini saqlamaydi, `muz.json` yoʻqolsa ham buzilgan bayt bilinadi.
+- Uzilgan ishning qoldigʻi keyingi roʻyxatda `Freezer.tidy()` bilan yigʻishtiriladi. Tasodifiy lahzada `kill -9` bilan sinalgan: har doim bitta butun nusxa bor.
+- Shu nomli papka eski joyda turgani isbot emas. Muzdagi nusxa ortiqcha deb faqat `Remover` ikkalasini baytma-bayt solishtirgandan keyin ketadi (`Freezer.spare`).
+- Hajm: 96 ta tasodifiy boʻlak (hajmga qarab tanlangan) siqib koʻriladi. Koʻrsatilgan raqam taxmin, "~" bilan. Klon fayllar hisobga kirmaydi, chunki ular joy boʻshatmaydi.
+- Muzlatgich papkasi `SafetyGuard` da `.thawed` dan boshqa hamma turga yopiq, katta fayllar, bir xil fayllar va qidiruv ham uni oʻtkazib yuboradi.
+- Olinmaydigan loyihalar: hozir ishlatilayotgan, tashqarida worktreeʼsi bor yoki boshqasining git tarixi unga tayangan, iCloud papkasidagi, siqishdan foyda yoʻq.
+- Ayoz (`Frost`) bir marta hisoblanadi: igna qachon paydo boʻlishi (`birth`) saqlanadi, laganda ham, kartada ham faqat `frost` 0…1 oʻzgaradi. Kartaning naqshi loyiha nomidan chiqadi, doim bir xil.
+
 ## AI yordamchi (`Sources/ChinniCore/Assistant`, `Assistant*.swift`)
 - Yoʻl: savol → Çinni bilganlarini yigʻadi (`MacFacts`) → odam nima ketishini koʻradi va belgidan chiqaradi → `AIClient` → `Plan.read` → roʻyxat → odatdagi tasdiq, `Remover`, `SafetyGuard`. AI hech narsani oʻchirmaydi, yopmaydi va belgilamaydi.
 - AIʼga fayl yoʻli berilmaydi, faqat qisqa belgi (`j1`, `w2`). Javobdagi belgi yuborilgan qatorlarda boʻlmasa, tashlab yuboriladi (`Plan.ignored`, ekranda aytiladi). Shuning uchun papka nomiga yozilgan "buyruq" ham, AI xatosi ham roʻyxatda yoʻq narsani taklif qila olmaydi. Oldindan belgilash skanerning `preselected` qoidasi boʻyicha.
@@ -156,3 +173,5 @@ Worktreeʼlar boʻlimining davomi: agentlardan qolgan hamma narsa bitta boʻlimd
 - `/usr/bin/git` dasturchi vositalari yoʻq Macʼda oʻrnatish oynasini ochadi. `Git.locate` uni ishlatmaydi.
 - Oyna yopilib qolsa lagan chizilmaydi (batareya uchun).
 - `build-app.sh` keychainʼda bitta Developer ID boʻlsa oʻshani oladi (`CHINNI_SIGN_IDENTITY` bilan almashtiriladi, `CONFIG=debug` da mahalliy imzo).
+- Apple Archiveʼning xattr va ACL funksiyalari Swiftʼda faqat `__` bilan boshlangan nomda koʻrinadi (`__AAEntryXATBlob…`), kutubxona `Package.swift` da qoʻlda ulanadi.
+- Sandboxni sinov uchun `cp -c` bilan nusxalama: klon fayllarning "boʻshaydigan" hajmi nol, skanerlar ularni koʻrmaydi. `cp -Rp` ishlat.

@@ -1,6 +1,7 @@
 # Tarix
 
 ## Keyingi versiya
+- Muzlatgich: uzoq tegilmagan loyihalar oʻchirilmasdan bitta faylga siqiladi, git tarixi, saqlanmagan ishlar, ruxsat va havolalar bilan. Asli faqat arxiv baytma-bayt tekshirilgandan keyin Savatga koʻchadi. Kerak boʻlganda bir bosishda joyiga qaytadi, Çinni boʻlmasa macOS oʻzi ochadi.
 - Jonli lagan: har bir Macʼning oʻz oʻzbek naqshi bor va u hech qachon oʻzgarmaydi. Birinchi tozalashda chang ostidan chiqadi, disk toza tursa oʻttiz kun davomida gullaydi, disk toʻlsa yana chang bosadi. "Umumiy"dagi laganga bosilsa, naqsh qaysi maktabdan ekani va har gulning maʼnosi koʻrinadi.
 - Laganni doʻstlarga rasm yoki 7 soniyalik video qilib yuborish mumkin. Ichida Mac va fayllar haqida hech narsa yoʻq.
 - Menyu qatoridagi belgi va panelda ham shu Macʼning lagani turadi.
