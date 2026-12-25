@@ -207,7 +207,8 @@ public final class Recorder: @unchecked Sendable {
             let there = Set(all.map(\.id)), alive = Set(all.lazy.filter(\.isAlive).map(\.id))
             for id in book.keys where !there.contains(id) { book[id] = nil }
             watched = alive.filter { used[$0].map { $0.cpu > 0.01 || $0.read + $0.written > 50_000 } ?? false }
-            big = alive.filter { book[$0]!.account.memory > 80_000_000 }
+            // One that ended between the list and its reading has no line any more.
+            big = alive.filter { (book[$0]?.account.memory ?? 0) > 80_000_000 }
             if alive.contains(where: { people[$0] == nil && !nobody.contains($0) }) { strangers = alive }
         }
 

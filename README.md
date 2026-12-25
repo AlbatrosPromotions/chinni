@@ -127,7 +127,7 @@ Bu bölimlar faqat kerak bölgan Macʼda çiqadi.
 2. `Chinni.app` ni Applications papkasiga olib öting.
 3. Oçib, “Birinçi tekşiruv” tugmasini bosing.
 
-Yangi versiya çiqsa, ilova özi aytadi. Faqat M chipli (M1 va undan keyingi) Maclar uçun.
+Yangi versiya çiqsa, ilova özi aytadi. Intel protsessorli Macʼda hali sinab körilmagan.
 
 <details>
 <summary>Kodidan yiğiş</summary>

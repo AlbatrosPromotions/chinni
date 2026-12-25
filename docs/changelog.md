@@ -8,8 +8,11 @@
 - Natija sahifasida "Qaytarish" (yoki ⌘Z): shu tozalashda Savatga koʻchgan hammasi oldingi joyiga qaytadi, roʻyxatlar va belgilar tozalashdan oldingidek boʻladi. Oʻrnida yangisi paydo boʻlgan boʻlsa, unga tegilmaydi, eskisi Savatda qoladi va bu aytiladi. Muzlatgich va darhol oʻchadigan narsalar bunga kirmaydi.
 - Qayta tekshirganda qoʻlda qoʻyilgan va olingan belgilar saqlanadi, "Umumiy"dagi tekshiruvda ham. Belgilangan narsa yoʻqolgan yoki oʻzgargan boʻlsa, belgisi olinadi va nechtaligi aytiladi.
 - Tozalash paytida nima boʻlayotgani koʻrinadi, Savatdan oʻchirishdagidek: qancha hajmdan qanchasi, nechta narsadan nechtasi, foizi, hozirgi narsaning nomi. "Toʻxtatish" (yoki Esc) hozirgi narsadan keyin toʻxtatadi, natija sahifasi "Toʻxtatildi" deydi va nechta narsa joyida qolganini aytadi. Bir zumda tugaydigan tozalashda raqamlar chiqmaydi.
+- Menyu qatoridagi panel yozib borayotganda oʻzi yopilib qolishi mumkin edi: roʻyxatga olingan dastur hisobi oʻqilguncha tugab qolsa. Endi bunday dastur shunchaki oʻtkazib yuboriladi.
 
 ## 0.9.0 (2026-12-25)
+_Chiqqan kuni toʻxtatib turildi: menyu qatoridagi panel yopilib qolishi mumkin. Hammaga yana 0.8.2 taklif qilinadi._
+
 - Menyu qatoridagi panelning birinchi sahifasi yangilandi: har bir qiymat oʻz kartasida, oxirgi besh daqiqa grafigi doim koʻrinib va yurib turadi. Tugmalar (Joy boʻshatish, Boʻshatish…, Tejash) kursorsiz ham joyida, kursor kelganda hech narsa siljimaydi yoki paydo boʻlmaydi.
 - Kartadagi grafikda choʻqqini bossangiz, panel tepasida oʻsha soniya va uni band qilgan uch dastur chiqadi, qolgan kartalar ham oʻsha soniyani koʻrsatadi. "Hozirga qaytish" bilan qaytiladi. Qotish joyi grafikda toʻq sariq nuqta.
 - Panel yopilib bir daqiqa ichida qayta ochilsa, qolgan joyidan davom etadi.
