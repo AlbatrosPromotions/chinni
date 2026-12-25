@@ -33,12 +33,12 @@ for (const lang of ['ru', 'en']) {
     .replace(/(rel="canonical" href|property="og:url" content)="[^"]+"/g, (_, name) => `${name}="${SITE}${lang}/"`)
     .replace('img/og.jpg', `img/og-${lang}.jpg`)
     .replace('content="uz_UZ"', `content="${{ ru: 'ru_RU', en: 'en_GB' }[lang]}"`)
-    .replace('img/panel/', `img/panel/${lang}/`)
+    .replaceAll('img/panel/', `img/panel/${lang}/`).replaceAll('img/window/', `img/window/${lang}/`)
     // Tillar: qaysi biri ochiq, qolganlari qayerda.
     .replace(/<a ([^>]*)href="([^"]*)" data-lang="(\w+)"( aria-current="page")?/g, (_, rest, __, to) => `<a ${rest}href="${to === lang ? './' : to === 'uz' ? '../' : `../${to}/`}" data-lang="${to}"${to === lang ? ' aria-current="page"' : ''}`)
-    .replace(/(src|href)="((?:img|fonts)\/|site\.css|page\.js)/g, (_, name, path) => `${name}="../${path}`);
+    .replace(/(src|href|srcset)="(img\/|site\.css|page\.js)/g, (_, name, path) => `${name}="../${path}`);
   // Qidiruvda boshqa tildagi misol: ruscha sahifada oʻzbekchasi turadi.
-  if (lang === 'ru') html = html.replace(/lang="ru">1 GB/, 'lang="uz">1 GB').replace('../fonts/RedHatText.woff2', '../fonts/GoogleSans.woff2').replace('../fonts/RedHatDisplay.woff2', '../fonts/Montserrat.woff2');
+  if (lang === 'ru') html = html.replace(/lang="ru">1 GB/, 'lang="uz">1 GB');
   fs.mkdirSync(lang, { recursive: true });
   fs.writeFileSync(`${lang}/index.html`, html);
 }
@@ -50,8 +50,8 @@ for (const text of spoken) { used.add(text); if (!words.has(text)) missing.add(t
 const table = [...spoken].filter(t => words.has(t) && (words.get(t).ru !== t || words.get(t).en !== t)).map(t => `  ${JSON.stringify(t)}: [${JSON.stringify(tidy(words.get(t).ru))}, ${JSON.stringify(tidy(words.get(t).en))}],`).join('\n');
 fs.writeFileSync('words.js', `// pages.mjs yozadi, words.txt dan. Qoʻlda oʻzgartirma.
 export const lang = ['ru', 'en'].includes(document.documentElement.lang) ? document.documentElement.lang : 'uz';
-/** Lagandagi yozuvlar uchun, site.css dagi --text va --display bilan bir xil. */
-export const FONTS = lang === 'ru' ? { text: '"Google Sans"', display: '"Montserrat"' } : { text: '"Red Hat Text"', display: '"Red Hat Display"' };
+/** Lagandagi yozuvlar uchun, site.css dagi --font bilan bir xil. */
+export const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const WORDS = {
 ${table}
 };

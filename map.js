@@ -1,12 +1,15 @@
 // Disk xaritasi: ilovadagi MapModel.swift, MapPaint.swift va MapView.swift ning qisqa nusxasi. Papkalar uydirma.
 // Burchaklar aylananing ulushi, tepadan soat yoʻnalishida. Radiuslar lagan radiusining ulushi.
 
-import { FONTS, number, size, tr, unit } from './words.js';
+import { FONT, number, size, tr, unit } from './words.js';
 
 const RINGS = [[0.318, 0.492], [0.502, 0.690], [0.702, 0.822], [0.832, 0.932]], WELL = 0.300;
-const GLAZES = [[0.122, 0.310, 0.690], [0.710, 0.416, 0.078], [0.000, 0.537, 0.482], [0.722, 0.235, 0.149], [0.478, 0.310, 0.690], [0.310, 0.490, 0.165]];
-const CLAY = [0.640, 0.615, 0.575], INK = [0.150, 0.225, 0.330], PORCELAIN = [0.930, 0.915, 0.880];
-const LETTER = 'rgb(28 36 51)', TAU = 2 * Math.PI;
+/** Papka qancha katta boʻlsa, moviysi shuncha toʻq. */
+const GLAZES = [[0.037, 0.210, 0.462], [0.065, 0.279, 0.594], [0.136, 0.358, 0.698], [0.298, 0.500, 0.815], [0.402, 0.578, 0.853], [0.510, 0.656, 0.882]];
+const CLAY = [0.600, 0.620, 0.650], INK = [0.150, 0.225, 0.330], PORCELAIN = [0.930, 0.915, 0.880];
+const LETTER = 'rgb(13 20 36)', TAU = 2 * Math.PI;
+/** Shu rang ustida toʻq yozuv oʻqiladimi. */
+const pale = c => 0.2126 * c[0] ** 2.2 + 0.7152 * c[1] ** 2.2 + 0.0722 * c[2] ** 2.2 > 0.25;
 const mix = (a, b, t) => a + (b - a) * t, tint = (c, t) => c.map((v, i) => mix(v, PORCELAIN[i], t));
 
 // MARK: Uydirma disk
@@ -168,8 +171,7 @@ export class DiskPlate {
     const [inner, outer] = RINGS[p.ring], middle = (inner + outer) / 2 * radius, room = (p.to - p.from) * TAU * middle - 16 * scale;
     if (room < 34 * scale) return;
     const size = Math.min(15 * scale, (outer - inner) * radius * 0.30), turn = (p.from + p.to) / 2, flips = turn > 0.25 && turn < 0.75, gap = size * 0.62;
-    const isPale = p.node.kind === 'free' || p.node.kind === 'system';
-    const measure = text => [...text].map(c => [c, ctx.measureText(c).width]), sum = g => g.reduce((n, [, w]) => n + w, 0);
+        const measure = text => [...text].map(c => [c, ctx.measureText(c).width]), sum = g => g.reduce((n, [, w]) => n + w, 0);
     const write = (glyphs, r) => {
       const way = flips ? -1 : 1;
       let along = -sum(glyphs) / 2;
@@ -179,16 +181,16 @@ export class DiskPlate {
         along += w;
       }
     };
-    ctx.fillStyle = isPale ? LETTER : '#fff';
-    ctx.font = `400 ${size * 0.86}px ${FONTS.text}`;
+    ctx.fillStyle = pale(p.color) ? LETTER : '#fff';
+    ctx.font = `400 ${size * 0.86}px ${FONT}`;
     let amount = measure(said(p.node.size)); if (sum(amount) > room) amount = [];
-    ctx.font = `600 ${size}px ${FONTS.text}`;
+    ctx.font = `600 ${size}px ${FONT}`;
     let name = measure(p.node.name);
     if (sum(name) > room) { const dots = measure('…'); while (name.length && sum(name) + dots[0][1] > room) name.pop(); if (name.length < 3) return; name.push(...dots); }
     ctx.globalAlpha = alpha;
     write(name, amount.length ? middle + (flips ? -gap : gap) : middle);
     ctx.globalAlpha = alpha * 0.9;
-    ctx.font = `400 ${size * 0.86}px ${FONTS.text}`;
+    ctx.font = `400 ${size * 0.86}px ${FONT}`;
     write(amount, middle + (flips ? gap : -gap));
   }
   #heart(ctx, radius) {
@@ -197,18 +199,18 @@ export class DiskPlate {
     const [amount, name] = gigabytes(size), big = well * 0.40, small = well * 0.165;
     const caption = isDisk ? tr('band, jami %@', said(node.size)) : node.kind === 'free' ? tr('oq çinni, hali böş') : place ? share(size, whole) : tr('örtasi orqaga qaytaradi');
     ctx.fillStyle = LETTER;
-    ctx.font = `600 ${small}px ${FONTS.text}`; ctx.fillText(place?.isTail ? tr('Qolgan maydalari') : node.name, 0, -big * 0.98, well * 1.6);
-    ctx.font = `440 ${big}px ${FONTS.display}`;
+    ctx.font = `600 ${small}px ${FONT}`; ctx.fillText(place?.isTail ? tr('Qolgan maydalari') : node.name, 0, -big * 0.98, well * 1.6);
+    ctx.font = `600 ${big}px ${FONT}`;
     const text = number(amount), w = ctx.measureText(text).width;
-    ctx.font = `500 ${big * 0.5}px ${FONTS.text}`;
+    ctx.font = `600 ${big * 0.5}px ${FONT}`;
     const u = ctx.measureText(unit(name)).width, gap = big * 0.14, left = -(w + gap + u) / 2;
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     const alpha = ctx.globalAlpha; ctx.globalAlpha = alpha * 0.62; ctx.fillText(unit(name), left + w + gap, big * 0.36);
     ctx.globalAlpha = alpha;
-    ctx.font = `440 ${big}px ${FONTS.display}`; ctx.fillText(text, left, big * 0.36);
+    ctx.font = `600 ${big}px ${FONT}`; ctx.fillText(text, left, big * 0.36);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.globalAlpha = alpha * 0.66;
-    ctx.font = `400 ${small * 0.92}px ${FONTS.text}`; ctx.fillText(caption, 0, big * 0.92, well * 1.7);
+    ctx.font = `400 ${small * 0.92}px ${FONT}`; ctx.fillText(caption, 0, big * 0.92, well * 1.7);
     ctx.globalAlpha = alpha;
   }
 }

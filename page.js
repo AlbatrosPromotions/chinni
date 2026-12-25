@@ -119,8 +119,10 @@ if (hero) {
 // MARK: Boʻlimlar. Keng ekranda bitta lagan agʻdarilib turadi, telefonda har birining oʻzi bor.
 
 const disk = new DiskPlate(sample()), steps = $$('article[data-step]'), pinOf = at => plateIn($('.pin', at.closest('.does')));
-const pin = plateIn($('.pin')), pinMap = $('.pin'), smallOf = step => plateIn($(`article[data-step=${step}]`));
-let current = 'worktrees', cleaned = false;
+const pinMap = $('.pin'), pin = plateIn(pinMap), smallOf = step => plateIn($(`article[data-step=${step}]`));
+let current = 'junk';
+/** Namuna roʻyxatli boʻlimlar: «Tozalash» bosilguncha lagani chang turadi. */
+const waiting = new Set($$('.demo').map(d => d.closest('article').dataset.step));
 /** Boʻlimning koʻrinib turgan lagani: keng ekranda umumiysi, telefonda oʻziniki. */
 const plateOf = step => { const small = smallOf(step), wide = pinOf($(`article[data-step=${step}]`)); return small?.canvas.offsetParent ? small : current === step ? wide : null; };
 if (stage) {
@@ -132,7 +134,7 @@ if (stage) {
   const middle = new IntersectionObserver(seen => {
     for (const e of seen) if (e.isIntersecting) {
       const step = current = e.target.dataset.step, wide = pinOf(e.target);
-      wide.autoSweep = step === 'worktrees' && !cleaned ? null : { delay: 0.3 };
+      wide.autoSweep = waiting.has(step) ? null : { delay: 0.3 };
       if (wide.next === step && wide.autoSweep) wide.sweepClean(0.3); else wide.turnTo(step);
       pinMap.classList.toggle('touch', step === 'map');
     }
@@ -148,8 +150,9 @@ if (stage) {
 }
 
 // Namuna roʻyxat: belgilanadi, tozalanadi, joyiga qaytadi.
-{
-  const demo = $('#demo'), rows = $$('.row:enabled', demo), sum = $('[data-sum]', demo), count = $('[data-count]', demo), clean = $('[data-clean]', demo);
+for (const demo of $$('.demo')) {
+  let cleaned = false;
+  const step = demo.closest('article').dataset.step, rows = $$('.row:enabled', demo), sum = $('[data-sum]', demo), count = $('[data-count]', demo), clean = $('[data-clean]', demo);
   const gb = mb => size((mb / 1000).toFixed(1)), tabs = $$('[data-tab]', demo);
   tabs.forEach(t => t.addEventListener('click', () => {
     tabs.forEach(o => o.setAttribute('aria-pressed', o === t));
@@ -171,15 +174,17 @@ if (stage) {
   clean.addEventListener('click', () => {
     cleaned = !cleaned;
     if (cleaned) {
+      waiting.delete(step);
       sum.textContent = tr('%@ Savatga köçirildi', total()); count.textContent = tr('Joy Savatdan öçirilgaç böşaydi');
       picked().forEach(r => r.classList.add('gone'));
       clean.textContent = tr('Qaytariş');
-      if (current === 'worktrees') pin?.sweepClean();
+      plateOf(step)?.sweepClean();
     } else {
+      waiting.add(step);
       rows.forEach(r => r.classList.remove('gone'));
       clean.textContent = tr('Tozalaş');
       show();
-      if (current === 'worktrees') pin?.soil();
+      plateOf(step)?.soil();
     }
   });
 }
@@ -241,14 +246,14 @@ if (stage) {
 // MARK: Menyu qatoridagi panel: katak oʻz sahifasiga yoyiladi, ilovadagidek
 
 {
-  const box = $('#popover'), tip = $('[data-tip]'), W = 376, H = 676;
+  const box = $('#popover'), tip = $('[data-tip]'), W = 376, H = 700;
   // Bosiladigan joylar: nomi, qaysi sahifa, chap, tepa, eni, boʻyi.
-  const SPOTS = [[tr('Loyihalarni köriş'), 'work', ...{ uz: [22, 142, 111, 26], ru: [22, 132, 145, 26], en: [22, 142, 92, 26] }[lang]], [tr('Disk'), 'disk', 0, 200, 188, 97], [tr('Xotira'), 'memory', 188, 200, 188, 97], [tr('Protsessor'), 'processor', 0, 297, 188, 97], [tr('Batareya'), 'battery', 188, 297, 188, 97],
-    [tr('Tarmoq'), 'network', 0, 394, 188, 97], [tr('Loyihalar'), 'work', 188, 394, 188, 97], [tr('Uxlatmayotganlar'), 'awake', 0, 498, 376, 31], [tr('Oçiq portlar'), 'work', 0, 529, 376, 31], [tr('Ulangan qurilmalar'), 'gadgets', 0, 560, 376, 31]];
+  const SPOTS = [[tr('Loyihalarni köriş'), 'work', 22, 124, { uz: 123, ru: 159, en: 100 }[lang], 28], [tr('Disk'), 'disk', 0, 200, 188, 99], [tr('Xotira'), 'memory', 188, 200, 188, 99], [tr('Protsessor'), 'processor', 0, 299, 188, 99], [tr('Batareya'), 'battery', 188, 299, 188, 99],
+    [tr('Tarmoq'), 'network', 0, 398, 188, 99], [tr('Loyihalar'), 'work', 188, 398, 188, 99], [tr('Mac uxlaşiga xalaqit'), 'awake', 0, 505, 376, 33], [tr('Oçiq portlar'), 'work', 0, 539, 376, 33], [tr('Ulangan qurilmalar'), 'gadgets', 0, 573, 376, 33]];
   const TOLD = {
     disk: tr('Disk: 78 GB böş. Kuniga örtaça 4,1 GB qöşilyapti, şunday ketsa 2 haftada töladi.'), memory: tr('Xotira: 13,6 GB band. Pastda eng köp olgan ilovalar.'), processor: tr('Protsessor: 92% band, çip harorati 78 daraja. Pastda eng köp işlatayotgan ilovalar.'),
     battery: tr('Batareya: 73%, yana 5 soat 12 daqiqa. Siğimi yangisiga nisbatan 91%.'), network: tr('Tarmoq: tezlik, Wi-Fi himoyasi va internet tezligini ölçaş tugmasi.'), work: tr('Loyihalar: har biri qança xotira olgani va oçiq portlar. 5173-port 3 kundan beri bekor, uni töxtatiş tugmasi bor.'),
-    awake: tr('Uxlatmayotganlar: Macʼni 1 yoki 4 soat uxlatmay turiş mumkin.'), gadgets: tr('Ulangan qurilmalar: AirPods, siçqonça va taşqi disk.'),
+    awake: tr('Mac uxlaşiga xalaqit: Music oçiq ekan, Mac özi uxlamaydi. Macʼni 1 yoki 4 soat uxlatmay turiş ham mumkin.'), gadgets: tr('Ulangan qurilmalar: AirPods, siçqonça va taşqi disk.'),
   };
   const src = page => picture(`panel/${lang === 'uz' ? '' : `${lang}/`}${page}-${root.classList.contains('dark-room') ? 'dark' : 'light'}.webp`);
   const at = (e, [x, y, w, h]) => Object.assign(e.style, { left: `${x / W * 100}%`, top: `${y / H * 100}%`, width: `${w / W * 100}%`, height: `${h / H * 100}%` });
@@ -256,9 +261,9 @@ if (stage) {
   const home = $('img', box);
   let sheet = null;
   const spots = SPOTS.map(([name, page, ...rect]) => {
-    const inset = rect[2] < 150 ? rect : rect[3] > 60 ? [rect[0] + 5, rect[1] + 5, rect[2] - 10, rect[3] - 10] : [rect[0] + 10, rect[1], rect[2] - 20, rect[3]];
+    const inset = rect[2] < 180 ? rect : rect[3] > 60 ? [rect[0] + 5, rect[1] + 5, rect[2] - 10, rect[3] - 10] : [rect[0] + 10, rect[1], rect[2] - 20, rect[3]];
     const b = button(name, inset, () => open(page, rect, b));
-    if (rect[2] < 150) b.style.borderRadius = '13px';
+    if (rect[2] < 180) b.style.borderRadius = '14px';
     return b;
   });
   box.append(...spots);
@@ -463,7 +468,7 @@ if (stage) {
   const FREE = 21.4, GOAL = 50, gb = v => size(v.toFixed(1));
   const PLANS = {
     room: { told: tr('Avval özi qayta yiğiladiganlarini olamiz. Eski videolarni ham körib çiqsangiz, 50 GB ga yetadi.'), goal: true, steps: [
-      [tr('Qayta yiğiladigan keşlarni tozalaş'), tr('Ilovalar kerak bölsa ularni özi qayta yaratadi'), 14.6, true], [tr('Tugagan iş nusxalarini oliş'), tr('Ikki oydan beri tegilmagan, işi serverda turibdi'), 7.2, true],
+      [tr('Qayta yiğiladigan vaqtinça fayllarni tozalaş'), tr('Ilovalar kerak bölsa ularni özi qayta yaratadi'), 14.6, true], [tr('Tugagan loyiha nusxalarini oliş'), tr('Ikki oydan beri tegilmagan, işi serverda turibdi'), 7.2, true],
       [tr('Eski katta videolarni köriş'), tr('Uzoq vaqt oçilmagan. Kerakli bölsa, taşqi diskka köçiring'), 11.3, false]] },
     slow: { told: tr('Xotira toraygan, şuning uçun Mac uni diskka köçirib işlayapti. Bir ilovani yopib, unutilgan serverni töxtatsangiz, yengillaşadi.'), steps: [
       [tr('Eng köp xotira olgan ilovani yopiş'), tr('Safari oçiq sahifalarini keyin tiklaydi'), size(3.1), true], [tr('Unutilgan serverni töxtatiş'), tr('5173-portga uç kundan beri heç kim ulanmagan'), size(640, 'MB'), true],
@@ -506,7 +511,7 @@ if (stage) {
 // MARK: Jonli lagan: qanday oʻsadi, halqalari nimani bildiradi, boshqa Macʼniki qanday
 
 if (stage) {
-  const box = $('.living'), plate = plateIn($('.vitrine')), dish = $('.vitrine .plate'), marks = $$('.grow button'), rings = $$('[data-rings] button'), title = $('[data-name]');
+  const plate = plateIn($('.vitrine')), dish = $('.vitrine .plate'), marks = $$('.grow button'), rings = $$('[data-rings] button'), title = $('[data-name]');
   const BLOOMS = [0.16, 0.30, 0.48, 0.70, 1], SPANS = [[0.708, 0.962], [0.500, 0.706], [0, 0.496]];
   let naqsh = RISHTON, stageNow = 0, timer = 0;
   const reach = i => {
@@ -515,11 +520,7 @@ if (stage) {
     $('.grow').style.setProperty('--at', i);
     plate.grow(BLOOMS[i]);
   };
-  const css = v => `rgb(${v.map(x => Math.round(x * 255)).join(' ')})`;
   const say = () => {
-    // Boʻlimning rangi ham laganniki boʻladi.
-    const { glaze } = ownStyle(naqsh);
-    box.style.setProperty('--glaze', css(glaze)); box.style.setProperty('--bright', css(glaze.map(v => v + (1 - v) * 0.52)));
     title.textContent = nameOf(naqsh); ringsOf(naqsh).forEach(([name, meaning], i) => { $('b', rings[i]).textContent = name; $('small', rings[i]).textContent = meaning; });
   };
   marks.forEach((m, i) => m.addEventListener('click', () => { clearInterval(timer); reach(i); }));

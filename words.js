@@ -1,7 +1,7 @@
 // pages.mjs yozadi, words.txt dan. Qoʻlda oʻzgartirma.
 export const lang = ['ru', 'en'].includes(document.documentElement.lang) ? document.documentElement.lang : 'uz';
-/** Lagandagi yozuvlar uchun, site.css dagi --text va --display bilan bir xil. */
-export const FONTS = lang === 'ru' ? { text: '"Google Sans"', display: '"Montserrat"' } : { text: '"Red Hat Text"', display: '"Red Hat Display"' };
+/** Lagandagi yozuvlar uchun, site.css dagi --font bilan bir xil. */
+export const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const WORDS = {
   "Çinni Macʼda işlaydi. Havolani özingizga yuborib, Macʼda oçing.": ["Çinni работает на Mac. Отправьте ссылку себе и откройте её там.", "Çinni runs on a Mac. Send yourself the link and open it there."],
   "Faqat Mac uçun: macOS 15 va undan yangi": ["Только для Mac: macOS 15 и новее", "For Mac only: macOS 15 or later"],
@@ -29,7 +29,7 @@ const WORDS = {
   "Batareya": ["Батарея", "Battery"],
   "Tarmoq": ["Сеть", "Network"],
   "Loyihalar": ["Проекты", "Projects"],
-  "Uxlatmayotganlar": ["Не дают уснуть", "Keeping it awake"],
+  "Mac uxlaşiga xalaqit": ["Не дают Mac уснуть", "Keeping the Mac awake"],
   "Oçiq portlar": ["Открытые порты", "Open ports"],
   "Ulangan qurilmalar": ["Устройства", "Devices"],
   "Disk: 78 GB böş. Kuniga örtaça 4,1 GB qöşilyapti, şunday ketsa 2 haftada töladi.": ["Диск: свободно 78 ГБ. В среднем прибавляется 4,1 ГБ в день, при таком темпе заполнится за 2 недели.", "Disk: 78 GB free. About 4.1 GB is added a day, and at this pace it is full in 2 weeks."],
@@ -38,7 +38,7 @@ const WORDS = {
   "Batareya: 73%, yana 5 soat 12 daqiqa. Siğimi yangisiga nisbatan 91%.": ["Батарея: 73%, ещё на 5 часов 12 минут. Ёмкость 91% от новой.", "Battery: 73%, 5 hours 12 minutes left. Capacity is 91% of a new one."],
   "Tarmoq: tezlik, Wi-Fi himoyasi va internet tezligini ölçaş tugmasi.": ["Сеть: скорость, защита Wi-Fi и кнопка для измерения скорости интернета.", "Network: speed, Wi-Fi security and a button to measure your internet speed."],
   "Loyihalar: har biri qança xotira olgani va oçiq portlar. 5173-port 3 kundan beri bekor, uni töxtatiş tugmasi bor.": ["Проекты: сколько памяти занял каждый и открытые порты. Порт 5173 простаивает 3 дня, рядом кнопка, чтобы его остановить.", "Projects: how much memory each one takes, and the open ports. Port 5173 has been idle for 3 days, with a button to stop it."],
-  "Uxlatmayotganlar: Macʼni 1 yoki 4 soat uxlatmay turiş mumkin.": ["Не дают уснуть: можно не давать Mac уснуть 1 час или 4 часа.", "Keeping it awake: hold your Mac awake for 1 or 4 hours."],
+  "Mac uxlaşiga xalaqit: Music oçiq ekan, Mac özi uxlamaydi. Macʼni 1 yoki 4 soat uxlatmay turiş ham mumkin.": ["Не дают Mac уснуть: пока открыта Music, Mac сам не уснёт. Можно и нарочно не давать Mac уснуть 1 час или 4 часа.", "Keeping the Mac awake: while Music is open, the Mac will not sleep on its own. You can also hold it awake for 1 or 4 hours."],
   "Ulangan qurilmalar: AirPods, siçqonça va taşqi disk.": ["Устройства: AirPods, мышь и внешний диск.", "Devices: AirPods, a mouse and an external disk."],
   "Orqaga": ["Назад", "Back"],
   "Yakşanba kuni": ["В воскресенье", "On Sunday"],
@@ -68,9 +68,9 @@ const WORDS = {
   "Asli bilan soliştirilmoqda": ["Сверяется с оригиналом", "Comparing with the original"],
   "Eritilmoqda": ["Оттаивает", "Thawing"],
   "Avval özi qayta yiğiladiganlarini olamiz. Eski videolarni ham körib çiqsangiz, 50 GB ga yetadi.": ["Сначала уберём то, что соберётся заново. Если просмотреть ещё и старые видео, 50 ГБ наберётся.", "First we take what rebuilds itself. Look through the old videos too, and you have your 50 GB."],
-  "Qayta yiğiladigan keşlarni tozalaş": ["Очистить кэш, который соберётся заново", "Clean caches that rebuild themselves"],
+  "Qayta yiğiladigan vaqtinça fayllarni tozalaş": ["Очистить временные файлы, которые соберутся заново", "Clean temporary files that rebuild themselves"],
   "Ilovalar kerak bölsa ularni özi qayta yaratadi": ["Если понадобится, приложения создадут его снова", "Apps make them again when needed"],
-  "Tugagan iş nusxalarini oliş": ["Убрать копии готовой работы", "Remove copies of finished work"],
+  "Tugagan loyiha nusxalarini oliş": ["Убрать копии завершённых проектов", "Remove copies of finished projects"],
   "Ikki oydan beri tegilmagan, işi serverda turibdi": ["Не трогали два месяца, вся работа на сервере", "Untouched for two months, the work is on the server"],
   "Eski katta videolarni köriş": ["Просмотреть старые большие видео", "Look through old large videos"],
   "Uzoq vaqt oçilmagan. Kerakli bölsa, taşqi diskka köçiring": ["Давно не открывали. Нужные перенесите на внешний диск", "Not opened for long. Move the ones you need to an external disk"],
@@ -101,7 +101,7 @@ const WORDS = {
   "oq çinni, hali böş": ["белый фарфор, ещё свободно", "white china, still free"],
   "örtasi orqaga qaytaradi": ["центр ведёт назад", "the centre goes back"],
   "Qolgan maydalari": ["Остальные мелкие", "The small rest"],
-  "Worktreeʼlar": ["Worktree", "Worktrees"],
+  "Loyiha nusxalari": ["Копии проектов", "Project copies"],
   "~/Projects/dokon/.claude/worktrees": ["~/Projects/shop/.claude/worktrees", "~/Projects/shop/.claude/worktrees"],
   "Fotolar": ["Фото", "Photos"],
   "macOS va mayda narsalar": ["macOS и мелочи", "macOS and small things"],

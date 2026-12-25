@@ -4,26 +4,18 @@
 import { RISHTON, OWN, ownStyle, paintNaqsh } from './naqsh.js';
 import { growFrost, FROST_SIDE } from './frost.js';
 
+/** Boʻlim laganlari oq-moviy, har birining oʻz naqshi bor. Rangli lagan faqat Macʼniki. */
+const section = motif => ({ motif, glaze: [0.080, 0.215, 0.520], accent: [0.300, 0.470, 0.700] });
 export const STYLES = {
-  home:      ownStyle(RISHTON),
-  worktrees: { motif: 1, glaze: [0.020, 0.400, 0.440], accent: [0.080, 0.190, 0.500] },
-  junk:      { motif: 2, glaze: [0.560, 0.290, 0.070], accent: [0.100, 0.400, 0.380] },
-  large:     { motif: 3, glaze: [0.330, 0.110, 0.270], accent: [0.780, 0.480, 0.140] },
-  apps:      { motif: 4, glaze: [0.110, 0.360, 0.230], accent: [0.120, 0.250, 0.560] },
-  search:    { motif: 5, glaze: [0.215, 0.125, 0.115], accent: [0.640, 0.170, 0.090] },
-  developer: { motif: 6, glaze: [0.225, 0.170, 0.470], accent: [0.760, 0.380, 0.150] },
-  copies:    { motif: 7, glaze: [0.500, 0.120, 0.170], accent: [0.130, 0.330, 0.420] },
-  map:       { motif: 8, glaze: [0.030, 0.300, 0.480], accent: [0.780, 0.500, 0.120] },
-  assistant: { motif: 9, glaze: [0.265, 0.315, 0.085], accent: [0.105, 0.215, 0.560] },
-  history:   { motif: 11, glaze: [0.560, 0.095, 0.330], accent: [0.830, 0.540, 0.130] },
-  freezer:   { motif: 12, glaze: [0.165, 0.330, 0.480], accent: [0.660, 0.130, 0.170] },
+  home: ownStyle(RISHTON), worktrees: section(1), junk: section(2), large: section(3), apps: section(4), search: section(5), developer: section(6),
+  copies: section(7), map: section(8), assistant: section(9), history: section(11), freezer: section(12),
 };
 /** Uslub nomi yoki oʻzi: har Macʼning lagani roʻyxatda yoʻq. */
 const styleOf = s => typeof s === 'string' ? STYLES[s] : s;
 
 /** Canvas laganning oʻzidan shuncha marta katta: soya va uchgan changga joy. CSS dagi --spread bilan bir xil. */
 const SPREAD = 1.5;
-const DUSTY = 0.6;
+const DUSTY = 0.42;
 const FREE_GRAINS = 420;
 /** Gullash toʻlqini eng uzoq ochiladigan guldan shuncha oʻtib ketadi. */
 const LONGEST = 0.33;
@@ -355,7 +347,7 @@ void main() {
     float behind = fract(uTime * 0.36 - t01);
     float beam = exp(-behind * 5.0) * smoothstep(0.0, 0.012, behind) * uScan;
     cover *= 1.0 - 0.72 * beam;
-    vec3 dustColor = mix(vec3(0.70, 0.655, 0.585), vec3(0.56, 0.515, 0.455), grain) * (0.84 + 0.30 * speck);
+    vec3 dustColor = mix(vec3(0.73, 0.712, 0.680), vec3(0.61, 0.592, 0.560), grain) * (0.84 + 0.30 * speck);
     lit = mix(lit, dustColor * (0.46 + 0.62 * diffuse), cover * 0.90);
 
     float hoar = 0.0;

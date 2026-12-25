@@ -6,9 +6,9 @@
 Страница загрузки Çinni, бесплатного приложения для очистки Mac. Запылённую фарфоровую тарелку можно протереть мышкой или пальцем, ниже рассказано, что умеет приложение. Download page of a free Mac cleaner app with an interactive porcelain plate.
 Download page of Çinni, a free Mac cleaner app. A dusty porcelain plate can be wiped clean with the mouse or a finger; below it, what the app does and the download button.
 
-Keraksiz fayl, keş va AI agentlar qoldiğini topib beradi. Siz tasdiqlamagunça heç narsa öçmaydi.
-Находит лишние файлы, кэш и то, что остаётся от ИИ-агентов. Без вашего согласия ничего не удалится.
-Finds junk files, caches and what AI agents leave behind. Nothing is removed until you agree.
+Keraksiz va katta fayllarni, ilovalar qoldiğini topib beradi. Siz tasdiqlamagunça heç narsa öçmaydi.
+Находит лишние и большие файлы и то, что остаётся от приложений. Без вашего согласия ничего не удалится.
+Finds junk, large files and what apps leave behind. Nothing is removed until you agree.
 
 Çinni
 
@@ -62,21 +62,85 @@ Siçqonça bilan artib köring
 Протрите тарелку мышкой
 Try wiping it with the mouse
 
-AI agentlardan qolgan fayllar
+AI agentlar qoldirgan izlar
 Что остаётся от ИИ-агентов
 What AI agents leave behind
 
-Claude Code, Cursor, Codex va boşqalar diskda iş nusxalari, keş, suhbat va modellar qoldiradi. Çinni hammasini bir joyga yiğadi, iş nusxalarida saqlanmagan yoki yuborilmagan iş bor-yöqligini tekşiradi va faqat bexatarini belgilaydi.
-Claude Code, Cursor, Codex и другие оставляют на диске рабочие копии, кэш, чаты и модели. Çinni собирает всё в одном месте, проверяет, нет ли в копиях несохранённой или неотправленной работы, и отмечает только безопасное.
-Claude Code, Cursor, Codex and others leave working copies, caches, chats and models on your disk. Çinni gathers them in one place, checks the copies for work that was never saved or pushed, and ticks only what is safe.
+Claude Code, Cursor, Codex va boşqalar diskda loyiha nusxalari, suhbat va modellar qoldiradi. Çinni nusxalarda saqlanmagan yoki yuborilmagan iş yöqligini tekşiradi va faqat bexatarini belgilaydi.
+Claude Code, Cursor, Codex и другие оставляют на диске копии проектов, чаты и модели. Çinni проверяет, нет ли в копиях несохранённой или неотправленной работы, и отмечает только безопасное.
+Claude Code, Cursor, Codex and others leave project copies, chats and models on your disk. Çinni checks the copies for work that was never saved or pushed, and ticks only what is safe.
+
+Avval körasiz, keyin tozalaysiz
+Сначала видите, потом очищаете
+See it first, then clean it
+
+Bitta tugma hamma joyni tekşiradi. Bexatar böşatsa böladigan joy tepada, özingiz tanlaydiganlari pastda turadi.
+Одна кнопка проверяет всё сразу. Сверху место, которое можно освободить безопасно, ниже то, что выбираете вы сами.
+One button checks everything. Space that is safe to free is at the top; what you choose yourself is below.
+
+şunça joyni hozir bexatar böşatiş mumkin
+столько места можно безопасно освободить сейчас
+can be freed safely right now
+
+Keraksiz fayllar
+Лишние файлы
+Junk files
+
+AI agentlar
+ИИ-агенты
+AI agents
+
+Dasturçi axlati
+Разработка
+Developer junk
+
+Özingiz tanlaysiz
+На ваш выбор
+You choose
+
+Katta fayllar
+Большие файлы
+Large files
+
+Ilovalar
+Приложения
+Apps
+
+Çinni oynasi: 21,7 GB joyni hozir bexatar böşatiş mumkin. Pastda keraksiz fayllar, AI agentlar va dasturçi axlati, undan keyin özingiz tanlaydigan katta fayllar va ilovalar.
+Окно Çinni: сейчас можно безопасно освободить 21,7 ГБ. Ниже лишние файлы, ИИ-агенты и разработка, затем большие файлы и приложения на ваш выбор.
+The Çinni window: 21.7 GB can be freed safely right now. Below are junk files, AI agents and developer junk, then large files and apps for you to choose from.
+
+Zoom
+
+Safari
+
+4,6 GB tanlandi
+Выбрано 4,6 ГБ
+4.6 GB selected
+
+3 ta, avval Savatga köçadi
+3 объекта, сначала в Корзину
+3 items, moved to the Trash first
+
+Röyxat namuna, belgilab körsangiz böladi.
+Это пример, строки можно отмечать.
+This list is a sample, so tick away.
+
+Dasturçilar uçun
+Для разработчиков
+For developers
+
+Uç bölim faqat dasturlaş vositalari bor Macʼda çiqadi. Dastur yozmasangiz, ular körinmaydi.
+Три раздела видны только на Mac с инструментами для разработки. Если вы не пишете программы, их не будет.
+Three sections appear only on a Mac with developer tools. If you do not write code, you will never see them.
 
 Fayl turi
 Вид файлов
 Kind of file
 
-Worktreeʼlar
-Worktree
-Worktrees
+Loyiha nusxalari
+Копии проектов
+Project copies
 
 Keş
 Кэш
@@ -222,9 +286,9 @@ Tozalaş
 Очистить
 Clean up
 
-Röyxat namuna, belgilab körsangiz böladi. Kalit, sozlama va agent xotirasi heç qaçon röyxatga kirmaydi. Iş nusxalari yana yiğilib ketsa, Çinni xabar beradi, buni özingiz yoqasiz.
-Это пример, строки можно отмечать. Ключи, настройки и память агентов никогда не попадают в список. Если копии снова накопятся, Çinni предупредит: это включаете вы сами.
-This list is a sample, so tick away. Keys, settings and agent memory never appear in it. If copies pile up again, Çinni can warn you; you turn that on yourself.
+Kalit, sozlama va agent xotirasi heç qaçon röyxatga kirmaydi. Nusxalar yana yiğilsa, Çinni xabar beradi, buni özingiz yoqasiz.
+Ключи, настройки и память агентов никогда не попадают в список. Если копии снова накопятся, Çinni предупредит: это включаете вы сами.
+Keys, settings and agent memory never appear in the list. If copies pile up again, Çinni can warn you; you turn that on yourself.
 
 Dasturlaşdan qolgan çiqindi
 Что осталось от разработки
@@ -262,25 +326,25 @@ Nomsiz obrazlar va yiğiş keşi, özingiz tanlaysiz
 Образы без имени и кэш сборки, выбираете вы
 Unnamed images and build cache, you pick
 
-Yiğilib qolgan keş va jurnallar
-Накопившийся кэш и журналы
-Piled-up caches and logs
+Yiğilib qolgan vaqtinça fayllar
+Накопившиеся временные файлы
+Piled-up temporary files
 
-Ilovalar özi qayta yaratadigan fayllar. Oçiq turgan ilovalarnikiga tegilmaydi.
-Файлы, которые приложения создадут заново. Файлы открытых приложений остаются нетронутыми.
-Files that apps create again on their own. Files of open apps are left alone.
+Ilovalar ularni özi qayta yaratadi. Oçiq turgan ilovalarnikiga tegilmaydi.
+Приложения создадут их заново сами. Файлы открытых приложений остаются нетронутыми.
+Apps create them again on their own. Files of open apps are left alone.
 
-Ilovalar keşi
-Кэш приложений
-App caches
+Telegram
+Telegram
+Telegram
 
 Ilova uni özi qayta yaratadi
 Приложение создаст его заново
 The app makes it again by itself
 
-Jurnallar
-Журналы
-Logs
+Spotify
+Spotify
+Spotify
 
 Eski iş yozuvlari
 Старые записи о работе
@@ -290,9 +354,9 @@ Diskda nima qança joy oladi
 Чем занят ваш диск
 What fills your disk
 
-Har bir papka lagandagi bir bölak: qança katta bölsa, şunça köp joy olgan. Oq çinni hali böş joy. Papkani bosib, içiga kirib köring.
-Каждая папка — часть тарелки: чем она больше, тем больше места занято. Белый фарфор — свободное место. Выберите папку, чтобы войти внутрь.
-Each folder is a piece of the plate: the bigger it is, the more space it takes. White china is free space. Pick a folder to go inside.
+Har papka lagandagi bir bölak: qança katta bölsa, şunça köp joy olgan. Oq çinni hali böş. Papkani bosib, içiga kiring.
+Каждая папка — часть тарелки: чем она больше, тем больше места занято. Белый фарфор пока свободен. Нажмите на папку, чтобы войти.
+Each folder is a piece of the plate: the bigger it is, the more space it takes. White china is still free. Click a folder to go inside.
 
 Papka yöli
 Путь к папке
@@ -302,9 +366,9 @@ Diskni kim töldirdi?
 Кто заполнил диск?
 Who filled the disk?
 
-Har kun matoga bitta sarv bölib tuşadi: rangi kim joy olganini, böyi qança olganini bildiradi. Tepadan osilganlari böşagan joy. Töqilmagan iplar esa disk tölguniça qolgan kunlar.
-Каждый день вплетается в ткань кипарисом: цвет показывает, кто занял место, высота — сколько. Свисающие сверху — это освободившееся место. А нити без узора — дни, оставшиеся до полного диска.
-Each day is woven into the cloth as a cypress: the colour says who took the space, the height says how much. Those hanging from the top are space you got back. The bare threads are the days left until the disk is full.
+Har kun matoga bitta sarv bölib tuşadi: qança baland bölsa, şunça köp joy olingan. Tepadan osilgani böşagan joy. Töqilmagan iplar esa disk tölguniça qolgan kunlar.
+Каждый день вплетается в ткань кипарисом: чем он выше, тем больше места занято. Свисающий сверху — освободившееся место. А нити без узора — дни до полного диска.
+Each day is woven into the cloth as a cypress: the taller it is, the more space was taken. One hanging from the top is space you got back. The bare threads are the days left until the disk is full.
 
 Diskning oxirgi kunlari
 Последние дни диска
@@ -354,9 +418,9 @@ Muzlatiş
 Заморозить
 Freeze
 
-Muzlatilgan fayl asli bilan baytma-bayt soliştiriladi, faqat hammasi mos kelsa, asli Savatga köçadi. Uni Çinnisiz ham oçsa böladi: Finderʼda ikki marta bosiş kifoya.
-Замороженный файл сверяется с оригиналом байт за байтом, и только если всё совпало, оригинал уходит в Корзину. Открыть его можно и без Çinni: достаточно двойного щелчка в Finder.
-The frozen file is compared with the original byte by byte, and only if everything matches does the original go to the Trash. It opens without Çinni too: just double-click it in Finder.
+Muzlatilgan fayl asli bilan baytma-bayt soliştiriladi, faqat hammasi mos kelsa, asli Savatga köçadi. Uni Çinnisiz ham oçsa böladi.
+Замороженный файл сверяется с оригиналом байт за байтом, и только если всё совпало, оригинал уходит в Корзину. Открыть его можно и без Çinni.
+The frozen file is compared with the original byte by byte, and only if everything matches does the original go to the Trash. It opens without Çinni too.
 
 Joyni yeb yotgan katta fayllar
 Большие файлы, съевшие место
@@ -416,29 +480,37 @@ Ilovani izi bilan öçiriş
 Удаление без остатков
 Remove an app and its traces
 
-Ilovani Savatga taşlasangiz, keşi va sozlamalari diskda qoladi. Çinni ularni ham topib, ilova bilan birga oladi.
-Если просто бросить приложение в Корзину, его кэш и настройки останутся на диске. Çinni найдёт и уберёт их вместе с приложением.
-Drag an app to the Trash and its caches and settings stay on the disk. Çinni finds those too and takes them along with the app.
+Ilovani Savatga taşlasangiz, vaqtinça fayllari va sozlamalari diskda qoladi. Çinni ularni ham topib, ilova bilan birga oladi.
+Если просто бросить приложение в Корзину, его временные файлы и настройки останутся на диске. Çinni найдёт и уберёт их вместе с приложением.
+Drag an app to the Trash and its temporary files and settings stay on the disk. Çinni finds those too and takes them along with the app.
 
 Ilovaning özi
 Само приложение
 The app itself
 
-Caches
+Vaqtinça fayllar
+Временные файлы
+Temporary files
 
-Application Support
+Ilova maʼlumotlari
+Данные приложения
+App data
 
-Logs
+Iş yozuvlari
+Записи о работе
+Activity records
 
-Preferences
+Sozlamalar
+Настройки
+Settings
 
 Oddiy gap bilan qidiriş
 Поиск обычными словами
 Search in plain words
 
-Nima, qança katta, qaçondan beri kerak emas: özbekça, rusça yoki inglizça yozasiz, Çinni gapni özi bölaklarga ajratadi. Xato yozilgan söz va kiçik fayllarni ham topadi. Yozganingiz Macʼdan taşqariga çiqmaydi.
-Что искать, какого размера, как давно не нужно: пишите на русском, узбекском или английском, Çinni разберёт фразу на части. Слова с опечаткой и маленькие файлы тоже найдутся. Написанное не покидает ваш Mac.
-What, how big, how long since you needed it: write it in English, Uzbek or Russian, and Çinni takes the sentence apart. It forgives typos and finds small files too. What you type never leaves your Mac.
+Nima, qança katta, qaçondan beri kerak emas: özbekça, rusça yoki inglizça yozing. Xato yozilgan sözni ham tuşunadi. Yozganingiz Macʼdan taşqariga çiqmaydi.
+Что искать, какого размера, как давно не нужно: пишите на русском, узбекском или английском. Поймёт и слова с опечаткой. Написанное не покидает ваш Mac.
+What, how big, how long since you needed it: write it in English, Uzbek or Russian. It forgives typos. What you type never leaves your Mac.
 
 1 GB dan katta eski videolar
 старые видео больше 1 ГБ
@@ -508,17 +580,17 @@ Mac nega sekin?
 Почему Mac тормозит?
 Why is my Mac slow?
 
-Sinov bosqiçida. Claude, OpenAI yoki Gemini kalitingiz kerak, u Macʼning Keychainʼida turadi. Yordamçiga faqat papka va ilova nomlari, hajmi va sanasi boradi. Yuborişdan oldin röyxatni körib, keraksizini olib taşlaysiz.
-Функция новая, пока пробная. Нужен ваш ключ Claude, OpenAI или Gemini, он хранится в «Связке ключей» Mac. Помощник получает только названия папок и приложений, размеры и даты. Перед отправкой вы видите список и убираете из него лишнее.
-New and still on trial. It needs your own Claude, OpenAI or Gemini key, which stays in your Mac’s Keychain. The assistant is sent only names of folders and apps, sizes and dates. You see the list first and take out whatever you like.
+Sinov bosqiçida. Öz Claude, OpenAI yoki Gemini kalitingiz kerak. Yordamçiga faqat papka va ilova nomlari, hajmi va sanasi boradi, röyxatni yuborişdan oldin körasiz.
+Функция пока пробная. Нужен ваш ключ Claude, OpenAI или Gemini. Помощник получает только названия папок и приложений, размеры и даты, список вы видите до отправки.
+Still on trial. It needs your own Claude, OpenAI or Gemini key. The assistant is sent only names of folders and apps, sizes and dates, and you see the list before it goes.
 
 Mac nega sekinlaşdi?
 Почему Mac стал медленным?
 Why has my Mac slowed down?
 
-Menyu qatoridagi kiçik lagan sababini bir gap bilan aytadi va nima qilişni taklif qiladi.
-Маленькая тарелка в строке меню назовёт причину одной фразой и предложит, что сделать.
-The little plate in the menu bar tells you why in one sentence and suggests what to do.
+Menyu qatoridagi kiçik lagan sababini bir gap bilan aytadi, yonida yeçim tugmasi turadi.
+Маленькая тарелка в строке меню назовёт причину одной фразой, а рядом будет кнопка с решением.
+The little plate in the menu bar tells you why in one sentence, with a button beside it that fixes it.
 
 Disk, xotira, protsessor, batareya, tarmoq
 Диск, память, процессор, батарея, сеть
@@ -546,9 +618,9 @@ Measures the speed and keeps your Mac awake for as long as you need
 
 78 GB
 
-Menyu qatoridagi panel. Protsessor töla band: dokon-sayti loyihasi 10 ta yadrodan 3,6 tasini band qilgan. Pastda disk, xotira, protsessor, batareya, tarmoq va loyihalar.
-Панель в строке меню. Процессор загружен полностью: проект shop-site занял 3,6 ядра из 10. Ниже диск, память, процессор, батарея, сеть и проекты.
-The menu bar panel. The processor is fully busy: the project shop-site takes 3.6 of 10 cores. Below are disk, memory, processor, battery, network and projects.
+Menyu qatoridagi panel. Protsessor töla band, eng köp olgani dokon-sayti loyihasi. Pastda disk, xotira, protsessor, batareya, tarmoq va loyihalar.
+Панель в строке меню. Процессор загружен полностью, больше всего занял проект shop-site. Ниже диск, память, процессор, батарея, сеть и проекты.
+The menu bar panel. The processor is fully busy, mostly with the project shop-site. Below are disk, memory, processor, battery, network and projects.
 
 Kataklarni bosib köring
 Нажмите на любую карточку
@@ -658,9 +730,9 @@ Open the downloaded zip.
 Перенесите Çinni в папку «Программы».
 Move Çinni to the Applications folder.
 
-Oçib, “Tekşiriş” tugmasini bosing.
-Откройте и нажмите «Проверить».
-Open it and press “Scan”.
+Oçib, “Birinçi tekşiruv” tugmasini bosing.
+Откройте и нажмите «Первая проверка».
+Open it and press “First check”.
 
 Apple tekşiruvidan ötgan. Özbekça, rusça va inglizça işlaydi. Yangi versiya çiqsa, ilova özi aytadi. Intel protsessorli Macʼda hali sinab körilmagan.
 Прошло проверку Apple. Работает на узбекском, русском и английском. О новой версии сообщит само приложение. На Mac с процессором Intel ещё не проверялось.
@@ -762,9 +834,9 @@ Loyihalar
 Проекты
 Projects
 
-Uxlatmayotganlar
-Не дают уснуть
-Keeping it awake
+Mac uxlaşiga xalaqit
+Не дают Mac уснуть
+Keeping the Mac awake
 
 Oçiq portlar
 Открытые порты
@@ -798,9 +870,9 @@ Loyihalar: har biri qança xotira olgani va oçiq portlar. 5173-port 3 kundan be
 Проекты: сколько памяти занял каждый и открытые порты. Порт 5173 простаивает 3 дня, рядом кнопка, чтобы его остановить.
 Projects: how much memory each one takes, and the open ports. Port 5173 has been idle for 3 days, with a button to stop it.
 
-Uxlatmayotganlar: Macʼni 1 yoki 4 soat uxlatmay turiş mumkin.
-Не дают уснуть: можно не давать Mac уснуть 1 час или 4 часа.
-Keeping it awake: hold your Mac awake for 1 or 4 hours.
+Mac uxlaşiga xalaqit: Music oçiq ekan, Mac özi uxlamaydi. Macʼni 1 yoki 4 soat uxlatmay turiş ham mumkin.
+Не дают Mac уснуть: пока открыта Music, Mac сам не уснёт. Можно и нарочно не давать Mac уснуть 1 час или 4 часа.
+Keeping the Mac awake: while Music is open, the Mac will not sleep on its own. You can also hold it awake for 1 or 4 hours.
 
 Ulangan qurilmalar: AirPods, siçqonça va taşqi disk.
 Устройства: AirPods, мышь и внешний диск.
@@ -898,17 +970,17 @@ Eritilmoqda
 Оттаивает
 Thawing
 
-Qayta yiğiladigan keşlarni tozalaş
-Очистить кэш, который соберётся заново
-Clean caches that rebuild themselves
+Qayta yiğiladigan vaqtinça fayllarni tozalaş
+Очистить временные файлы, которые соберутся заново
+Clean temporary files that rebuild themselves
 
 Ilovalar kerak bölsa ularni özi qayta yaratadi
 Если понадобится, приложения создадут его снова
 Apps make them again when needed
 
-Tugagan iş nusxalarini oliş
-Убрать копии готовой работы
-Remove copies of finished work
+Tugagan loyiha nusxalarini oliş
+Убрать копии завершённых проектов
+Remove copies of finished projects
 
 Ikki oydan beri tegilmagan, işi serverda turibdi
 Не трогали два месяца, вся работа на сервере

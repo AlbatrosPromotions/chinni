@@ -9,15 +9,15 @@ const SECONDS = 2.3;
 
 /** Kim: nomi, papkasi, rangi. Ranglar xaritadagi sirlar, eng kattasi birinchi. */
 export const OWNERS = {
-  xcode:     ['Xcode', '~/Library/Developer/Xcode', [0.122, 0.310, 0.690]],
-  films:     ['Movies', '~/Movies', [0.710, 0.416, 0.078]],
-  worktrees: [tr('Worktreeʼlar'), tr('~/Projects/dokon/.claude/worktrees'), [0.000, 0.537, 0.482]],
-  photos:    [tr('Fotolar'), '~/Pictures/Photos Library', [0.722, 0.235, 0.149]],
-  docker:    ['Docker', '~/Library/Containers/com.docker.docker', [0.478, 0.310, 0.690]],
-  loads:     ['Downloads', '~/Downloads', [0.310, 0.490, 0.165]],
-  figma:     ['Figma', '~/Library/Application Support/Figma', [0.345, 0.420, 0.515]],
-  claude:    ['Claude', '~/.claude/projects', [0.560, 0.440, 0.390]],
-  rest:      [tr('macOS va mayda narsalar'), '', [0.700, 0.675, 0.630]],
+  xcode:     ['Xcode', '~/Library/Developer/Xcode', [0.037, 0.210, 0.462]],
+  films:     ['Movies', '~/Movies', [0.065, 0.279, 0.594]],
+  worktrees: [tr('Loyiha nusxalari'), tr('~/Projects/dokon/.claude/worktrees'), [0.136, 0.358, 0.698]],
+  photos:    [tr('Fotolar'), '~/Pictures/Photos Library', [0.298, 0.500, 0.815]],
+  docker:    ['Docker', '~/Library/Containers/com.docker.docker', [0.402, 0.578, 0.853]],
+  loads:     ['Downloads', '~/Downloads', [0.510, 0.656, 0.882]],
+  figma:     ['Figma', '~/Library/Application Support/Figma', [0.430, 0.465, 0.520]],
+  claude:    ['Claude', '~/.claude/projects', [0.590, 0.615, 0.655]],
+  rest:      [tr('macOS va mayda narsalar'), '', [0.690, 0.705, 0.730]],
 };
 const NAMES = Object.keys(OWNERS);
 
@@ -46,7 +46,7 @@ uniform vec2 uSize; uniform float uScale, uDark; uniform vec4 uCloth;
 uniform float uPitch, uDays, uWoven, uBeam, uTime, uSway, uPick, uPicked, uLit, uHush, uMonday;
 uniform vec2 uLight; uniform vec3 uInks[${NAMES.length}]; uniform sampler2D uStitches;
 out vec4 result;
-const vec3 GLAZE = vec3(.560, .095, .330), ACCENT = vec3(.830, .540, .130);
+const vec3 GLAZE = vec3(.080, .215, .520), ACCENT = vec3(.300, .470, .700);
 const float EDGE = ${EDGE}., STRAND = 2., PI = 3.14159265;
 float hash(float n) { return fract(sin(n * 127.1 + 11.7) * 43758.5453); }
 float noise(float x, float seed) { float i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(hash(i + seed * 57.), hash(i + 1. + seed * 57.), f); }
@@ -105,7 +105,7 @@ void main() {
   float px = 1. / uScale;
   vec2 f = fold(p.x), q = vec2(p.x, p.y - f.x);
   float left = uCloth.x, top = uCloth.y, bottom = uCloth.w, high = bottom - top, front = min(left + min(uWoven, uDays) * uPitch, uCloth.z);
-  vec3 ivory = mix(vec3(.945, .918, .860), vec3(.900, .872, .815), uDark), color = vec3(0);
+  vec3 ivory = mix(vec3(.955, .950, .938), vec3(.905, .900, .890), uDark), color = vec3(0);
   vec2 away = vec2(max(max(left + 3. - p.x, p.x - (front - 5.)), 0.), max(max(top + 14. - q.y, q.y - (bottom + 7.)), 0.));
   float alpha = exp(-dot(away, away) / 70.) * mix(.20, .55, uDark) * smoothstep(0., 20., front - left);
 
