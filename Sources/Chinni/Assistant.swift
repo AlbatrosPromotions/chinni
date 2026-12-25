@@ -121,6 +121,8 @@ private struct ConnectView: View {
         .frame(maxHeight: .infinity, alignment: .leading)
         .onAppear { focused = true }
         .onChange(of: a.focus) { focused = true }
+        // The field gives the keyboard away while the key is checked, and a refused key is replaced right there.
+        .onChange(of: a.isChecking) { if !a.isChecking { focused = true } }
         .onDisappear { a.leaveConnecting() }
     }
 
