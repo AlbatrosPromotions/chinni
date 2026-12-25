@@ -3155,9 +3155,9 @@ eski loyihalar muzlatilsa, taxminan şunça joy böşaydi
 примерно столько освободится, если заморозить старые проекты
 is about what freezing the old projects would free
 
-böşadi, %@ ta loyiha muzda
-освобождено, во льду %1 {1:проект|проекта|проектов}
-freed, %1 {1:project|projects} on ice
+qisqardi, %@ ta loyiha muzda
+выиграно сжатием, во льду %1 {1:проект|проекта|проектов}
+saved by compression, %1 {1:project|projects} on ice
 
 Muzlatadigan loyiha yöq
 Замораживать нечего
@@ -3298,5 +3298,13 @@ On ice: %1
 Qaytariş
 Вернуть
 Bring back
+
+Oldingilari
+Предыдущие
+Earlier ones
+
+Keyingilari
+Следующие
+More
 """#
 }

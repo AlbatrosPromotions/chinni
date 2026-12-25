@@ -98,14 +98,14 @@ final class FreezerModel {
             }
             done += p.size
         }
-        // The frost has to be seen growing, however quick the Mac is.
+        // From here on there is nothing left to stop. The frost has to be seen growing, however quick the Mac is.
+        current = nil
         while !result.removed.isEmpty, share < 1 {
             try? await Task.sleep(for: .milliseconds(16))
             share = min(1, max(share, pace))
         }
         reload(workspace)
         fresh = Set(frozen.map(\.id)).subtracting(before)
-        current = nil
         outcome(result)
     }
     private var pace: Double { Date().timeIntervalSince(began) / 3.2 }
@@ -122,20 +122,27 @@ final class FreezerModel {
         halt = Halt()
         let halt = halt
         isStopping = false
+        began = Date()
         fates[f.id] = .melting(FreezeProgress())
-        let began = Date()
         do {
             let t = try await Task.detached(priority: .userInitiated) {
-                try await Freezer(workspace).thaw(f, remover: remover, halt: halt) { now in
-                    Task { @MainActor in if case .melting = self.fates[f.id] { self.fates[f.id] = .melting(now) } }
-                }
+                try await Freezer(workspace).thaw(f, remover: remover, halt: halt) { now in Task { @MainActor in self.melt(f, now) } }
             }.value
-            let left = 1.6 - Date().timeIntervalSince(began)
-            if left > 0 { try? await Task.sleep(for: .seconds(left)) }
+            var end = FreezeProgress()
+            (end.step, end.share) = (.done, 1)
+            while pace < 1 { melt(f, end); try? await Task.sleep(for: .milliseconds(16)) }
             fates[f.id] = .back(t.url, isElsewhere: t.isElsewhere)
         } catch FreezeError.stopped {
             fates[f.id] = nil
         } catch { fates[f.id] = .failed(error.localizedDescription) }
+    }
+
+    /// Ice does not vanish at once, however quick the Mac is.
+    private func melt(_ f: Frozen, _ now: FreezeProgress) {
+        guard case .melting(let seen) = fates[f.id] else { return }
+        var next = now
+        next.share = max(seen.share, min(pace, now.share))
+        fates[f.id] = .melting(next)
     }
 
     /// The project was put back by hand. If it is the same to the last byte, its frozen copy is one too many.

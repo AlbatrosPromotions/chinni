@@ -9,8 +9,8 @@ struct FreezerView: View {
     var body: some View {
         let f = app.freezer, m = app[.freezer]
         VStack(spacing: 0) {
-            ResultsHeader(bytes: f.inside.isEmpty ? gain(f) : f.saved, caption: caption(f)) { app.scan(.freezer) }
-            if !f.frozen.isEmpty { shelf(f).padding(.bottom, 18) }
+            ResultsHeader(bytes: f.inside.isEmpty ? gain(f) : f.saved, caption: caption(f), rescan: f.projects == nil ? nil : { app.scan(.freezer) })
+            if !f.frozen.isEmpty { Shelf().padding(.bottom, 18) }
             if let projects = f.projects {
                 if projects.isEmpty { nothing } else {
                     ScrollView {
@@ -44,21 +44,7 @@ struct FreezerView: View {
     /// What the long untouched ones would give, not everything there is.
     private func gain(_ f: FreezerModel) -> Int64 { (f.projects ?? []).filter { $0.blocked == nil && $0.age != .recent }.reduce(0) { $0 + $1.gain } }
     private func caption(_ f: FreezerModel) -> String {
-        f.inside.isEmpty ? tr("eski loyihalar muzlatilsa, taxminan şunça joy böşaydi") : tr("böşadi, \(f.inside.count) ta loyiha muzda")
-    }
-
-    private func shelf(_ f: FreezerModel) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 14) {
-                ForEach(f.frozen) { IceCard(item: $0, fate: f.fates[$0.id], isFresh: f.fresh.contains($0.id), isFree: f.melting == nil).transition(.opacity.combined(with: .scale(scale: 0.94))) }
-            }
-            .padding(.horizontal, 4)
-            .padding(.top, 4)
-            .padding(.bottom, 20)
-        }
-        .scrollIndicators(.automatic)
-        .scrollClipDisabled()
-        .frame(height: IceCard.size.height + 24)
+        f.inside.isEmpty ? tr("eski loyihalar muzlatilsa, taxminan şunça joy böşaydi") : tr("qisqardi, \(f.inside.count) ta loyiha muzda")
     }
 
     private var nothing: some View {
@@ -76,6 +62,58 @@ struct FreezerView: View {
             Button(tr("Tekşiriş")) { app.scan(.freezer) }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction).padding(.top, 22)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// The ice in one row. What does not fit fades out at the edge, with a button there for those who have no trackpad.
+private struct Shelf: View {
+    @Environment(AppModel.self) private var app
+    @State private var position = ScrollPosition()
+    @State private var reach = Reach()
+    struct Reach: Equatable { var x = 0.0, left = false, right = false, page = 0.0 }
+
+    var body: some View {
+        let f = app.freezer
+        ScrollView(.horizontal) {
+            HStack(spacing: 14) {
+                ForEach(f.frozen) { IceCard(item: $0, fate: f.fates[$0.id], isFresh: f.fresh.contains($0.id), isFree: f.melting == nil).transition(.opacity.combined(with: .scale(scale: 0.94))) }
+            }
+            .padding(.horizontal, Self.air)
+            .padding(.top, Self.air)
+            .padding(.bottom, 26)
+        }
+        .scrollIndicators(.never)
+        .scrollPosition($position)
+        .onScrollGeometryChange(for: Reach.self) { g in
+            let x = g.contentOffset.x, end = g.contentSize.width - g.containerSize.width
+            return Reach(x: x, left: x > 4, right: x < end - 4, page: max(240, g.containerSize.width - 240))
+        } action: { reach = $1 }
+        .mask {
+            HStack(spacing: 0) {
+                LinearGradient(colors: [.black.opacity(reach.left ? 0 : 1), .black], startPoint: .leading, endPoint: .trailing).frame(width: 56)
+                Color.black
+                LinearGradient(colors: [.black, .black.opacity(reach.right ? 0 : 1)], startPoint: .leading, endPoint: .trailing).frame(width: 56)
+            }
+        }
+        .overlay(alignment: .leading) { arrow("chevron.left", tr("Oldingilari"), shown: reach.left, by: -reach.page) }
+        .overlay(alignment: .trailing) { arrow("chevron.right", tr("Keyingilari"), shown: reach.right, by: reach.page) }
+        .animation(.easeOut(duration: 0.2), value: reach.left)
+        .animation(.easeOut(duration: 0.2), value: reach.right)
+        .frame(height: IceCard.size.height + Self.air + 26)
+        // The shadows need room beside the cards, the first card still stands in line with the panel.
+        .padding(.horizontal, -Self.air)
+        .padding(.top, 4 - Self.air)
+    }
+    private static let air = 16.0
+
+    private func arrow(_ symbol: String, _ title: String, shown: Bool, by step: Double) -> some View {
+        Button { withAnimation(.spring(duration: 0.5, bounce: 0.05)) { position.scrollTo(x: max(0, reach.x + step)) } } label: {
+            Image(systemName: symbol).font(.system(size: 12, weight: .bold)).frame(width: 34, height: 34).background(.regularMaterial, in: Circle())
+                .overlay { Circle().strokeBorder(.primary.opacity(0.10)) }.shadow(color: .black.opacity(0.16), radius: 6, y: 3).contentShape(Circle())
+        }
+        .buttonStyle(.plain).help(title).accessibilityLabel(title)
+        .padding(.horizontal, 10).padding(.bottom, 26 - Self.air)
+        .opacity(shown ? 1 : 0).allowsHitTesting(shown).accessibilityHidden(!shown)
     }
 }
 
@@ -191,13 +229,15 @@ private struct FreezeSheet: View {
                             if p.age == .recent { Text(tr("Yaqinda işlatilgan")).font(.ui(11)).foregroundStyle(Warn()) }
                             Text("\(Format.size(p.size)) → ~\(Format.size(p.frozenSize))").font(.ui(12, digits: true)).foregroundStyle(.secondary).lineLimit(1).fixedSize()
                         }
-                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .padding(.horizontal, 14).frame(height: 48)
                     }
                 }
                 .padding(.vertical, 6)
             }
-            .frame(height: min(210, CGFloat(items.count) * 48 + 14))
-            .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(height: min(220, CGFloat(items.count) * 48 + 12))
+            .background(.primary.opacity(0.04))
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .padding(.vertical, 18)
             HStack(spacing: 12) {
                 Spacer()
@@ -223,7 +263,7 @@ struct FreezingView: View {
         let f = app.freezer
         UnderPlate {
             Text(f.current?.name ?? tr("Muzladi")).display(34).lineLimit(1).truncationMode(.middle).minimumScaleFactor(0.7).contentTransition(.opacity)
-            Text(f.isStopping ? tr("Töxtatilmoqda") : what(f.step)).font(.ui(13)).foregroundStyle(.secondary).padding(.top, 8).contentTransition(.opacity)
+            Text(f.isStopping ? tr("Töxtatilmoqda") : what(f.step)).font(.ui(13)).foregroundStyle(.secondary).padding(.top, 8).contentTransition(.opacity).opacity(f.current == nil ? 0 : 1)
             HStack(spacing: 12) {
                 GeometryReader { g in
                     Capsule().fill(.primary.opacity(0.10)).overlay(alignment: .leading) { Capsule().fill(Palette(.freezer).glaze.gradient).frame(width: max(4, g.size.width * f.share)) }
@@ -233,8 +273,8 @@ struct FreezingView: View {
             }
             .padding(.top, 18)
             .padding(.leading, 44)
-            Text(tr("\(f.count) tadan \(f.place)-loyiha")).font(.ui(12)).foregroundStyle(.secondary).padding(.top, 8).opacity(f.count > 1 ? 1 : 0)
-            Button(tr("Töxtatiş")) { f.stop() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction).disabled(f.isStopping).padding(.top, 14)
+            Text(tr("\(f.count) tadan \(f.place)-loyiha")).font(.ui(12)).foregroundStyle(.secondary).padding(.top, 8).opacity(f.count > 1 && f.current != nil ? 1 : 0)
+            Button(tr("Töxtatiş")) { f.stop() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction).disabled(f.isStopping).opacity(f.current == nil ? 0 : 1).padding(.top, 14)
         }
         .animation(.easeInOut(duration: 0.25), value: f.step)
         .animation(.easeInOut(duration: 0.25), value: f.current)

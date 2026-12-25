@@ -121,6 +121,10 @@ import SwiftUI
             if step.hasPrefix("ring") { try? await Task.sleep(for: .seconds(4)); model.plateRing = step.last?.wholeNumberValue.flatMap(PlateRing.init) }
             return
         }
+        if section == .freezer, step != "intro" {
+            await driveFreezer(model, step: String(step), env)
+            return
+        }
         guard step != "intro" else { return }
         model.scan(section)
         guard step != "scan" else { return }
@@ -141,6 +145,31 @@ import SwiftUI
         if step == "clean", section == .large || section == .apps { model[section].selection = Set(model[section].items.filter { $0.verdict != .blocked }.map(\.id)) }
         try? await Task.sleep(for: .seconds(1))
         model.clean(section)
+    }
+
+    /// `freezer:results` finds old projects, `:ticked` ticks the oldest, `:freeze` stops in the middle of freezing, `:done` ends it, `:erased` erases the originals too,
+    /// `:ice` goes back to the shelf, `:melt` stops in the middle of thawing, `:back` ends it. All but the first need a sandbox.
+    private static func driveFreezer(_ model: AppModel, step: String, _ env: [String: String]) async {
+        let f = model.freezer, m = model[.freezer]
+        func wait(_ limit: Double = 60, _ done: () -> Bool) async { let end = Date() + limit; while !done(), Date() < end { try? await Task.sleep(for: .milliseconds(30)) } }
+        guard step != "open" else { return }
+        model.scan(.freezer)
+        guard step != "scan" else { return }
+        await wait { m.phase != .scanning }
+        guard step != "results", env["CHINNI_SANDBOX"] != nil else { return }
+        f.selection = Set((f.projects ?? []).filter { $0.blocked == nil && $0.age == .halfYear }.map(\.id))
+        guard step != "ticked" else { return }
+        try? await Task.sleep(for: .seconds(1))
+        model.freezePicked()
+        guard step != "freeze" else { return }
+        await wait { m.phase == .done }
+        guard step != "done" else { return }
+        try? await Task.sleep(for: .seconds(0.6))
+        if step == "erased" { model.eraseOriginals(); return }
+        model.finish(.freezer)
+        guard step != "ice" else { return }
+        try? await Task.sleep(for: .seconds(3))
+        if let first = f.frozen.first { model.thaw(first) }
     }
 
     /// `map:demo` shows a made-up disk, `map:results` reads the real or pretend one. `CHINNI_OPEN=Projects/dokon` walks into folders,

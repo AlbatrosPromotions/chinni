@@ -104,14 +104,14 @@ struct IceCard: View {
                 .opacity(dark ? 0.62 : 0.95)
                 .mask { window }
                 .allowsHitTesting(false)
-            if case .melting = fate, !reduceMotion { Drops(size: Self.size, seed: 5) }
+            if case .melting = fate, !reduceMotion { Drops(size: Self.size, seed: 5).mask { LinearGradient(stops: [.init(color: .white.opacity(0.15), location: 0.42), .init(color: .white, location: 0.60)], startPoint: .leading, endPoint: .trailing) } }
             content
         }
         .frame(width: Self.size.width, height: Self.size.height)
         .clipShape(shape)
         .overlay { shape.strokeBorder(LinearGradient(colors: [.white.opacity(dark ? 0.34 : 0.95), .white.opacity(dark ? 0.06 : 0.35)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2).opacity(0.3 + 0.7 * ice) }
         .overlay { shape.strokeBorder(dark ? .white.opacity(0.08) : Color(red: 0.24, green: 0.42, blue: 0.58).opacity(0.18)) }
-        .shadow(color: (dark ? .black : Color(red: 0.16, green: 0.33, blue: 0.48)).opacity(dark ? 0.32 : 0.20), radius: 14, y: 7)
+        .shadow(color: (dark ? .black : Color(red: 0.16, green: 0.33, blue: 0.48)).opacity(dark ? 0.32 : 0.20), radius: 9, y: 5)
         .contentShape(shape)
         .onContinuousHover { phase in
             if case .active(let p) = phase {
@@ -129,6 +129,10 @@ struct IceCard: View {
             guard ice > 0 else { grown = 0; return }
             if isFresh, !reduceMotion { withAnimation(.easeInOut(duration: 2.0).delay(0.35)) { grown = 1 } } else { grown = 1 }
         }
+        #if DEBUG
+        // A picture of the spot a pointer would melt.
+        .onAppear { if ProcessInfo.processInfo.environment["CHINNI_WARM"] != nil { pointer = CGPoint(x: 176, y: 44); warmth = 1 } }
+        #endif
         .onChange(of: ice) { withAnimation(reduceMotion ? nil : .easeOut(duration: 0.5)) { grown = ice } }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(item.name)
@@ -217,7 +221,7 @@ struct IceButtonStyle: ButtonStyle {
             .foregroundStyle(scheme == .dark ? .white : Color(red: 0.10, green: 0.24, blue: 0.37))
             .padding(.horizontal, 13)
             .frame(height: 28)
-            .background(scheme == .dark ? .white.opacity(hovering ? 0.26 : 0.17) : .white.opacity(hovering ? 1 : 0.86), in: Capsule())
+            .background(scheme == .dark ? Color(red: 0.27, green: 0.37, blue: 0.49).opacity(hovering ? 1 : 0.92) : .white.opacity(hovering ? 1 : 0.90), in: Capsule())
             .overlay { Capsule().strokeBorder(.white.opacity(scheme == .dark ? 0.16 : 0.9)) }
             .shadow(color: .black.opacity(scheme == .dark ? 0.2 : 0.10), radius: 4, y: 2)
             .opacity(isEnabled ? 1 : 0.45)

@@ -5,16 +5,19 @@ struct ResultsHeader: View {
     let bytes: Int64
     let caption: String
     var hasBell = false
-    let rescan: () -> Void
+    /// nil when nothing has been looked for yet.
+    let rescan: (() -> Void)?
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             BigSize(bytes: bytes, size: 50)
             HStack(spacing: 14) {
                 Text(caption).font(.ui(13)).foregroundStyle(.secondary)
-                Button(tr("Qayta tekşiriş"), action: rescan)
-                    .buttonStyle(.link)
-                    .font(.ui(13))
-                    .foregroundStyle(.primary)
+                if let rescan {
+                    Button(tr("Qayta tekşiriş"), action: rescan)
+                        .buttonStyle(.link)
+                        .font(.ui(13))
+                        .foregroundStyle(.primary)
+                }
                 if hasBell { WatchBell() }
             }
         }
