@@ -11,6 +11,9 @@ struct OpenFiles: Sendable {
         let bytes = proc_listpids(UInt32(PROC_UID_ONLY), getuid(), &pids, Int32(pids.count * MemoryLayout<pid_t>.size))
         var paths: [String] = []
         for pid in pids.prefix(max(0, Int(bytes)) / MemoryLayout<pid_t>.size) where pid > 0 {
+            // A program keeps no open file for its own code, yet needs it to the end.
+            var own = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4)
+            if proc_pidpath(pid, &own, UInt32(own.count)) > 0 { paths.append(String(cString: own)) }
             let need = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, nil, 0)
             guard need > 0 else { continue }
             var list = [proc_fdinfo](repeating: proc_fdinfo(), count: Int(need) / MemoryLayout<proc_fdinfo>.size)

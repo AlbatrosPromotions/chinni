@@ -38,6 +38,17 @@ public struct SafetyGuard: Sendable {
             guard item.verdict != .blocked, job.isValid else { throw SafetyError.protectedPlace }
             return
         }
+        if case .pieces(let pieces) = item.kind {
+            guard item.verdict != .blocked, !pieces.parts.isEmpty else { throw SafetyError.protectedPlace }
+            for p in pieces.parts {
+                let url = URL(filePath: p.path)
+                guard !p.path.contains("/../"), AgentScanner.allows(url, pieces.sort, in: workspace) else { throw SafetyError.outsideAllowedArea }
+                var st = stat()
+                // One that is gone already is left out later. A link never goes.
+                if lstat(p.path, &st) == 0, (st.st_mode & S_IFMT) == S_IFLNK { throw SafetyError.protectedPlace }
+            }
+            return
+        }
         let name = item.url.lastPathComponent
         guard !name.isEmpty, name != ".", name != "..", name != "/" else { throw SafetyError.protectedPlace }
         let url = Self.canonical(item.url)
@@ -86,7 +97,10 @@ public struct SafetyGuard: Sendable {
                   url.deletingLastPathComponent().path == Workspace.real(DeveloperScanner.simulatorFolder(in: workspace)).path
             else { throw SafetyError.outsideAllowedArea }
             guard (st.st_mode & S_IFMT) == S_IFDIR else { throw SafetyError.protectedPlace }
-        case .tool: break
+        case .agent:
+            guard AgentScanner.spot(of: url, in: workspace) != nil else { throw SafetyError.outsideAllowedArea }
+            guard (st.st_mode & S_IFMT) != S_IFLNK else { throw SafetyError.protectedPlace }
+        case .tool, .pieces: break
         }
     }
 

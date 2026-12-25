@@ -3,7 +3,7 @@
 ## Worktree qarori (`WorktreeScanner.inspect`)
 - Bloklanadi: ichida ishlayotgan jarayon bor, git qulflagan, commit faqat shu yerda (branch, tag, serverda yoʻq).
 - Koʻrib chiqiladi: saqlanmagan oʻzgarish, tugallanmagan merge/rebase, ichida boshqa repozitoriy, gitʼda yoʻq noyob fayl (`.env` kabi, asosiy papkada aynan nusxasi boʻlmasa), yuborilmagan commit.
-- Bexatar: qolgani. Oldindan belgilash uchun yana ikki shart: `.claude/worktrees` ichida va 3 kun tegilmagan.
+- Bexatar: qolgani. Oldindan belgilash uchun yana ikki shart: agent papkasida (`isAgentMade`: Claude, Codex, Cursor, Grok, Windsurf) va 3 kun tegilmagan.
 - Olib tashlashdan oldin hammasi qayta tekshiriladi. Yangi holat paydo boʻlsa, toʻxtaydi.
 - Bexatar worktree Savatga koʻchgach git yozuvi `git worktree remove` bilan olinadi. Koʻrib chiqiladiganlarda yozuv qoladi, shunda Savatdan qaytarilsa ishlayveradi.
 
@@ -82,12 +82,26 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 
 ## Dasturchi axlati (`DeveloperScanner`, `DeveloperTools`)
 - Joylar `places(in:)` jadvalida. `SafetyGuard` faqat shu joyning oʻzini yoki bevosita ichidagisini oʻtkazadi, chuqurrogʻini va havolani yoʻq.
-- Belgilanadi (`.safe`): vosita oʻzi qayta yaratadigan yoki yuklaydigan kesh. Belgilanmaydi (`.review`): arxiv, emulyator, simulyator, model, sinov brauzeri, nimaligi nomaʼlum `.cache/*`.
+- Belgilanadi (`.safe`): vosita oʻzi qayta yaratadigan yoki yuklaydigan kesh. Belgilanmaydi (`.review`): arxiv, emulyator, simulyator, sinov brauzeri, nimaligi nomaʼlum `.cache/*`.
 - Egasi ochiq boʻlsa yoki kesh ichidagi faylni biror dastur ushlab turgan boʻlsa (`OpenFiles`), belgilanmaydi. Ikkalasi oʻchirish oldidan yana tekshiriladi.
 - Simulyator papkasi Savatga koʻchadi, Xcode roʻyxatidagi yozuvi esa faqat Savatdan oʻchirilganda ketadi (`simctl delete`): shungacha qaytarib boʻladi. Ishlab turgani bloklanadi.
 - `.tool` elementlari (iOS tizimi, Docker) Savatga tushmaydi, oʻz vositasi darhol oʻchiradi. Shuning uchun hech qachon oldindan belgilanmaydi va oynada shunday deb yoziladi.
 - Docker: faqat nomsiz va ishlatilmayotgan obrazlar hamda yigʻish keshi. Volume va konteynerlar taklif qilinmaydi: ichida maʼlumot bor.
 - `simctl` `xcrun` siz topiladi: `xcrun` oʻrnatish oynasini ochib yuborishi mumkin. Sandboxʼda haqiqiy vositalar oʻrniga `<sandbox>/bin` dagilar ishlaydi.
+
+## AI agentlar (`AgentScanner`, `Families.swift`)
+Worktreeʼlar boʻlimining davomi: agentlardan qolgan hamma narsa bitta boʻlimda, tepadagi tasma turlarga ajratadi. Worktreeʼlarni `WorktreeScanner`, qolganini `AgentScanner` topadi.
+- Yoʻllar faqat jadvallardagi andozalardan chiqadi (`programs`, `spots`, `chatPlaces`). `SafetyGuard` oʻsha andozalarga qayta solishtiradi, havolani oʻtkazmaydi.
+- Bir joy ikki boʻlimda chiqmasin: `claimed(in:)` dagi papkalarni `JunkScanner` va `DeveloperScanner` tashlab ketadi. Yangi andoza qoʻshsang, ular oʻzi moslashadi.
+- Belgilanadi (`.safe`): dastur keshi, yangisi kelgan eski versiya, 3 kun tegilmagan vaqtinchalik papka. Dastur ochiq boʻlsa yoki fayl band boʻlsa, belgilanmaydi.
+- Belgilanmaydi (`.review`): 30 kun tegilmagan suhbat, 7 kunlik yordamchi agent yozuvlari, modellar, Cowork mashinasi, ichida repozitoriy bor vaqtinchalik papka.
+- Koʻrsatilmaydi: kirish kalitlari, sozlama, `memory`, reja, skill, plagin, Cursor va Codex suhbatlar roʻyxatini saqlaydigan bazalar, ochiq turgan suhbat, bir kundan yosh vaqtinchalik papka.
+- `Pieces`: koʻp fayldan iborat bitta qator (bitta loyihaning eski suhbatlari). Oʻchirish oldidan har biri qayta tekshiriladi: davom ettirilgan suhbat joyida qoladi. Savatga yo hammasi koʻchadi, yo bittasi ham (`Remover` ortga qaytaradi).
+- Claude Code terminaldagi suhbatlarni 30 kundan keyin oʻzi oʻchiradi, Claude ilovasidagilarni esa yoʻq. Joyning koʻpini suhbatning oʻzi emas, `subagents` va `tool-results` oladi.
+- Ollama modellari umumiy boʻlaklarga ega: faqat shu modelga tegishli boʻlaklar ketadi.
+- Cowork mashinasidan `machineKeeps` dagilar qoladi: suhbatlar `sessiondata.img` da. Qolganini Claude qayta yuklaydi, degan taxmin haqiqiy ilovada sinalmagan.
+- `~/.cache/huggingface` ni butunligicha olma: kirish kaliti (`token`) shu papkada.
+- Sinash: `Chinni --agents` haqiqiy Macʼda nima topilishini yozadi, hech narsaga tegmaydi. `CHINNI_WALK=agents:results CHINNI_FAMILY=2` tasmadagi ikkinchi turni ochadi.
 
 ## Bir xil fayllar (`CopyScanner`, `Copies.swift`)
 - Faqat mazmuni aynan bir xil fayllar: hajmi teng boʻlsa, avval toʻrt joyidan namuna, keyin butun fayl SHA-256 bilan solishtiriladi. Nomi hisobga olinmaydi. Haqiqiy uy papkasida 13 soniya ketdi.

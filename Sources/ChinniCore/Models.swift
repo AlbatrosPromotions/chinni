@@ -28,13 +28,17 @@ public struct CleanItem: Identifiable, Sendable, Equatable {
         /// A cache or build product of a developer tool, from the fixed list in `DeveloperScanner`.
         case developer
         case simulator(id: String)
+        /// One folder an AI agent left, from the fixed list in `AgentScanner`.
+        case agent
+        /// Many files of one sort, such as the old chats of one project. Each is checked on its own.
+        case pieces(Pieces)
         /// Saved more than once. Goes only while the same contents still lie somewhere else.
         case copy(Twin)
         /// Has no file to move: its own program deletes it at once, past the Trash.
         case tool(ToolJob)
     }
 
-    public var id: String { url.path }
+    public var id: String { if case .pieces(let p) = kind { p.id } else { url.path } }
     public let url: URL
     public let kind: Kind
     public var name: String
@@ -86,11 +90,14 @@ public struct Workspace: Sendable {
     public var applicationFolders: [URL]
     /// nil means the system Trash.
     public var trashOverride: URL?
+    /// Where programs put temporary files. Only the real Mac and the sandbox name one.
+    public var temporary: URL
     public var tools = DeveloperTools()
 
     public init(home: URL, applicationFolders: [URL], trashOverride: URL? = nil, tools: DeveloperTools = DeveloperTools()) {
         self.tools = tools
         self.home = Self.real(home)
+        temporary = self.home.appending(path: "tmp")
         self.applicationFolders = applicationFolders.map(Self.real)
         self.trashOverride = trashOverride.map(Self.real)
     }
@@ -104,16 +111,20 @@ public struct Workspace: Sendable {
 
     public static var live: Workspace {
         let home = FileManager.default.homeDirectoryForCurrentUser
-        return Workspace(home: home, applicationFolders: [
+        var w = Workspace(home: home, applicationFolders: [
             URL(filePath: "/Applications"), home.appending(path: "Applications"),
         ], tools: .locate(home: home))
+        w.temporary = URL(filePath: "/private/tmp")
+        return w
     }
 
     /// A pretend Mac rooted at `root`, used by tests and by `CHINNI_SANDBOX`.
     public static func sandbox(_ root: URL) -> Workspace {
-        Workspace(home: root.appending(path: "home"),
-                  applicationFolders: [root.appending(path: "Applications")],
-                  trashOverride: root.appending(path: "Trash"), tools: .pretend(in: root))
+        var w = Workspace(home: root.appending(path: "home"),
+                          applicationFolders: [root.appending(path: "Applications")],
+                          trashOverride: root.appending(path: "Trash"), tools: .pretend(in: root))
+        w.temporary = real(root).appending(path: "tmp")
+        return w
     }
 
     public var library: URL { home.appending(path: "Library") }
