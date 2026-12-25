@@ -1567,6 +1567,70 @@ Loyihalarni köriş
 Посмотреть проекты
 See projects
 
+Loyihani köriş
+Посмотреть проект
+See project
+
+%@ni köriş
+Посмотреть %1
+See %1
+
+Böşatiş…
+Освободить…
+Free up…
+
+Yopiş…
+Закрыть…
+Close…
+
+Töxtatiş…
+Стоп…
+Stop…
+
+Böşatiş
+Освободить
+Free up
+
+Körsatiş
+Показать
+Show
+
+Ölçaş
+Измерить
+Speed test
+
+Tejaş
+Экономить
+Save
+
+eng köpi %@
+в основном %1
+mostly %1
+
+köpi %@
+больше у %1
+mostly %1
+
+öqiş va yoziş %@
+обмен %1
+read and write %1
+
+sarfi %@
+расход %1
+using %1
+
+%@ yetadi
+ещё %1
+%1 left
+
+quvvat olyapti
+заряжается
+charging
+
+tokda
+от сети
+plugged in
+
 joy kam
 мало места
 low on space
@@ -1807,11 +1871,35 @@ Oşa paytni köriş
 Показать этот момент
 Show that moment
 
+Protsessorni band qilganlar:
+Процессор занимали:
+Using the processor:
+
+Xotirani band qilganlar:
+Память занимали:
+Using the memory:
+
+Diskni band qilganlar:
+Диск нагружали:
+Using the disk:
+
+Internetni işlatganlar:
+Интернетом пользовались:
+Using the internet:
+
+Loyihalarda işlaganlar:
+Работали в проектах:
+Working in projects:
+
+Mac %@ soniya qotgan edi:
+Mac зависал на %1 {1:секунду|секунды|секунд}:
+Your Mac was frozen for %1 {1:second|seconds}:
+
 Mac %@ soniya qotdi
 Mac завис на %1 {1:секунду|секунды|секунд}
 Your Mac froze for %1 {1:second|seconds}
 
-Protsessorni eng köp %@ band qilgan edi: %@.
+Protsessorni %@ band qilgan edi: %@.
 Больше всего процессор занимало %1: %2.
 %1 was using most of the processor: %2.
 

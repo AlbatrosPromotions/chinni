@@ -30,7 +30,14 @@ public final class Recorder: @unchecked Sendable {
     /// Seconds of the last while, oldest first. Where the Mac slept there are none.
     public func series(last seconds: Double) -> [Second] {
         let now = Clock.now
-        return tape.withLock { t in t.tail(seconds, now: now).map { Self.second($0, now: now) } }
+        return tape.withLock { t in
+            let recent = t.tail(seconds, now: now)
+            return zip(recent, t.tools(from: recent.startIndex)).map { f, tools in
+                var s = Self.second(f, now: now)
+                s.tools = min(1, tools / cores)
+                return s
+            }
+        }
     }
 
     /// What went on at that time and who was behind it.

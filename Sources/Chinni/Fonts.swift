@@ -76,7 +76,7 @@ struct WordButtonStyle: ButtonStyle {
             .underline(hovering)
             .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.6 : 1)
             .contentShape(Rectangle())
-            .onHover { hovering = $0 }
+            .pointed($hovering)
     }
 }
 extension ButtonStyle where Self == WordButtonStyle { static var words: WordButtonStyle { .init() } }

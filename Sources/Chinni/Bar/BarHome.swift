@@ -58,13 +58,15 @@ struct BarHome: View {
         VStack(alignment: .leading, spacing: 0) {
             BarHeadline()
                 .padding(.horizontal, BarFrame.gutter)
-                .frame(height: BarFrame.head, alignment: .topLeading)
+                // A long question may take a little more. The cards below give way.
+                .frame(minHeight: BarFrame.head, alignment: .topLeading)
+                .fixedSize(horizontal: false, vertical: true)
             Hairline()
-            BarTiles()
+            BarCards()
             VStack(spacing: 0) { ForEach(model.shownLines, id: \.self) { line($0) } }
-                .padding(.vertical, 6)
+                .padding(.vertical, 5)
             Spacer(minLength: 0)
-            footer
+            foot
         }
         .animation(.snappy(duration: 0.3), value: model.shownTiles)
         .animation(.snappy(duration: 0.3), value: model.shownLines)
@@ -73,298 +75,185 @@ struct BarHome: View {
     // MARK: The rows
 
     @ViewBuilder private func line(_ l: BarModel.Line) -> some View {
-        let v = model.vitals
         switch l {
         case .awake:
-            BarRow(line: l, symbol: BarText.symbol(l), value: BarText.awake(model),
+            BarRow(line: l, value: BarText.awake(model),
                    deed: model.awakeUntil == nil ? Deed(tr("1 soat uxlatma")) { model.stayAwake(1) } : Deed(tr("Endi uxlasin")) { model.letSleep() }) { model.go(.awake, from: "line-awake") }
         case .ports:
             let idle = model.forgotten
-            BarRow(line: l, symbol: BarText.symbol(l), value: BarText.ports(v, idle: idle.count), isWarning: !idle.isEmpty,
-                   deed: idle.isEmpty ? nil : Deed(tr("Töxtatiş")) { model.ask(stop: idle, id: "forgotten") }) { model.go(.work, from: "line-ports") }
+            BarRow(line: l, value: BarText.ports(model.vitals, idle: idle.count), isWarning: !idle.isEmpty,
+                   deed: idle.isEmpty ? nil : Deed(tr("Töxtatiş…")) { model.ask(stop: idle, id: "forgotten") }) { model.go(.work, from: "line-ports") }
         case .gadgets:
             let disk = model.slow?.gadgets.first { $0.volume != nil }
-            BarRow(line: l, symbol: BarText.symbol(l), value: BarText.gadgets(model.slow?.gadgets),
+            BarRow(line: l, value: BarText.gadgets(model.slow?.gadgets),
                    deed: disk.map { d in Deed(tr("Diskni uziş")) { model.eject(d) } }) { model.go(.gadgets, from: "line-gadgets") }
         case .trash:
-            BarRow(line: l, symbol: BarText.symbol(l), value: model.trash.map { $0 > 0 ? Format.size($0) : tr("Böş") } ?? BarText.none, deed: nil) { BarControl.openTrash() }
+            BarRow(line: l, value: model.trash.map { $0 > 0 ? Format.size($0) : tr("Böş") } ?? BarText.none, deed: nil) { BarControl.openTrash() }
         }
     }
 
     // MARK: The foot
 
-    private var footer: some View {
+    /// Always the same three words in the same places.
+    private var foot: some View {
         VStack(spacing: 0) {
             Hairline()
-            HStack(spacing: 6) {
-                if model.asksAboutLogin {
-                    Text(tr("Mac yonganda ham çiqib tursinmi?")).font(.ui(.note)).lineLimit(1).minimumScaleFactor(0.8)
-                    Spacer(minLength: 0)
-                    SmallButton(title: tr("Ha"), isStrong: true) { model.setLogin(true) }
-                    SmallButton(title: BarText.no) { model.setLogin(false) }
-                } else {
-                    Button { BarControl.openMain("open") } label: { Text(tr("Çinnini oçiş")).font(.ui(.body, .medium)) }.buttonStyle(.words)
-                    Spacer(minLength: 0)
-                    FootButton(symbol: "moon", label: tr("Uxlatiş")) { model.askSleep() }
-                    FootButton(symbol: "slider.horizontal.3", label: BarText.title(BarModel.Page.settings)) { model.go(.settings, from: "foot") }
-                }
+            HStack(spacing: 20) {
+                word(tr("Çinnini oçiş")) { BarControl.openMain("open") }
+                Spacer(minLength: 0)
+                word(tr("Uxlatiş")) { model.askSleep() }
+                word(BarText.title(BarModel.Page.settings)) { model.go(.settings, from: "foot") }
             }
             .padding(.horizontal, BarFrame.gutter)
-            .frame(height: 48)
+            .frame(height: BarFrame.foot - 1)
         }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("panel")) } action: { model.frames["foot"] = $0 }
     }
+    private func word(_ label: String, _ act: @escaping () -> Void) -> some View {
+        Button(action: act) { Text(label).font(.ui(.body, .medium)).lineLimit(1).padding(.vertical, 8).padding(.horizontal, 6) }
+            .buttonStyle(.words)
+            .padding(.horizontal, -6)
+    }
 }
 
-/// The one sentence, and the one thing to do about it. Questions and answers appear here too.
+/// The one sentence, and the one thing to do about it. Questions, answers and a second that has passed appear here too.
 private struct BarHeadline: View {
     @Environment(BarModel.self) private var model
+    /// As far as the plate lets it.
+    private static let width: CGFloat = 198
+
     var body: some View {
         let v = model.isWhole ? model.vitals : nil, d = v?.diagnosis, freeze = model.freeze
-        VStack(alignment: .leading, spacing: 0) {
-            Text(freeze.map { BarText.froze($0.length) } ?? BarText.title(d))
-                .display(.medium)
-                .contentTransition(.opacity)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(width: 194, alignment: .leading)
-                .accessibilityAddTraits(.isHeader)
-                .padding(.bottom, 8)
-            Group {
-                if let q = model.question {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(q.text).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
-                        Answers(yes: q.yes)
+        ZStack(alignment: .topLeading) {
+            if let q = model.question {
+                block(title(d, freeze), q.text, isSoft: false) { Answers(yes: q.yes) }
+            } else if let word = model.word {
+                VStack(alignment: .leading, spacing: 0) {
+                    heading(title(d, freeze))
+                    Said(word: word).padding(.top, 7)
+                    if let step = word.step, let label = BarText.step(step) { SmallButton(title: label, isStrong: true) { model.take(step) }.padding(.top, 12) }
+                }
+                .transition(.opacity.combined(with: .offset(y: -6)))
+            } else if let pin = model.pin {
+                PastHead(second: pin, moment: model.past, measure: model.by).transition(.opacity)
+            } else if let freeze {
+                // Whoever opens the panel now most likely wants to know this.
+                block(title(d, freeze), BarText.ago(freeze.moment.second.at) + ". " + BarText.reason(freeze.moment)) {
+                    SmallButton(title: tr("Oşa paytni köriş"), isStrong: true) { see(freeze.moment) }
+                }
+            } else if model.asksAboutLogin, d?.cause == .fine {
+                // Asked while there is nothing else to say.
+                block(title(d, nil), tr("Mac yonganda ham çiqib tursinmi?")) {
+                    HStack(spacing: 8) {
+                        SmallButton(title: tr("Ha"), isStrong: true) { model.setLogin(true) }
+                        SmallButton(title: BarText.no) { model.setLogin(false) }
                     }
-                    .transition(.opacity.combined(with: .offset(y: -6)))
-                } else if let word = model.word {
-                    VStack(alignment: .leading, spacing: 11) {
-                        Said(word: word)
-                        if let step = word.step, let label = BarText.step(step) { SmallButton(title: label, isStrong: true) { model.take(step) } }
-                    }
-                    .transition(.opacity.combined(with: .offset(y: -6)))
-                } else if let freeze {
-                    // Whoever opens the panel now most likely wants to know this.
-                    VStack(alignment: .leading, spacing: 11) {
-                        Text(BarText.ago(freeze.moment.second.at) + ". " + BarText.reason(freeze.moment)).lineSpacing(1).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
-                        SmallButton(title: tr("Oşa paytni köriş"), isStrong: true) { model.go(BarText.page(freeze.moment), at: freeze.moment.second) }
-                    }
-                    .transition(.opacity)
-                } else {
-                    VStack(alignment: .leading, spacing: 11) {
-                        Text(BarText.reason(d, v, grower: model.growers.first)).lineSpacing(1).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
-                        if let d, let step = BarText.step(d.step) { SmallButton(title: step, isStrong: true) { model.take(d.step) } }
-                    }
-                    .transition(.opacity)
+                }
+            } else {
+                block(title(d, nil), BarText.reason(d, v, grower: model.growers.first)) {
+                    if let d, let step = BarText.step(d.step) { SmallButton(title: step, isStrong: true) { model.take(d.step) } }
                 }
             }
-            // As far as the plate lets it.
-            .frame(width: 208, alignment: .leading)
         }
-        .padding(.top, 20)
-        .animation(.easeOut(duration: 0.25), value: d?.cause)
-        .animation(.easeOut(duration: 0.25), value: freeze?.length)
+        .frame(width: Self.width, alignment: .topLeading)
+        .padding(.top, 19)
+        .padding(.bottom, 12)
+        .animation(.easeOut(duration: 0.2), value: d?.cause)
+        .animation(.easeOut(duration: 0.2), value: freeze?.length)
+        .animation(.easeOut(duration: 0.15), value: model.pin == nil)
         .animation(.snappy(duration: 0.28), value: model.question)
         .animation(.snappy(duration: 0.28), value: model.word)
     }
+
+    private func title(_ d: Diagnosis?, _ freeze: Freeze?) -> String { freeze.map { BarText.froze($0.length) } ?? BarText.title(d) }
+    private func heading(_ text: String) -> some View {
+        Text(text).display(.medium).contentTransition(.opacity).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+    }
+    private func block(_ title: String, _ text: String, isSoft: Bool = true, @ViewBuilder deed: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            heading(title)
+            Text(text).lineSpacing(1).foregroundStyle(isSoft ? AnyShapeStyle(.soft) : AnyShapeStyle(.primary)).fixedSize(horizontal: false, vertical: true).padding(.top, 7)
+            deed().padding(.top, 12)
+        }
+        .transition(.opacity)
+    }
+    /// Here as long as the charts below reach that far, else on the page that goes back an hour.
+    private func see(_ m: Moment) {
+        let about = Measure(m)
+        if model.now.timeIntervalSince(m.second.at) < BarModel.reach { model.hold(m.second, by: about) } else { model.go(about.page, at: m.second) }
+    }
 }
 
-// MARK: Tiles
-
-private struct BarTiles: View {
+/// A second that has passed: when it was, and the three who were busiest in it.
+private struct PastHead: View {
+    let second: Second
+    let moment: Moment?
+    let measure: Measure
     @Environment(BarModel.self) private var model
-    @State private var load: Int?
-    @State private var flow: Int?
-
-    /// A press close to a peak means the peak, as on the page it leads to.
-    private func meant(_ i: Int?, _ all: [Second], _ m: Measure) -> Second? {
-        let columns = all.map(Optional.some)
-        return i.flatMap { columns.meant(at: $0, within: 5, by: m.value) }.map { all[$0] }
-    }
-    /// Two seconds to a point.
-    private func points(_ m: Measure) -> [Second] { Second.columns(model.seconds(300), width: 2, count: 150, now: model.now, by: m.value).compactMap(\.self) }
-
     var body: some View {
-        let all = model.shownTiles
-        VStack(spacing: 0) {
-            ForEach(Array(stride(from: 0, to: all.count, by: 2)), id: \.self) { i in
-                HStack(spacing: 0) {
-                    tile(all[i]).id(all[i])
-                    if i + 1 < all.count {
-                        Rectangle().fill(.primary.opacity(0.08)).frame(width: 1).accessibilityHidden(true)
-                        tile(all[i + 1]).id(all[i + 1])
-                    }
-                }
-                .frame(height: BarFrame.tile)
-                Hairline()
-            }
+        let all = moment.map { Array($0.busiest(by: measure.weight).prefix(3)) } ?? []
+        VStack(alignment: .leading, spacing: 0) {
+            Text(BarText.ago(second.at)).display(.medium, digits: true).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
+            Text(all.isEmpty ? tr("Oşa paytda hamma dastur tinç edi.") : second.isFrozen ? BarText.wasFrozen(second) : BarText.busy(measure))
+                .foregroundStyle(second.isFrozen ? AnyShapeStyle(Warn()) : AnyShapeStyle(.soft)).fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 2).padding(.bottom, 4)
+            ForEach(all) { p in PastRow(program: p, value: measure.text(p)) { model.go(measure.page) } }
+            DeedWord(deed: Deed(tr("Hozirga qaytiş")) { model.hold(nil) }).padding(.top, 6)
         }
-    }
-
-    @ViewBuilder private func tile(_ page: BarModel.Page) -> some View {
-        let v = model.vitals
-        switch page {
-        case .disk:
-            BarTile(page: page, alert: BarText.alert(disk: model.disk, model.forecast), figure: model.disk.map { let p = Format.parts($0.free); return (p.number, BarText.free(p.unit)) },
-                    deed: Deed(tr("Joy böşatiş")) { model.take(.clean) }) {
-                Meter(share: model.used, isWarning: model.disk.map(\.isTight) ?? false)
-            }
-        case .memory:
-            BarTile(page: page, alert: v.flatMap { BarText.alert($0.memory) }, figure: v.map { let p = Format.memoryParts($0.memory.used); return (p.number, BarText.used(p.unit)) },
-                    deed: deed(v.map { Diagnosis.relief($0.signs) })) {
-                Meter(share: v.map { Double($0.memory.used) / Double(max(1, $0.memory.total)) } ?? 0, isWarning: v?.memory.pressure == .critical)
-            }
-        case .processor:
-            let all = points(.processor), then = load.flatMap { all.indices.contains($0) ? all[$0] : nil }
-            BarTile(page: page, title: then.map { BarText.ago($0.at) }, second: meant(load, all, .processor), alert: v.flatMap(BarText.alert(processor:)), figure: ("\(Int(((then?.load ?? model.load) * 100).rounded()))", "%"),
-                    note: then.map { BarText.who(model.moment(of: $0)) } ?? BarText.processor(v), deed: then == nil ? deed(v.map { Diagnosis.calm($0.signs) }) : nil) {
-                Curve(values: all.map(\.load), room: 150, probe: $load)
-            }
-        case .battery:
-            BarTile(page: page, alert: v?.battery.flatMap(BarText.alert), figure: v?.battery.map { ("\($0.charge)", "%") }, deed: Deed(tr("Quvvatni tejaş")) { BarControl.openSettings(.battery) }) {
-                Meter(share: Double(v?.battery?.charge ?? 0) / 100, isWarning: v?.battery.map { $0.charge <= 15 && !$0.isPluggedIn } ?? false)
-            }
-        case .network:
-            let all = points(.network), then = flow.flatMap { all.indices.contains($0) ? all[$0] : nil }
-            BarTile(page: page, title: then.map { BarText.ago($0.at) }, second: meant(flow, all, .network), alert: v?.network.security == .open ? tr("himoyasiz") : nil, figure: (then?.down ?? (model.isWhole ? v?.network.down : nil)).map(BarText.speedParts),
-                    note: v.map { BarText.link($0.network) } ?? BarText.none,
-                    deed: then == nil ? Deed(tr("Tezlikni ölçaş")) { model.go(.network); model.measureSpeed() } : nil, helpsAlert: false) {
-                Curve(values: all.map(\.down), ceiling: nil, room: 150, probe: $flow)
-            }
-        default:
-            let idle = model.forgotten
-            BarTile(page: .work, alert: idle.isEmpty ? nil : tr("\(idle.count) tasi bekor"), figure: v.map { ("\($0.benches.count)", Language.current == .uz ? "ta" : "") },
-                    note: v.map(BarText.work) ?? BarText.none, deed: idle.isEmpty ? nil : Deed(tr("Töxtatiş")) { model.ask(stop: idle, id: "forgotten") }) {
-                Meter(share: v.map { Double($0.benches.reduce(0) { $0 + $1.memory }) / Double(max(1, $0.memory.total)) } ?? 0)
-            }
-        }
-    }
-
-    private func deed(_ step: Diagnosis.Step?) -> Deed? {
-        guard let step, let label = BarText.step(step) else { return nil }
-        return Deed(label) { model.take(step) }
     }
 }
 
-/// Quiet while all is well: a name, a number and a line. The rest comes under the pointer, or by itself when something is wrong.
-private struct BarTile<Mark: View>: View {
-    let page: BarModel.Page
-    var title: String?
-    /// The past second the pointer is at in the chart. A click there leads to that second.
-    var second: Second?
-    /// What is wrong, in two or three words. With it the way out is shown at once.
-    var alert: String?
-    let figure: (number: String, unit: String)?
-    var note = ""
-    /// Takes the place of the note.
-    var deed: Deed?
-    /// Whether the deed is the way out of the alert.
-    var helpsAlert = true
-    @ViewBuilder let mark: Mark
-    @Environment(BarModel.self) private var model
+/// Leads to the page of that second, where the program can be closed.
+private struct PastRow: View {
+    let program: Program
+    let value: String
+    let open: () -> Void
     @State private var hovering = false
-
     var body: some View {
-        let id = page.rawValue, isNear = hovering || model.cursor == id
-        // Under the pointer a chart speaks of a moment that has passed.
-        let alert = title == nil ? alert : nil
-        // The sentence at the top may offer the same step already.
-        let offered = model.isWhole ? model.vitals.flatMap { BarText.step($0.diagnosis.step) } : nil
-        let isLit = deed != nil && (isNear || (alert != nil && helpsAlert && deed?.label != offered))
-        Button { model.go(page, at: second) } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 6) {
-                    Text(title ?? BarText.title(page)).font(.ui(.note, digits: true)).foregroundStyle(.soft).lineLimit(1).layoutPriority(1)
-                    Spacer(minLength: 0)
-                    if let alert { Text(alert).font(.ui(.small, .semibold)).foregroundStyle(Warn()).lineLimit(1).minimumScaleFactor(0.8) }
-                    Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).foregroundStyle(.faint).opacity(hovering ? 1 : 0.7)
-                }
-                HStack(alignment: .firstTextBaseline, spacing: 3) {
-                    Text(figure?.number ?? BarText.none).display(.medium, digits: true).contentTransition(.numericText())
-                    Text(figure?.unit ?? "").font(.ui(.note, .medium)).foregroundStyle(.soft).lineLimit(1).minimumScaleFactor(0.8)
-                }
-                .padding(.top, 1)
-                mark.frame(height: 18, alignment: .center).padding(.top, 2)
-                Text(note).font(.ui(.small)).foregroundStyle(.soft).lineLimit(1).minimumScaleFactor(0.85)
-                    .opacity(isNear && !isLit ? 1 : 0).padding(.top, 3)
+        Button(action: open) {
+            HStack(spacing: 7) {
+                ProgramIcon(program: program)
+                Text(BarText.name(program)).font(.ui(.note, .medium)).underline(hovering).lineLimit(1).truncationMode(.middle)
+                Spacer(minLength: 4)
+                Text(value).font(.ui(.note, digits: true)).foregroundStyle(.soft).fixedSize()
             }
-            .padding(.horizontal, 22)
-            .padding(.vertical, 11)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .frame(height: 22)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .overlay(alignment: .bottomLeading) {
-            if isLit, let deed { DeedLink(deed: deed).padding(.leading, 22).padding(.trailing, 14).padding(.bottom, 6).transition(.opacity.combined(with: .offset(x: -5))) }
-        }
-        .spot(id, hovering: hovering, corner: 10, inset: CGSize(width: 5, height: 5), open: { model.go(page) }, deed: deed?.act)
         .pointed($hovering)
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("panel")) } action: { model.frames[id] = $0 }
-        .animation(.easeOut(duration: 0.15), value: isLit)
-        .animation(.snappy(duration: 0.3), value: figure?.number)
-        .contextMenu {
-            if let deed { Button(deed.label, action: deed.act) }
-            Button(tr("Yaşiriş")) { model.setShown(id, false) }
-            Button(BarText.title(BarModel.Page.settings)) { model.go(.settings, from: id) }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityActions { if let deed { Button(deed.label, action: deed.act) } }
-    }
-}
-
-/// The tile's own action, small enough to sit in its last line.
-private struct DeedLink: View {
-    let deed: Deed
-    @Environment(\.colorScheme) private var scheme
-    @State private var hovering = false
-    var body: some View {
-        Button(action: deed.act) {
-            Text(deed.label)
-                .font(.ui(.small, .semibold)).lineLimit(1).truncationMode(.middle)
-                .foregroundStyle(hovering ? AnyShapeStyle(.white) : AnyShapeStyle(Palette.mark(scheme)))
-                .padding(.horizontal, 8)
-                .frame(height: 21)
-                .background(Palette.mark(scheme).opacity(hovering ? 0 : 0.13), in: Capsule())
-                .background(Palette.glaze.opacity(hovering ? 1 : 0), in: Capsule())
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .padding(.leading, -8)
-        .pointed($hovering)
-        .animation(.easeOut(duration: 0.12), value: hovering)
     }
 }
 
 private struct BarRow: View {
     let line: BarModel.Line
-    let symbol: String, value: String
+    let value: String
     var isWarning = false
+    /// For the space bar and the menu. On the page behind the row it is a word like any other.
     let deed: Deed?
     let action: () -> Void
     @Environment(BarModel.self) private var model
     @State private var hovering = false
 
     var body: some View {
-        let id = "line-" + line.rawValue, isLit = (hovering || model.cursor == id) && deed != nil
-        HStack(spacing: 10) {
-            Image(systemName: symbol).font(.system(size: 12, weight: .medium)).foregroundStyle(.soft).frame(width: 18)
-            Text(BarText.title(line)).font(.ui(.body)).lineLimit(1).layoutPriority(1)
-            Spacer(minLength: 10)
-            if isLit, let deed {
-                SmallButton(title: deed.label, action: deed.act).transition(.opacity)
-            } else {
-                Text(value).font(.ui(.body, digits: true)).foregroundStyle(isWarning ? AnyShapeStyle(Warn()) : AnyShapeStyle(.soft)).lineLimit(1).truncationMode(.middle)
-                    .contentTransition(.numericText()).transition(.opacity)
+        let id = "line-" + line.rawValue
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: BarText.symbol(line)).font(.system(size: 12, weight: .medium)).foregroundStyle(.soft).frame(width: 18)
+                Text(BarText.title(line)).lineLimit(1).layoutPriority(1)
+                Spacer(minLength: 10)
+                Text(value).font(.ui(.body, digits: true)).foregroundStyle(isWarning ? AnyShapeStyle(Warn()) : AnyShapeStyle(.soft)).lineLimit(1).truncationMode(.middle).contentTransition(.numericText())
+                Chevron(isLit: hovering)
             }
+            .font(.ui(.body))
+            .padding(.horizontal, BarFrame.gutter)
+            .frame(height: BarFrame.row)
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, BarFrame.gutter)
-        .frame(height: 34)
-        .contentShape(Rectangle())
-        .onTapGesture(perform: action)
-        .spot(id, hovering: hovering, inset: CGSize(width: 10, height: 0), open: action, deed: deed?.act)
+        .buttonStyle(CellStyle())
+        .spot(id, hovering: hovering, isCell: true, open: action, deed: deed?.act)
         .pointed($hovering)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("panel")) } action: { model.frames[id] = $0 }
-        .animation(.easeOut(duration: 0.12), value: isLit)
         .animation(.snappy(duration: 0.3), value: value)
         .contextMenu {
             if let deed { Button(deed.label, action: deed.act) }
@@ -372,30 +261,7 @@ private struct BarRow: View {
             Button(BarText.title(BarModel.Page.settings)) { model.go(.settings, from: id) }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction(.default, action)
         .accessibilityActions { if let deed { Button(deed.label, action: deed.act) } }
-    }
-}
-
-private struct FootButton: View {
-    let symbol: String, label: String
-    let action: () -> Void
-    @State private var hovering = false
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 5) {
-                Image(systemName: symbol).font(.system(size: 12, weight: .medium)).accessibilityHidden(true)
-                Text(label).font(.ui(.note, .medium)).lineLimit(1).fixedSize()
-            }
-            .foregroundStyle(hovering ? AnyShapeStyle(.primary) : AnyShapeStyle(.soft))
-            .padding(.horizontal, 9)
-            .frame(height: 28)
-            .background(.primary.opacity(hovering ? 0.08 : 0), in: Capsule())
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .pointed($hovering)
     }
 }
 

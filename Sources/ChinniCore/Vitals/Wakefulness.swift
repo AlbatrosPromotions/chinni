@@ -76,6 +76,12 @@ public struct Program: Sendable, Equatable, Identifiable {
         self.id = id; self.name = name; self.bundle = bundle; self.cpu = cpu; self.memory = memory; self.power = power; self.processes = processes; self.isSystem = isSystem; self.tool = tool; self.project = project
     }
 
+    /// Works for a project: a tool, or an app with tools at work inside it.
+    public var isForProjects: Bool { tool != nil || !inside.isEmpty || name == "Simulator" || Self.runsContainers(name, bundle) }
+    static func runsContainers(_ name: String, _ bundle: String) -> Bool {
+        bundle.hasSuffix("/Docker.app") || ["limactl", "com.docker.backend", "com.apple.Virtualization.VirtualMachine"].contains(name)
+    }
+
     static func bundle(of path: String) -> String {
         path.range(of: ".app/").map { String(path[..<$0.lowerBound]) + ".app" } ?? ""
     }

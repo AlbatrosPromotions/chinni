@@ -4,11 +4,32 @@ import ChinniCore
 import Darwin
 import SwiftUI
 
+/// Where the recording's own pointer is. Behind other windows SwiftUI takes no notice of a pointer, so what can be pointed at asks here as well.
+@MainActor @Observable final class BarHand {
+    static let shared = BarHand()
+    fileprivate(set) var at: CGPoint?
+}
+struct PointedByHand: ViewModifier {
+    let move: (CGPoint?) -> Void
+    func body(content: Content) -> some View {
+        content.background {
+            if BarDebug.isPosing {
+                GeometryReader { geo in
+                    Color.clear.onChange(of: BarHand.shared.at) { _, p in
+                        let f = geo.frame(in: .global)
+                        move(p.flatMap { f.contains($0) ? CGPoint(x: $0.x - f.minX, y: $0.y - f.minY) : nil })
+                    }
+                }
+            }
+        }
+    }
+}
+
 enum BarDebug {
     // MARK: Pictures
 
     /// `--bar CHINNI_BAR=home|disk|…` shows only the panel, behind other windows and without a menu bar item.
-    /// `CHINNI_BAR_DEMO=calm|busy|full` fills it with a made-up Mac instead of this one.
+    /// `CHINNI_BAR_DEMO=calm|login|busy|full|filling|frozen` fills it with a made-up Mac instead of this one.
     static var isPosing: Bool { ProcessInfo.processInfo.environment["CHINNI_BAR"] != nil }
 
     @MainActor private static var stage: NSWindow?
@@ -20,6 +41,7 @@ enum BarDebug {
         panel.setFrameOrigin(NSPoint(x: 200, y: 200))
         // The real pointer may be resting there and would light up a row in the picture.
         panel.ignoresMouseEvents = env["CHINNI_BAR_PLAY"] == nil
+        panel.pretended = NSPoint(x: -100, y: -100)
         panel.orderBack(nil)
         stage = panel
         if let demo = env["CHINNI_BAR_DEMO"] { model.pretend(demo); BarArt.shared.refresh() } else { model.open(); model.rest() }
@@ -83,6 +105,7 @@ enum BarDebug {
             // The hosting view counts from the top.
             arrow.setFrameOrigin(NSPoint(x: at.x - spot.x, y: at.y - spot.y))
             panel.pretended = NSPoint(x: at.x, y: BarFrame.size.height - at.y)
+            BarHand.shared.at = at
         }
         private func send(_ type: NSEvent.EventType) {
             let place = NSPoint(x: at.x, y: BarFrame.size.height - at.y)
@@ -219,7 +242,7 @@ enum BarDebug {
 extension BarModel {
     /// A Mac that does not exist, for pictures that may be shown to others.
     func pretend(_ mood: String) {
-        asksAboutLogin = false
+        asksAboutLogin = mood == "login"
         let busy = mood == "busy", gb: Int64 = 1_000_000_000, v = BarDebug.vitals(mood)
         var slow = Slow()
         slow.health = BatteryHealth(capacity: 91, needsService: false)
@@ -248,7 +271,7 @@ extension BarDebug {
             let rough = 0.030 * sin(x * 1.7) + 0.022 * sin(x * 0.61) + 0.015 * sin(x * 2.9), slow = 0.05 * sin(x / 47) + 0.04 * sin(x / 171)
             func hill(_ at: Double, _ wide: Double, _ high: Double) -> Double { high * exp(-pow((ago - at) / wide, 2)) }
             s.load = 0.13 + slow + rough + hill(168, 9, 0.44) + hill(905, 40, 0.5) + hill(2350, 70, 0.35) + (busy ? 0.55 : 0)
-            var memory = 9.6e9 + 2.4e8 * sin(x / 80) + 1.6e9 * max(0, min(1, (900 - ago) / 300))
+            var memory = (busy ? 14.6e9 : 8.4e9) + 2.4e8 * sin(x / 80) + 1.6e9 * max(0, min(1, (900 - ago) / 300))
             s.read = max(0, 4e6 + 3e6 * sin(x / 3.1)) + hill(168, 7, 2.4e8); s.written = max(0, 2e6 * sin(x / 5.3)) + hill(420, 12, 1.2e8)
             s.down = max(0, 1.6e6 + 1.3e6 * sin(x / 6) + 8e5 * sin(x / 1.9)) + hill(95, 12, 2.1e7); s.up = 1.4e5
             if frozen {
@@ -258,7 +281,8 @@ extension BarDebug {
                 if ago < 20 { memory += 2.4e9 * exp(-(20 - ago) / 9); s.load += 0.5 * exp(-(20 - ago) / 3) }
                 if ago == 20 { s.isFrozen = true; s.span = 3; s.swapped = 0 }
             }
-            s.load = min(1, max(0.02, s.load)); s.memory = Int64(memory); s.watts = 5 + 34 * s.load
+            s.tools = max(0.02, 0.05 + rough / 3 + hill(168, 11, 0.3) + hill(52, 8, 0.16) + (busy ? 0.4 : 0) + (frozen && ago >= 20 && ago < 34 ? 0.62 : 0))
+            s.load = min(1, max(0.02, s.load, s.tools)); s.memory = Int64(memory); s.watts = 5 + 34 * s.load
             return s
         }
     }

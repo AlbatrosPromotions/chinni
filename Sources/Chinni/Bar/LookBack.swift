@@ -5,6 +5,15 @@ import SwiftUI
 /// What a chart of the past is about, and by what the programs behind it are put in order.
 enum Measure {
     case processor, memory, disk, network, power
+    /// Everything at work for a project.
+    case work
+
+    /// What the Mac was short of then.
+    init(_ m: Moment) { self = switch m.strain { case .memory: .memory; case .disk: .disk; default: .processor } }
+    /// Where the whole of it is told. Projects have no page of the past, but their work shows on the processor.
+    var page: BarModel.Page {
+        switch self { case .processor, .work: .processor; case .memory: .memory; case .disk: .disk; case .network: .network; case .power: .battery }
+    }
 
     func value(_ s: Second) -> Double {
         switch self {
@@ -13,6 +22,7 @@ enum Measure {
         case .disk: s.disk
         case .network: s.network
         case .power: s.watts ?? 0
+        case .work: s.tools
         }
     }
     /// Power follows the processor, and macOS counts it for this person's own programs only.
@@ -22,11 +32,12 @@ enum Measure {
         case .memory: Double(p.memory)
         case .disk: p.disk
         case .network: p.network
+        case .work: p.isForProjects ? p.cpu : 0
         }
     }
     @MainActor func text(_ value: Double) -> String {
         switch self {
-        case .processor: BarText.percent(value)
+        case .processor, .work: BarText.percent(value)
         case .memory: Format.memory(Int64(value))
         case .disk, .network: BarText.speed(value)
         case .power: BarText.watts(value)
@@ -34,7 +45,7 @@ enum Measure {
     }
     @MainActor func text(_ p: Program) -> String {
         switch self {
-        case .processor, .power: BarText.percent(p.cpu / Double(max(1, ProcessInfo.processInfo.activeProcessorCount)))
+        case .processor, .power, .work: BarText.percent(p.cpu / Double(max(1, ProcessInfo.processInfo.activeProcessorCount)))
         default: text(weight(p))
         }
     }
@@ -43,12 +54,45 @@ enum Measure {
     /// The chart reaches at least this high, so that a quiet hour looks quiet.
     var ceiling: Double {
         switch self {
-        case .processor: 1
+        case .processor, .work: 1
         case .memory: Double(ProcessInfo.processInfo.physicalMemory)
         case .disk: 50_000_000
         case .network: 2_000_000
         case .power: 20
         }
+    }
+}
+
+/// The last while in equal columns, ready to be drawn and pressed.
+struct Strip {
+    let columns: [Second?], measure: Measure
+    private let width: Double, now: Date
+
+    init(_ all: [Second], _ measure: Measure, over time: Double, now: Date) {
+        let count = 150
+        self.measure = measure
+        width = time / Double(count)
+        // It ends with the last second written down, or its right end would flicker while the next one is awaited.
+        self.now = all.last.map { now.timeIntervalSince($0.at) < 3 ? min($0.at, now) : now } ?? now
+        columns = Second.columns(all, width: width, count: count, now: self.now, by: measure.value)
+    }
+
+    /// The column a second stands in. It wanders to the left as time goes on.
+    func place(of s: Second?) -> Int? {
+        guard let s else { return nil }
+        let end = (now.timeIntervalSinceReferenceDate / width).rounded(.down), i = Int(((s.at.timeIntervalSinceReferenceDate - min(s.span, 1) / 2) / width).rounded(.down) - end) + columns.count - 1
+        return columns.indices.contains(i) ? i : nil
+    }
+    func near(_ i: Int) -> Second? { columns.isEmpty ? nil : columns[min(columns.count - 1, max(0, i))] }
+    /// Where a press at this column leads: a peak or a freeze within ten seconds is what was meant.
+    func meant(_ i: Int) -> Int? { columns.meant(at: i, within: max(3, Int((10 / width).rounded())), by: measure.value) }
+    /// Columns next to each other that are alike in something.
+    func runs(_ isIn: (Int) -> Bool) -> [Range<Int>] {
+        var out: [Range<Int>] = []
+        for i in columns.indices where isIn(i) {
+            if let last = out.last, last.upperBound == i { out[out.count - 1] = last.lowerBound..<i + 1 } else { out.append(i..<i + 1) }
+        }
+        return out
     }
 }
 
@@ -59,24 +103,18 @@ struct LookBack: View {
     @State private var under: Int?
     @State private var hovering = false
 
-    private static let count = 150
-    private var width: Double { model.stretch.rawValue / Double(Self.count) }
-
     var body: some View {
-        let all = model.seconds(model.stretch.rawValue)
-        // The chart ends with the last second written down, or its right end would flicker while the next one is awaited.
-        let now = all.last.map { model.now.timeIntervalSince($0.at) < 3 ? min($0.at, model.now) : model.now } ?? model.now
-        let columns = Second.columns(all, width: width, count: Self.count, now: now, by: measure.value), at = place(in: columns, now)
+        let strip = Strip(model.seconds(model.stretch.rawValue), measure, over: model.stretch.rawValue, now: model.now), columns = strip.columns, at = strip.place(of: model.pin)
         VStack(alignment: .leading, spacing: 8) {
-            PastChart(columns: columns, measure: measure, pin: at, under: $under) { i, isPress in
+            PastChart(strip: strip, pin: at, under: $under) { i, isPress in
                 under = nil
-                if isPress, let i = columns.meant(at: i, within: max(3, Int((10 / width).rounded())), by: measure.value) { hold(columns[i]) } else if !isPress { hold(near(i, columns)) }
+                if isPress, let i = strip.meant(i) { hold(columns[i]) } else if !isPress { hold(strip.near(i)) }
             }
             .frame(height: 92)
             .spot("chart", hovering: false, inset: CGSize(width: -7, height: -5), open: { hold(columns.compactMap(\.self).max { rank($0) < rank($1) }) })
             .onChange(of: model.steps) { old, new in
                 guard model.cursor == "chart" else { return }
-                let from = place(in: columns, now) ?? columns.count
+                let from = strip.place(of: model.pin) ?? columns.count
                 hold(new > old ? columns[min(from + 1, columns.count)...].compactMap(\.self).first : columns[..<max(0, from)].compactMap(\.self).last)
             }
             .preference(key: Reach.self, value: ["chart"])
@@ -87,7 +125,7 @@ struct LookBack: View {
             .accessibilityAdjustableAction { model.cursor = "chart"; model.steps += $0 == .increment ? 1 : -1 }
 
             ZStack {
-                if let said = line(under.flatMap { near($0, columns) } ?? (measure == .disk || measure == .power ? model.pin : nil)) {
+                if let said = line(under.flatMap(strip.near) ?? (measure == .disk || measure == .power ? model.pin : nil)) {
                     Text(said).font(.ui(.note, .medium, digits: true)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                 } else {
                     HStack { Text(tr("\(BarText.span(model.stretch.rawValue)) oldin")); Spacer(); Text(tr("hozir")) }.font(.ui(.small, digits: true)).foregroundStyle(.soft)
@@ -119,28 +157,22 @@ struct LookBack: View {
         .animation(.snappy(duration: 0.25), value: model.pin == nil)
     }
 
-    /// The column the held second stands in. It wanders to the left as time goes on.
-    private func place(in columns: [Second?], _ now: Date) -> Int? {
-        guard let pin = model.pin else { return nil }
-        let end = (now.timeIntervalSinceReferenceDate / width).rounded(.down), i = Int(((pin.at.timeIntervalSinceReferenceDate - min(pin.span, 1) / 2) / width).rounded(.down) - end) + columns.count - 1
-        return columns.indices.contains(i) ? i : nil
-    }
-    private func near(_ i: Int, _ columns: [Second?]) -> Second? { columns.indices.contains(i) ? columns[i] : columns.isEmpty ? nil : columns[min(columns.count - 1, max(0, i))] }
-    private func hold(_ s: Second?) { if let s, s != model.pin { model.hold(s) } }
+    private func hold(_ s: Second?) { if let s, s != model.pin { model.hold(s, by: measure) } }
     private func rank(_ s: Second) -> Double { (s.isFrozen ? 1e15 : 0) + measure.value(s) }
     private func line(_ s: Second?) -> String? { s.map { "\(BarText.held($0)): \(measure.text(measure.value($0)))" } }
 }
 
 /// Draws the columns as one line with the area under it. Orange is where the Mac did not answer.
 private struct PastChart: View {
-    let columns: [Second?]
-    let measure: Measure
+    let strip: Strip
     let pin: Int?
     @Binding var under: Int?
     /// The column, and whether it was pressed or dragged to.
     let press: (Int, Bool) -> Void
     @Environment(\.colorScheme) private var scheme
     @State private var isDragging = false
+    private var columns: [Second?] { strip.columns }
+    private var measure: Measure { strip.measure }
 
     var body: some View {
         GeometryReader { geo in
@@ -155,9 +187,7 @@ private struct PastChart: View {
                         press(min(columns.count - 1, max(0, i)), false)
                     }
                 }.onEnded { _ in isDragging = false })
-                .onContinuousHover { phase in
-                    if case .active(let p) = phase { under = min(columns.count - 1, max(0, Int(p.x / geo.size.width * Double(columns.count)))) } else { under = nil }
-                }
+                .pointed { p in under = p.map { min(columns.count - 1, max(0, Int($0.x / geo.size.width * Double(columns.count)))) } }
         }
     }
 
@@ -169,11 +199,11 @@ private struct PastChart: View {
 
         context.fill(Path(CGRect(x: 0, y: size.height - 1, width: size.width, height: 1)), with: .color(.primary.opacity(0.10)))
         // Where the Mac stood still, from top to bottom.
-        for run in runs({ columns[$0]?.isFrozen == true }) {
+        for run in strip.runs({ columns[$0]?.isFrozen == true }) {
             let wide = max(4, Double(run.count) * step), mid = (x(run.lowerBound) + x(run.upperBound - 1)) / 2
             context.fill(Path(CGRect(x: mid - wide / 2, y: 0, width: wide, height: size.height)), with: .color(warn.opacity(0.24)))
         }
-        for run in runs({ values[$0] != nil }) {
+        for run in strip.runs({ values[$0] != nil }) {
             var line = Path()
             line.addLines(run.map { CGPoint(x: x($0), y: y(values[$0]!)) })
             if run.count == 1 { line.addLine(to: CGPoint(x: x(run.lowerBound) + 0.5, y: y(values[run.lowerBound]!))) }
@@ -184,7 +214,7 @@ private struct PastChart: View {
             context.fill(area, with: .linearGradient(Gradient(colors: [ink.opacity(0.24), ink.opacity(0.04)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
             context.stroke(line, with: .color(ink), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
         }
-        for run in runs({ columns[$0]?.isFrozen == true }) {
+        for run in strip.runs({ columns[$0]?.isFrozen == true }) {
             if let pin, run.contains(pin) { continue }
             let peak = run.max { values[$0]! < values[$1]! }!, at = CGPoint(x: x(peak), y: max(4, y(values[peak]!)))
             context.fill(Path(ellipseIn: CGRect(x: at.x - 3.5, y: at.y - 3.5, width: 7, height: 7)), with: .color(warn))
@@ -194,20 +224,12 @@ private struct PastChart: View {
         }
         if let pin, let v = values[pin] {
             // A freeze is one moment, however many columns it covers.
-            let run = runs { columns[$0]?.isFrozen == true }.first { $0.contains(pin) } ?? pin..<pin + 1
+            let run = strip.runs { columns[$0]?.isFrozen == true }.first { $0.contains(pin) } ?? pin..<pin + 1
             let at = CGPoint(x: (x(run.lowerBound) + x(run.upperBound - 1)) / 2, y: max(5, y(v))), ground: Color = scheme == .dark ? .black : .white, mark = columns[pin]!.isFrozen ? warn : ink
             context.fill(Path(CGRect(x: at.x - 0.75, y: 0, width: 1.5, height: size.height)), with: .color(mark.opacity(0.8)))
             context.fill(Path(ellipseIn: CGRect(x: at.x - 6, y: at.y - 6, width: 12, height: 12)), with: .color(ground))
             context.fill(Path(ellipseIn: CGRect(x: at.x - 4.5, y: at.y - 4.5, width: 9, height: 9)), with: .color(mark))
         }
-    }
-
-    private func runs(_ isIn: (Int) -> Bool) -> [Range<Int>] {
-        var out: [Range<Int>] = []
-        for i in columns.indices where isIn(i) {
-            if let last = out.last, last.upperBound == i { out[out.count - 1] = last.lowerBound..<i + 1 } else { out.append(i..<i + 1) }
-        }
-        return out
     }
 }
 
@@ -224,7 +246,7 @@ struct FreezeRow: View {
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: 6)
-            SmallButton(title: tr("Oşa paytni köriş"), isStrong: true) { model.hold(freeze.moment.second) }
+            SmallButton(title: tr("Oşa paytni köriş"), isStrong: true) { model.hold(freeze.moment.second, by: Measure(freeze.moment)) }
         }
         .padding(.vertical, 4)
     }

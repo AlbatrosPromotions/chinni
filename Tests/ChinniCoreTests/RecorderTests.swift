@@ -43,6 +43,23 @@ import Testing
         #expect(t.shares(at: 6)[0].who == xcode)
     }
 
+    @Test func countsWhatTheToolsTook() {
+        var t = Tape()
+        let claude = t.number(of: .init(key: "claude", name: "claude", bundle: "", head: .init(pid: 7, start: 1), isSystem: false, tool: .claude)), terminal = t.number(of: who("Terminal")), safari = t.number(of: who("Safari"))
+        #expect(t.tools(from: 0).isEmpty)
+        t.add(frame(1, load: 0.1, [.init(who: safari, cpu: 3)]))
+        // Two calm seconds and a busy one share an answer: one core on average, taken when the Mac was busy.
+        t.add(frame(2, load: 0.1)); t.add(frame(3, load: 0.1))
+        t.add(frame(4, load: 0.4, [.init(who: claude, cpu: 0.5), .init(who: terminal, cpu: 0.5, inside: ["swift"]), .init(who: safari, cpu: 2)]))
+        // A terminal with nothing at work in it is an app like any other.
+        t.add(frame(5, load: 0.2, [.init(who: terminal, cpu: 0.5)]))
+        t.add(frame(6, load: 0.2))
+        let all = t.tools(from: 0)
+        #expect(all.count == 6 && zip(all, [0, 0.5, 0.5, 2, 0, 0]).allSatisfy { abs($0 - $1) < 0.001 })
+        // Beginning in the middle of an answer changes nothing.
+        #expect(zip(t.tools(from: 2), all.dropFirst(2)).allSatisfy { abs($0 - $1) < 0.001 } && t.tools(from: 2).count == 4 && t.tools(from: 6).isEmpty)
+    }
+
     @Test func blamesWhoeverHasGrown() {
         var t = Tape()
         let docker = t.number(of: who("Docker")), chrome = t.number(of: who("Chrome"))

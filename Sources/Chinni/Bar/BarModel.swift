@@ -31,6 +31,10 @@ final class BarModel {
     /// The past second the person is looking at, and who was at work in it. nil is the present.
     private(set) var pin: Second?
     private(set) var past: Moment?
+    /// What the person was looking at when that second was chosen.
+    private(set) var by = Measure.processor
+    /// Who has been at work just now. Refreshed every few seconds, so that the names on the first page can be read.
+    private(set) var lately: Moment?
     /// The last time the Mac did not answer, as far back as the charts go.
     private(set) var freeze: Freeze?
     var stretch = Stretch.minutes { didSet { beat() } }
@@ -83,6 +87,8 @@ final class BarModel {
     @ObservationIgnored private var fading: Task<Void, Never>?
     @ObservationIgnored private var notedAt = Date.distantPast
     @ObservationIgnored private var slowAt = Date.distantPast
+    @ObservationIgnored private var closedAt = Date.distantPast
+    @ObservationIgnored private var beats = 0
     #if DEBUG
     @ObservationIgnored var isPretending = false
     @ObservationIgnored private var madeUp: (seconds: [Second], moment: (Second) -> Moment)?
@@ -186,9 +192,11 @@ final class BarModel {
         LanguageChoice.apply()
         lookForDeveloper()
         lookAtPlate(for: true)
-        page = nil; question = nil; word = nil; cursor = nil; isWiped = false; wipes = []
+        cursor = nil; isWiped = false; wipes = []
         awakeUntil = stay.isHolding ? stay.until : nil
-        pin = nil; past = nil; stretch = .minutes
+        // A click beside the panel closes it, often by mistake. Whoever comes right back finds everything as it was.
+        if -closedAt.timeIntervalSinceNow > 60 { page = nil; question = nil; word = nil; pin = nil; past = nil; stretch = .minutes }
+        beats = 0
         beating?.cancel()
         beating = Task { [weak self] in
             while !Task.isCancelled {
@@ -227,11 +235,15 @@ final class BarModel {
         beating = nil
         isWhole = false
         frames = [:]
+        closedAt = .now
     }
 
     // MARK: Looking back
 
     /// The last seconds, oldest first. Whoever reads them is drawn anew every second.
+    /// How far back the charts of the first page go.
+    static let reach = 300.0
+
     func seconds(_ last: Double) -> [Second] {
         let now = now
         #if DEBUG
@@ -248,17 +260,23 @@ final class BarModel {
 
     private func beat() {
         #if DEBUG
-        if let madeUp { freeze = madeUp.seconds.last { $0.isFrozen }.map { Freeze(began: $0.at.addingTimeInterval(-$0.span), length: $0.span - 0.5, moment: madeUp.moment($0)) }; return }
+        if let madeUp { freeze = madeUp.seconds.last { $0.isFrozen }.map { Freeze(began: $0.at.addingTimeInterval(-$0.span), length: $0.span - 0.5, moment: madeUp.moment($0)) }; lately = madeUp.seconds.last.map(madeUp.moment); return }
         #endif
         now = .now
         freeze = recorder.freezes(last: stretch.rawValue).first
+        if beats % 4 == 0 { lately = recorder.moment(at: now) }
+        beats += 1
+        // It has wandered out of the charts.
+        if page == nil, let pin, now.timeIntervalSince(pin.at) > Self.reach { hold(nil) }
         // Who was at work in the last seconds may be known only a little later.
         if let pin, -pin.at.timeIntervalSinceNow < 15 { past = recorder.moment(of: pin) }
     }
 
     /// Stops at a second that has passed, or goes back to the present.
-    func hold(_ s: Second?) {
+    func hold(_ s: Second?, by measure: Measure? = nil) {
         question = nil
+        if s != nil { word = nil }
+        if let measure { by = measure }
         pin = s
         past = s.flatMap(moment)
     }
@@ -322,7 +340,7 @@ final class BarModel {
 
     // MARK: Going around
 
-    /// With `second` the page opens at that moment.
+    /// With `second` the page opens at that moment. A second that is held already stays held.
     func go(_ page: Page, from spot: String? = nil, at second: Second? = nil) {
         origin = frames[spot ?? page.rawValue]
         question = nil
@@ -330,14 +348,14 @@ final class BarModel {
         rows = []
         opened = nil
         word = nil
-        hold(second)
+        if let second { hold(second) }
         self.page = page
     }
     func back() {
         question = nil
         cursor = nil
         page = nil
-        hold(nil)
+        if let pin, now.timeIntervalSince(pin.at) > Self.reach { hold(nil) }
     }
 
     // MARK: Asking first
@@ -390,7 +408,8 @@ final class BarModel {
     func say(_ text: String, isDone: Bool = true, step: Diagnosis.Step? = nil) {
         word = Word(text: text, isDone: isDone, step: step)
         fading?.cancel()
-        fading = Task { try? await Task.sleep(for: .seconds(step == nil ? 5 : 9)); if !Task.isCancelled { word = nil } }
+        // What did not work, or asks for something, takes longer to read.
+        fading = Task { try? await Task.sleep(for: .seconds(!isDone ? 30 : step == nil ? 8 : 12)); if !Task.isCancelled { word = nil } }
     }
 
     /// The person wiped the dust off with the pointer. The disk itself is as full as before, so that is offered next.

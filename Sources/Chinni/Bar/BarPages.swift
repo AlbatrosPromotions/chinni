@@ -28,6 +28,9 @@ struct BarPage: View {
                     .animation(.snappy(duration: 0.28), value: model.word)
                 }
                 .scrollBounceBehavior(.basedOnSize)
+                // The bar of a mouse would push everything to the left. What goes on below fades out instead.
+                .scrollIndicators(.never)
+                .overlay(alignment: .bottom) { LinearGradient(colors: [room.opacity(0), room], startPoint: .top, endPoint: .bottom).frame(height: 24).allowsHitTesting(false) }
                 .onPreferenceChange(Reach.self) { ids in MainActor.assumeIsolated { model.rows = ids } }
                 .onChange(of: model.cursor) { _, id in
                     if let id, model.rows.contains(id) { withAnimation(.easeOut(duration: 0.2)) { reader.scrollTo(id) } }
@@ -39,7 +42,7 @@ struct BarPage: View {
     }
 
     /// The plate steps back while there is something to read.
-    private var room: some View {
+    private var room: Color {
         scheme == .dark ? Color(red: 0.080, green: 0.086, blue: 0.100) : Color(red: 0.958, green: 0.961, blue: 0.967)
     }
 
@@ -116,9 +119,11 @@ private struct ProgramList: View {
     let value: (Program) -> String
     @Environment(BarModel.self) private var model
     var body: some View {
+        // Tools and apps have different words, and services none.
+        let words = Set(programs.flatMap { deeds($0).map(\.label) }).sorted()
         VStack(spacing: 2) {
             ForEach(programs) { p in
-                RunRow(id: "program-\(p.id.pid)", name: BarText.name(p), detail: p.project, value: value(p), deeds: deeds(p)) { ProgramIcon(program: p) }
+                RunRow(id: "program-\(p.id.pid)", name: BarText.name(p), detail: p.project, value: value(p), deeds: deeds(p), others: words) { ProgramIcon(program: p) }
             }
         }
         .animation(.snappy(duration: 0.35), value: programs.map(\.id))
@@ -126,7 +131,7 @@ private struct ProgramList: View {
     /// Tools may hold unfinished work, so they are stopped by project; system services are not ours to end.
     private func deeds(_ p: Program) -> [Deed] {
         if p.isSystem { return [] }
-        if p.tool != nil { return model.vitals?.benches.isEmpty == false ? [Deed(tr("Loyihalarda köriş")) { model.go(.work) }] : [] }
+        if p.tool != nil { return model.vitals?.benches.isEmpty == false ? [Deed(tr("Köriş")) { model.go(.work) }] : [] }
         return p.bundle.isEmpty ? [] : [Deed(tr("Yopiş")) { model.ask(quit: p) }]
     }
 }
@@ -179,16 +184,16 @@ private struct DiskPage: View {
             Caption(tr("Oxirgi haftada kim qöşdi"))
             VStack(spacing: 2) {
                 ForEach(model.growers.prefix(3)) { g in
-                    RunRow(id: "grower-\(g.owner.word)", name: HistoryText.name(g.owner), value: HistoryText.added(g.net), deeds: [Deed(tr("Disk tarixi")) { BarControl.openMain("history") }]) { Tag(symbol: symbol(g.owner)) }
+                    RunRow(id: "grower-\(g.owner.word)", name: HistoryText.name(g.owner), value: HistoryText.added(g.net), open: { BarControl.openMain("history") }, leads: true) { Tag(symbol: symbol(g.owner)) }
                 }
             }
         }
         Caption(tr("Nima joy olyapti"))
         VStack(spacing: 2) {
             if model.store.pile > 0 {
-                RunRow(id: "pile", name: tr("Keraksiz loyiha nusxalari"), value: Format.size(model.store.pile), deeds: [Deed(tr("Tozalaş")) { BarControl.openMain("check") }]) { Tag(symbol: "arrow.triangle.branch") }
+                RunRow(id: "pile", name: tr("Keraksiz loyiha nusxalari"), value: Format.size(model.store.pile), open: { BarControl.openMain("check") }, leads: true) { Tag(symbol: "arrow.triangle.branch") }
             }
-            RunRow(id: "trash", name: tr("Savat"), value: model.trash.map(Format.size) ?? tr("Körişga ruxsat yöq"), deeds: [Deed(tr("Savatni oçiş")) { BarControl.openTrash() }]) { Tag(symbol: "trash") }
+            RunRow(id: "trash", name: tr("Savat"), value: model.trash.map(Format.size) ?? tr("Körişga ruxsat yöq"), open: { BarControl.openTrash() }, leads: true) { Tag(symbol: "trash") }
         }
         if let h = model.slow?.drive {
             Caption(tr("SSD holati"))

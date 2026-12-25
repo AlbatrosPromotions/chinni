@@ -3,8 +3,10 @@ import ChinniCore
 import SwiftUI
 
 enum BarFrame {
-    static let head: CGFloat = 200, tile: CGFloat = 98
-    static let size = CGSize(width: 376, height: 700)
+    /// The cards share what is left between the head and the rows, but never get lower or higher than this.
+    static let head: CGFloat = 172, card: ClosedRange<CGFloat> = 104...190
+    static let row: CGFloat = 33, foot: CGFloat = 47
+    static let size = CGSize(width: 376, height: 738)
     static let corner: CGFloat = 20
     static let gutter: CGFloat = 22
 }
@@ -197,11 +199,46 @@ struct Reach: PreferenceKey {
     static func reduce(value: inout [String], nextValue: () -> [String]) { value += nextValue() }
 }
 
+/// What a place looks like under the pointer: a breath of light in the dark, of blue in the light.
+struct Touch: ShapeStyle {
+    func resolve(in e: EnvironmentValues) -> Color {
+        e.colorScheme == .dark ? .white.opacity(0.065) : Color(.sRGB, red: 0.08, green: 0.16, blue: 0.35, opacity: 0.05)
+    }
+}
+
+/// A card or a row that is one big button. It gives way a little when pressed.
+struct CellStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.background { Rectangle().fill(Touch()).opacity(configuration.isPressed ? 0.7 : 0) }
+    }
+}
+
+/// Points on to a page. It always stands there, and only gets clearer under the pointer.
+struct Chevron: View {
+    let isLit: Bool
+    var body: some View {
+        Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).foregroundStyle(isLit ? AnyShapeStyle(.primary) : AnyShapeStyle(.faint)).accessibilityHidden(true)
+    }
+}
+
+/// A word that does something right where it stands. It is always there, so nothing has to be found first and nothing moves under the pointer.
+struct DeedWord: View {
+    let deed: Deed
+    var body: some View {
+        // Easier to hit than the letters themselves.
+        Button(action: deed.act) { Text(deed.label).font(.ui(.note, .medium)).lineLimit(1).fixedSize().padding(.vertical, 5).padding(.horizontal, 4) }
+            .buttonStyle(.words)
+            .padding(.vertical, -5).padding(.horizontal, -4)
+    }
+}
+
 /// Marks a place the pointer or the arrow keys are at, and does its work when Return or the space bar is pressed there.
 private struct Spot: ViewModifier {
     let id: String
     let hovering: Bool
-    var corner: CGFloat
+    /// From edge to edge, as the cards and rows of the first page are. Elsewhere a rounded field.
+    let isCell: Bool
+    let corner: CGFloat
     /// Room between the mark and the sides, and above and below it.
     var inset: CGSize
     let open: (() -> Void)?
@@ -212,12 +249,17 @@ private struct Spot: ViewModifier {
         let isAt = model.cursor == id
         content
             .background {
-                RoundedRectangle(cornerRadius: corner, style: .continuous).fill(.primary.opacity(hovering || isAt ? 0.045 : 0))
-                    .overlay { if isAt { RoundedRectangle(cornerRadius: corner, style: .continuous).strokeBorder(Palette.mark(scheme), lineWidth: 1.5) } }
+                RoundedRectangle(cornerRadius: isCell ? 0 : corner, style: .continuous).fill(Touch()).opacity(hovering || isAt ? 1 : 0)
                     .padding(.horizontal, inset.width).padding(.vertical, inset.height)
             }
-            .animation(.easeOut(duration: 0.15), value: hovering)
-            .animation(.easeOut(duration: 0.12), value: isAt)
+            .overlay {
+                if isAt {
+                    RoundedRectangle(cornerRadius: isCell ? 4 : corner, style: .continuous).strokeBorder(Palette.mark(scheme), lineWidth: 2)
+                        .padding(.horizontal, inset.width + (isCell ? 2 : 0)).padding(.vertical, inset.height + (isCell ? 2 : 0))
+                        .allowsHitTesting(false)
+                }
+            }
+            .animation(.easeOut(duration: 0.12), value: hovering || isAt)
             .onChange(of: model.pressed) {
                 guard model.cursor == id else { return }
                 if model.isDeed { (deed ?? open)?() } else { (open ?? deed)?() }
@@ -226,18 +268,20 @@ private struct Spot: ViewModifier {
 }
 extension View {
     /// Like `onHover`, but it also hears the pointer when it was already there before the view was.
-    func pointed(_ here: Binding<Bool>) -> some View {
-        onContinuousHover { phase in
-            let isHere = if case .active = phase { true } else { false }
-            if here.wrappedValue != isHere { here.wrappedValue = isHere }
-        }
+    func pointed(_ here: Binding<Bool>) -> some View { pointed { if here.wrappedValue != ($0 != nil) { here.wrappedValue = $0 != nil } } }
+    /// Says where in the view the pointer is, and nil when it has left.
+    func pointed(_ move: @escaping (CGPoint?) -> Void) -> some View {
+        onContinuousHover { if case .active(let at) = $0 { move(at) } else { move(nil) } }
+        #if DEBUG
+            .modifier(PointedByHand(move: move))
+        #endif
     }
-    func spot(_ id: String, hovering: Bool, corner: CGFloat = 8, inset: CGSize = .zero, open: (() -> Void)?, deed: (() -> Void)? = nil) -> some View {
-        modifier(Spot(id: id, hovering: hovering, corner: corner, inset: inset, open: open, deed: deed))
+    func spot(_ id: String, hovering: Bool, isCell: Bool = false, corner: CGFloat = 8, inset: CGSize = .zero, open: (() -> Void)?, deed: (() -> Void)? = nil) -> some View {
+        modifier(Spot(id: id, hovering: hovering, isCell: isCell, corner: corner, inset: inset, open: open, deed: deed))
     }
 }
 
-/// A row for something that runs. What can be done with it appears under the pointer; whatever stops something asks first, in place.
+/// A row for something that runs. What can be done with it always stands at its right end; whatever stops something asks first, in place.
 struct RunRow<Icon: View>: View {
     let id: String
     let name: String
@@ -246,14 +290,18 @@ struct RunRow<Icon: View>: View {
     var note: String?
     var isWarning = false
     var deeds: [Deed] = []
+    /// Words other rows of the same list have there. They keep the figures in one column.
+    var others: [String] = []
     /// A click on the row itself.
     var open: (() -> Void)?
+    /// The click leads somewhere else instead of laying something out here.
+    var leads = false
     @ViewBuilder let icon: Icon
     @Environment(BarModel.self) private var model
     @State private var hovering = false
 
     var body: some View {
-        let isAsked = model.question?.id == id, isLit = (hovering || model.cursor == id) && !isAsked && !deeds.isEmpty
+        let isAsked = model.question?.id == id, isBelow = detail != nil && others.isEmpty
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
                 icon
@@ -262,35 +310,37 @@ struct RunRow<Icon: View>: View {
                     if let detail { Text(detail).font(.ui(.note)).foregroundStyle(isWarning ? AnyShapeStyle(Warn()) : AnyShapeStyle(.soft)).lineLimit(2).fixedSize(horizontal: false, vertical: true) }
                 }
                 Spacer(minLength: 6)
-                ZStack(alignment: .trailing) {
-                    if isLit {
-                        HStack(spacing: 6) { ForEach(deeds, id: \.label) { d in SmallButton(title: d.label, action: d.act) } }.transition(.opacity)
-                    } else {
-                        VStack(alignment: .trailing, spacing: 1) {
-                            Text(value).font(.ui(.body, digits: true)).contentTransition(.numericText())
-                            if let note { Text(note).font(.ui(.small, digits: true)).foregroundStyle(.soft) }
-                        }
-                        .transition(.opacity)
-                    }
+                VStack(alignment: .trailing, spacing: 2) {
+                    if !value.isEmpty { Text(value).font(.ui(.body, digits: true)).contentTransition(.numericText()) }
+                    if let note { Text(note).font(.ui(.small, digits: true)).foregroundStyle(.soft) }
+                    // A row with a second line has room for the words there.
+                    if isBelow { words }
                 }
+                .fixedSize()
+                if !isBelow, !deeds.isEmpty || !others.isEmpty {
+                    ZStack(alignment: .trailing) {
+                        ForEach(others, id: \.self) { Text($0).font(.ui(.note, .medium)).hidden() }
+                        words
+                    }
+                    .fixedSize()
+                }
+                if leads { Chevron(isLit: hovering) }
             }
             .padding(.vertical, detail == nil ? 0 : 6)
-            .frame(minHeight: detail == nil ? 38 : 48)
+            .frame(minHeight: detail == nil ? 36 : 48)
             .contentShape(Rectangle())
             .onTapGesture { open?() }
-            .spot(id, hovering: hovering && (open != nil || !deeds.isEmpty), inset: CGSize(width: -7, height: 0), open: open, deed: deeds.first?.act)
+            .spot(id, hovering: hovering && open != nil, inset: CGSize(width: -7, height: 0), open: open, deed: deeds.first?.act)
             if isAsked { Asking(id: id).padding(.leading, 30).padding(.bottom, 6).transition(.opacity.combined(with: .offset(y: -6))) }
         }
         .pointed($hovering)
-        .animation(.easeOut(duration: 0.12), value: isLit)
         .animation(.snappy(duration: 0.25), value: isAsked)
         .preference(key: Reach.self, value: open == nil && deeds.isEmpty ? [] : [id])
         .id(id)
-        // The buttons live under the pointer only, so the menu carries them for everyone else.
-        .contextMenu { ForEach(deeds, id: \.label) { d in Button(d.label, action: d.act) } }
         .accessibilityElement(children: isAsked ? .contain : .combine)
         .accessibilityActions { ForEach(deeds, id: \.label) { d in Button(d.label, action: d.act) } }
     }
+    private var words: some View { HStack(spacing: 14) { ForEach(deeds, id: \.label) { DeedWord(deed: $0) } } }
 }
 
 /// The question about this very thing, when there is one. Nothing is stopped without its yes.

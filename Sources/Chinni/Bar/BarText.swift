@@ -38,7 +38,7 @@ import Foundation
     // MARK: Names
 
     static func name(_ p: Program) -> String {
-        if p.tool == .claude, p.name == "claude" { return Tool.claude.title }
+        if p.name == "claude" { return Tool.claude.title }
         switch p.name {
         case "limactl", "com.docker.backend", "com.apple.Virtualization.VirtualMachine": return "Docker"
         case "WindowServer": return tr("Ekran xizmati")
@@ -184,9 +184,20 @@ import Foundation
         case .history: tr("Kim qöşganini köriş")
         case .close(let p): tr("\(name(p))ni yopiş")
         case .stop(let l): l.count == 1 ? tr("Unutilgan dasturni töxtatiş") : tr("\(l.count) ta unutilgan dasturni töxtatiş")
-        case .look: tr("Loyihalarni köriş")
+        case .look(let b): b.folder.hasPrefix("/") ? tr("Loyihani köriş") : tr("\(name(b))ni köriş")
         }
     }
+    /// The same in one word, for a card. The dots say that a question comes first. Uzbek has room for two where the others do not.
+    static func brief(_ s: Diagnosis.Step) -> String? {
+        switch s {
+        case .none, .wait: nil
+        case .clean: Language.current == .uz ? tr("Joy böşatiş") : tr("Böşatiş")
+        case .close: tr("Yopiş…")
+        case .stop: tr("Töxtatiş…")
+        case .history, .look: Language.current == .uz ? tr("Köriş") : tr("Körsatiş")
+        }
+    }
+    static var measureSpeed: String { Language.current == .uz ? tr("Tezlikni ölçaş") : tr("Ölçaş") }
 
     // MARK: Tiles and rows
 
@@ -215,15 +226,18 @@ import Foundation
     static func pressure(_ p: MemoryState.Pressure) -> String {
         switch p { case .calm: tr("Yetarli"); case .tight: tr("Kam qoldi"); case .critical: tr("Yetişmayapti") }
     }
-    static func processor(_ v: Vitals?) -> String {
-        guard let v else { return none }
-        let turning = v.sensors.fans.contains { $0 > 0 }
-        return [v.sensors.chip.map(degrees), v.sensors.fans.isEmpty ? nil : turning ? tr("ventilyator aylanyapti") : tr("ventilyator jim")].compactMap(\.self).joined(separator: ", ")
-    }
     static func battery(_ b: BatteryState) -> String {
         if b.isCharging { return b.minutes.map { tr("\(clock($0))da töladi") } ?? tr("Quvvat olyapti") }
         if b.isPluggedIn { return b.isFull ? tr("Töla, tokda") : tr("Tokka ulangan") }
         return b.minutes.map { tr("Yana \(clock($0))") } ?? tr("Batareyada")
+    }
+    /// "sarfi 11 W, 5 soat yetadi". A second that has passed only knows the first half.
+    static func battery(_ b: BatteryState?, watts w: Double?, isPast: Bool) -> String {
+        // Whole watts: there is little room, and the tenths change every second.
+        let use = w.map { tr("sarfi \(watts($0.rounded()))") }
+        guard let b, !isPast else { return use ?? none }
+        let rest: String? = b.isCharging ? b.minutes.map { tr("\(span(Double($0) * 60))da töladi") } ?? tr("quvvat olyapti") : b.isPluggedIn ? tr("tokda") : b.minutes.map { tr("\(span(Double($0) * 60)) yetadi") }
+        return [use, rest].compactMap(\.self).joined(separator: ", ")
     }
     static func link(_ n: NetworkState) -> String {
         switch n.link {
@@ -267,7 +281,7 @@ import Foundation
         if let until = m.awakeUntil { return until == .distantFuture ? tr("Çinni, siz aytgunça") : tr("Çinni, \(time(until)) gaça") }
         guard let all = m.vitals?.wakers else { return none }
         guard let first = all.first else { return tr("Yöq") }
-        return all.count == 1 ? first.name : tr("\(first.name) va yana \(all.count - 1) ta")
+        return all.count == 1 ? first.name : tr("\(all.count) ta ilova")
     }
     static func holding(_ until: Date) -> String { until == .distantFuture ? tr("Mac siz aytgunça uxlamaydi.") : tr("Mac \(time(until)) gaça uxlamaydi.") }
     private static func time(_ d: Date) -> String { d.formatted(.dateTime.hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits).locale(Format.locale)) }
@@ -316,7 +330,22 @@ import Foundation
 
     static func ago(_ d: Date) -> String { secondsAgo(Int(-d.timeIntervalSinceNow)) }
     static func clock(_ d: Date) -> String { d.formatted(.dateTime.hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits).second(.twoDigits).locale(Format.locale)) }
-    static func who(_ m: Moment?) -> String { m?.busiest { $0.cpu > 0.1 ? $0.cpu : 0 }.first.map { tr("eng köp \(name($0))") } ?? tr("heç kim band qilmagan") }
+    /// The one who took most of it. Nil when nobody took anything worth naming.
+    static func top(_ m: Moment?, _ measure: Measure) -> Program? {
+        let least: Double = switch measure { case .processor, .power, .work: 0.05; case .memory: 0; case .disk: 500_000; case .network: 10_000 }
+        return m?.busiest(by: measure.weight).first { measure.weight($0) > least }
+    }
+    /// Above the three programs at the top of the panel.
+    static func busy(_ measure: Measure) -> String {
+        switch measure {
+        case .processor, .power: tr("Protsessorni band qilganlar:")
+        case .memory: tr("Xotirani band qilganlar:")
+        case .disk: tr("Diskni band qilganlar:")
+        case .network: tr("Internetni işlatganlar:")
+        case .work: tr("Loyihalarda işlaganlar:")
+        }
+    }
+    static func wasFrozen(_ s: Second) -> String { tr("Mac \(max(1, Int((s.span - 0.5).rounded()))) soniya qotgan edi:") }
     static func held(_ s: Second) -> String { "\(ago(s.at)), \(clock(s.at))" }
     static func froze(_ length: Double) -> String { tr("Mac \(max(1, Int(length.rounded()))) soniya qotdi") }
 
@@ -327,11 +356,9 @@ import Foundation
     }
     /// Why the Mac stood still.
     static func reason(_ m: Moment) -> String { blame(m) ?? tr("Sababi bu raqamlarda körinmaydi: protsessor ham, xotira ham yetarli edi.") }
-    /// The page that says most about it.
-    static func page(_ m: Moment) -> BarModel.Page { switch m.strain { case .memory: .memory; case .disk: .disk; default: .processor } }
     private static func blame(_ m: Moment) -> String? {
         switch m.strain {
-        case .processor: m.culprit.map { tr("Protsessorni eng köp \(name($0)) band qilgan edi: \(Measure.processor.text($0)).") }
+        case .processor: m.culprit.map { tr("Protsessorni \(name($0)) band qilgan edi: \(Measure.processor.text($0)).") }
         case .memory: m.culprit.map { p in
             p.grown > 500_000_000 ? tr("Xotira yetmay qoldi. \(name(p)) bir daqiqada yana \(Format.memory(p.grown)) olib qöydi.") : tr("Xotira yetmay qoldi. Eng köpi \(name(p)) da edi: \(Format.memory(p.memory)).")
         }

@@ -16,6 +16,8 @@ public struct Second: Sendable, Equatable, Identifiable {
     /// Memory carried to the disk and back, bytes a second. Nothing makes a Mac feel stuck like this does.
     public var swapped = 0.0
     public var watts: Double?
+    /// What the developer's tools took of all cores, 0 to 1.
+    public var tools = 0.0
     /// Nothing answered for a while.
     public var isFrozen = false
     public var disk: Double { read + written }
@@ -92,7 +94,10 @@ public struct Freeze: Sendable, Equatable, Identifiable {
 /// The last hour, second by second. Plain figures only; `Recorder` fills it.
 struct Tape {
     /// An app or a service as a person knows it. Kept after it has ended, so that the past can still be named.
-    struct Who: Hashable { var key: String, name: String, bundle: String, head: Running.ID, isSystem: Bool, tool: Tool? }
+    struct Who: Hashable {
+        var key: String, name: String, bundle: String, head: Running.ID, isSystem: Bool, tool: Tool?
+        var isTool: Bool { tool != nil || key == "simulator" || Program.runsContainers(name, bundle) }
+    }
     /// What one of them did, per second.
     struct Share: Equatable { var who: Int32, cpu: Float = 0, disk: Float = 0, network: Float = 0, memory: Float = 0, inside: [String] = [] }
 
@@ -168,6 +173,22 @@ struct Tape {
         let load = mean(\.load), disk = mean { $0.read + $0.written }
         let byLoad = load > 0 ? frames[i].load / load : 1, byDisk = disk > 0 ? (frames[i].read + frames[i].written) / disk : 1
         return all.map { var s = $0; s.cpu *= byLoad; s.disk *= byDisk; return s }
+    }
+
+    /// What the developer's tools took in each frame from `start` on, in cores. An app that runs them, such as a terminal, counts while they are at work in it.
+    func tools(from start: Int) -> [Double] {
+        let known = people.map(\.isTool)
+        func sum(_ all: [Share]) -> Double { all.reduce(0) { known[Int($1.who)] || !$1.inside.isEmpty ? $0 + Double($1.cpu) : $0 } }
+        var out: [Double] = [], from = frames[..<start].lastIndex { $0.shares != nil }.map { $0 + 1 } ?? 0, last = from > 0 ? sum(frames[from - 1].shares ?? []) : 0
+        for j in start..<max(start, frames.count) {
+            guard let all = frames[j].shares else { continue }
+            // An answer covers all the time since the one before it, and they worked when the Mac was busy, as in `shares(at:)`.
+            let time = frames[from...j].reduce(0) { $0 + Double($1.span) }, mean = time > 0 ? frames[from...j].reduce(0) { $0 + Double($1.load * $1.span) } / time : 0
+            last = sum(all)
+            for k in max(from, start)...j { out.append(mean > 0 ? last * Double(frames[k].load) / mean : last) }
+            from = j + 1
+        }
+        return out + [Double](repeating: last, count: frames.count - start - out.count)
     }
 
     func programs(at i: Int) -> [Program] {
