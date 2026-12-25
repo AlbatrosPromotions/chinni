@@ -170,6 +170,15 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - AIʼga beriladigan yoʻriqnoma va sxema `AIRules.swift` da, tarjima qilinmaydi.
 - Sinash (DEBUG): `scripts/pretend-ai.py 8787`, keyin `CHINNI_AI_URL=http://127.0.0.1:8787 CHINNI_AI=claude|openai|gemini CHINNI_SANDBOX=/yoʻl CHINNI_WALK=assistant:connect|ask|typed|review|send|plan|picked|done|keys`. `CHINNI_TIMES=150` sandbox hajmlarini kattalashtiradi, `CHINNI_VITALS=busy` uydirma yuklama beradi. `CHINNI_AI_URL` faqat localhostʼni qabul qiladi.
 
+## Fikr bildirish (`Feedback`, `FeedbackSheet`, `bot/`)
+- Yoʻl: oyna → `bot/worker.js` (Cloudflare Worker) → bot → muallifning Telegrami. Odamga Telegram shart emas va ismi koʻrinmaydi. Javob olmoqchi boʻlsa, "Telegramda davom etish" botni `?start=` belgisi bilan ochadi, shundan keyin suhbat ikki tomonga yuradi.
+- Bot havolasida tayyor matn ochib boʻlmaydi (Telegram hujjatida faqat `start` bor, 64 belgigacha), shuning uchun matnni ilovaning oʻzi yuboradi.
+- Oynadagi karta xabarning oʻzi: sarlavha, matn va Mac haqidagi qatorlar. Bulardan boshqa hech narsa qoʻshilmasin (`User-Agent` ham umumiy). Mac haqidagi qatorlarni belgidan chiqarsa boʻladi.
+- Bot kaliti faqat Cloudflareʼning maxfiy sozlamasida. Ilovada faqat Worker manzili: `Info.plist` dagi `ChinniFeedback`. U boʻsh boʻlsa, tugma ham, menyu ham koʻrinmaydi.
+- Worker hech narsa saqlamaydi va jurnalga yozmaydi. Kimga javob berish xabarning birinchi qatoridan oʻqiladi (`Aziz · #u42`), shuning uchun ilovadan kelgan matnning birinchi qatori faqat `#chinni <tur>` boʻla oladi. Bu shart ikkala tomonda ham bor, `FeedbackTests` solishtiradi.
+- Cheklov: bir manzildan daqiqada 5 ta, hammasi birga 30 ta (`wrangler.jsonc`).
+- Joylash: `node bot/setup.mjs` (kalit almashtirish ham shu). Sinash: `node --test bot/*.test.mjs`; `node bot/pretend.mjs 8788`, keyin `CHINNI_FEEDBACK_URL=http://127.0.0.1:8788 CHINNI_WALK=home:intro CHINNI_FEEDBACK=open|typed|bare|long|send`.
+
 ## Toʻliq disk ruxsati (`Sources/ChinniCore/FullAccess.swift`)
 - macOSʼdan soʻrab boʻlmaydi, faqat ruxsatsiz ochilmaydigan joylarni ochib koʻrish mumkin. Bitta joyga tayanma: `~/Library/Application Support/com.apple.TCC` macOS 27.3 da yoʻq boʻlib chiqdi. "Topilmadi" (`ENOENT`) rad javobi emas, faqat `EPERM`/`EACCES` rad javobi.
 - Hech qaysi joy boʻlmasa `.unknown`: odam bezovta qilinmaydi, lekin savol chiqaradigan papkalar ham kezilmaydi.

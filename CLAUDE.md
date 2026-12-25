@@ -33,5 +33,6 @@ Tanishlarga tekin tarqatiladi. Nomi "chinnidek toza" iborasidan; har boʻlimning
 - `Sources/ChinniCore/AgentScanner.swift`, `Sources/Chinni/Families.swift`: AI agentlar qoldigʻi (kesh, suhbat, vaqtinchalik fayl, model) va turlar tasmasi
 - `Sources/ChinniCore/Freezer`, `Sources/Chinni/Freezer`: muzlatgich (eski loyihani siqish, solishtirish, qaytarish; ayoz, muz kartalari)
 - `Sources/ChinniCore/DeveloperScanner.swift`, `DeveloperTools.swift`: dasturchi axlati, simctl va docker bilan ishlash
+- `Sources/ChinniCore/Feedback.swift`, `Sources/Chinni/FeedbackSheet.swift`, `bot/`: fikr bildirish (xabar, oyna, Telegram bot)
 - `Sources/Chinni/Updates.swift`: yangilanish xabari va oynasi (Sparkle)
 - `docs/architecture.md`: xavfsizlik qoidalari va tuzoqlar. `docs/changelog.md`: tarix

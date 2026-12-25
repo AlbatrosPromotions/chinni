@@ -54,6 +54,7 @@ struct ChinniApp: App {
                 .task {
                     if let stage = ProcessInfo.processInfo.environment["CHINNI_UPDATE"] { updates.pretend(stage) }
                     await DebugTools.drive(model)
+                    await DebugTools.driveFeedback(model)
                     if let word = ProcessInfo.processInfo.environment["CHINNI_SPEAK"].flatMap(Language.init) { model.speak(word) }
                 }
                 #endif
@@ -75,6 +76,12 @@ struct ChinniApp: App {
                     model.assistant.focus += 1
                 }
                 .keyboardShortcut("k")
+            }
+            // macOS would put a help book here that the app does not have.
+            CommandGroup(replacing: .help) {
+                if FeedbackModel.address != nil {
+                    Button(model.say("Fikr bildiriş…")) { model.showFeedback() }.disabled(updates.isShown || model.feedback.isShown)
+                }
             }
             CommandGroup(before: .toolbar) {
                 Button(model.say("Laganim")) { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.showPlate() } }.keyboardShortcut("l")

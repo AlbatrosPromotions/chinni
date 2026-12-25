@@ -173,6 +173,18 @@ import SwiftUI
         model.clean(section)
     }
 
+    /// `CHINNI_FEEDBACK=open|typed|bare|long|send` with `CHINNI_FEEDBACK_URL` and `bot/pretend.mjs`, after `CHINNI_WALK` has brought a section up. `CHINNI_SAYS` is the text.
+    static func driveFeedback(_ model: AppModel) async {
+        let env = ProcessInfo.processInfo.environment, f = model.feedback
+        guard let step = env["CHINNI_FEEDBACK"] else { return }
+        model.showFeedback()
+        guard step != "open" else { return }
+        f.text = env["CHINNI_SAYS"] ?? "Disk xaritasida papkani bosdim, lekin içi oçilmadi. Ikkinçi marta bosganimda oçildi."
+        if step == "bare" { f.hasFacts = false; f.kind = .idea }
+        if step == "long" { f.text = String(repeating: f.text + " ", count: 30) }
+        if step == "send" { try? await Task.sleep(for: .seconds(1)); f.send() }
+    }
+
     /// `freezer:results` finds old projects, `:ticked` ticks the oldest, `:freeze` stops in the middle of freezing, `:done` ends it, `:erased` erases the originals too,
     /// `:ice` goes back to the shelf, `:melt` stops in the middle of thawing, `:back` ends it, `:thaw` only thaws what an earlier run has frozen. All but the first need a sandbox.
     private static func driveFreezer(_ model: AppModel, step: String, _ env: [String: String]) async {
