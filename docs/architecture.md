@@ -170,6 +170,9 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - AIʼga beriladigan yoʻriqnoma va sxema `AIRules.swift` da, tarjima qilinmaydi.
 - Sinash (DEBUG): `scripts/pretend-ai.py 8787`, keyin `CHINNI_AI_URL=http://127.0.0.1:8787 CHINNI_AI=claude|openai|gemini CHINNI_SANDBOX=/yoʻl CHINNI_WALK=assistant:connect|ask|typed|review|send|plan|picked|done|keys`. `CHINNI_TIMES=150` sandbox hajmlarini kattalashtiradi, `CHINNI_VITALS=busy` uydirma yuklama beradi. `CHINNI_AI_URL` faqat localhostʼni qabul qiladi.
 
+## Yon panel
+- Eng kichik oyna 980x660. Qatorlar joy yetmasa 34 dan 26 pt gacha zichlashadi. Yangi boʻlim yoki yozuv qoʻshilsa, shu oʻlchamda eng uzun yozuv bilan koʻr: `CHINNI_SIZE=980x660 CHINNI_LANG=ru … Chinni -access.asked YES`. Sigʻmagan panel ilgari tozalash tugmasini oynadan pastga surib yuborgan edi.
+
 ## Jonli lagan (`Naqsh`, `PlateLife`, `Sources/Chinni/Plate`)
 - `Naqsh`: Macʼning apparat raqami (IOPlatformUUID) SHA-256 dan oʻtkaziladi, naqshning har tanlovi xeshning oʻz baytlaridan olinadi. Raqam hech qayerga yozilmaydi va yuborilmaydi. **Tanlovlar tartibi, soni va baytlar oʻrni oʻzgarmasin**: aks holda odamlarning lagani almashib qoladi (`PlateTests.platesNeverChange`). Yangi gul qoʻshish uchun yangi bayt kerak.
 - `PlateLife`: chang, toza kunlar (0 dan 30 gacha) va bosqich. Birinchi tozalashgacha lagan chang ostida. Tozalashdan keyin boʻsh joy diskning 5 foiziga kamaysa, chang toʻliq qaytadi; toza kunlar yigʻilganidan ikki barobar tez kamayadi. Asosiy ilova sozlamalarida (`plate.life`) saqlanadi, menyu qatori ham oʻsha yerdan oʻqib yozadi.

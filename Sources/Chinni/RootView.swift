@@ -15,7 +15,8 @@ struct RootView: View {
                     .accessibilityHidden(true)
                 PlateDoor(place: model.plate(for: geo.size), size: geo.size, pointer: pointer)
                     .id(model.language)
-                HStack(spacing: 0) {
+                // From the top, so that a sidebar too long for the window can never push the button of a section out of it.
+                HStack(alignment: .top, spacing: 0) {
                     Sidebar()
                         .id(model.language)
                         .frame(width: Metrics.sidebar)
@@ -157,7 +158,8 @@ struct SidebarRow: View {
                 }
             }
             .padding(.horizontal, 10)
-            .frame(height: 34)
+            // Closer together in the smallest window, where a note takes room too.
+            .frame(minHeight: 26, maxHeight: 34)
             .background {
                 if isCurrent {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
