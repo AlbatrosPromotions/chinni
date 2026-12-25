@@ -3,8 +3,8 @@ export const lang = ['ru', 'en'].includes(document.documentElement.lang) ? docum
 /** Lagandagi yozuvlar uchun, site.css dagi --font bilan bir xil. */
 export const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const WORDS = {
-  "Çinni Macʼda işlaydi. Havolani özingizga yuborib, Macʼda oçing.": ["Çinni работает на Mac. Отправьте ссылку себе и откройте её там.", "Çinni runs on a Mac. Send yourself the link and open it there."],
-  "Faqat Mac uçun: macOS 15 va undan yangi": ["Только для Mac: macOS 15 и новее", "For Mac only: macOS 15 or later"],
+  "Çinni M çipli Macʼda işlaydi (M1 va undan keyingi). Havolani özingizga yuborib, Macʼda oçing.": ["Çinni работает на Mac с чипом M (M1 и новее). Отправьте ссылку себе и откройте её там.", "Çinni runs on a Mac with an M chip (M1 or newer). Send yourself the link and open it there."],
+  "Faqat M çipli Mac uçun (M1 va undan keyingi), macOS 15 va undan yangi": ["Только для Mac с чипом M (M1 и новее), macOS 15 и новее", "Only for Macs with an M chip (M1 or newer), macOS 15 or later"],
   "Havola nusxalandi. Uni Macʼda oçing.": ["Ссылка скопирована. Откройте её на Mac.", "Link copied. Open it on your Mac."],
   "Macʼda şu manzilni oçing: %@": ["Откройте на Mac этот адрес: %1", "Open this address on your Mac: %1"],
   "Yuklanmoqda. Zipni oçib, Çinniʼni Applications papkasiga olib öting.": ["Скачивается. Откройте zip и перенесите Çinni в папку «Программы».", "Downloading. Open the zip and move Çinni to the Applications folder."],

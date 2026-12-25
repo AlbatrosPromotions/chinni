@@ -33,8 +33,8 @@ const notes = text => $$('[data-note]').forEach(n => { n.textContent = text; });
 if (!isMac && touch) {
   $$('[data-download]').forEach(a => { a.hidden = true; });
   $$('[data-share]').forEach(b => { b.hidden = false; b.addEventListener('click', share); });
-  notes(tr('Çinni Macʼda işlaydi. Havolani özingizga yuborib, Macʼda oçing.'));
-} else if (!isMac) notes(tr('Faqat Mac uçun: macOS 15 va undan yangi'));
+  notes(tr('Çinni M çipli Macʼda işlaydi (M1 va undan keyingi). Havolani özingizga yuborib, Macʼda oçing.'));
+} else if (!isMac) notes(tr('Faqat M çipli Mac uçun (M1 va undan keyingi), macOS 15 va undan yangi'));
 
 async function share() {
   const url = location.origin + location.pathname;
