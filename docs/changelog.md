@@ -1,7 +1,9 @@
 # Tarix
 
-## Keyingi versiya
+## 0.6.0 dan keyin
 - AI yordamchi (⌘K): muammo oddiy gap bilan aytiladi, Claude, OpenAI yoki Gemini odamning oʻz kaliti bilan reja tuzadi. Nima yuborilishi oldindan koʻrinadi, tanlash va tasdiqlash odamda qoladi. Kalitsiz ham ilova toʻliq ishlaydi.
+
+## Keyingi versiya
 - Dasturchi axlati boʻlimi: Xcode, simulyatorlar, paketlar keshi, muharrirlar, Android, Docker.
 - Ilova boshqa papkaga koʻchirilsa, ogohlantirish oʻzi qayta roʻyxatdan oʻtadi.
 - Disk xaritasi: diskdagi papkalar laganga boʻlak boʻlib chiziladi, bosib ichiga kiriladi. Oq chinni boʻsh joyni bildiradi.

@@ -80,9 +80,11 @@ final class AssistantModel {
 
     func addKey() { stop(); trouble = nil; stage = .connect; section.phase = .intro }
     func leaveConnecting() {
+        pasted = ""
+        // The page is told that it went away only after it has faded, and by then a question may already be running.
+        guard stage == .connect else { return }
         task?.cancel()
         isChecking = false
-        pasted = ""
         trouble = nil
         if provider != nil { stage = .ask; section.phase = .intro }
     }

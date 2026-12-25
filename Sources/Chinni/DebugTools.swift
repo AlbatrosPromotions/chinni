@@ -42,6 +42,8 @@ import MetalKit
         let window = NSApp.windows.first { $0.canBecomeMain }
         window?.orderBack(nil)
         if let size = env["CHINNI_SIZE"]?.split(separator: "x").compactMap({ Double($0) }), size.count == 2 { window?.setContentSize(NSSize(width: size[0], height: size[1])) }
+        // A picture without anything lit up under the person's own pointer.
+        if let window, window.frame.contains(NSEvent.mouseLocation) { window.setFrameOrigin(NSPoint(x: NSEvent.mouseLocation.x + 24, y: window.frame.minY)) }
         let step = walk.count > 1 ? walk[1] : "intro"
         try? await Task.sleep(for: .seconds(0.5))
         model.current = section

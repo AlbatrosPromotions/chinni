@@ -2256,7 +2256,7 @@ Mac nega sekin?
 Why is my Mac slow?
 
 Qaysi ilovalar menga kerak emas?
-Какие программы мне не нужны?
+Какие приложения мне не нужны?
 Which apps don’t I need?
 
 Tugagan loyihalardan nima qoldi?
@@ -2400,12 +2400,12 @@ Measuring how the Mac is doing
 This goes to %1
 
 Oldin körsatilmagan %@ ta yangi qator bor. Keraksizini belgidan çiqaring.
-Есть %1 {1:новая строка|новые строки|новых строк}, которых вы ещё не видели. Снимите галочку с лишнего.
-There {1:is|are} %1 new {1:row|rows} you have not seen yet. Untick anything you want to keep back.
+Есть %1 {1:новая строка|новые строки|новых строк}, которых вы ещё не видели. Снимите отметку с лишнего.
+There {1:is|are} %1 new {1:row|rows} you have not seen yet. Deselect anything you want to keep back.
 
 Papka va ilova nomlari, hajmi, sanasi. Fayllarning içi ham, nomi ham yuborilmaydi. Keraksizini belgidan çiqaring.
-Названия папок и программ, размеры, даты. Ни содержимое, ни имена файлов не отправляются. Снимите галочку с лишнего.
-Names of folders and apps, sizes, dates. Neither the contents nor the names of files are sent. Untick anything you want to keep back.
+Названия папок и приложений, размеры, даты. Ни содержимое, ни имена файлов не отправляются. Снимите отметку с лишнего.
+Names of folders and apps, sizes, dates. Neither the contents nor the names of files are sent. Deselect anything you want to keep back.
 
 Röyxat bilan köriş
 Показать списком
@@ -2508,7 +2508,7 @@ Yana %@ tasi, körib çiqiladi
 %1 more, need a look
 
 Yana %@ ta ilova
-Ещё %1 {1:программа|программы|программ}
+Ещё %1 {1:приложение|приложения|приложений}
 %1 more {1:app|apps}
 
 Bir neça marta saqlangan %@ ta fayl
@@ -2548,8 +2548,8 @@ Bu kalit bitta workspaceʼga boğlanmagan. Kalitni aniq bir workspace uçun yara
 This key does not belong to one workspace. Create a key for a specific workspace.
 
 Yuborilayotgan röyxat juda uzun. Bir qismini belgidan çiqaring.
-Список для отправки слишком длинный. Снимите часть галочек.
-The list to send is too long. Untick part of it.
+Список для отправки слишком длинный. Снимите часть отметок.
+The list to send is too long. Deselect part of it.
 
 %@ hozir band. Bir daqiqadan keyin urinib köring.
 %1 сейчас перегружен. Попробуйте через минуту.
