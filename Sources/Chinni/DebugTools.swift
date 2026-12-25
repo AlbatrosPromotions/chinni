@@ -64,6 +64,8 @@ import MetalKit
             if step == "swap", let set = m.groups.flatMap(\.sets).first(where: \.canSwap) { m.keep(set.extras[0], in: set) }
         }
         guard step == "clean" || step == "done", env["CHINNI_SANDBOX"] != nil else { return }
+        // Nothing is ticked by itself in these two.
+        if step == "clean", section == .large || section == .apps { model[section].selection = Set(model[section].items.filter { $0.verdict != .blocked }.map(\.id)) }
         try? await Task.sleep(for: .seconds(1))
         model.clean(section)
     }
