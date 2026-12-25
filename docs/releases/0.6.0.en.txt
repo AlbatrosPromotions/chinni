@@ -1,0 +1,7 @@
+Çinni now speaks Uzbek, Russian and English
+Developer junk: Xcode, simulators, Docker and package caches
+Disk map: every folder is a slice of the plate, sized by the space it takes
+Duplicate files: photos, videos and documents saved more than once
+A small Çinni in the menu bar: disk, memory, processor and battery
+Search also finds files under 100 MB and understands plain sentences better
+If you move the app to another folder, the worktree warning repairs itself the next time you open it

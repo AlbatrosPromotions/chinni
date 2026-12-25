@@ -1,0 +1,7 @@
+Çinni endi özbek, rus va ingliz tillarida
+Dasturçi axlati: Xcode, simulyatorlar, Docker va paketlar keşi
+Disk xaritasi: qaysi papka qança joy olgani lagandagi bölaklarda körinadi
+Bir xil fayllar: ikki marta saqlangan rasm, video va hujjatlar
+Menyu qatorida kiçik Çinni: disk, xotira, protsessor va batareya holati
+Qidiruv 100 MB dan kiçik fayllarni ham topadi va oddiy gapni yaxşiroq tuşunadi
+Ilova boşqa papkaga köçirilsa, worktree ogohlantirişi uni oçganda özi tiklanadi
