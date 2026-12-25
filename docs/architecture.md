@@ -200,6 +200,7 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - macOSʼdan soʻrab boʻlmaydi, faqat ruxsatsiz ochilmaydigan joylarni ochib koʻrish mumkin. Bitta joyga tayanma: `~/Library/Application Support/com.apple.TCC` macOS 27.3 da yoʻq boʻlib chiqdi. "Topilmadi" (`ENOENT`) rad javobi emas, faqat `EPERM`/`EACCES` rad javobi.
 - Hech qaysi joy boʻlmasa `.unknown`: odam bezovta qilinmaydi, lekin savol chiqaradigan papkalar ham kezilmaydi.
 - Ruxsat bor-yoʻqligini oʻrnatilgan nusxadan bilish: `OwnName` orqali `--trash-size` (Savat oʻqilsa, ruxsat bor). tccd jurnalida `authValue=2` ruxsat, `0` rad.
+- Yon menyudagi yozuv (`AccessNote`) ikki holatli: "Ruxsat berish" sozlamani ochadi. Odam sozlamaga borib kelgan (`access.asked`), ruxsat esa hali koʻrinmasa, "Nima qilay?" ikki qadamni (`AccessSteps`) koʻrsatadi, chunki eski imzoga berilgan ruxsatni faqat roʻyxatdan olib, qayta qoʻshish yangilaydi.
 - Sinash (DEBUG, faqat sandbox bilan): `CHINNI_ACCESS=/fayl`, fayl paydo boʻlishi bilan ruxsat "berilgan" boʻladi. `--diary` ham `CHINNI_SANDBOX` ni tushunadi.
 
 ## Sinov nusxasi orqada turadi (`Sources/Chinni/StayBehind.swift`)
