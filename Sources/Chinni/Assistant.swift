@@ -71,24 +71,42 @@ private struct ArrowRow: View {
 private struct ConnectView: View {
     let width: CGFloat
     @Environment(AppModel.self) private var app
+    @Environment(\.colorScheme) private var scheme
     @FocusState private var focused: Bool
 
     var body: some View {
         @Bindable var a = app.assistant
         VStack(alignment: .leading, spacing: 0) {
             Headline(text: tr("Yordamçingizni\nulang"), size: min(42, width * 0.046))
-            Text(tr("Claude, OpenAI yoki Gemini hisobingizdagi kalitni qöying. Çinni kalitsiz ham töliq işlaydi."))
-                .font(.ui(.strong)).lineSpacing(4).foregroundStyle(.soft)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 14)
-            VStack(alignment: .leading, spacing: 6) {
-                SecureField(tr("API kalit"), text: $a.pasted, prompt: Text(tr("API kalitni şu yerga qöying")))
+            Text(tr("Kalitsiz ham Çinni töliq işlaydi")).font(.ui(.strong)).foregroundStyle(.soft).padding(.top, 10)
+            HStack(alignment: .firstTextBaseline) {
+                Step(number: 1, title: tr("Kalit oling"), isDone: a.pastedOwner != nil)
+                Spacer(minLength: 8)
+                Text(tr("bir savol narxi")).font(.ui(.small)).foregroundStyle(.soft)
+            }
+            .padding(.top, 26)
+            VStack(spacing: 0) {
+                ForEach(AIProvider.allCases) { p in
+                    if p != AIProvider.allCases.first { Divider().padding(.leading, 46) }
+                    ProviderRow(provider: p, isMatch: a.pastedOwner == p)
+                }
+            }
+            .modifier(Panel())
+            .padding(.top, 10)
+            Step(number: 2, title: tr("Şu yerga qöying")).padding(.top, 24)
+            HStack(spacing: 10) {
+                Image(systemName: "key").font(.system(size: 13, weight: .medium)).foregroundStyle(focused ? AnyShapeStyle(Palette.mark(scheme)) : AnyShapeStyle(.soft)).frame(width: 26)
+                SecureField(tr("API kalit"), text: $a.pasted, prompt: Text(tr("API kalit")))
                     .textFieldStyle(.plain).font(.ui(.lead)).focused($focused)
                     .disabled(a.isChecking)
                     .onSubmit { a.connect() }
-                Underline(isOn: focused)
             }
-            .padding(.top, 26)
+            .padding(.horizontal, 12)
+            .frame(height: 44)
+            .modifier(Panel())
+            .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Palette.mark(scheme).opacity(focused ? 0.75 : 0), lineWidth: 1.5) }
+            .animation(.easeOut(duration: 0.2), value: focused)
+            .padding(.top, 10)
             verdict.padding(.top, 10)
             HStack(spacing: 10) {
                 Button(a.isChecking ? tr("Tekşirilmoqda") : tr("Ulaş")) { a.connect() }
@@ -96,14 +114,7 @@ private struct ConnectView: View {
                     .disabled(a.pastedOwner == nil || a.isChecking)
                 if a.provider != nil { Button(tr("Bekor qiliş")) { a.leaveConnecting() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction) }
             }
-            .padding(.top, 16)
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(AIProvider.allCases) { p in
-                    ProviderRow(provider: p, isMatch: a.pastedOwner == p)
-                    if p != AIProvider.allCases.last { Divider().opacity(0.6) }
-                }
-            }
-            .padding(.top, 24)
+            .padding(.top, 14)
         }
         .frame(width: max(272, width * 0.375), alignment: .leading)
         .padding(.leading, Metrics.gutter)
@@ -119,15 +130,23 @@ private struct ConnectView: View {
         Group {
             if let trouble = a.trouble { Trouble(text: trouble) } else {
                 switch a.pastedKind {
-                case .empty: note(tr("Kalit faqat şu Macʼning Keychainʼida turadi va faqat egasiga yuboriladi."))
-                case .key(let p): note(tr("Bu \(p.name) kaliti."), isGood: true)
+                case .empty: note(tr("Şu Macʼda turadi, faqat egasiga yuboriladi"), symbol: "lock").help(tr("Kalit faqat şu Macʼning Keychainʼida turadi va faqat egasiga yuboriladi."))
+                case .key(let p):
+                    // What it costs and what becomes of the words is said in full before anything is sent.
+                    VStack(alignment: .leading, spacing: 4) {
+                        note(tr("Bu \(p.name) kaliti."), symbol: "checkmark", isGood: true)
+                        note(ProviderRow.terms(p))
+                    }
                 case .unknown:
-                    HStack(spacing: 6) {
-                        Text(tr("Bu kimning kaliti?")).font(.ui(.note)).foregroundStyle(.soft)
-                        ForEach(AIProvider.allCases) { p in
-                            Button(p.name) { a.owner = p }
-                                .buttonStyle(QuietButtonStyle())
-                                .overlay { Capsule().strokeBorder(.primary.opacity(a.owner == p ? 0.5 : 0)) }
+                    VStack(alignment: .leading, spacing: 8) {
+                        note(tr("Bu kimning kaliti?"), symbol: "questionmark.circle")
+                        HStack(spacing: 6) {
+                            ForEach(AIProvider.allCases) { p in
+                                Button(p.name) { a.owner = p }
+                                    .buttonStyle(QuietButtonStyle())
+                                    .overlay { Capsule().strokeBorder(Palette.mark(scheme).opacity(a.owner == p ? 1 : 0), lineWidth: 1.5) }
+                                    .fixedSize()
+                            }
                         }
                     }
                 case .admin(let p): Trouble(text: "Bu \(p.name) hisobini boşqaradigan admin kaliti, u savolga javob bermaydi. Oddiy API kalit yarating.")
@@ -139,15 +158,29 @@ private struct ConnectView: View {
         .frame(minHeight: 34, alignment: .topLeading)
         .animation(.easeOut(duration: 0.2), value: a.pastedKind)
     }
-    private func note(_ s: String, isGood: Bool = false) -> some View {
+    private func note(_ s: String, symbol: String? = nil, isGood: Bool = false) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            if isGood { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)) }
+            if let symbol { Image(systemName: symbol).font(.system(size: 11, weight: isGood ? .bold : .medium)) }
             Text(s).font(.ui(.note, isGood ? .semibold : .regular)).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(isGood ? AnyShapeStyle(.primary) : AnyShapeStyle(.soft))
     }
 }
 
+private struct Step: View {
+    let number: Int, title: String
+    var isDone = false
+    var body: some View {
+        HStack(spacing: 8) {
+            Group { if isDone { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)) } else { Text(verbatim: "\(number)").font(.ui(.small, .semibold)) } }
+                .foregroundStyle(.white).frame(width: 20, height: 20).background(Palette.glaze.gradient, in: Circle())
+            Text(title).font(.ui(.strong, .semibold))
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Opens the page where that company gives out keys.
 private struct ProviderRow: View {
     let provider: AIProvider
     let isMatch: Bool
@@ -156,34 +189,44 @@ private struct ProviderRow: View {
 
     var body: some View {
         Button { NSWorkspace.shared.open(provider.keysPage) } label: {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 8) {
-                    Text(provider.name).font(.ui(.body, .semibold)).fixedSize()
-                    Text(price).font(.ui(.small, digits: true)).foregroundStyle(.soft).lineLimit(1).minimumScaleFactor(0.85)
-                    Spacer(minLength: 6)
-                    HStack(spacing: 5) {
-                        Text(tr("Kalit oliş")).font(.ui(.note, .medium)).lineLimit(1).fixedSize()
-                        Image(systemName: "arrow.up.right").font(.system(size: 9, weight: .bold)).offset(x: hovering ? 1 : 0, y: hovering ? -1 : 0)
-                    }
-                    .foregroundStyle(Palette.mark(scheme))
+            HStack(spacing: 8) {
+                SettingTile(symbol: isMatch ? "key.fill" : "key", isOn: isMatch, size: 26)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(provider.name).font(.ui(.body, .semibold))
+                    Text(short).font(.ui(.small)).foregroundStyle(.soft)
                 }
-                Text(note).font(.ui(.small)).lineSpacing(2).foregroundStyle(.soft).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                .lineLimit(1).fixedSize()
+                Spacer(minLength: 0)
+                Text(price).font(.ui(.small, digits: true)).foregroundStyle(.soft).lineLimit(1).fixedSize()
+                Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .bold)).foregroundStyle(Palette.mark(scheme))
+                    .offset(x: hovering ? 1 : 0, y: hovering ? -1 : 0)
             }
-            .padding(.vertical, 9)
+            .padding(.horizontal, 12)
+            .frame(height: 50)
+            .background(.primary.opacity(hovering ? 0.045 : 0))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .animation(.easeOut(duration: 0.15), value: hovering)
-        .accessibilityHint(provider.keysPage.host() ?? "")
+        .help(Self.terms(provider))
+        .accessibilityLabel("\(provider.name), \(tr("Kalit oliş"))")
+        .accessibilityHint(Self.terms(provider))
     }
 
     private var price: String {
         let all = provider.models.map(AssistantModel.usual)
-        return tr("bir savol \(Format.money(all.min()!, to: all.max()!))")
+        return Format.money(all.min()!, to: all.max()!)
     }
-    private var note: String {
+    private var short: String {
         switch provider {
+        case .claude: tr("Max obunasida bor")
+        case .openai: tr("Alohida tölanadi")
+        case .gemini: tr("Tekin darajasi bor")
+        }
+    }
+    static func terms(_ p: AIProvider) -> String {
+        switch p {
         case .claude: tr("Max, Ultra va Team obunasiga oylik API puli kiradi, uni claude.ai sozlamalarida yoqiş kerak.")
         case .openai: tr("ChatGPT obunasi bunga kirmaydi, API hisobi alohida töldiriladi.")
         case .gemini: tr("Tekin darajasi bor. Unda Google yuborilgan narsadan öz modellarini yaxşilaşda foydalanadi, pullikda yöq.")
