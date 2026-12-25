@@ -87,6 +87,16 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - Docker: faqat nomsiz va ishlatilmayotgan obrazlar hamda yigʻish keshi. Volume va konteynerlar taklif qilinmaydi: ichida maʼlumot bor.
 - `simctl` `xcrun` siz topiladi: `xcrun` oʻrnatish oynasini ochib yuborishi mumkin. Sandboxʼda haqiqiy vositalar oʻrniga `<sandbox>/bin` dagilar ishlaydi.
 
+## Bir xil fayllar (`CopyScanner`, `Copies.swift`)
+- Faqat mazmuni aynan bir xil fayllar: hajmi teng boʻlsa, avval toʻrt joyidan namuna, keyin butun fayl SHA-256 bilan solishtiriladi. Nomi hisobga olinmaydi. Haqiqiy uy papkasida 13 soniya ketdi.
+- Library, yashirin papkalar, ilova va fototeka ichi, Music, TV, CapCut kabi dasturlarning oʻz papkalari oʻqilmaydi. Loyiha papkasi ham (`.git`, `package.json`, `ProjectSettings` va hokazo): undagi ikki xil nusxa ataylab qoʻyilgan boʻlishi mumkin. Turi nomaʼlum kengaytma taklif qilinmaydi.
+- Rasm va videolar 100 KB dan, qolganlari 1 MB dan. Faqat iCloudʼda turgan fayl oʻqilmaydi, aks holda u yuklab olinar edi.
+- Faqat haqiqatan boʻshaydigan joy sanaladi. APFS kloni va ikkinchi nomi bor fayl (hard link) joy boʻshatmaydi: ular taklif qilinmaydi, lekin toʻplamda bittasi qoladigan nusxa boʻladi.
+- Qoladigani: oʻz papkasida turgan (Downloads va Desktop oxirida), nomida "(1)" yoki "copy" yoʻq, eng avval paydo boʻlgani. Foydalanuvchi boshqasini tanlashi mumkin. Hech narsa oldindan belgilanmaydi.
+- Oʻchirishdan oldin (`CopyScanner.confirm`): fayl tekshiruvdan keyin oʻzgarmagan, uni hech bir dastur ochib turmagan va boshqa joydagi nusxasi baytma-bayt bir xil. Oxirgi nusxa shuning uchun hech qachon koʻchmaydi, roʻyxatda xato boʻlsa ham.
+- `AppModel.parts` ga kirmaydi: "Umumiy" va qidiruv uni oʻqimaydi.
+- Sinash (DEBUG): `CHINNI_WALK=copies:results|ticked|swap|clean`. `Chinni --copies` haqiqiy uy papkasida faqat sonini va vaqtini yozadi, nomlarini emas.
+
 ## Disk xaritasi (`DiskMap`, `MapModel`, `MapPaint`, `MapView`)
 - Uy papkasi, ilovalar papkasi, `/Library`, `/opt`, `/usr/local` va `/Users/Shared` bir marta kezilib, har papka hajmi tekis roʻyxatlarda yigʻiladi (millionlab papkaga xotira yetsin). Eng kami 1 MB boʻlganlari daraxtga kiradi, papkada koʻpi bilan 48 ta, qolgani `.small` ga yigʻiladi.
 - Hajm qoidasi boshqa boʻlimlar bilan bir xil (`BulkMeasure.list`), shuning uchun bitta papka ikki xil son koʻrsatmaydi. Diskning band qismidan oʻqilgani ayrilsa, "macOS va boşqalar" chiqadi: tizim, swap, ochilmagan papkalar. APFS klonlari birga ishlatadigan joy hech bir papkaniki emas, shuning uchun alohida "Umumiy nusxalar" (`ATTR_CMNEXT_CLONEID`, har guruh bir marta): sinovdagi diskda 68 GB chiqqan.

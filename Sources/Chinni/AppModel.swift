@@ -7,7 +7,7 @@ enum Section: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     /// Not built yet, so the sidebar leaves them out. Take a section out of here once it works.
-    static let unfinished: Set<Section> = [.copies]
+    static let unfinished: Set<Section> = []
     static var shown: [Section] { allCases.filter { !unfinished.contains($0) } }
     /// A little air after this row: the list reads as "everything", "what to clean", "where it all is".
     var endsBlock: Bool { self == .search || self == .home || self == .apps }
@@ -59,7 +59,7 @@ enum Section: String, CaseIterable, Identifiable {
         case .developer: tr("Xcode, simulyator, Docker va npm qoldiqlari. Faqat qayta yiğiladigan yoki yuklanadiganlari belgilanadi.")
         case .junk: tr("Ilovalar özi qayta yaratadigan fayllar. Oçiq turgan ilovalarnikiga tegilmaydi.")
         case .large: tr("100 MB dan katta fayllar, uzoq vaqt oçilmaganlari alohida. Qaysi biri kerakligini özingiz hal qilasiz.")
-        case .copies: tr("Nomi har xil bölsa ham, içi aynan bir xil fayllar topiladi. Bittasi har doim joyida qoladi.")
+        case .copies: tr("Nomi har xil bölsa ham, içi aynan bir xil fayllar topiladi. Bittasi har doim joyida qoladi. Fotolar ilovasi va loyihalar içiga tegilmaydi.")
         case .apps: tr("Ilova bilan birga uning keş, sozlama va boşqa qoldiqlarini ham topadi.")
         case .map: tr("Har bir papka lagandagi bir bölak: qança katta bölsa, şunça köp joy olgan. Bosib içiga kirasiz, heç narsa öçmaydi.")
         }
@@ -96,10 +96,13 @@ struct RowGroup: Identifiable, Equatable {
     var title: Phrase
     var items: [CleanItem]
     var size: Int64
-    /// What the button in the group's header ticks: safe rows, or simulators that can no longer be opened.
-    var quick: [CleanItem] { items.filter { $0.verdict == .safe || (title == DeveloperScanner.deadSimulators && $0.verdict == .review) } }
+    /// Only for files saved more than once.
+    var sets: [CopySet] = []
+    /// What the button in the group's header ticks: safe rows, simulators that can no longer be opened, or all copies but one.
+    var quick: [CleanItem] { !sets.isEmpty ? sets.flatMap(\.extras) : items.filter { $0.verdict == .safe || (title == DeveloperScanner.deadSimulators && $0.verdict == .review) } }
     /// Caches listed under their own worktree are not counted apart.
     var count: Int {
+        if !sets.isEmpty { return sets.count }
         let ids = Set(items.map(\.id))
         return items.count { $0.parentID.map(ids.contains) != true }
     }
@@ -125,6 +128,7 @@ final class SectionModel: Identifiable {
 
     /// `keeping` replaces the usual preselection: search never ticks anything by itself.
     func show(_ items: [CleanItem], apps: [InstalledApp] = [], keeping: Set<String>? = nil) {
+        if section == .copies { arrange(items); return }
         self.items = items
         self.apps = apps
         found = Self.total(items)
@@ -134,6 +138,33 @@ final class SectionModel: Identifiable {
         // Developer junk is mostly the person's own choice, so what is already ticked comes first.
         if section == .developer { groups = groups.filter { $0.items.contains(where: \.preselected) } + groups.filter { !$0.items.contains(where: \.preselected) } }
         selection = keeping.map { $0.intersection(items.map(\.id)) } ?? Set(items.lazy.filter(\.preselected).map(\.id))
+    }
+
+    /// Which copy the person chose to keep, by set.
+    @ObservationIgnored private var kept: [String: String] = [:]
+
+    /// Nothing is ever ticked by itself here.
+    private func arrange(_ items: [CleanItem]) {
+        let sets = CopySet.make(items, keeping: kept), valid = Set(sets.map(\.id))
+        self.items = items.filter { if case .copy(let t) = $0.kind { valid.contains(t.set) } else { false } }
+        found = sets.reduce(0) { $0 + $1.size }
+        groups = CopyScanner.order.compactMap { title in
+            let own = sets.filter { $0.kept.group == title }
+            return own.isEmpty ? nil : RowGroup(title: title, items: own.flatMap { [$0.kept] + $0.extras }, size: own.reduce(0) { $0 + $1.size }, sets: own)
+        }
+        selection = selection.intersection(sets.flatMap { $0.extras.map(\.id) })
+    }
+
+    /// Another copy stays instead. If all the rest were to go, the one kept so far goes with them.
+    func keep(_ item: CleanItem, in set: CopySet) {
+        guard set.canSwap else { return }
+        let all = set.extras.allSatisfy { selection.contains($0.id) }
+        kept[set.id] = item.id
+        var next = selection
+        next.remove(item.id)
+        arrange(items)
+        if all { next.insert(set.kept.id) }
+        selection = next
     }
 
     /// A cache is already part of its worktree's size when both are listed.
@@ -146,6 +177,7 @@ final class SectionModel: Identifiable {
 
     func toggle(_ item: CleanItem) {
         guard item.verdict != .blocked else { return }
+        if section == .copies, !groups.contains(where: { $0.sets.contains { $0.extras.contains { $0.id == item.id } } }) { return }
         var next = selection
         if next.remove(item.id) == nil {
             next.insert(item.id)
@@ -169,14 +201,14 @@ final class SectionModel: Identifiable {
         }
     }
     func drop(_ ids: Set<String>) {
-        let kept = selection.subtracting(ids)
+        let rest = selection.subtracting(ids)
         show(items.filter { !ids.contains($0.id) && !($0.parentID.map(ids.contains) ?? false) }, apps: apps.compactMap { app in
             guard !ids.contains(app.app.id) else { return nil }
             var app = app
             app.leftovers.removeAll { ids.contains($0.id) }
             return app
         })
-        selection = kept
+        selection = section == .copies ? selection.intersection(rest) : rest
     }
     private func recount() { selectedSize = items.reduce(0) { selection.contains($1.id) ? $0 + $1.size : $0 } }
 }
@@ -294,8 +326,7 @@ final class AppModel {
             }
         }
         switch section {
-        // Copies get their scanner here when they are built.
-        case .home, .search, .copies: return
+        case .home, .search: return
         case .map:
             map.show(try await DiskMapScanner(workspace, fullAccess: Self.hasFullAccess()).scan(disk: DiskSpace.current(at: workspace.home), progress: report))
             return
@@ -313,6 +344,7 @@ final class AppModel {
         case .developer: target.show(try await DeveloperScanner(workspace, runningApps: running).scan(progress: report))
         case .junk: target.show(try await JunkScanner(workspace, runningApps: running).scan(progress: report))
         case .large: target.show(try await LargeFileScanner(workspace).scan(progress: report))
+        case .copies: target.show(try await CopyScanner(workspace).scan(progress: report))
         case .apps:
             let apps = try await AppScanner(workspace, runningApps: running, ownBundleID: Bundle.main.bundleIdentifier).scan(progress: report)
             target.show(apps.flatMap { [$0.app] + $0.leftovers }, apps: apps)

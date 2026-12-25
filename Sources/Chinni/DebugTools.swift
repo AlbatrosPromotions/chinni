@@ -8,9 +8,28 @@ import MetalKit
     static func runIfAsked() {
         let args = CommandLine.arguments
         if let i = args.firstIndex(of: "--bar-art"), args.count > i + 1 { BarDebug.paint(to: URL(filePath: args[i + 1])); exit(0) }
+        if args.contains("--copies") { countCopies() }
         guard let i = args.firstIndex(of: "--icon"), args.count > i + 1 else { return }
         drawIcon(to: URL(filePath: args[i + 1]))
         exit(0)
+    }
+
+    /// Reads the real home folder for equal files and prints only how many and how long it took. Nothing is named, nothing is moved.
+    private static func countCopies() -> Never {
+        TreeWalker.forbidCloudDownloads()
+        Task.detached {
+            let began = Date(), items = (try? await CopyScanner(.live).scan { _ in }) ?? [], sets = CopySet.make(items, keeping: [:])
+            for g in CopyScanner.order { let own = sets.filter { $0.kept.group == g }; print(g.text, own.count, Format.size(own.reduce(0) { $0 + $1.size })) }
+            let home = Workspace.live.home.path.count + 1
+            let places = Dictionary(grouping: sets.flatMap(\.extras)) { String($0.url.path.dropFirst(home)).split(separator: "/").first.map(String.init) ?? "" }
+            for (p, i) in places.sorted(by: { $0.value.count > $1.value.count }).prefix(8) {
+                let kinds = Dictionary(grouping: i, by: \.url.pathExtension).mapValues(\.count).sorted { $0.value > $1.value }.prefix(4).map { "\($0.key) \($0.value)" }
+                print("  \(p): \(i.count), depth \(i.map { $0.url.pathComponents.count }.reduce(0, +) / i.count), \(kinds)")
+            }
+            print("sets \(sets.count), files \(items.count), \(Date().timeIntervalSince(began)) s")
+            exit(0)
+        }
+        dispatchMain()
     }
 
     /// `CHINNI_WALK=worktrees:scan` stops after that phase. Removal is allowed only inside a sandbox.
@@ -38,6 +57,12 @@ import MetalKit
         model.scan(section)
         guard step != "scan" else { return }
         while model[section].phase == .scanning { try? await Task.sleep(for: .milliseconds(50)) }
+        if section == .copies, ["ticked", "swap", "clean"].contains(step) {
+            let m = model[.copies]
+            m.selection = Set(m.groups.flatMap(\.quick).map(\.id))
+            // Another copy stays instead, and the one kept so far goes with the rest.
+            if step == "swap", let set = m.groups.flatMap(\.sets).first(where: \.canSwap) { m.keep(set.extras[0], in: set) }
+        }
         guard step == "clean" || step == "done", env["CHINNI_SANDBOX"] != nil else { return }
         try? await Task.sleep(for: .seconds(1))
         model.clean(section)

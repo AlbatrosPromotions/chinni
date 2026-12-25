@@ -28,6 +28,8 @@ public struct CleanItem: Identifiable, Sendable, Equatable {
         /// A cache or build product of a developer tool, from the fixed list in `DeveloperScanner`.
         case developer
         case simulator(id: String)
+        /// Saved more than once. Goes only while the same contents still lie somewhere else.
+        case copy(Twin)
         /// Has no file to move: its own program deletes it at once, past the Trash.
         case tool(ToolJob)
     }

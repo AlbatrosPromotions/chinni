@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import Synchronization
 
 /// Files the person's own programs hold open at this moment. A build in progress keeps its cache open.
 struct OpenFiles: Sendable {
@@ -22,6 +23,15 @@ struct OpenFiles: Sendable {
             }
         }
         return OpenFiles(paths: paths)
+    }
+
+    private static let last = Mutex<(at: Date, files: OpenFiles)?>(nil)
+    /// Not older than two seconds: asking every program anew for each of a thousand photos would take minutes.
+    static func recent() -> OpenFiles {
+        if let known = last.withLock({ $0 }), abs(known.at.timeIntervalSinceNow) < 2 { return known.files }
+        let files = now()
+        last.withLock { $0 = (Date(), files) }
+        return files
     }
 
     func touch(_ url: URL) -> Bool {
