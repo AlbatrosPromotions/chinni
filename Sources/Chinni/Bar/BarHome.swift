@@ -8,7 +8,7 @@ struct BarRoot: View {
     var body: some View {
         let isHome = model.page == nil
         ZStack(alignment: .topLeading) {
-            BarRoom(used: model.used)
+            BarRoom()
             BarHome()
                 .opacity(isHome ? 1 : 0)
                 .allowsHitTesting(isHome)
@@ -24,7 +24,7 @@ struct BarRoot: View {
         .clipShape(RoundedRectangle(cornerRadius: BarFrame.corner, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: BarFrame.corner, style: .continuous).strokeBorder(.primary.opacity(0.10), lineWidth: 0.5) }
         .font(.ui(13))
-        .environment(\.palette, Palette(.home))
+        .environment(\.palette, Palette(OwnPlate.shared.style.calm))
         .environment(\.locale, Format.locale)
     }
 }

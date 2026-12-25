@@ -97,6 +97,7 @@ import ServiceManagement
             print(size)
             exit(0)
         }
+        if a.contains("--plate-art") { exit(MainActor.assumeIsolated { BarArt.paintOwn() } ? 0 : 1) }
         guard let i = a.firstIndex(of: "--bar-login"), a.count > i + 1 else { return }
         let service = SMAppService.loginItem(identifier: mainID + suffix)
         UserDefaults.standard.set(a[i + 1] == "on" ? mainApp.path : nil, forKey: BarStore.place)
@@ -143,6 +144,14 @@ import ServiceManagement
     nonisolated static func setLogin(_ on: Bool) async -> Bool { await ask(["--bar-login", on ? "on" : "off"]) != nil }
     /// Full Disk Access belongs to the main app, so it does the counting. nil without that access.
     nonisolated static func trashSize() async -> Int64? { await ask(["--trash-size"]).flatMap { Int64($0.trimmingCharacters(in: .whitespacesAndNewlines)) } }
+
+    /// Pictures of this Mac's plate for the panel.
+    static func paintPlate() async -> Bool {
+        #if DEBUG
+        if !isBundled { return BarArt.paintOwn() }
+        #endif
+        return await ask(["--plate-art"]) != nil
+    }
 
     /// Runs the main program for one short answer, answering for itself before macOS rather than for the menu bar.
     nonisolated private static func ask(_ words: [String]) async -> String? {
