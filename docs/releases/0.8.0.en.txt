@@ -1,0 +1,6 @@
+A new look: the Mac’s own font, larger text and a single blue
+A shorter sidebar: 9 rows instead of 12. The developer sections appear only on Macs that need them
+Technical words are now plain ones, and apps show their own name and icon
+A separate settings window: the icon next to the app’s name, or ⌘,
+Works from the keyboard: ↑↓ move through a list, Space ticks, ⌘⏎ cleans
+Updates show how many MB have been downloaded, the speed and the time left (starting with the next update)

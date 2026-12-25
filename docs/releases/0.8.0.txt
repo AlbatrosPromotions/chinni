@@ -1,0 +1,6 @@
+Yangi körinişi: Macʼning öz şrifti, yirikroq yozuv va bitta moviy rang
+Yon menyu qisqardi: 12 ta qator örniga 9 ta. Dasturçilar uçun bölimlar faqat kerak bölgan Macʼda çiqadi
+Texnik sözlar oddiyiga almaşdi, ilovalar öz nomi va belgisi bilan körinadi
+Sozlamalar uçun alohida oyna: ilova nomi yonidagi belgi yoki ⌘,
+Klaviatura bilan işlaydi: ↑↓ röyxatda yuradi, probel belgilaydi, ⌘⏎ tozalaydi
+Yangilaniş paytida neça MB yuklangani, tezligi va qolgan vaqti körinadi (keyingi yangilanişdan boşlab)
