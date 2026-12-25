@@ -5,7 +5,7 @@ import Testing
 @Suite struct TicksTests {
     private func item(_ name: String, _ verdict: Verdict = .review, note: Phrase = "", on: Bool = false, in worktree: String? = nil) -> CleanItem {
         let url = URL(filePath: "/x/\(name)")
-        return CleanItem(url: url, kind: worktree.map { .buildCache(worktree: URL(filePath: "/x/\($0)")) } ?? .junk, name: name, group: "", size: 1, note: note, verdict: verdict, preselected: on)
+        return CleanItem(url: url, kind: worktree.map { .buildCache(worktree: URL(filePath: "/x/\($0)")) } ?? .junk, name: name, group: "", note: note, size: 1, verdict: verdict, preselected: on)
     }
     private func id(_ names: String...) -> Set<String> { Set(names.map { item($0).id }) }
 

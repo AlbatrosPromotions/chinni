@@ -1563,9 +1563,69 @@ Stop the forgotten server
 Остановить %1 {1:забытый сервер|забытых сервера|забытых серверов}
 Stop %1 forgotten {1:server|servers}
 
-Loyihalarni köriş
-Посмотреть проекты
-See projects
+Loyihani köriş
+Посмотреть проект
+See project
+
+%@ni köriş
+Посмотреть %1
+See %1
+
+Böşatiş…
+Освободить…
+Free up…
+
+Yopiş…
+Закрыть…
+Close…
+
+Töxtatiş…
+Стоп…
+Stop…
+
+Böşatiş
+Освободить
+Free up
+
+Körsatiş
+Показать
+Show
+
+Ölçaş
+Измерить
+Speed test
+
+Tejaş
+Экономить
+Save
+
+eng köpi %@
+в основном %1
+mostly %1
+
+köpi %@
+больше у %1
+mostly %1
+
+öqiş va yoziş %@
+обмен %1
+read and write %1
+
+sarfi %@
+расход %1
+using %1
+
+%@ yetadi
+ещё %1
+%1 left
+
+quvvat olyapti
+заряжается
+charging
+
+tokda
+от сети
+plugged in
 
 joy kam
 мало места
@@ -1610,14 +1670,6 @@ running low
 yetişmayapti
 не хватает
 not enough
-
-ventilyator aylanyapti
-вентилятор крутится
-fan is on
-
-ventilyator jim
-вентилятор не крутится
-fan is off
 
 %@da töladi
 зарядится через %1
@@ -1715,14 +1767,6 @@ Running for %1, no connections
 Çinni, до %1
 Çinni, until %1
 
-Heç kim
-Никто
-Nobody
-
-%@ va yana %@ ta
-%1 и ещё %2
-%1 and %2 more
-
 Mac siz aytgunça uxlamaydi.
 Mac не уснёт, пока вы не скажете.
 The Mac stays awake until you say so.
@@ -1791,6 +1835,98 @@ Now
 %1 назад
 %1 ago
 
+%@ grafigi
+График за %1
+Chart of the last %1
+
+Grafikni bosing: oşa paytda kim işlagani çiqadi.
+Нажмите на график, и станет видно, что работало в тот момент.
+Click the chart to see what was running at that moment.
+
+Hozirga qaytiş
+К текущему моменту
+Back to now
+
+Oşa paytni köriş
+Показать этот момент
+Show that moment
+
+Protsessorni band qilganlar:
+Процессор занимали:
+Using the processor:
+
+Xotirani band qilganlar:
+Память занимали:
+Using the memory:
+
+Diskni band qilganlar:
+Диск нагружали:
+Using the disk:
+
+Internetni işlatganlar:
+Интернетом пользовались:
+Using the internet:
+
+Loyihalarda işlaganlar:
+Работали в проектах:
+Working in projects:
+
+Mac %@ soniya qotgan edi:
+Mac зависал на %1 {1:секунду|секунды|секунд}:
+Your Mac was frozen for %1 {1:second|seconds}:
+
+Mac %@ soniya qotdi
+Mac завис на %1 {1:секунду|секунды|секунд}
+Your Mac froze for %1 {1:second|seconds}
+
+Protsessorni %@ band qilgan edi: %@.
+Больше всего процессор занимало %1: %2.
+%1 was using most of the processor: %2.
+
+Xotira yetmay qoldi. %@ bir daqiqada yana %@ olib qöydi.
+Не хватило памяти. За минуту %1 заняло ещё %2.
+Memory ran out. %1 took another %2 within a minute.
+
+Xotira yetmay qoldi. Eng köpi %@ da edi: %@.
+Не хватило памяти. Больше всего занимало %1: %2.
+Memory ran out. %1 was holding the most: %2.
+
+Diskni eng köp %@ işlatgan edi: %@.
+Больше всего диск нагружало %1: %2.
+%1 was using the disk the most: %2.
+
+Sababi bu raqamlarda körinmaydi: protsessor ham, xotira ham yetarli edi.
+По этим цифрам причина не видна: процессора и памяти хватало.
+These figures do not show why: there was enough processor and memory.
+
+Oşa paytda hamma dastur tinç edi.
+В тот момент все программы были спокойны.
+Every app was quiet at that moment.
+
+Oşa paytda eng köp olganlar
+Кто занимал больше всего в тот момент
+Who held the most at that moment
+
+Oşa paytda eng köp işlatganlar
+Кто нагружал больше всего в тот момент
+Who used the most at that moment
+
+Oşa paytda protsessorni band qilganlar
+Кто занимал процессор в тот момент
+Who used the processor at that moment
+
+bir daqiqada +%@
++%1 за минуту
++%1 within a minute
+
+hozir yopiq
+сейчас закрыто
+not open now
+
+Disk qançalik işlayapti
+Как работает диск
+How busy the disk is
+
 eng köp %@
 больше всех %1
 mostly %1
@@ -1811,10 +1947,6 @@ Yesterday
 %1 с назад
 %1 s ago
 
-Loyihalarda köriş
-В проектах
-See in projects
-
 böş, jami %@
 свободно, всего %1
 free of %1
@@ -1834,10 +1966,6 @@ Unneeded project copies
 Körişga ruxsat yöq
 Нет доступа
 No access
-
-Savatni oçiş
-Открыть Корзину
-Open Trash
 
 SSD holati
 Состояние SSD
@@ -2242,10 +2370,6 @@ Open Çinni
 Uxlatiş
 Усыпить
 Sleep
-
-Quvvatni tejaş
-Экономия энергии
-Save power
 
 Tezlikni ölçaş
 Измерить скорость

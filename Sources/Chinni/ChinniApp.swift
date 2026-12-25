@@ -12,6 +12,11 @@ enum Start {
         BarControl.answerIfAsked()
         #if DEBUG
         MainActor.assumeIsolated { StayBehind.begin() }
+        if let i = CommandLine.arguments.firstIndex(of: "--record") {
+            let seconds = CommandLine.arguments.dropFirst(i + 1).first.flatMap { Int($0) } ?? 30
+            Task.detached { await BarDebug.record(seconds); exit(0) }
+            dispatchMain()
+        }
         if CommandLine.arguments.contains("--vitals") {
             Task.detached { await BarDebug.print(); exit(0) }
             dispatchMain()

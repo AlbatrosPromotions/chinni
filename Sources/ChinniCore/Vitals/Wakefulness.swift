@@ -65,9 +65,21 @@ public struct Program: Sendable, Equatable, Identifiable {
     /// A developer's tool. Closing it could throw work away, so its project is shown instead.
     public var tool: Tool?
     public var project: String?
+    /// Bytes a second, from and to the disk and the network. Only a recorded moment knows them.
+    public var disk = 0.0, network = 0.0
+    /// Tools at work inside it that are not part of the app itself, busiest first: what a terminal was running.
+    public var inside: [String] = []
+    /// How much more memory it held than a minute before.
+    public var grown: Int64 = 0
     public init(id: Running.ID, name: String, bundle: String = "", cpu: Double = 0, memory: Int64 = 0, power: Double = 0, processes: Int = 1, isSystem: Bool = false,
                 tool: Tool? = nil, project: String? = nil) {
         self.id = id; self.name = name; self.bundle = bundle; self.cpu = cpu; self.memory = memory; self.power = power; self.processes = processes; self.isSystem = isSystem; self.tool = tool; self.project = project
+    }
+
+    /// Works for a project: a tool, or an app with tools at work inside it.
+    public var isForProjects: Bool { tool != nil || !inside.isEmpty || name == "Simulator" || Self.runsContainers(name, bundle) }
+    static func runsContainers(_ name: String, _ bundle: String) -> Bool {
+        bundle.hasSuffix("/Docker.app") || ["limactl", "com.docker.backend", "com.apple.Virtualization.VirtualMachine"].contains(name)
     }
 
     static func bundle(of path: String) -> String {

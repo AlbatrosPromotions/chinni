@@ -782,8 +782,9 @@ final class AppModel {
         /// And what the clean-up left, to tell a list that was read anew meanwhile.
         var lists: [Section: (was: SectionModel.Copy, left: Set<String>)] = [:]
         let gone: Set<String>
-        var plate: PlateLife, plateAfter: PlateLife?
-        var search: SearchModel.Remembered?, ticks: Set<String>
+        let plate: PlateLife
+        var plateAfter: PlateLife?
+        let search: SearchModel.Remembered?, ticks: Set<String>
     }
 
     /// "Qaytariş": everything of this clean-up that is still in the Trash goes back to where it was, and the lists look as before it.
