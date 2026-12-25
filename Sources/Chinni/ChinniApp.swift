@@ -70,6 +70,11 @@ struct ChinniApp: App {
                     model.search.focus += 1
                 }
                 .keyboardShortcut("f")
+                Button(model.say("Yordamçi")) {
+                    withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.current = .assistant }
+                    model.assistant.focus += 1
+                }
+                .keyboardShortcut("k")
             }
             CommandGroup(before: .toolbar) {
                 Button(model.say("Laganim")) { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.showPlate() } }.keyboardShortcut("l")

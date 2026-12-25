@@ -283,6 +283,14 @@ Töliq disk ruxsati yöq
 Нет полного доступа
 No full disk access
 
+Ruxsat hali yetib kelmadi
+Доступ пока не сработал
+Access hasn’t come through yet
+
+Çinnini qayta oçib köring. Yordam bermasa, uni röyxatdan − bilan oliş va + bilan qayta qöşiş kerak. Sozlamani oçiş
+Перезапустите Çinni. Если не поможет, удалите её из списка кнопкой − и добавьте снова кнопкой +. Открыть настройки
+Reopen Çinni. If that doesn’t help, remove it from the list with − and add it again with +. Open settings
+
 Berilsa, macOS har papka uçun alohida söramaydi. Sozlamani oçiş
 С ним macOS не спросит о каждой папке. Открыть настройки
 Allow it and macOS stops asking for each folder. Open settings
@@ -2238,6 +2246,350 @@ Select extras
 Har bir fayldan kamida bitta nusxa joyida qoladi.
 Хотя бы одна копия каждого файла останется на месте.
 At least one copy of every file stays where it is.
+
+Yordamçi
+Помощник
+Assistant
+
+Nima qilamiz?
+Что сделаем?
+What shall we do?
+
+Muammoni öz sözingiz bilan ayting. Yordamçi Çinni bilganlariga qarab reja tuzadi, tanlaş va tasdiqlaş sizda qoladi.
+Расскажите о проблеме своими словами. Помощник составит план по данным Çinni, а выбирать и подтверждать будете вы.
+Describe the problem in your own words. The assistant makes a plan from what Çinni knows; choosing and confirming stay with you.
+
+Videoga 50 GB joy kerak
+Нужно 50 ГБ для видео
+I need 50 GB for a video
+
+Mac nega sekin?
+Почему Mac тормозит?
+Why is my Mac slow?
+
+Qaysi ilovalar menga kerak emas?
+Какие приложения мне не нужны?
+Which apps don’t I need?
+
+Tugagan loyihalardan nima qoldi?
+Что осталось от старых проектов?
+What is left of finished projects?
+
+Yordamçingizni\nulang
+Подключите\nпомощника
+Connect your\nassistant
+
+Claude, OpenAI yoki Gemini hisobingizdagi kalitni qöying. Çinni kalitsiz ham töliq işlaydi.
+Вставьте ключ из своего аккаунта Claude, OpenAI или Gemini. Без ключа Çinni тоже работает полностью.
+Paste a key from your own Claude, OpenAI or Gemini account. Çinni works fully without one, too.
+
+API kalit
+API-ключ
+API key
+
+API kalitni şu yerga qöying
+Вставьте сюда API-ключ
+Paste the API key here
+
+Tekşirilmoqda
+Проверяю
+Checking
+
+Ulaş
+Подключить
+Connect
+
+Kalit faqat şu Macʼning Keychainʼida turadi va faqat egasiga yuboriladi.
+Ключ хранится только в Связке ключей этого Mac и отправляется только тому, кто его выдал.
+The key stays in this Mac’s Keychain and goes only to the company that issued it.
+
+Bu %@ kaliti.
+Это ключ %1.
+This is a %1 key.
+
+Bu kimning kaliti?
+Чей это ключ?
+Whose key is this?
+
+Bu %@ hisobini boşqaradigan admin kaliti, u savolga javob bermaydi. Oddiy API kalit yarating.
+Это админ-ключ для управления аккаунтом %1, на вопросы он не отвечает. Создайте обычный API-ключ.
+This is an admin key for managing a %1 account and cannot answer questions. Create a regular API key.
+
+Bu obunaga kiriş belgisi, API kalit emas. Anthropic uni boşqa ilovalarda işlatişga ruxsat bermaydi.
+Это токен входа в подписку, а не API-ключ. Anthropic не разрешает использовать его в других приложениях.
+This signs in to a subscription and is not an API key. Anthropic does not allow it in other apps.
+
+Bu kalitga öxşamaydi. Uni böş joysiz, töliq nusxalang.
+Не похоже на ключ. Скопируйте его целиком, без пробелов.
+This does not look like a key. Copy all of it, without spaces.
+
+Kalit oliş
+Взять ключ
+Get a key
+
+bir savol %@
+вопрос %1
+%1 a question
+
+Max, Ultra va Team obunasiga oylik API puli kiradi, uni claude.ai sozlamalarida yoqiş kerak.
+В подписки Max, Ultra и Team входит ежемесячная сумма на API, её нужно включить в настройках claude.ai.
+Max, Ultra and Team plans include monthly API credit; claim it in the claude.ai settings.
+
+ChatGPT obunasi bunga kirmaydi, API hisobi alohida töldiriladi.
+Подписка ChatGPT сюда не входит, счёт API пополняется отдельно.
+A ChatGPT subscription does not cover this; API credit is bought separately.
+
+Tekin darajasi bor. Unda Google yuborilgan narsadan öz modellarini yaxşilaşda foydalanadi, pullikda yöq.
+Есть бесплатный уровень. На нём Google использует отправленное для улучшения своих моделей, на платном — нет.
+Has a free tier. There Google uses what is sent to improve its models; on the paid tier it does not.
+
+Savol
+Вопрос
+Question
+
+Boşqa kalit qöyiş
+Вставить другой ключ
+Use another key
+
+Reja tuziş
+Составить план
+Make a plan
+
+Qayta söraş
+Спросить ещё раз
+Ask again
+
+%@, bir savol ≈ %@
+%1, вопрос ≈ %2
+%1, ≈ %2 a question
+
+bir savol ≈ %@
+вопрос ≈ %1
+≈ %1 a question
+
+≈ %@ · bu oy %@
+≈ %1 · за месяц %2
+≈ %1 · %2 this month
+
+Kalit qöşiş…
+Добавить ключ…
+Add a key…
+
+%@ kalitini öçiriş…
+Удалить ключ %1…
+Remove the %1 key…
+
+%@ kaliti Keychainʼdan öçirilsinmi?
+Удалить ключ %1 из Связки ключей?
+Remove the %1 key from the Keychain?
+
+Kalitni öçiriş
+Удалить ключ
+Remove Key
+
+Kalit %@ hisobida qoladi. Uni butunlay bekor qiliş uçun hisob sahifasida öçiring.
+Ключ останется в аккаунте %1. Чтобы отозвать его совсем, удалите его на странице аккаунта.
+The key stays in your %1 account. To revoke it for good, delete it on the account page.
+
+Çinni avval Macʼni körib çiqyapti
+Сначала Çinni осматривает Mac
+Çinni is looking over the Mac first
+
+Mac holati ölçanyapti
+Измеряю состояние Mac
+Measuring how the Mac is doing
+
+%@ öylayapti
+%1 думает
+%1 is thinking
+
+%@ öylayapti, %@ soniya
+%1 думает, %2 {2:секунда|секунды|секунд}
+%1 is thinking, %2 {2:second|seconds}
+
+%@ʼga şular ketadi
+Вот что получит %1
+This goes to %1
+
+Oldin körsatilmagan %@ ta yangi qator bor. Keraksizini belgidan çiqaring.
+Есть %1 {1:новая строка|новые строки|новых строк}, которых вы ещё не видели. Снимите отметку с лишнего.
+There {1:is|are} %1 new {1:row|rows} you have not seen yet. Deselect anything you want to keep back.
+
+Papka va ilova nomlari, hajmi, sanasi. Fayllarning içi ham, nomi ham yuborilmaydi. Keraksizini belgidan çiqaring.
+Названия папок и приложений, размеры, даты. Ни содержимое, ни имена файлов не отправляются. Снимите отметку с лишнего.
+Names of folders and apps, sizes, dates. Neither the contents nor the names of files are sent. Deselect anything you want to keep back.
+
+Röyxat bilan köriş
+Показать списком
+Show as a list
+
+Aynan matnini köriş
+Показать точный текст
+Show the exact text
+
+Mac holatini ham qöşiş
+Добавить состояние Mac
+Add how the Mac is doing
+
+Disk röyxatlarini ham qöşiş
+Добавить списки с диска
+Add the lists from the disk
+
+%@ ta qator ketadi
+Уйдёт %1 {1:строка|строки|строк}
+%1 {1:row goes|rows go} out
+
+%@ tadan %@ tasi
+%2 из %1
+%2 of %1
+
+Yuboriş
+Отправить
+Send
+
+Papkalar hajmi
+Размеры папок
+Folder sizes
+
+Mac holati
+Состояние Mac
+How the Mac is doing
+
+Har savolga qöşiladigan yöriqnoma
+Инструкция, которая добавляется к каждому вопросу
+The instructions added to every question
+
+Kalit Keychainʼda topilmadi. Uni qaytadan qöying.
+Ключа нет в Связке ключей. Вставьте его заново.
+The key is not in the Keychain. Paste it again.
+
+macOS kalitni Keychainʼga yozişga ruxsat bermadi.
+macOS не разрешила записать ключ в Связку ключей.
+macOS did not let the key be saved to the Keychain.
+
+Yangi savol
+Новый вопрос
+New question
+
+Yana nima deysiz?
+Что ещё скажете?
+Anything else?
+
+Reja röyxatda yöq %@ ta narsani ham tilga oldi. Çinni ularni olib taşladi.
+В плане было %1 {1:пункт|пункта|пунктов}, которых нет в списке. Çinni их убрал.
+The plan named %1 {1:thing|things} that {1:was|were} not on the list. Çinni left {1:it|them} out.
+
+Bajarildi
+Сделано
+Done
+
+Hozir %@ böş, maqsad %@
+Сейчас свободно %1, цель %2
+%1 free now, goal %2
+
+Maqsadga yetadi
+Цели хватает
+Enough for the goal
+
+Yana %@ kerak
+Нужно ещё %1
+%1 more needed
+
+Yopildi
+Закрыто
+Closed
+
+Töxtadi
+Остановлен
+Stopped
+
+Bitta fayl
+Один файл
+One file
+
+%@ fayl
+Файл %1
+%1 file
+
+Yana %@ tasi, bexatar
+Ещё %1, безопасно
+%1 more, safe
+
+Yana %@ tasi, körib çiqiladi
+Ещё %1, нужно посмотреть
+%1 more, need a look
+
+Yana %@ ta ilova
+Ещё %1 {1:приложение|приложения|приложений}
+%1 more {1:app|apps}
+
+Bir neça marta saqlangan %@ ta fayl
+%1 {1:файл сохранён|файла сохранены|файлов сохранено} несколько раз
+%1 {1:file|files} saved more than once
+
+Protsessor, xotira va batareya holati
+Процессор, память и батарея
+Processor, memory and battery
+
+%@ bu kalitni qabul qilmadi. U eskirgan yoki öçirilgan bölişi mumkin.
+%1 не принимает этот ключ. Возможно, он истёк или удалён.
+%1 did not accept this key. It may have expired or been deleted.
+
+%@ hisobida pul qolmagan. Uni saytida töldiriş mumkin.
+На счёте %1 закончились деньги. Пополнить его можно на сайте.
+Your %1 account is out of credit. You can add more on its website.
+
+%@ hisobida belgilangan xarajat çegarasiga yetildi.
+Достигнут лимит расходов, заданный в аккаунте %1.
+The spending limit set in your %1 account has been reached.
+
+Savollar juda tez-tez ketdi. Bir daqiqadan keyin urinib köring.
+Слишком много вопросов подряд. Попробуйте через минуту.
+Too many questions at once. Try again in a minute.
+
+%@ ruxsat bermadi: kalitning huquqi yetmaydi yoki xizmat bu mamlakatda işlamaydi.
+%1 отказывает в доступе: у ключа не хватает прав или сервис не работает в этой стране.
+%1 refused access: the key lacks permission or the service does not work in this country.
+
+Bu model kalitingiz uçun oçilmagan. Boşqasini tanlang.
+Эта модель недоступна для вашего ключа. Выберите другую.
+This model is not available to your key. Choose another one.
+
+Bu kalit bitta workspaceʼga boğlanmagan. Kalitni aniq bir workspace uçun yarating.
+Ключ не привязан к одному workspace. Создайте ключ для конкретного workspace.
+This key does not belong to one workspace. Create a key for a specific workspace.
+
+Yuborilayotgan röyxat juda uzun. Bir qismini belgidan çiqaring.
+Список для отправки слишком длинный. Снимите часть отметок.
+The list to send is too long. Deselect part of it.
+
+%@ hozir band. Bir daqiqadan keyin urinib köring.
+%1 сейчас перегружен. Попробуйте через минуту.
+%1 is busy right now. Try again in a minute.
+
+Internetga ulanib bölmadi.
+Нет соединения с интернетом.
+Could not reach the internet.
+
+%@ javob bermay qoldi. Qayta söraş mumkin.
+%1 перестал отвечать. Можно спросить ещё раз.
+%1 stopped answering. You can ask again.
+
+%@ bu savolga javob berişni istamadi. Uni boşqaça yozib köring.
+%1 не стал отвечать на этот вопрос. Попробуйте сформулировать иначе.
+%1 declined to answer this question. Try wording it differently.
+
+Javob oxirigaça yetib kelmadi. Savolni torroq qilib köring.
+Ответ пришёл не до конца. Попробуйте задать вопрос поуже.
+The answer did not arrive in full. Try a narrower question.
+
+Javob çala keldi. Qayta söraş mumkin, u alohida hisoblanadi.
+Ответ пришёл неполным. Можно спросить ещё раз, это считается отдельно.
+The answer came back broken. You can ask again; it is billed separately.
+
+%@ xato qaytardi (%@).
+%1 вернул ошибку (%2).
+%1 returned an error (%2).
 
 Eski suhbatlar
 Старые чаты

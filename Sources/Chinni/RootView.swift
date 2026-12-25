@@ -87,7 +87,7 @@ struct Sidebar: View {
 
     private func size(of section: Section) -> Int64? {
         let m = model[section]
-        return section != .home && section != .search && !m.items.isEmpty ? m.found : nil
+        return ![.home, .search, .assistant].contains(section) && !m.items.isEmpty ? m.found : nil
     }
 }
 
@@ -145,8 +145,8 @@ struct SidebarRow: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.88)
                 Spacer(minLength: 4)
-                if section == .search {
-                    Text("⌘F").font(.ui(11)).foregroundStyle(.tertiary).accessibilityHidden(true)
+                if section == .search || section == .assistant {
+                    Text(section == .search ? "⌘F" : "⌘K").font(.ui(11)).foregroundStyle(.tertiary).accessibilityHidden(true)
                 }
                 if let size {
                     Text(Format.size(size))
@@ -205,7 +205,12 @@ struct DiskMeter: View {
 }
 
 struct AccessNote: View {
+    /// The person went to give the access. If it is still missing after that, macOS may hold a permission for an older signature,
+    /// which the switch does not renew.
+    static let asked = "access.asked"
+    @AppStorage(Self.asked) private var hasAsked = false
     static func openSettings() {
+        UserDefaults.standard.set(true, forKey: asked)
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!)
     }
     var body: some View {
@@ -213,8 +218,9 @@ struct AccessNote: View {
             Self.openSettings()
         } label: {
             VStack(alignment: .leading, spacing: 3) {
-                Text(tr("Töliq disk ruxsati yöq")).font(.ui(12, .semibold))
-                Text(tr("Berilsa, macOS har papka uçun alohida söramaydi. Sozlamani oçiş"))
+                Text(hasAsked ? tr("Ruxsat hali yetib kelmadi") : tr("Töliq disk ruxsati yöq")).font(.ui(12, .semibold))
+                Text(hasAsked ? tr("Çinnini qayta oçib köring. Yordam bermasa, uni röyxatdan − bilan oliş va + bilan qayta qöşiş kerak. Sozlamani oçiş")
+                     : tr("Berilsa, macOS har papka uçun alohida söramaydi. Sozlamani oçiş"))
                     .font(.ui(11))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

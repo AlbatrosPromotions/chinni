@@ -37,7 +37,7 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - Ochiq kalit `Info.plist` dagi `SUPublicEDKey`. Boʻsh boʻlsa yangilanish oʻchiq turadi va `release.sh` toʻxtaydi.
 - Sparkle versiyani `CFBundleVersion` boʻyicha solishtiradi, u `VERSION` bilan bir xil.
 - Tozalash yoki oʻchirish ketayotganda ilova qayta ochilmaydi (`AppModel.working`). Varaq (sheet) ochiq boʻlsa macOS ilovani yopmaydi, shuning uchun oʻrnatishdan oldin yopiladi.
-- Developer ID boʻlmasa hardened runtime oʻchiq: aks holda macOS Sparkleʼni yuklamaydi. Bunday imzoda har yangilanishdan keyin toʻliq disk ruxsatini qayta berish kerak boʻladi.
+- Developer ID boʻlmasa hardened runtime oʻchiq: aks holda macOS Sparkleʼni yuklamaydi. Bunday imzoda har yangilanishdan keyin toʻliq disk ruxsatini qayta berish kerak boʻladi. macOS ruxsatni imzo bilan birga yozadi: ad-hoc nusxaga berilgan ruxsat Developer ID li nusxaga oʻtmaydi, tugma yoqiq koʻrinsa ham. Tugmani oʻchirib yoqish yetmaydi, `−` va `+` kerak. Jurnalda: tccd "Failed to match existing code requirement".
 - `release.sh` ilovani Apple tekshiruvidan oʻtkazadi (`scripts/notarize.sh`, Xcodeʼga kirilgan hisob orqali). Boshqa Macʼda ogohlantirishsiz ochilishi shunga bogʻliq.
 - Sinash: `Info.plist` nusxasida boshqa id, sinov kaliti, `http://127.0.0.1` manzili va `NSAllowsLocalNetworking`; keyin `CONFIG=debug KEY_FILE=… INFO=… BASE_URL=… RELEASE_DIR=… scripts/release.sh` va `CHINNI_UPDATE=install`.
 
@@ -122,6 +122,20 @@ Worktreeʼlar boʻlimining davomi: agentlardan qolgan hamma narsa bitta boʻlimd
 - Ichiga kirish: eski va yangi koʻrinish bitta doiraning ikki balandligi, shuning uchun har boʻlakning ikkalasida ham oʻrni bor (`MapModel.move`).
 - Laganning oʻrni bitta joyda, `MapFrame` da: renderer ham, bosishni sezadigan qism ham shundan oladi.
 - Sinash: `CHINNI_WALK=map:demo` (uydirma disk), `CHINNI_OPEN="Uy papkasi/Projects"`, `CHINNI_HOVER`, `CHINNI_TOUCH=1` (haqiqiy bosishlar), `CHINNI_SIZE=980x660`.
+
+## AI yordamchi (`Sources/ChinniCore/Assistant`, `Assistant*.swift`)
+- Yoʻl: savol → Çinni bilganlarini yigʻadi (`MacFacts`) → odam nima ketishini koʻradi va belgidan chiqaradi → `AIClient` → `Plan.read` → roʻyxat → odatdagi tasdiq, `Remover`, `SafetyGuard`. AI hech narsani oʻchirmaydi, yopmaydi va belgilamaydi.
+- AIʼga fayl yoʻli berilmaydi, faqat qisqa belgi (`j1`, `w2`). Javobdagi belgi yuborilgan qatorlarda boʻlmasa, tashlab yuboriladi (`Plan.ignored`, ekranda aytiladi). Shuning uchun papka nomiga yozilgan "buyruq" ham, AI xatosi ham roʻyxatda yoʻq narsani taklif qila olmaydi. Oldindan belgilash skanerning `preselected` qoidasi boʻyicha.
+- Yuboriladigani: papka va ilova nomi, hajm, sana, holat. Fayl nomi va mazmuni yuborilmaydi: fayl oʻrniga turi va papkasi ketadi, izohdagi ism `Phrase.withoutNames` bilan yashiriladi. Uy papkasi `~`. Koʻp qator boʻlsa mayda qismi yigʻiladi (`MacFacts.most`).
+- AI agentlar boʻlimidan turi va Çinni qoʻygan nom ketadi ("Claude Code: dokon", model nomi). Qator bitta fayl boʻlsa (`.agent`, masalan `.gguf`), uning nomi kesib tashlanadi. Suhbatlarning mazmuni yuborilmaydi.
+- Bir papka ikki qatorda turishi mumkin (kesh va ilova qoldigʻi). Rejada bir marta sanaladi, birinchi tilga olingan qadamda.
+- Bir xil fayllar rejadan oʻchirilmaydi, faqat oʻz boʻlimi ochiladi: oxirgi nusxani saqlash tekshiruvi oʻsha yerda.
+- Kalit: `Vault`, Keychain (nomi bundle id boʻyicha, sinov nusxasi oʻzinikini saqlaydi), iCloud bilan sinxronlanmaydi. Faqat soʻrov yuborilayotganda oʻqiladi, faqat oʻz egasining manziliga ketadi (yoʻnaltirish rad etiladi), jurnalga va sozlamaga yozilmaydi. Sinovda (`CHINNI_SANDBOX`, `CHINNI_AI_URL`) haqiqiy Keychainʼga tegilmaydi.
+- Narx taxminiy: yuborishdan oldin harflardan, javobdan keyin provayder aytgan token sonidan (`Spending`, oylik jami `ai.spent`). Model va narxlar `AIProvider.models` da, 2026-12-25 da rasmiy hujjatlardan olingan. Yangi versiyadan oldin tekshir.
+- Yangi provayder: `AIProvider` ga holat, `AIWire` ga soʻrov va hodisalarni oʻqish. Qolgan qismi bilmaydi.
+- Claude Opus va Sonnet soʻrovida server tomondagi zaxira model yoqilgan: soʻrov rad etilsa, boshqa Claude modeli davom ettiradi (`AIEvent.restart`).
+- AIʼga beriladigan yoʻriqnoma va sxema `AIRules.swift` da, tarjima qilinmaydi.
+- Sinash (DEBUG): `scripts/pretend-ai.py 8787`, keyin `CHINNI_AI_URL=http://127.0.0.1:8787 CHINNI_AI=claude|openai|gemini CHINNI_SANDBOX=/yoʻl CHINNI_WALK=assistant:connect|ask|typed|review|send|plan|picked|done|keys`. `CHINNI_TIMES=150` sandbox hajmlarini kattalashtiradi, `CHINNI_VITALS=busy` uydirma yuklama beradi. `CHINNI_AI_URL` faqat localhostʼni qabul qiladi.
 
 ## Jonli lagan (`Naqsh`, `PlateLife`, `Sources/Chinni/Plate`)
 - `Naqsh`: Macʼning apparat raqami (IOPlatformUUID) SHA-256 dan oʻtkaziladi, naqshning har tanlovi xeshning oʻz baytlaridan olinadi. Raqam hech qayerga yozilmaydi va yuborilmaydi. **Tanlovlar tartibi, soni va baytlar oʻrni oʻzgarmasin**: aks holda odamlarning lagani almashib qoladi (`PlateTests.platesNeverChange`). Yangi gul qoʻshish uchun yangi bayt kerak.

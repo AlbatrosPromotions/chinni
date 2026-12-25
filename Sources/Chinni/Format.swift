@@ -20,6 +20,15 @@ enum Format {
     }
     static func memory(_ bytes: Int64) -> String { let p = memoryParts(bytes); return "\(p.number)\u{00A0}\(p.unit)" }
 
+    /// Dollars, the way the providers bill. Some questions cost a fraction of a cent.
+    static func money(_ dollars: Double) -> String {
+        let shown = dollars <= 0 ? 0 : max(0.001, dollars)
+        return "$" + shown.formatted(.number.precision(.fractionLength(shown == 0 ? 0 : shown < 0.0095 ? 3 : 2)).locale(locale))
+    }
+
+    /// "$0,002–0,08"
+    static func money(_ least: Double, to most: Double) -> String { money(least) + "–" + money(most).dropFirst() }
+
     static func ago(_ date: Date?) -> String? {
         guard let date, date > .init(timeIntervalSince1970: 86_400) else { return nil }
         let days = Int(Date().timeIntervalSince(date) / 86_400)

@@ -12,6 +12,8 @@ struct SectionScreen: View {
                 SearchView(model: model).transition(.phase)
             } else if model.section == .home, app.isPlateOpen {
                 OwnPlateView().transition(.phase)
+            } else if model.section == .assistant, [.intro, .scanning, .results].contains(model.phase) {
+                AssistantView(model: model).transition(.phase)
             } else {
                 switch model.phase {
                 case .intro: IntroView(model: model).transition(.phase)
