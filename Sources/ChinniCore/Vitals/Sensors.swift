@@ -28,9 +28,10 @@ final class Sensors {
         if let n = smc?.number("FNum"), n > 0 {
             r.fans = (0..<Int(min(n, 4))).compactMap { smc?.number("F\($0)Ac") }.filter { $0 >= 0 && $0 < 20_000 }
         }
-        r.watts = smc?.number("PSTR").flatMap { $0 > 0.05 && $0 < 1000 ? $0 : nil }
+        r.watts = watts()
         return r
     }
+    func watts() -> Double? { smc?.number("PSTR").flatMap { $0 > 0.05 && $0 < 1000 ? $0 : nil } }
 
     /// The names differ from chip to chip. Several spots on the chip are averaged into one honest figure.
     static func sort(_ all: [(name: String, value: Double)]) -> SensorReading {

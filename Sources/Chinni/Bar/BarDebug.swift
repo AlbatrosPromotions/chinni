@@ -1,6 +1,7 @@
 #if DEBUG
 import AppKit
 import ChinniCore
+import Darwin
 import SwiftUI
 
 enum BarDebug {
@@ -149,6 +150,39 @@ enum BarDebug {
     }
 
     // MARK: Figures
+
+    /// `--record <seconds>` lets the recorder run and prints what it wrote down, then what that cost.
+    static func record(_ seconds: Int) async {
+        func usage() -> rusage_info_v6 {
+            var r = rusage_info_v6()
+            _ = withUnsafeMutablePointer(to: &r) { $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(getpid(), RUSAGE_INFO_V6, $0) } }
+            return r
+        }
+        func say(_ s: String) { FileHandle.standardOutput.write(Data((s + "\n").utf8)) }
+        let r = Recorder()
+        r.start()
+        // Getting to know everybody costs a little once and is not part of the daily bill.
+        try? await Task.sleep(for: .seconds(4))
+        let a = usage(), from = Date.now
+        var shown = 0
+        let isQuiet = ProcessInfo.processInfo.environment["CHINNI_QUIET"] != nil
+        for i in 1...max(1, seconds / 10) {
+            try? await Task.sleep(for: .seconds(10))
+            if isQuiet { continue }
+            for s in r.series(last: 10) {
+                guard let m = r.moment(at: s.at.addingTimeInterval(-0.2)) else { continue }
+                func top(_ w: (Program) -> Double, _ f: (Program) -> String) -> String { m.busiest(by: w).prefix(3).map { "\($0.name)\($0.inside.isEmpty ? "" : "(" + $0.inside.joined(separator: ",") + ")") \(f($0))" }.joined(separator: ", ") }
+                say("\(s.at.formatted(.dateTime.hour().minute().second())) \(s.isFrozen ? "FROZEN \(s.span) " : "")load \(Int(s.load * 100)) mem \(Format.size(s.memory)) swap \(Int(s.swapped / 1e6)) disk \(Int(s.disk / 1e6)) net \(Int(s.network / 1e3))K \(s.watts.map { Int($0) } ?? -1) W \(m.strain) | \(top({ $0.cpu }) { String(format: "%.2f", $0.cpu) }) | \(top({ $0.disk }) { "\(Int($0.disk / 1e6))" }) | \(top({ $0.network }) { "\(Int($0.network / 1e3))K" }) | \(top({ Double($0.memory) }) { Format.size($0.memory) + ($0.grown > 0 ? "+\($0.grown / 1_000_000)" : "") })")
+                shown += 1
+            }
+            _ = i
+        }
+        let b = usage(), all = r.series(last: -from.timeIntervalSinceNow)
+        var t = mach_timebase_info(); mach_timebase_info(&t)
+        let k = Double(t.numer) / Double(t.denom) / 1e6, spent = Double(b.ri_user_time + b.ri_system_time - a.ri_user_time - a.ri_system_time) * k
+        say("cost: \(all.count) seconds, processor \(spent / Double(all.count)) ms a second, \(Double(b.ri_energy_nj - a.ri_energy_nj) / 1e6 / Double(all.count)) mJ a second, wakes \(Double(b.ri_interrupt_wkups - a.ri_interrupt_wkups) / Double(all.count)), memory \(b.ri_phys_footprint / 1000) KB (before \(a.ri_phys_footprint / 1000))")
+        for f in r.freezes(last: 3600) { say("freeze \(f.began) \(f.length) \(f.moment.strain) \(f.moment.culprit?.name ?? "-")") }
+    }
 
     /// `--vitals` prints what the menu bar would know, and what knowing it costs.
     static func print() async {

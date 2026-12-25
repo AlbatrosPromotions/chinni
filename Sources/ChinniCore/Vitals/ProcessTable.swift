@@ -22,6 +22,8 @@ public struct Running: Sendable, Equatable, Identifiable {
     public var memory: Int64
     /// Joules since it began, where the processor counts them.
     public var energy: Double
+    /// Whose account in `Ledger` it goes on.
+    var coalition: Ledger.ID = 0
     public var pid: pid_t { id.pid }
     public var started: Date { Date(timeIntervalSince1970: id.start) }
 
@@ -35,7 +37,7 @@ public struct Running: Sendable, Equatable, Identifiable {
 /// Reads the list of processes. Keep one and ask it again: what never changes about a process is read once.
 /// Not thread safe; one queue owns it.
 final class ProcessTable {
-    private struct Fixed { var path: String; var name: String; var owner: pid_t }
+    private struct Fixed { var path: String; var name: String; var owner: pid_t; var coalition: Ledger.ID }
     private var known: [Running.ID: Fixed] = [:]
     private var others: [pid_t: (cpu: Double, memory: Int64)] = [:]
     private let me = getuid()
@@ -52,7 +54,8 @@ final class ProcessTable {
     }()
 
     /// `withOthers` also runs `ps`, the only way to see how busy the system's own processes are without admin rights.
-    func read(withOthers: Bool) -> [Running] {
+    /// `counting` picks the processes whose figures are wanted; asking for them is most of the cost.
+    func read(withOthers: Bool, counting: (Ledger.ID) -> Bool = { _ in true }) -> [Running] {
         if withOthers { readOthers() }
         var seen: [Running.ID: Fixed] = [:]
         var result: [Running] = []
@@ -65,6 +68,11 @@ final class ProcessTable {
             let fixed = known[id] ?? Self.fixed(pid, comm: k.kp_proc.p_comm)
             seen[id] = fixed
             var p = Running(id: id, parent: k.kp_eproc.e_ppid, name: fixed.name, path: fixed.path, owner: fixed.owner, isMine: mine)
+            p.coalition = fixed.coalition
+            if !counting(fixed.coalition) {
+                result.append(p)
+                continue
+            }
             if mine {
                 var r = rusage_info_v6()
                 let ok = withUnsafeMutablePointer(to: &r) { $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(pid, RUSAGE_INFO_V6, $0) } }
@@ -100,7 +108,7 @@ final class ProcessTable {
         let path = n > 0 ? string(buffer) : ""
         let short = withUnsafeBytes(of: comm) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
         return Fixed(path: path, name: path.isEmpty ? short : (path as NSString).lastPathComponent,
-                     owner: responsible.map { $0(pid) }.flatMap { $0 > 0 ? $0 : nil } ?? pid)
+                     owner: responsible.map { $0(pid) }.flatMap { $0 > 0 ? $0 : nil } ?? pid, coalition: Ledger.coalition(of: pid) ?? 0)
     }
 
     private func readOthers() {
