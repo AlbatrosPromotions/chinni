@@ -486,7 +486,7 @@ public enum AgentFamily: CaseIterable, Sendable {
     }
     public var title: String {
         switch self {
-        case .worktrees: tr("Worktreeʼlar")
+        case .worktrees: tr("Loyiha nusxalari")
         case .chats: tr("Suhbatlar")
         case .scratch: tr("Vaqtinça")
         case .caches: tr("Keş")

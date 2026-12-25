@@ -42,7 +42,7 @@ import Foundation
         switch p.name {
         case "limactl", "com.docker.backend", "com.apple.Virtualization.VirtualMachine": return "Docker"
         case "WindowServer": return tr("Ekran xizmati")
-        case "kernel_task": return tr("macOS yadrosi")
+        case "kernel_task": return tr("macOS özi")
         case "launchd": return tr("macOS xizmatlari")
         default: break
         }
@@ -79,7 +79,7 @@ import Foundation
         case .battery: tr("Batareya")
         case .network: tr("Tarmoq")
         case .work: tr("Loyihalar")
-        case .awake: tr("Uxlatmayotganlar")
+        case .awake: tr("Mac uxlaşiga xalaqit")
         case .gadgets: tr("Ulangan qurilmalar")
         case .settings: tr("Sozlamalar")
         }
@@ -133,9 +133,9 @@ import Foundation
         case .heat: return who.map { tr("Sovuş uçun sekinlaşdi. Eng band qilgani: \($0).") } ?? tr("Sovuş uçun sekinlaşdi.")
         case .disk: return tr("Atigi \(Format.size(v.disk?.free ?? 0)) böş. macOSʼning öziga ham joy yetmayapti.")
         case .processor:
-            guard let who else { return tr("Hamma yadro band, şuning uçun boşqa işlar kutib turibdi.") }
+            guard let who else { return tr("Boşqa işlar navbat kutib turibdi.") }
             let load: Double = if case .look(let b) = d.step { b.cpu } else { d.culprit?.cpu ?? 0 }
-            return tr("\(who) \(max(1, v.load.cores.count)) ta yadrodan \(cores(load)) tasini band qilgan.")
+            return tr("Eng köp olgani: \(who), \(percent(load / Double(max(1, v.load.cores.count)))).")
         case .housekeeping(let c):
             return switch c {
             case .spotlight: tr("Spotlight fayllarni qidiruvga tayyorlayapti. Özi tugaydi, kutiş kifoya.")
@@ -154,20 +154,28 @@ import Foundation
         case .clean: tr("Joy böşatiş")
         case .history: tr("Kim qöşganini köriş")
         case .close(let p): tr("\(name(p))ni yopiş")
-        case .stop(let l): l.count == 1 ? tr("\(String(l[0].port))-portni töxtatiş") : tr("\(l.count) ta serverni töxtatiş")
+        case .stop(let l): l.count == 1 ? tr("Unutilgan dasturni töxtatiş") : tr("\(l.count) ta unutilgan dasturni töxtatiş")
         case .look: tr("Loyihalarni köriş")
         }
     }
 
     // MARK: Tiles and rows
 
-    static func forecast(_ f: DiskHistory.Forecast) -> String {
-        switch f {
-        case .learning: tr("böş joy")
-        case .steady: tr("böş, tölmayapti")
-        case .fills(let days, _): tr("böş, \(inDays(days))")
-        }
+    /// A tile says something about itself only when it needs a look; these are the few words for it.
+    static func alert(disk d: DiskSpace?, _ f: DiskHistory.Forecast) -> String? {
+        if case .fills(let days, _) = f, days < 31 { return days < 1 ? tr("bugun töladi") : days < 14 ? tr("\(days) kun yetadi") : tr("\(days / 7) hafta yetadi") }
+        return d?.isTight == true ? tr("joy kam") : nil
     }
+    static func alert(_ m: MemoryState) -> String? {
+        switch m.pressure { case .calm: nil; case .tight: tr("kam qoldi"); case .critical: tr("yetişmayapti") }
+    }
+    static func alert(processor v: Vitals) -> String? {
+        if v.thermal.rawValue >= ProcessInfo.ThermalState.serious.rawValue { return tr("qizigan") }
+        return v.load.total >= 0.85 ? tr("töla band") : nil
+    }
+    static func alert(_ b: BatteryState) -> String? { b.charge <= 15 && !b.isPluggedIn ? tr("tugayapti") : nil }
+    static func free(_ unit: String) -> String { tr("\(unit) böş") }
+    static func used(_ unit: String) -> String { tr("\(unit) band") }
     static func story(_ f: DiskHistory.Forecast) -> String {
         switch f {
         case .learning(let d): tr("Disk qaçon tölişini aytiş uçun yana \(max(1, d)) kun kuzatişim kerak.")
@@ -176,10 +184,7 @@ import Foundation
         }
     }
     static func pressure(_ p: MemoryState.Pressure) -> String {
-        switch p { case .calm: tr("Yetarli"); case .tight: tr("Siqilgan"); case .critical: tr("Yetişmayapti") }
-    }
-    static func pressureShort(_ p: MemoryState.Pressure) -> String {
-        switch p { case .calm: tr("band, yetarli"); case .tight: tr("band, siqilgan"); case .critical: tr("band, yetişmayapti") }
+        switch p { case .calm: tr("Yetarli"); case .tight: tr("Kam qoldi"); case .critical: tr("Yetişmayapti") }
     }
     static func processor(_ v: Vitals?) -> String {
         guard let v else { return none }
@@ -194,10 +199,13 @@ import Foundation
     static func link(_ n: NetworkState) -> String {
         switch n.link {
         case .none: tr("Ulanmagan")
-        case .wifi: ["Wi‑Fi", n.security == .open ? tr("himoyasiz") : n.securityName].compactMap(\.self).joined(separator: ", ")
+        case .wifi: ["Wi‑Fi", protectionShort(n)].compactMap(\.self).joined(separator: ", ")
         case .cable: tr("Kabel")
         case .other: tr("Ulangan")
         }
+    }
+    private static func protectionShort(_ n: NetworkState) -> String? {
+        switch n.security { case .good: tr("himoyalangan"); case .old: tr("himoyasi eski"); case .open: tr("himoyasiz"); case .unknown: nil }
     }
     static func protection(_ n: NetworkState) -> String {
         switch n.security {
@@ -214,7 +222,7 @@ import Foundation
     static func detail(_ b: Bench) -> String? {
         var out: [String] = []
         if b.sessions > 0 { out.append(tr("\(b.sessions) ta Claude")) }
-        if b.worktrees > 0 { out.append(tr("\(b.worktrees) ta worktree")) }
+        if b.worktrees > 0 { out.append(tr("\(b.worktrees) ta nusxa")) }
         // The two heaviest tools say what is going on; a shell or a helper without a name does not.
         out += b.tools.filter { ![.claude, .shell, .other].contains($0.tool) && !(b.folder == Bench.containers && $0.tool == .docker) }.prefix(2).map { name($0.tool) }
         return out.isEmpty ? nil : out.joined(separator: ", ")
@@ -229,7 +237,7 @@ import Foundation
     static func awake(_ m: BarModel) -> String {
         if let until = m.awakeUntil { return until == .distantFuture ? tr("Çinni, siz aytgunça") : tr("Çinni, \(time(until)) gaça") }
         guard let all = m.vitals?.wakers else { return none }
-        guard let first = all.first else { return tr("Heç kim") }
+        guard let first = all.first else { return tr("Yöq") }
         return all.count == 1 ? first.name : tr("\(first.name) va yana \(all.count - 1) ta")
     }
     static func holding(_ until: Date) -> String { until == .distantFuture ? tr("Mac siz aytgunça uxlamaydi.") : tr("Mac \(time(until)) gaça uxlamaydi.") }

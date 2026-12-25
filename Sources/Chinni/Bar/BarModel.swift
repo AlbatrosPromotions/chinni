@@ -89,6 +89,7 @@ final class BarModel {
         tiles = Self.arrange(Self.allTiles, by: store.tiles)
         lines = Self.arrange(Line.allCases, by: store.lines)
         hidden = Set(store.hidden)
+        lookForDeveloper()
     }
 
     /// The person's order, with anything new at the end.
@@ -102,8 +103,17 @@ final class BarModel {
     var forecast: DiskHistory.Forecast { history.forecast(total: disk?.total ?? 0) }
     var load: Double { (isWhole ? vitals?.load.total : nil) ?? glance.load }
     var forgotten: [Listener] { Diagnosis.forgotten(vitals?.listeners ?? []) }
-    var shownTiles: [Page] { tiles.filter { !hidden.contains($0.rawValue) && !($0 == .battery && vitals != nil && vitals?.battery == nil) } }
-    var shownLines: [Line] { lines.filter { !hidden.contains("line-" + $0.rawValue) && !($0 == .trash && trash == nil) } }
+    /// Projects and servers mean something only to people who code; the main app decides it the same way.
+    private(set) var isForDeveloper = true
+    private func lookForDeveloper() {
+        let now = store.showsDeveloper ?? DeveloperScanner.isUsed(in: .live)
+        if isForDeveloper != now { isForDeveloper = now }
+    }
+    /// What this Mac has at all, shown or not.
+    var knownTiles: [Page] { tiles.filter { !($0 == .battery && vitals != nil && vitals?.battery == nil) && !($0 == .work && !isForDeveloper) } }
+    var knownLines: [Line] { lines.filter { !($0 == .ports && !isForDeveloper) } }
+    var shownTiles: [Page] { knownTiles.filter { !hidden.contains($0.rawValue) } }
+    var shownLines: [Line] { knownLines.filter { !hidden.contains("line-" + $0.rawValue) && !($0 == .trash && trash == nil) } }
 
     // MARK: Looking
 
@@ -151,6 +161,7 @@ final class BarModel {
 
     func open() {
         LanguageChoice.apply()
+        lookForDeveloper()
         lookAtPlate(for: true)
         page = nil; question = nil; word = nil; cursor = nil; isWiped = false; wipes = []
         awakeUntil = stay.isHolding ? stay.until : nil
@@ -485,6 +496,8 @@ extension DiskSpace {
         get { d.stringArray(forKey: "bar.lines") ?? [] }
         nonmutating set { d.set(newValue, forKey: "bar.lines") }
     }
+    /// Set in the main app; nil leaves it to what is on this Mac.
+    var showsDeveloper: Bool? { d.object(forKey: AppModel.developerKey) as? Bool }
     var hidden: [String] {
         get { d.stringArray(forKey: "bar.hidden") ?? [] }
         nonmutating set { d.set(newValue, forKey: "bar.hidden") }

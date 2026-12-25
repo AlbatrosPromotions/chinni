@@ -198,9 +198,9 @@ public struct SmartQuery: Sendable, Equatable {
     private static let full: Set<String> = ["toldi", "tolib", "tolgan", "tolyapti", "full", "zapolnen", "zabit", "zabilsya", "zapolnilsya", "zakonchilos", "zakanchivaetsya", "tugadi", "tugayapti", "qolmadi", "qolmayapti", "yetmayapti"]
     private static let around: Set<String> = ["atrofi", "atrofida", "atrofidagi", "taxminan", "okolo", "primerno", "about", "around", "approximately", "roughly"]
     private static let topics: [(Topic, Phrase, Set<String>)] = [
-        (.worktree, "Worktree", ["worktree", "vorktri", "vorktre", "workree"]),
-        (.cache, "Keş", ["kesh", "cache", "kash", "kesha", "kesham"]),
-        (.log, "Jurnal", ["jurnal", "log", "logi", "jurnali", "logov", "jurnalov"]),
+        (.worktree, "Loyiha nusxasi", ["worktree", "vorktri", "vorktre", "workree"]),
+        (.cache, "Vaqtinça fayl", ["kesh", "vaqtincha", "vremenniy", "vremennie", "vremennix", "temporary", "cache", "kash", "kesha", "kesham"]),
+        (.log, "Iş yozuvi", ["jurnal", "log", "logi", "jurnali", "logov", "jurnalov"]),
         (.leftover, "Ilova qoldiği", ["qoldiq", "qoldigi", "ostatki", "ostatkov", "leftover", "remnant", "residue"]),
         (.junk, "Keraksiz fayllar", ["musor", "axlat", "chiqindi", "chang", "junk", "garbage", "trash", "xlam"]),
         (.app, "Ilova", ["ilova", "dastur", "programma", "programmi", "programm", "prilojenie", "prilojeniya", "prilojeniy", "app", "application", "program"]),
@@ -396,6 +396,11 @@ public struct SmartQuery: Sendable, Equatable {
 
         func pair(_ k: Int, _ a: Set<String>, _ b: Set<String>) -> Bool { exact(k, a) && exact(k + 1, b) }
         for k in t.indices where !t[k].used {
+            if pair(k, ["loyiha", "project"], ["nusxa", "nusxasi", "copy", "copie"]) || pair(k, ["kopiya", "kopii", "kopiy"], ["proekt", "proekta", "proektov"]) { add(.topic(.worktree), tr("Loyiha nusxasi"), take([k, k + 1])) }
+            if pair(k, ["ish"], ["yozuv", "yozuvi"]) || pair(k, ["rabochie", "rabochix"], ["zapisi", "zapisey"]) || pair(k, ["work"], ["record"]) { 
+                // "Eski iş yozuvlari" is what the group is called.
+                add(.topic(.log), tr("Iş yozuvi"), take(exact(k - 1, Self.old) ? [k - 1, k, k + 1] : [k, k + 1]))
+            }
             if exact(k, ["skrinshot", "skrinshoti", "skrinshotov", "skrinshoty", "screenshot", "skrin", "skrini"]) { add(.named(Self.screenshots), tr("Ekran rasmi"), take([k])) }
             if pair(k, ["ekran", "ekranning"], ["rasm", "rasmi", "surat", "surati"]) || pair(k, ["snimki", "snimok", "snimkov"], ["ekrana"]) || pair(k, ["screen"], ["shot"]) {
                 add(.named(Self.screenshots), tr("Ekran rasmi"), take([k, k + 1]))
@@ -623,7 +628,7 @@ public struct SearchIndex: Sendable {
         let types = kinds.reduce(into: Set<String>()) { $0.formUnion($1) }
         texts.removeAll { ignores($0, in: q) }
         // "ilovalar keshi" means the caches, not the apps too.
-        if topics.contains(where: { [.cache, .log, .leftover].contains($0) }) { topics.removeAll { $0 == .app } }
+        if topics.contains(where: { [.cache, .log, .leftover].contains($0) }) { topics.removeAll { $0 == .app || $0 == .file } }
 
         var found: [(hit: Hit, score: Int, guessed: Bool)] = []
         for e in entries {

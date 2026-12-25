@@ -27,18 +27,7 @@ public struct AppScanner: Sendable {
     public func scan(progress: @escaping ProgressHandler) async throws -> [InstalledApp] {
         let meter = ProgressMeter(progress)
         let fm = FileManager.default
-        var found: [(URL, String)] = []
-        for folder in workspace.applicationFolders {
-            let entries = (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-            for e in entries {
-                // One level of vendor folders, e.g. /Applications/Vendor/App.app
-                let apps = e.pathExtension == "app" ? [e]
-                    : ((try? fm.contentsOfDirectory(at: e, includingPropertiesForKeys: nil)) ?? []).filter { $0.pathExtension == "app" }
-                for a in apps {
-                    if let id = Self.bundleID(a), !id.hasPrefix("com.apple."), id != ownBundleID { found.append((a, id)) }
-                }
-            }
-        }
+        let found = Self.bundles(in: workspace).filter { !$0.1.hasPrefix("com.apple.") && $0.1 != ownBundleID }
         let ids = Set(found.map { $0.1.lowercased() })
         var index: [(URL, String)] = []
         for folder in Self.leftoverFolders(in: workspace) {
@@ -69,6 +58,21 @@ public struct AppScanner: Sendable {
             meter.note(path: url.path, bytes: result.total, items: 1)
             return result
         }.sorted { $0.total > $1.total }
+    }
+
+    /// Every app in the folders for apps, with its inner name.
+    static func bundles(in w: Workspace) -> [(URL, String)] {
+        let fm = FileManager.default
+        var found: [(URL, String)] = []
+        for folder in w.applicationFolders {
+            for e in (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] {
+                // One level of vendor folders, e.g. /Applications/Vendor/App.app
+                let apps = e.pathExtension == "app" ? [e]
+                    : ((try? fm.contentsOfDirectory(at: e, includingPropertiesForKeys: nil)) ?? []).filter { $0.pathExtension == "app" }
+                found += apps.compactMap { a in bundleID(a).map { (a, $0) } }
+            }
+        }
+        return found
     }
 
     static func bundleID(_ app: URL) -> String? {

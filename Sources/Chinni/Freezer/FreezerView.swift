@@ -133,13 +133,13 @@ private struct AgeHeader: View {
             Spacer()
             // What is in use lately is chosen one by one.
             if group.id != .recent, !free.isEmpty {
-                Button(all ? tr("Tanlovni oliş") : tr("Hammasini tanlaş")) { app.freezer.toggle(group) }.buttonStyle(.words).font(.ui(.note))
+                Button(all ? tr("Belgini oliş") : tr("Hammasini tanlaş")) { app.freezer.toggle(group) }.buttonStyle(.words).font(.ui(.note))
             }
             Text(Format.size(group.items.reduce(0) { $0 + $1.size })).font(.ui(.body, .semibold, digits: true)).frame(minWidth: 84, alignment: .trailing)
         }
         .padding(.horizontal, 20)
         .frame(height: 46)
-        .background(.heading)
+        .background { Rectangle().fill(.heading) }
     }
 }
 
@@ -162,10 +162,10 @@ private struct ProjectRow: View {
             if let ago = Format.ago(item.lastUsed) { Text(ago).font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).fixedSize().frame(minWidth: 84, alignment: .trailing) }
             VStack(alignment: .trailing, spacing: 2) {
                 Text(Format.size(item.size)).font(.ui(.body, .medium, digits: true))
-                if item.blocked == nil { Text(tr("muzda ~\(Format.size(item.frozenSize))")).font(.ui(.small, digits: true)).foregroundStyle(.soft) }
+                if item.blocked == nil { Text(tr("siqilsa, \(Format.size(item.frozenSize)) böladi")).font(.ui(.small, digits: true)).foregroundStyle(.soft) }
             }
             .lineLimit(1).fixedSize()
-            .frame(minWidth: 104, alignment: .trailing)
+            .frame(minWidth: 130, alignment: .trailing)
         }
         .padding(.horizontal, 12)
         .frame(height: 56)

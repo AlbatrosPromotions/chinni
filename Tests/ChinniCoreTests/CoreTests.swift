@@ -189,10 +189,29 @@ final class Sandbox {
         for n in ["com.a.app", "com.apple.Safari", "com.open.app"] { try s.file("Library/Caches/\(n)/d", bytes: 2_000_000) }
         try s.file("Library/Caches/tiny/d")
         let items = try await JunkScanner(s.workspace, runningApps: ["com.open.app"]).scan { _ in }
-        #expect(Set(items.map(\.name)) == ["com.a.app", "com.open.app"])
-        #expect(items.first { $0.name == "com.open.app" }?.preselected == false)
-        let removed = try await s.remover().moveToTrash(try #require(items.first { $0.name == "com.a.app" }))
+        #expect(Set(items.map(\.url.lastPathComponent)) == ["com.a.app", "com.open.app"])
+        #expect(items.first { $0.url.lastPathComponent == "com.open.app" }?.preselected == false)
+        let removed = try await s.remover().moveToTrash(try #require(items.first { $0.url.lastPathComponent == "com.a.app" }))
         #expect(s.exists(removed.trashed) && s.exists(s.workspace.library.appending(path: "Caches/com.apple.Safari/d")))
+    }
+
+    @Test func cachesCarryTheNameOfTheirApp() {
+        let names = AppNames(installed: ["uz.sinov.eskiz": "Eskiz", "com.foo.app": "Foo"])
+        for (folder, name) in ["uz.sinov.eskiz": "Eskiz", "com.foo.app.updater": "Foo: updater", "com.tinyspeck.slackmacgap": "Slack", "com.tinyspeck.slackmacgap.ShipIt": "Slack",
+                               "com.figma.Desktop": "Figma", "com.spotify.client": "Spotify", "org.mozilla.firefox": "Firefox", "com.google.Chrome": "Google Chrome"] {
+            #expect(names.name(for: folder) == name)
+        }
+        // These already say it themselves.
+        for folder in ["Google", "OldApp", "data.v2", "Adobe Premiere 24.1"] { #expect(names.name(for: folder) == nil) }
+    }
+
+    @Test func developerSectionsNeedASign() throws {
+        let s = try Sandbox()
+        try s.file("Documents/hisobot.docx")
+        try s.file("Library/Caches/com.spotify.client/d")
+        #expect(!DeveloperScanner.isUsed(in: s.workspace))
+        try s.file(".claude/settings.json")
+        #expect(DeveloperScanner.isUsed(in: s.workspace))
     }
 
     @Test func largeFilesLeaveLibrariesAndHiddenFoldersAlone() async throws {

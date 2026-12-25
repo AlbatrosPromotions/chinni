@@ -38,18 +38,18 @@ import Testing
     }
 
     @Test func plurals() {
-        func say(_ n: Int, _ l: Language) -> String { ("\(n) ta fayl, özingiz tanlaysiz" as Phrase).text(in: l) }
-        #expect([1, 2, 5, 11, 12, 21, 24, 111].map { say($0, .ru).prefix { $0 != "," } } ==
-                ["1 файл", "2 файла", "5 файлов", "11 файлов", "12 файлов", "21 файл", "24 файла", "111 файлов"])
-        #expect([1, 2, 21].map { say($0, .en).prefix { $0 != "," } } == ["1 file", "2 files", "21 files"])
-        #expect(say(3, .uz) == "3 ta fayl, özingiz tanlaysiz")
+        func say(_ n: Int, _ l: Language) -> String { ("\(n) ta ilova" as Phrase).text(in: l) }
+        #expect([1, 2, 5, 11, 12, 21, 24, 111].map { say($0, .ru) } ==
+                ["1 приложение", "2 приложения", "5 приложений", "11 приложений", "12 приложений", "21 приложение", "24 приложения", "111 приложений"])
+        #expect([1, 2, 21].map { say($0, .en) } == ["1 app", "2 apps", "21 apps"])
+        #expect(say(3, .uz) == "3 ta ilova")
         #expect(("\(1.5) oydan beri tegilmagan" as Phrase).text(in: .ru) == "Не трогали 1,5 месяца")
     }
 
     @Test func namesAreNeverTranslated() {
         #expect(Phrase.plain("Ilovalar").text(in: .ru) == "Ilovalar")
         #expect(("Ilovalar" as Phrase).text(in: .ru) == "Приложения")
-        #expect(("Tekşiruvdan keyin özgargan: \("Jurnal" as Phrase)" as Phrase).text(in: .en) == "Changed since the scan: Log")
+        #expect(("Tekşiruvdan keyin özgargan: \("Iş yozuvi" as Phrase)" as Phrase).text(in: .en) == "Changed since the scan: Activity record")
     }
 
     @Test func followsTheMac() {

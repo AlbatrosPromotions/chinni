@@ -2,7 +2,7 @@
 
 macOS uchun tozalash ilovasi (SwiftUI, Swift 6, SwiftPM, macOS 15+). Interfeys oʻzbekcha, 2026-yil oktabrda qabul qilingan yangi alifboda: Ö Ğ Ş Ç, tutuq belgisi `ʼ`, "ng" oʻzgarmaydi. Fayl nomi, yoʻl, buyruq va `branch` kabi atamalar oʻz holicha. Ruscha va inglizcha tarjimasi bor: yangi matn `tr("…")` ichida va `Translations.swift` da uch tilda.
 Ekranda nomi "Çinni", fayl, bundle id va repo nomi `Chinni`.
-Tanishlarga tekin tarqatiladi. Nomi "chinnidek toza" iborasidan; har boʻlimning oʻz lagani va rangi bor.
+Tanishlarga tekin tarqatiladi. Nomi "chinnidek toza" iborasidan; har boʻlimning oʻz lagani bor, rangi bitta: chinni moviysi (faqat Macʼning oʻz lagani rangli).
 
 ## Buyruqlar
 - Test: `swift test` (faqat vaqtinchalik papkada ishlaydi)
@@ -16,9 +16,11 @@ Tanishlarga tekin tarqatiladi. Nomi "chinnidek toza" iborasidan; har boʻlimning
 - Har bir oʻchirish `Remover` → `SafetyGuard` orqali oʻtadi. Uni chetlab oʻtadigan yoʻl qoʻshma.
 - Shubha boʻlsa `.review`: element oldindan belgilanmaydi. `.safe` faqat qayta tiklanadigan yoki serverda bor narsa uchun.
 - Avval Savat, keyin alohida tasdiq bilan faqat Chinni koʻchirgan narsalar oʻchiriladi.
+- Kundalik boʻlimlarda "keş", "jurnal", "worktree" yozilmaydi: "vaqtinça fayl", "iş yozuvi", "loyiha nusxasi". Dasturçi boʻlimlarida keş mumkin.
 
 ## Xarita
 - `Sources/ChinniCore`: skanerlar, git, xavfsizlik, oʻchirish (UI yoʻq)
+- `Sources/Chinni/AppModel.swift`: `Section` (ekranlar), yon menyu qatorlari, "Dasturçilar uçun" qaçon çiqişi
 - `Sources/Chinni`: oynalar, `PlateShader` (Metal, ishga tushganda yigʻiladi), `PlateRenderer` (animatsiya)
 - `Sources/Chinni/Fonts.swift`: yozuv oʻlchamlari va kulranglar. Matnga `.font(.ui(.body))`, sarlavha va katta raqamga `.display(.large)` (`.font` ichida emas), kulrang matnga `.soft` (`.secondary` emas), bosiladigan soʻzga `.buttonStyle(.words)`; `.system` faqat SF Symbol uchun
 - `Sources/ChinniCore/Language.swift`, `Translations.swift`: tillar. `Sources/Chinni/LanguageChoice.swift`: qaysi tilda ochilishi

@@ -18,7 +18,7 @@ enum SearchPhrases {
         }
         func junk(_ path: String, _ isLog: Bool, _ size: Double, _ days: Double) -> CleanItem {
             let url = home.appending(path: path)
-            return CleanItem(url: url, kind: .junk, name: url.lastPathComponent, group: isLog ? "Jurnallar" : "Ilovalar keşi", note: "Ilova uni özi qayta yaratadi",
+            return CleanItem(url: url, kind: .junk, name: url.lastPathComponent, group: isLog ? "Eski iş yozuvlari" : "Ilovalarning vaqtinça fayllari", note: "Ilova uni özi qayta yaratadi",
                              size: Int64(size * 1_000_000), lastUsed: .now.addingTimeInterval(-days * 86_400), verdict: .safe)
         }
         return [

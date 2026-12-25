@@ -226,6 +226,6 @@ final class MapModel {
             else if p.hasPrefix("\(h)/\(Workspace.freezerName)/") { .freezer }
             else if isOwn, !p.contains("/."), !p.hasPrefix(h + "/Library/"), p.hasPrefix(h + "/") { .large }
             else { nil }
-        return match.flatMap { Section.shown.contains($0) ? $0 : nil }
+        return match
     }
 }

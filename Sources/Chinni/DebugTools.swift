@@ -366,7 +366,7 @@ import SwiftUI
             }
             await model.readRest(for: .assistant)
             section.phase = .intro
-            for part in AppModel.parts {
+            for part in model.parts {
                 var apps = model[part].apps
                 for n in apps.indices { apps[n].app = grown(apps[n].app); apps[n].leftovers = apps[n].leftovers.map(grown) }
                 model[part].show(model[part].items.map(grown), apps: apps)

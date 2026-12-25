@@ -132,7 +132,7 @@ final class SearchModel {
     nonisolated private static func title(_ item: CleanItem) -> Phrase {
         switch item.kind {
         case .largeFile where item.size < LargeFileScanner.minimum: "Fayllar"
-        case .worktree, .buildCache: "Worktreeʼlar"
+        case .worktree, .buildCache: "Loyiha nusxalari"
         case .agent, .pieces: "AI agentlar"
         case .junk: "Keraksiz fayllar"
         case .developer, .simulator, .tool: "Dasturçi axlati"
@@ -222,7 +222,8 @@ private struct SearchField: View {
 private struct SearchHints: View {
     let focus: () -> Void
     @Environment(AppModel.self) private var app
-    private static let examples: [Phrase] = ["1 GB dan katta eski videolar", "bir oydan beri oçilmagan worktreeʼlar", "eng katta 10 ta fayl", "yarim yildan beri işlatilmagan ilovalar", "nimani öçirsam böladi"]
+    private static let forDevelopers: Phrase = "bir oydan beri oçilmagan loyiha nusxalari"
+    private static let examples: [Phrase] = ["1 GB dan katta eski videolar", forDevelopers, "eng katta 10 ta fayl", "yarim yildan beri işlatilmagan ilovalar", "nimani öçirsam böladi"]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -230,7 +231,7 @@ private struct SearchHints: View {
                 .font(.ui(.strong)).lineSpacing(4).foregroundStyle(.soft)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 18)
-            ForEach(Self.examples, id: \.self) { example in
+            ForEach(Self.examples.filter { app.showsDeveloper || $0 != Self.forDevelopers }, id: \.self) { example in
                 Example(text: example.text) { app.ask(example.text); focus() }
             }
             Text(tr("Yozganingiz va fayl nomlari şu Macʼdan taşqariga çiqmaydi."))

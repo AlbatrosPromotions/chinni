@@ -276,7 +276,7 @@ extension Watch {
         return tr("Kuniga örtaça \(Format.size(perDay)) qöşilyapti. Oxirgi haftada eng köpi: \(HistoryText.name(who.owner)), \(Format.size(who.net)).")
     }
 
-    nonisolated static func title(_ pile: PileWatch.Pile) -> String { tr("Worktreeʼlar \(Format.size(pile.bytes)) joy egallab turibdi") }
+    nonisolated static func title(_ pile: PileWatch.Pile) -> String { tr("Loyiha nusxalari \(Format.size(pile.bytes)) joy egallab turibdi") }
     nonisolated static func text(_ pile: PileWatch.Pile, disk: DiskSpace) -> String {
         let left = tr("Diskda \(Format.size(disk.free)) böş joy qoldi.")
         if pile.safe >= pile.bytes / 100 * 99 { return tr("\(left) Hammasini bexatar tozalaş mumkin.") }
@@ -294,7 +294,7 @@ struct WatchSwitch: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Toggle(isOn: Binding(get: { watch.isOn }, set: { watch.set($0) })) {
-                Text(tr("Worktreeʼlar yiğilsa, ogohlantirsin")).font(.ui(.body, .medium)).padding(.trailing, 4)
+                Text(tr("Loyiha nusxalari yiğilsa, ogohlantirsin")).font(.ui(.body, .medium)).padding(.trailing, 4)
             }
             .toggleStyle(.switch)
             .controlSize(.small)

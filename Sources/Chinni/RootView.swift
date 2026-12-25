@@ -65,15 +65,15 @@ struct Sidebar: View {
             .padding(.leading, 12)
             .padding(.trailing, 6)
             .padding(.bottom, 16)
-            ForEach(Section.shown) { section in
-                SidebarRow(section: section, isCurrent: model.current == section, size: size(of: section), height: row, marker: marker) {
-                    withAnimation(.spring(duration: 0.4, bounce: 0.12)) {
-                        // A second click on "Umumiy" leads back from the plate.
-                        if section == .home { model.isPlateOpen = false }
-                        model.current = section
-                    }
+            ForEach(model.rows) { section in
+                if section == Section.forDevelopers.first {
+                    Text(tr("Dasturçilar uçun")).font(.ui(.small, .medium)).foregroundStyle(.soft)
+                        .padding(.leading, 12).padding(.top, 16).padding(.bottom, 4)
+                        .accessibilityAddTraits(.isHeader)
                 }
-                .padding(.bottom, section.endsBlock ? 8 : 0)
+                SidebarRow(section: section, isCurrent: model.current.row == section, size: size(of: section), height: row, marker: marker) {
+                    withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.open(row: section) }
+                }
             }
             Spacer(minLength: 12)
             // One note at a time: the smallest window has no room for both.
@@ -95,12 +95,12 @@ struct Sidebar: View {
     /// All rows are equally high. In the smallest window they move closer together, where a note takes room too.
     private var row: CGFloat {
         let hasNote = updates.isWaiting || model.asksForAccess && !noteIsHidden
-        return min(34, max(26, ((height - (hasNote ? 300 : 184)) / CGFloat(Section.shown.count)).rounded(.down) - 2))
+        return min(34, max(26, ((height - (hasNote ? 324 : 208)) / CGFloat(model.rows.count)).rounded(.down) - 2))
     }
 
     private func size(of section: Section) -> Int64? {
         let m = model[section]
-        return ![.home, .search, .assistant, .history].contains(section) && !m.items.isEmpty ? m.found : nil
+        return ![.home, .search].contains(section) && !m.items.isEmpty ? m.found : nil
     }
 }
 
@@ -153,13 +153,13 @@ struct SidebarRow: View {
                     .font(.system(size: 13, weight: .medium))
                     .frame(width: 20)
                     .foregroundStyle(isCurrent ? AnyShapeStyle(Palette.mark(scheme)) : AnyShapeStyle(.soft))
-                Text(section.title)
+                Text(section.rowTitle)
                     .font(.ui(.body, isCurrent ? .semibold : .regular))
                     .lineLimit(1)
                     .minimumScaleFactor(0.88)
                 Spacer(minLength: 4)
-                if section == .search || section == .assistant {
-                    Text(section == .search ? "⌘F" : "⌘K").font(.ui(.small)).foregroundStyle(.faint).accessibilityHidden(true)
+                if section == .search {
+                    Text("⌘F").font(.ui(.small)).foregroundStyle(.faint).accessibilityHidden(true)
                 }
                 if let size {
                     Text(Format.size(size))

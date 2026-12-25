@@ -42,7 +42,7 @@ public struct WorktreeScanner: Sendable {
                 rows += caches.sorted { $0.1 > $1.1 }.map { folder, size in
                     CleanItem(url: folder, kind: .buildCache(worktree: url),
                               name: String(folder.path.dropFirst(url.path.count + 1)), group: .plain(repo.lastPathComponent),
-                              note: "Qayta yiğiladi, worktree joyida qoladi", size: size, lastUsed: state.lastActivity,
+                              note: "Qayta yiğiladi, nusxa joyida qoladi", size: size, lastUsed: state.lastActivity,
                               verdict: .safe, preselected: mayPreselect)
                 }
             }

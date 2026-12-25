@@ -29,7 +29,7 @@ import Testing
             large("Movies/sayohat-2024.mov", 3 * gb, 400), large("Movies/toʻy.mp4", 2 * gb, 20), large("Downloads/dars.mkv", 300 * mb, 300),
             large("Downloads/Xcode_18.xip", 4 * gb, 90), large("Downloads/eski-loyiha.zip", 700 * mb, 500), large("Desktop/hisobot.pdf", 120 * mb, 2),
             tree("savat-sahifasi", 900 * mb, 45, .safe), tree("tolov-xatosi", 400 * mb, 5, .review),
-            junk("Library/Caches/com.spotify.client", "Ilovalar keşi", 1200 * mb), junk("Library/Caches/Homebrew", "Ilovalar keşi", 300 * mb), junk("Library/Logs/OldApp", "Jurnallar", 6 * mb),
+            junk("Library/Caches/com.spotify.client", "Ilovalarning vaqtinça fayllari", 1200 * mb), junk("Library/Caches/Homebrew", "Ilovalarning vaqtinça fayllari", 300 * mb), junk("Library/Logs/OldApp", "Eski iş yozuvlari", 6 * mb),
         ], apps: [app("Telegram", "ru.keepcoder.Telegram", 250 * mb, 1), app("Eskiz", "uz.sinov.eskiz", 1500 * mb, 220)], home: home)
     }()
 
@@ -51,6 +51,12 @@ import Testing
         ("bir oydan beri ochilmagan worktree'lar", ["savat-sahifasi"]),
         ("Bir oydan beri oçilmagan worktreeʼlar", ["savat-sahifasi"]),
         ("бир ойдан бери очилмаган worktree", ["savat-sahifasi"]),
+        ("bir oydan beri oçilmagan loyiha nusxalari", ["savat-sahifasi"]),
+        ("копии проектов", ["savat-sahifasi", "tolov-xatosi"]),
+        ("копии проектов, не открытые месяц", ["savat-sahifasi"]),
+        ("project copies not opened for a month", ["savat-sahifasi"]),
+        ("vaqtinça fayllar", ["com.spotify.client", "Homebrew", "uz.sinov.eskiz", "ru.keepcoder.Telegram"]),
+        ("eski iş yozuvlari", ["OldApp"]),
         ("oxirgi 7 kunda ochilgan worktree", ["tolov-xatosi"]),
         ("yarim yildan beri ishlatilmagan ilovalar", ["Eskiz"]),
         ("1 yildan eski fayllar", ["sayohat-2024.mov", "eski-loyiha.zip"]),

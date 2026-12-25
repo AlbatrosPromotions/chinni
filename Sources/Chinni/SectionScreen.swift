@@ -31,8 +31,44 @@ struct SectionScreen: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .top) { if model.section.pair.count > 1 { PairSwitch(section: model.section).padding(.top, 12) } }
         .animation(.easeInOut(duration: 0.4), value: model.phase)
         .animation(.easeInOut(duration: 0.4), value: app.isPlateOpen)
+    }
+}
+
+/// The two screens of one row of the sidebar.
+private struct PairSwitch: View {
+    let section: Section
+    @Environment(AppModel.self) private var app
+    @Environment(\.colorScheme) private var scheme
+    @State private var pointed: Section?
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(section.pair) { one in
+                let isOn = one == section
+                Button { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { app.current = one } } label: {
+                    Text(one.title)
+                        .font(.ui(.note, isOn ? .semibold : .medium))
+                        .foregroundStyle(isOn || pointed == one ? AnyShapeStyle(.primary) : AnyShapeStyle(.soft))
+                        .padding(.horizontal, 14)
+                        .frame(height: 24)
+                        .background {
+                            if isOn {
+                                Capsule().fill(scheme == .dark ? .white.opacity(0.14) : .white)
+                                    .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.12), radius: 2, y: 1)
+                            }
+                        }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .onHover { pointed = $0 ? one : pointed == one ? nil : pointed }
+                .accessibilityAddTraits(isOn ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .background(.primary.opacity(scheme == .dark ? 0.08 : 0.06), in: Capsule())
     }
 }
 
