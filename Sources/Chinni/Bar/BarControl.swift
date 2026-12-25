@@ -129,7 +129,9 @@ import ServiceManagement
             // Unreadable without Full Disk Access; an unknown size is not zero.
             guard (try? FileManager.default.contentsOfDirectory(at: bin, includingPropertiesForKeys: nil)) != nil,
                   let size = try? TreeWalker.measure(bin).size else { exit(1) }
-            print(size)
+            // And how much of it this app moved there itself.
+            let ours = TrashLedger.load(TrashLedger.file(in: .live, id: mainID)).reduce(0) { $0 + $1.item.size }
+            print(size, ours)
             exit(0)
         }
         if a.contains(DiaryWork.argument) { DiaryWork.keepAndQuit() }
@@ -180,7 +182,10 @@ import ServiceManagement
 
     nonisolated static func setLogin(_ on: Bool) async -> Bool { await ask(["--bar-login", on ? "on" : "off"]) != nil }
     /// Full Disk Access belongs to the main app, so it does the counting. nil without that access.
-    nonisolated static func trashSize() async -> Int64? { await ask(["--trash-size"]).flatMap { Int64($0.trimmingCharacters(in: .whitespacesAndNewlines)) } }
+    nonisolated static func trashSize() async -> (all: Int64, ours: Int64)? {
+        let sizes = await ask(["--trash-size"])?.split(whereSeparator: \.isWhitespace).compactMap { Int64($0) } ?? []
+        return sizes.first.map { ($0, sizes.count > 1 ? sizes[1] : 0) }
+    }
 
     /// Today's page of the disk's diary. Quiet work of some minutes.
     nonisolated static func keepDiary() async { _ = await ask([DiaryWork.argument], limit: 960) }

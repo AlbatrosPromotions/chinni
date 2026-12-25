@@ -85,10 +85,11 @@ struct BarHome: View {
                    deed: idle.isEmpty ? nil : Deed(tr("Töxtatiş…")) { model.ask(stop: idle, id: "forgotten") }) { model.go(.work, from: "line-ports") }
         case .gadgets:
             let disk = model.slow?.gadgets.first { $0.volume != nil }
-            BarRow(line: l, value: BarText.gadgets(model.slow?.gadgets),
-                   deed: disk.map { d in Deed(tr("Diskni uziş")) { model.eject(d) } }) { model.go(.gadgets, from: "line-gadgets") }
+            let isLeaving = !model.leaving.isEmpty
+            BarRow(line: l, value: isLeaving ? tr("Uzilmoqda") : BarText.gadgets(model.slow?.gadgets),
+                   deed: isLeaving ? nil : disk.map { d in Deed(tr("Diskni uziş")) { model.eject(d) } }) { model.go(.gadgets, from: "line-gadgets") }
         case .trash:
-            BarRow(line: l, value: model.trash.map { $0 > 0 ? Format.size($0) : tr("Böş") } ?? BarText.none, deed: nil) { BarControl.openTrash() }
+            BarRow(line: l, value: model.trash.map { $0 > 0 ? Format.size($0) : tr("Böş") } ?? BarText.none, deed: BarText.erase(model), shows: true) { BarControl.openTrash() }
         }
     }
 
@@ -132,6 +133,7 @@ private struct BarHeadline: View {
                     heading(title(d, freeze))
                     Said(word: word).padding(.top, 7)
                     if let step = word.step, let label = BarText.step(step) { SmallButton(title: label, isStrong: true) { model.take(step) }.padding(.top, 12) }
+                    if let q = word.harsher { SmallButton(title: BarText.brief(q)) { model.ask(q) }.padding(.top, 12) }
                 }
                 .transition(.opacity.combined(with: .offset(y: -6)))
             } else if let pin = model.pin {
@@ -165,7 +167,7 @@ private struct BarHeadline: View {
         .animation(.snappy(duration: 0.28), value: model.word)
     }
 
-    private func title(_ d: Diagnosis?, _ freeze: Freeze?) -> String { freeze.map { BarText.froze($0.length) } ?? BarText.title(d) }
+    private func title(_ d: Diagnosis?, _ freeze: Freeze?) -> String { freeze.map { BarText.froze($0.length) } ?? BarText.title(d, model.vitals?.memory) }
     private func heading(_ text: String) -> some View {
         Text(text).display(.medium).contentTransition(.opacity).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
     }
@@ -231,6 +233,8 @@ private struct BarRow: View {
     var isWarning = false
     /// For the space bar and the menu. On the page behind the row it is a word like any other.
     let deed: Deed?
+    /// There is no page behind this row, so its word stands here.
+    var shows = false
     let action: () -> Void
     @Environment(BarModel.self) private var model
     @State private var hovering = false
@@ -243,6 +247,7 @@ private struct BarRow: View {
                 Text(BarText.title(line)).lineLimit(1).layoutPriority(1)
                 Spacer(minLength: 10)
                 Text(value).font(.ui(.body, digits: true)).foregroundStyle(isWarning ? AnyShapeStyle(Warn()) : AnyShapeStyle(.soft)).lineLimit(1).truncationMode(.middle).contentTransition(.numericText())
+                if shows, let deed { DeedWord(deed: deed).hidden() }
                 Chevron(isLit: hovering)
             }
             .font(.ui(.body))
@@ -251,6 +256,7 @@ private struct BarRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(CellStyle())
+        .overlay(alignment: .trailing) { if shows, let deed { DeedWord(deed: deed).padding(.trailing, BarFrame.gutter + 17) } }
         .spot(id, hovering: hovering, isCell: true, open: action, deed: deed?.act)
         .pointed($hovering)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("panel")) } action: { model.frames[id] = $0 }

@@ -469,6 +469,7 @@ final class AppModel {
     @ObservationIgnored private var ledger: [Removed] = []
     /// Those of them surely still there: they take up room until erased, and "Umumiy" says so.
     private(set) var waiting: [Removed] = []
+    var asksWaiting = false
     var waitingSize: Int64 { waiting.reduce(0) { $0 + $1.item.size } }
 
     /// Written down at once: the app may be closed with a result page open.
@@ -765,6 +766,7 @@ final class AppModel {
         guard url.scheme == BarControl.scheme else { return }
         if url.host() == "plate" { showPlate(); return }
         if url.host() == "history" { showHistory(); return }
+        if url.host() == "trash" { showWaiting(); return }
         let section: Section? = switch url.host() { case "check": .home; case "map": .map; default: nil }
         guard let section else { return }
         current = section
@@ -782,6 +784,13 @@ final class AppModel {
     func showHistory() {
         current = .history
         if history.isEmpty, self[.history].phase == .intro { scan(.history) } else { refreshHistory() }
+    }
+
+    /// From the menu bar: the question about what lies in the Trash, on the page that has it.
+    func showWaiting() {
+        current = .home
+        isPlateOpen = false
+        asksWaiting = !waiting.isEmpty && [.intro, .results].contains(self[.home].phase)
     }
 
     /// Only when nothing is under way in "Umumiy".

@@ -1,6 +1,11 @@
 # Tarix
 
 ## Keyingi versiya
+- Panel: soʻralganda yopilmagan dastur yonida "Majburan yopish…" chiqadi va saqlanmagan ish yoʻqolishi aytiladi. Bazaga taklif qilinmaydi.
+- Panel: internet tezligini oʻlchashda qancha qolgani koʻrinadi, "Toʻxtatish" bor (kartaning oʻzida ham).
+- Panel: Savat qatorida Chinni koʻchirgan hajm va "boʻshatish…" turadi, u ilovadagi tasdiq savolini ochadi.
+- Panel: disk uzilayotganda "Uzilmoqda" yoziladi va panel ishlab turadi. Uzilmasa, faylni qaysi ilova ushlab turgani aytiladi.
+- Panel: xotira holatiga hamma joyda bitta soʻz.
 - Tekshiruvni toʻxtatsangiz yoki boʻlimni tozalab tugatsangiz, boshlangʻich sahifaga qaytarmaydi: oldingi natijalar joyida qoladi, "Umumiy" qaysi boʻlim hali koʻrilmaganini aytadi.
 - Tekshiruv ketayotgani yon menyuda aylanma belgi bilan koʻrinadi, boʻlimning oʻzida "Tekshirilmoqda" turadi. "Umumiy" tekshirayotganda tayyor boʻlgan boʻlim darhol ochiladi, eng sekinini kutmaydi.
 - Ilovani yopib ochsangiz, oxirgi natijalar joyida turadi (uch kungacha) va qachon tekshirilgani yoziladi. "Umumiy" lagan bilan ochiladi, "Oxirgi natijani koʻrish" shu yerda.

@@ -427,9 +427,9 @@ struct TrashWaiting: View {
     var isNarrow = false
     @Environment(AppModel.self) private var app
     @Environment(\.colorScheme) private var scheme
-    @State private var asking = false
 
     var body: some View {
+        @Bindable var app = app
         if !app.waiting.isEmpty {
             let size = Format.size(app.waitingSize)
             let layout = isNarrow ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5)) : AnyLayout(HStackLayout(spacing: 12))
@@ -437,10 +437,10 @@ struct TrashWaiting: View {
                 Image(systemName: "trash").font(.system(size: 13, weight: .medium)).foregroundStyle(Palette.mark(scheme)).accessibilityHidden(true)
                 layout {
                     Text(tr("\(size) Savatda turibdi, joyi hali böşamagan")).font(.ui(.body)).fixedSize(horizontal: false, vertical: true)
-                    Button(tr("Savatdan öçiriş…")) { asking = true }.buttonStyle(.words).font(.ui(.body, .medium))
+                    Button(tr("Savatdan öçiriş…")) { app.asksWaiting = true }.buttonStyle(.words).font(.ui(.body, .medium))
                 }
             }
-            .confirmationDialog(tr("\(size) butunlay öçirilsinmi?"), isPresented: $asking) {
+            .confirmationDialog(tr("\(size) butunlay öçirilsinmi?"), isPresented: $app.asksWaiting) {
                 Button(tr("Butunlay öçiriş"), role: .destructive) { app.eraseWaiting() }
                 Button(tr("Bekor qiliş"), role: .cancel) {}
             } message: {

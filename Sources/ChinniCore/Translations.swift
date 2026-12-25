@@ -1449,6 +1449,10 @@ All is well
 
 Xotira yetişmayapti
 Не хватает памяти
+Not enough memory
+
+Xotira kam qoldi
+Памяти мало
 Running low on memory
 
 Mac qizib ketgan
@@ -1657,7 +1661,7 @@ Running low
 
 Yetişmayapti
 Не хватает
-Low
+Not enough
 
 %@ band
 %1 занято
@@ -1778,6 +1782,50 @@ The Mac stays awake until %1.
 %@ ta, %@ tasi bekor
 %1, без дела: %2
 %1, %2 idle
+
+%@ majburan yopilsinmi? Saqlanmagan iş yöqoladi.
+Закрыть %1 принудительно? Несохранённая работа пропадёт.
+Force %1 to quit? Unsaved work will be lost.
+
+Majburan töxtatiş…
+Остановить принудительно…
+Force stop…
+
+Majburan yopiş…
+Закрыть принудительно…
+Force quit…
+
+Ha, majburan yopilsin
+Да, закрыть
+Yes, force quit
+
+%@ majburan ham yopilmadi. Macʼni qayta yoqiş yordam beradi.
+%1 не закрылось даже принудительно. Поможет перезагрузка.
+Even forced, %1 did not quit. Restarting the Mac will help.
+
+Majburan töxtatilsinmi? Tugamagan işi yöqoladi.
+Остановить принудительно? Незаконченная работа пропадёт.
+Force it to stop? Unfinished work will be lost.
+
+Ha, majburan töxtatilsin
+Да, остановить
+Yes, force it
+
+Töxtatilyapti
+Останавливаю
+Stopping
+
+%@ böşatiş…
+Освободить %1…
+Free up %1…
+
+Uzilmoqda
+Отключается
+Ejecting
+
+%@ band. Undagi faylni %@ oçib turibdi.
+%1 занят. Файл на нём открыт в %2.
+%1 is in use. %2 has a file open on it.
 
 %@ yopilsinmi? Saqlanmagan iş bölsa, ilova özi söraydi.
 Закрыть %1? Если что‑то не сохранено, приложение спросит само.
@@ -2203,9 +2251,21 @@ Measure internet speed
 Займёт около 20 секунд и несколько сотен МБ трафика.
 Takes about 20 seconds and a few hundred MB of data.
 
-Internet tezligini ölçayapman.
-Измеряю скорость интернета.
-Measuring internet speed.
+Tezlik ölçanmoqda, yana %@ soniya
+Измеряю скорость, ещё %1 сек.
+Measuring speed, %1 seconds left
+
+Tezlik ölçanmoqda, natija hisoblanyapti
+Измеряю скорость, считаю результат
+Measuring speed, almost done
+
+Bir neça yuz MB yuklaydi
+Тратит несколько сотен МБ
+Uses a few hundred MB
+
+tezlik ölçanmoqda
+измеряю скорость
+measuring speed
 
 yuklab oliş
 загрузка

@@ -14,11 +14,17 @@ final class BarModel {
 
     /// Something is about to be stopped, and waits for a yes.
     struct Question: Equatable {
-        enum Work: Equatable { case quit(Program), end([Running.ID], memory: Int64), sleep }
+        enum Work: Equatable { case quit(Program), end([Running.ID], memory: Int64), force(Program), kill([Running.ID], memory: Int64), sleep }
         var id: String, text: String, yes: String, work: Work
     }
     /// One line about what has just been done.
-    struct Word: Equatable { var text: String, isDone = true, step: Diagnosis.Step? }
+    struct Word: Equatable {
+        /// Still at it, done, or did not work.
+        enum Sign { case busy, done, trouble }
+        var text: String, sign = Sign.done, step: Diagnosis.Step?
+        /// Asked only if the person wants to go further: what was asked politely did not close.
+        var harsher: Question?
+    }
     /// How far back a chart goes, in seconds.
     enum Stretch: Double, CaseIterable { case minutes = 300, hour = 3600 }
     enum Speed: Equatable { case unknown, measuring(since: Date), known(SpeedTest), failed }
@@ -44,7 +50,11 @@ final class BarModel {
     /// Who added most to the disk in the last week.
     private(set) var growers: [DiskSum] = []
     private(set) var trash: Int64?
+    /// How much of it Chinni itself moved there. Only that can be erased from here.
+    private(set) var waiting: Int64 = 0
     private(set) var speed = Speed.unknown
+    /// Disks being let go right now.
+    private(set) var leaving: Set<String> = []
     private(set) var awakeUntil: Date?
     /// Set when the first full look of an opening has come in.
     private(set) var isWhole = false
@@ -85,6 +95,7 @@ final class BarModel {
     @ObservationIgnored private var beating: Task<Void, Never>?
     @ObservationIgnored private var resting: Task<Void, Never>?
     @ObservationIgnored private var fading: Task<Void, Never>?
+    @ObservationIgnored private var measuring: Task<Void, Never>?
     @ObservationIgnored private var notedAt = Date.distantPast
     @ObservationIgnored private var slowAt = Date.distantPast
     @ObservationIgnored private var closedAt = Date.distantPast
@@ -221,7 +232,10 @@ final class BarModel {
         if -slowAt.timeIntervalSinceNow > 60 {
             slowAt = .now
             Task { [weak self, monitor] in self?.slow = await monitor.slow() }
-            Task { [weak self] in self?.trash = await BarControl.trashSize() }
+            Task { [weak self] in
+                let bin = await BarControl.trashSize()
+                self?.trash = bin?.all; self?.waiting = bin?.ours ?? 0
+            }
             Task { [weak self] in
                 self?.growers = await Task.detached(priority: .utility) { FillWatch.growers(DiaryWork.keeper(in: .live).load()) }.value
             }
@@ -304,6 +318,11 @@ final class BarModel {
         vitals = v
         self.isWhole = isWhole
         guard isWhole else { return }
+        // Asked about unsaved work, the person has answered there and the app is gone after all.
+        if let q = word?.harsher, case .force(let p) = q.work, !isOpen(p) {
+            if question == q { question = nil; cursor = nil }
+            say(BarText.freed(p.memory))
+        }
         if let until = awakeUntil, until < .now { awakeUntil = nil }
         changed?()
     }
@@ -313,7 +332,7 @@ final class BarModel {
         isPretending = true
         self.history = history; self.growers = growers
         show(v, isWhole: true)
-        self.slow = slow; self.trash = trash
+        self.slow = slow; self.trash = trash; waiting = trash / 14
         madeUp = (seconds, moment)
         now = .now
         beat()
@@ -323,10 +342,11 @@ final class BarModel {
         guard var v = vitals else { return }
         var freed: Int64 = 0
         switch work {
-        case .quit(let p):
+        case .quit(let p) where ProcessInfo.processInfo.environment["CHINNI_BAR_STUCK"] != nil: stuck(p); return
+        case .quit(let p), .force(let p):
             freed = p.memory
             v.programs.removeAll { $0.id == p.id }
-        case .end(let ids, let memory):
+        case .end(let ids, let memory), .kill(let ids, let memory):
             freed = memory
             v.listeners.removeAll { ids.contains($0.process) }
         case .sleep: return
@@ -386,10 +406,17 @@ final class BarModel {
         }
     }
 
+    /// The word under it stays until this is answered.
+    func ask(_ harsher: Question) {
+        fading?.cancel()
+        question = harsher
+    }
+
     func answer(_ yes: Bool) {
         guard let q = question else { return }
         question = nil
         cursor = nil
+        if q == word?.harsher { word = nil }
         guard yes else { return }
         #if DEBUG
         if isPretending { pretend(toDo: q.work); return }
@@ -398,6 +425,8 @@ final class BarModel {
             switch q.work {
             case .quit(let p): await quit(p)
             case .end(let ids, let memory): await end(ids, memory)
+            case .force(let p): await force(p)
+            case .kill(let ids, let memory): await force(ids, memory)
             case .sleep: await Task.detached { StayAwake.sleepNow() }.value
             }
         }
@@ -405,11 +434,11 @@ final class BarModel {
 
     // MARK: Doing
 
-    func say(_ text: String, isDone: Bool = true, step: Diagnosis.Step? = nil) {
-        word = Word(text: text, isDone: isDone, step: step)
+    func say(_ text: String, _ sign: Word.Sign = .done, step: Diagnosis.Step? = nil, harsher: Question? = nil) {
+        word = Word(text: text, sign: sign, step: step, harsher: harsher)
         fading?.cancel()
-        // What did not work, or asks for something, takes longer to read.
-        fading = Task { try? await Task.sleep(for: .seconds(!isDone ? 30 : step == nil ? 8 : 12)); if !Task.isCancelled { word = nil } }
+        // What did not work, or asks for something, takes longer to read. What is under way is followed by its end.
+        fading = Task { try? await Task.sleep(for: .seconds(sign != .done ? 30 : step == nil ? 8 : 12)); if !Task.isCancelled { word = nil } }
     }
 
     /// The person wiped the dust off with the pointer. The disk itself is as full as before, so that is offered next.
@@ -423,20 +452,46 @@ final class BarModel {
         let name = BarText.name(p)
         // An app is asked the way ⌘Q asks it, so it can still offer to save. If that is refused, nothing harsher follows.
         guard let app = NSRunningApplication(processIdentifier: p.id.pid), app.bundleURL?.path == p.bundle, app.terminate() else {
-            say(tr("macOS buni töxtatişga ruxsat bermadi"), isDone: false)
+            say(tr("macOS buni töxtatişga ruxsat bermadi"), .trouble)
             return
         }
-        say(tr("\(name) yopilyapti"))
+        say(tr("\(name) yopilyapti"), .busy)
         for _ in 0..<20 where !app.isTerminated { try? await Task.sleep(for: .milliseconds(250)) }
-        app.isTerminated ? say(BarText.freed(p.memory)) : say(tr("\(name) hali oçiq. Balki saqlaş haqida sörayotgandir."), isDone: false)
+        app.isTerminated ? say(BarText.freed(p.memory)) : stuck(p)
+    }
+    private func stuck(_ p: Program) {
+        say(tr("\(BarText.name(p)) hali oçiq. Balki saqlaş haqida sörayotgandir."), .trouble,
+            harsher: Question(id: "force", text: BarText.askForce(p), yes: tr("Ha, majburan yopilsin"), work: .force(p)))
+    }
+    private func isOpen(_ p: Program) -> Bool {
+        #if DEBUG
+        if isPretending { return vitals?.programs.contains { $0.id == p.id } ?? false }
+        #endif
+        guard let app = NSRunningApplication(processIdentifier: p.id.pid) else { return false }
+        return !app.isTerminated && app.bundleURL?.path == p.bundle
+    }
+
+    /// Only after a second yes, which says what may be lost.
+    private func force(_ p: Program) async {
+        guard isOpen(p), let app = NSRunningApplication(processIdentifier: p.id.pid) else { say(BarText.freed(p.memory)); return }
+        guard app.forceTerminate() else { say(tr("macOS buni töxtatişga ruxsat bermadi"), .trouble); return }
+        say(tr("\(BarText.name(p)) yopilyapti"), .busy)
+        for _ in 0..<20 where !app.isTerminated { try? await Task.sleep(for: .milliseconds(250)) }
+        app.isTerminated ? say(BarText.freed(p.memory)) : say(tr("\(BarText.name(p)) majburan ham yopilmadi. Macʼni qayta yoqiş yordam beradi."), .trouble)
+    }
+    private func force(_ ids: [Running.ID], _ memory: Int64) async {
+        await Task.detached { Stopper.force(ids) }.value
+        try? await Task.sleep(for: .milliseconds(500))
+        await Task.detached { Stopper.left(ids).isEmpty }.value ? say(BarText.freed(memory)) : say(tr("macOS buni töxtatişga ruxsat bermadi"), .trouble)
     }
 
     private func end(_ ids: [Running.ID], _ memory: Int64) async {
         let answers = await Task.detached { Stopper.ask(ids) }.value
         guard answers.contains(where: { $0 == .asked || $0 == .rested }) else {
-            say(answers.allSatisfy { $0 == .gone } ? tr("Allaqaçon yopilgan ekan") : tr("macOS buni töxtatişga ruxsat bermadi"), isDone: false)
+            say(answers.allSatisfy { $0 == .gone } ? tr("Allaqaçon yopilgan ekan") : tr("macOS buni töxtatişga ruxsat bermadi"), .trouble)
             return
         }
+        say(tr("Töxtatilyapti"), .busy)
         for _ in 0..<12 {
             try? await Task.sleep(for: .milliseconds(250))
             if await Task.detached(operation: { Stopper.left(ids).isEmpty }).value {
@@ -444,29 +499,54 @@ final class BarModel {
                 return
             }
         }
-        say(tr("Töxtaşi söraldi, hali tugamadi"), isDone: false)
+        // A database that is cut off may lose what it was writing, so that is not offered.
+        let bases = Set((vitals?.listeners ?? []).filter { $0.tool == .database }.map(\.process) + (vitals?.benches ?? []).flatMap(\.tools).filter { $0.tool == .database }.flatMap(\.heads))
+        say(tr("Töxtaşi söraldi, hali tugamadi"), .trouble,
+            harsher: ids.contains(where: bases.contains) ? nil : Question(id: "force", text: tr("Majburan töxtatilsinmi? Tugamagan işi yöqoladi."), yes: tr("Ha, majburan töxtatilsin"), work: .kill(ids, memory: memory)))
     }
 
     func eject(_ g: Gadget) {
-        guard let volume = g.volume else { return }
-        #if DEBUG
-        if isPretending { say(tr("\(g.name) uzildi, endi sugursangiz böladi")); slow?.gadgets.removeAll { $0.id == g.id }; return }
-        #endif
-        do { try NSWorkspace.shared.unmountAndEjectDevice(at: volume); say(tr("\(g.name) uzildi, endi sugursangiz böladi")) }
-        catch { say(tr("\(g.name) band. Undagi oçiq fayllarni yoping."), isDone: false) }
-        Task { slow = await monitor.slow() }
+        guard let volume = g.volume, leaving.insert(g.id).inserted else { return }
+        // A big disk writes down for many seconds what it still holds. The panel goes on meanwhile.
+        Task {
+            defer { leaving.remove(g.id) }
+            do {
+                #if DEBUG
+                if isPretending { try await Task.sleep(for: .seconds(3)); slow?.gadgets.removeAll { $0.id == g.id } } else { try await Self.letGo(volume) }
+                #else
+                try await Self.letGo(volume)
+                #endif
+                say(tr("\(g.name) uzildi, endi sugursangiz böladi"))
+            } catch {
+                let who = ((error as NSError).userInfo[NSFileManagerUnmountDissentingProcessIdentifierErrorKey] as? NSNumber).flatMap { NSRunningApplication(processIdentifier: $0.int32Value)?.localizedName }
+                say(who.map { tr("\(g.name) band. Undagi faylni \($0) oçib turibdi.") } ?? tr("\(g.name) band. Undagi oçiq fayllarni yoping."), .trouble)
+            }
+            #if DEBUG
+            if isPretending { return }
+            #endif
+            slow = await monitor.slow()
+        }
     }
+    /// All the volumes of the disk, and then the disk itself.
+    nonisolated static func letGo(_ volume: URL) async throws { try await FileManager.default.unmountVolume(at: volume, options: [.allPartitionsAndEjectDisk, .withoutUI]) }
 
     func measureSpeed() {
         if case .measuring = speed { return }
+        let before = speed
         speed = .measuring(since: .now)
-        Task {
+        measuring = Task {
+            var found: SpeedTest?
             #if DEBUG
-            if isPretending { try? await Task.sleep(for: .seconds(3)); speed = .known(SpeedTest(down: 214e6, up: 96e6, delay: 28)); return }
+            if isPretending { try? await Task.sleep(for: .seconds(6)); found = SpeedTest(down: 214e6, up: 96e6, delay: 28) } else { found = await SpeedTest.run() }
+            #else
+            found = await SpeedTest.run()
             #endif
-            speed = await SpeedTest.run().map(Speed.known) ?? .failed
+            // Stopped by hand: what was known before still holds.
+            speed = Task.isCancelled ? before == .failed ? .unknown : before : found.map(Speed.known) ?? .failed
         }
     }
+    func stopMeasuring() { measuring?.cancel() }
+    var isMeasuring: Bool { if case .measuring = speed { true } else { false } }
 
     /// `hours` nil means until told otherwise.
     func stayAwake(_ hours: Double?) {
@@ -494,7 +574,7 @@ final class BarModel {
             guard await !BarControl.setLogin(on) else { return }
             startsAtLogin = !on
             store.startsAtLogin = !on
-            say(tr("macOS ruxsat bermadi. Tizim sozlamalarida Kiriş obyektlariga qarang."), isDone: false)
+            say(tr("macOS ruxsat bermadi. Tizim sozlamalarida Kiriş obyektlariga qarang."), .trouble)
         }
     }
 

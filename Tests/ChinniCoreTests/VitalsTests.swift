@@ -219,6 +219,45 @@ import Testing
 
     // MARK: Stopping
 
+    /// One that does not listen when asked goes only when forced, and only if it is the very one that was meant.
+    @Test func forcesOnlyWhatDidNotListen() async throws {
+        let p = Foundation.Process(), out = Pipe()
+        p.executableURL = URL(filePath: "/usr/bin/perl")
+        p.arguments = ["-e", "$SIG{TERM} = 'IGNORE'; $| = 1; print 'ready'; sleep 60"]
+        p.standardOutput = out
+        try p.run()
+        defer { if p.isRunning { kill(p.processIdentifier, SIGKILL) } }
+        _ = out.fileHandleForReading.availableData
+        let it = try #require(ProcessTable().read(withOthers: false).first { $0.pid == p.processIdentifier })
+        guard Stopper.ask(it.id) == .asked else { return }
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(Stopper.left([it.id]) == [it.id])
+        Stopper.force([.init(pid: it.pid, start: it.id.start - 1)])
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(p.isRunning)
+        Stopper.force([it.id])
+        p.waitUntilExit()
+        #expect(Stopper.left([it.id]).isEmpty)
+    }
+
+    /// Stopping the speed test ends the tool as well, whether it has begun or not.
+    @Test func aToolNobodyWaitsForEnds() async {
+        let leash = Leash(), began = Date.now
+        Task.detached { try? await Task.sleep(for: .milliseconds(200)); leash.pull() }
+        #expect(await Task.detached { Shell.run("/bin/sleep", ["30"], limit: 60, leash: leash) }.value == nil)
+        #expect(await Task.detached { Shell.run("/bin/sleep", ["30"], limit: 60, leash: leash) }.value == nil)
+        #expect(-began.timeIntervalSinceNow < 10)
+    }
+
+    @Test func memoryIsCalledShortOnlyWhenItIsFelt() {
+        let gb: Int64 = 1_000_000_000
+        #expect(MemoryState(total: 16 * gb, swap: gb, pressure: .tight).strain == .calm)
+        #expect(MemoryState(total: 16 * gb, swap: 3 * gb, pressure: .tight).strain == .tight)
+        #expect(MemoryState(total: 16 * gb, swap: 9 * gb).strain == .tight)
+        #expect(MemoryState(total: 16 * gb, pressure: .critical).strain == .critical)
+        #expect(MemoryState().strain == .calm)
+    }
+
     @Test func stopsOnlyTheVeryProcessThatWasMeant() throws {
         let p = Foundation.Process()
         p.executableURL = URL(filePath: "/bin/sleep")

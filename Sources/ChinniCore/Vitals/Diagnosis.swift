@@ -87,14 +87,13 @@ extension Diagnosis {
         if s.memory.pressure == .critical { return Diagnosis(cause: .memory, step: relief(s), culprit: byMemory) }
         if let d = s.disk, d.free < max(5_000_000_000, d.total / 50) { return Diagnosis(cause: .disk, step: .clean) }
         if s.thermal == .serious || s.thermal == .critical { return Diagnosis(cause: .heat, step: calm(s), culprit: byLoad) }
-        // Pressure alone comes and goes. Together with much memory already on the disk it is felt.
-        if s.memory.pressure == .tight, s.memory.swap > s.memory.total / 8 { return Diagnosis(cause: .memory, step: relief(s), culprit: byMemory) }
+        if s.memory.pressure == .tight, s.memory.strain == .tight { return Diagnosis(cause: .memory, step: relief(s), culprit: byMemory) }
         if s.load > 0.75 {
             if let p = byLoad, let chore = chore(p.name), p.cpu > 1 { return Diagnosis(cause: .housekeeping(chore), step: .wait, culprit: p) }
             return Diagnosis(cause: .processor, step: calm(s), culprit: byLoad)
         }
         // Room was short a while ago, and what was moved out has to come back piece by piece.
-        if s.memory.swap > s.memory.total / 2, s.memory.total > 0 { return Diagnosis(cause: .memory, step: relief(s), culprit: byMemory) }
+        if s.memory.strain == .tight { return Diagnosis(cause: .memory, step: relief(s), culprit: byMemory) }
         // Last of what matters: it can wait until tomorrow, but not until the disk is full.
         if case .fills(let days, let perDay) = s.forecast, days <= FillWatch.sight { return Diagnosis(cause: .filling(days: days, perDay: perDay), step: .history) }
         if s.lowPower { return Diagnosis(cause: .lowPower) }

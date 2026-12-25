@@ -45,7 +45,7 @@ struct BarCards: View {
         case .network:
             let alert = isPast || v?.network.security != .open ? nil : tr("himoyasiz")
             return .init(figure: (isPast ? s?.network : model.isWhole ? v.map { $0.network.down + $0.network.up } : nil).map(BarText.speedParts), alert: alert,
-                         note: top(alert) ?? (isPast ? tr("heç kim band qilmagan") : v.map { BarText.link($0.network) }))
+                         note: !isPast && model.isMeasuring ? tr("tezlik ölçanmoqda") : top(alert) ?? (isPast ? tr("heç kim band qilmagan") : v.map { BarText.link($0.network) }))
         case .work:
             let idle = model.forgotten.count
             return .init(figure: v.map { ("\($0.benches.count)", Language.current == .uz ? "ta" : "") }, alert: isPast || idle == 0 ? nil : tr("\(idle) tasi bekor"),
@@ -64,6 +64,7 @@ struct BarCards: View {
         case .disk: return deed(.clean)
         case .memory: return deed(Diagnosis.relief(v.signs), tr("Böşatiş…"))
         case .battery: return Deed(tr("Tejaş")) { BarControl.openSettings(.battery) }
+        case .network where model.isMeasuring: return Deed(tr("Töxtatiş")) { model.stopMeasuring() }
         case .network: return Deed(BarText.measureSpeed) { model.hold(nil); model.go(.network); model.measureSpeed() }
         case .work: return model.forgotten.isEmpty ? nil : deed(.stop(model.forgotten))
         default: return BarText.alert(processor: v) == nil ? nil : deed(Diagnosis.calm(v.signs))

@@ -96,7 +96,11 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - Hech narsa soʻramasdan toʻxtatilmaydi. Ilovaga ⌘Q kabi yopilish soʻrovi, boshqa jarayonga SIGTERM (`Stopper`); majburlab oʻldirish yoʻq. Pid boshlangan vaqti bilan birga solishtiriladi. Tizim jarayonlari va boshqa foydalanuvchiniki rad etiladi.
 - "Unutilgan" server: bir kundan beri ochiq, hech kim ulanmagan, maʼlumotlar bazasi yoki Docker emas, uni launchd yoki boshqa dastur ushlab turmaydi va Herd/Valet sayti unga yoʻnaltirilmagan (`Keepers`). launchd ushlab turganini SIGTERM toʻxtata olmaydi, qayta yonadi: unga `launchctl bootout` ishlatiladi va keyingi kirishda yana yonishi aytiladi.
 - Claude va boshqa vositalar ilova sifatida yopish uchun taklif qilinmaydi: ish yarmida qoladi. Loyiha sahifasida alohida, ogohlantirish bilan toʻxtatiladi.
-- Paneldan fayl oʻchirilmaydi. Tozalash tugmasi asosiy ilovani ochadi (`chinni://check`, `chinni://map`), u faqat tekshiradi. Savat ham faqat ochiladi.
+- Paneldan fayl oʻchirilmaydi. Tozalash tugmasi asosiy ilovani ochadi (`chinni://check`, `chinni://map`), u faqat tekshiradi. `chinni://trash` Chinni oʻzi koʻchirgan narsalarni oʻchirish savolini ochadi, javob va oʻchirish ilovada (`AppModel.showWaiting`).
+- `--trash-size` ikki son beradi: butun Savat va undan Chinni koʻchirgani (`TrashLedger`).
+- Majburan yopish faqat odob bilan soʻralganidan va ikkinchi "ha"dan keyin (`Word.harsher`). Bazaga taklif qilinmaydi: yozib turgani buzilishi mumkin. Pid boshlangan vaqti bilan birga tekshiriladi.
+- Xotira holati uchun soʻz `MemoryState.strain` dan olinadi, `pressure` dan emas: u kelib-ketib turadi va sarlavha bilan karta ikki xil gapirib qolardi.
+- Disk `FileManager.unmountVolume` bilan uziladi: panelni kuttirmaydi va xatosida faylni ushlab turgan dastur pidʼi bor.
 - Savat hajmini asosiy ilova sanaydi (`--trash-size`), chunki toʻliq disk ruxsati unda. Kirishda ochilishni ham u roʻyxatga oladi (`--bar-login`). Ikkalasi `OwnName` orqali, oʻz nomidan ishga tushadi.
 - Disk qachon toʻlishi kunlik boʻsh joydan hisoblanadi, kamida 5 kun kerak. Katta tozalash boʻlgan kunlar hisobga kirmaydi.
 - Internet tezligi faqat bosilganda, macOSʼning `networkQuality` vositasi bilan oʻlchanadi.
