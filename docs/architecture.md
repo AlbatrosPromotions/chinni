@@ -170,6 +170,12 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - AIʼga beriladigan yoʻriqnoma va sxema `AIRules.swift` da, tarjima qilinmaydi.
 - Sinash (DEBUG): `scripts/pretend-ai.py 8787`, keyin `CHINNI_AI_URL=http://127.0.0.1:8787 CHINNI_AI=claude|openai|gemini CHINNI_SANDBOX=/yoʻl CHINNI_WALK=assistant:connect|ask|typed|review|send|plan|picked|done|keys`. `CHINNI_TIMES=150` sandbox hajmlarini kattalashtiradi, `CHINNI_VITALS=busy` uydirma yuklama beradi. `CHINNI_AI_URL` faqat localhostʼni qabul qiladi.
 
+## Toʻliq disk ruxsati (`Sources/ChinniCore/FullAccess.swift`)
+- macOSʼdan soʻrab boʻlmaydi, faqat ruxsatsiz ochilmaydigan joylarni ochib koʻrish mumkin. Bitta joyga tayanma: `~/Library/Application Support/com.apple.TCC` macOS 27.3 da yoʻq boʻlib chiqdi. "Topilmadi" (`ENOENT`) rad javobi emas, faqat `EPERM`/`EACCES` rad javobi.
+- Hech qaysi joy boʻlmasa `.unknown`: odam bezovta qilinmaydi, lekin savol chiqaradigan papkalar ham kezilmaydi.
+- Ruxsat bor-yoʻqligini oʻrnatilgan nusxadan bilish: `OwnName` orqali `--trash-size` (Savat oʻqilsa, ruxsat bor). tccd jurnalida `authValue=2` ruxsat, `0` rad.
+- Sinash (DEBUG, faqat sandbox bilan): `CHINNI_ACCESS=/fayl`, fayl paydo boʻlishi bilan ruxsat "berilgan" boʻladi. `--diary` ham `CHINNI_SANDBOX` ni tushunadi.
+
 ## Yon panel
 - Eng kichik oyna 980x660. Qatorlar joy yetmasa 34 dan 26 pt gacha zichlashadi. Yangi boʻlim yoki yozuv qoʻshilsa, shu oʻlchamda eng uzun yozuv bilan koʻr: `CHINNI_SIZE=980x660 CHINNI_LANG=ru … Chinni -access.asked YES`. Sigʻmagan panel ilgari tozalash tugmasini oynadan pastga surib yuborgan edi.
 

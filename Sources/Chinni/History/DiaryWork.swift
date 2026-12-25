@@ -44,7 +44,11 @@ enum DiaryWork {
     static func keepAndQuit() -> Never {
         TreeWalker.forbidCloudDownloads()
         DispatchQueue.global(qos: .background).asyncAfter(deadline: .now() + 900) { exit(1) }
-        Task.detached(priority: .background) { exit(await keepIfDue(in: .live) ? 0 : 1) }
+        var workspace = Workspace.live
+        #if DEBUG
+        if let path = ProcessInfo.processInfo.environment["CHINNI_SANDBOX"] { workspace = .sandbox(URL(filePath: path)) }
+        #endif
+        Task.detached(priority: .background) { [workspace] in exit(await keepIfDue(in: workspace) ? 0 : 1) }
         dispatchMain()
     }
 }

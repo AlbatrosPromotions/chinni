@@ -271,7 +271,7 @@ private struct MapList: View {
                     } action: {
                         withAnimation(.spring(duration: 0.4, bounce: 0.12)) { app.current = section }
                     }
-                } else if model.path.count == 1, !app.fullAccess, (model.map?.closed ?? 0) > 0 {
+                } else if model.path.count == 1, app.asksForAccess, (model.map?.closed ?? 0) > 0 {
                     footer { Text(MapText.closed) } action: { AccessNote.openSettings() }
                 }
             }

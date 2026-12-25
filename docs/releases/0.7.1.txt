@@ -1,0 +1,3 @@
+Töliq disk ruxsati endi töğri taniladi: ruxsat berilgan bölsa, u haqdagi yozuv özi yöqoladi
+Disk tarixining har kungi yozuvi yana işlaydi
+Ruxsat haqidagi yozuvni yopib qöysa böladi
