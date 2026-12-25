@@ -72,12 +72,20 @@ public struct Feedback: Sendable, Equatable {
     }
 
     /// What helps to find a bug. No name of a person, a file or a folder, and no number that belongs to this Mac alone.
-    public static func facts(version: String, section: String?, fullAccess: Bool) -> [String] {
+    public static func facts(version: String, section: String?, access: FullAccess) -> [String] {
         let v = ProcessInfo.processInfo.operatingSystemVersion
         let system = "\(v.majorVersion).\(v.minorVersion)" + (v.patchVersion > 0 ? ".\(v.patchVersion)" : "")
         return ["Çinni \(version), macOS \(system)", machine,
                 section.map { tr("Bölim: \($0)") },
-                fullAccess ? tr("Töliq disk ruxsati bor") : tr("Töliq disk ruxsati yöq")].compactMap(\.self)
+                text(of: access)].compactMap(\.self)
+    }
+
+    private static func text(of access: FullAccess) -> String {
+        switch access {
+        case .given: tr("Töliq disk ruxsati bor")
+        case .missing: tr("Töliq disk ruxsati yöq")
+        case .unknown: tr("Töliq disk ruxsati aniqlanmadi")
+        }
     }
 
     /// "MacBook Pro (16-inch, 2021), Apple M1 Pro". Intel Macs do not know their own name, only "MacBookPro16,1".

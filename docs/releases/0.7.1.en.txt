@@ -1,0 +1,4 @@
+Feedback: the “Feedback” button next to the app’s name sends a problem, an idea or a question to the author. You can get the answer in Telegram
+Full disk access is now recognised correctly: once it is given, the reminder goes away by itself
+The daily reading of the disk history works again
+The access reminder can be closed

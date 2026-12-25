@@ -179,6 +179,12 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Cheklov: bir manzildan daqiqada 5 ta, hammasi birga 30 ta (`wrangler.jsonc`).
 - Joylash: `node bot/setup.mjs` (kalit almashtirish ham shu). Sinash: `node --test bot/*.test.mjs`; `node bot/pretend.mjs 8788`, keyin `CHINNI_FEEDBACK_URL=http://127.0.0.1:8788 CHINNI_WALK=home:intro CHINNI_FEEDBACK=open|typed|bare|long|send`.
 
+## Toʻliq disk ruxsati (`Sources/ChinniCore/FullAccess.swift`)
+- macOSʼdan soʻrab boʻlmaydi, faqat ruxsatsiz ochilmaydigan joylarni ochib koʻrish mumkin. Bitta joyga tayanma: `~/Library/Application Support/com.apple.TCC` macOS 27.3 da yoʻq boʻlib chiqdi. "Topilmadi" (`ENOENT`) rad javobi emas, faqat `EPERM`/`EACCES` rad javobi.
+- Hech qaysi joy boʻlmasa `.unknown`: odam bezovta qilinmaydi, lekin savol chiqaradigan papkalar ham kezilmaydi.
+- Ruxsat bor-yoʻqligini oʻrnatilgan nusxadan bilish: `OwnName` orqali `--trash-size` (Savat oʻqilsa, ruxsat bor). tccd jurnalida `authValue=2` ruxsat, `0` rad.
+- Sinash (DEBUG, faqat sandbox bilan): `CHINNI_ACCESS=/fayl`, fayl paydo boʻlishi bilan ruxsat "berilgan" boʻladi. `--diary` ham `CHINNI_SANDBOX` ni tushunadi.
+
 ## Yon panel
 - Eng kichik oyna 980x660. Qatorlar joy yetmasa 34 dan 26 pt gacha zichlashadi. Yangi boʻlim yoki yozuv qoʻshilsa, shu oʻlchamda eng uzun yozuv bilan koʻr: `CHINNI_SIZE=980x660 CHINNI_LANG=ru … Chinni -access.asked YES`. Sigʻmagan panel ilgari tozalash tugmasini oynadan pastga surib yuborgan edi.
 

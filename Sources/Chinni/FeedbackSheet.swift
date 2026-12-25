@@ -28,8 +28,8 @@ final class FeedbackModel {
     var draft: Feedback { Feedback(kind: kind, text: text, facts: hasFacts ? facts : []) }
     var isSent: Bool { if case .sent = stage { true } else { false } }
 
-    func open(at section: Section, fullAccess: Bool) {
-        facts = Feedback.facts(version: Updates.current, section: section.title, fullAccess: fullAccess)
+    func open(at section: Section, access: FullAccess) {
+        facts = Feedback.facts(version: Updates.current, section: section.title, access: access)
         stage = .writing
         trouble = nil
         isShown = true

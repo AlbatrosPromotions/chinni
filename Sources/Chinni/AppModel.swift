@@ -249,7 +249,9 @@ final class AppModel {
     let sections: [Section: SectionModel]
     var current: Section = .home
     var disk: DiskSpace?
-    var fullAccess = true
+    private(set) var fullAccess = true
+    /// macOS refuses. Not the same as not having it: where nothing can be known, nobody is asked for anything.
+    private(set) var asksForAccess = false
     var gleam = 0
     /// The plate of this Mac.
     let own = OwnPlate.shared
@@ -314,17 +316,29 @@ final class AppModel {
         disk = DiskSpace.current(at: workspace.home)
         if let disk { own.look(at: disk); history.look(at: BarStore().history, total: disk.total) }
         lookIntoFreezer()
-        fullAccess = Self.hasFullAccess()
-        if fullAccess { UserDefaults.standard.removeObject(forKey: AccessNote.asked) }
+        lookAtAccess()
     }
 
-    /// Readable only with Full Disk Access; opening it never prompts.
-    nonisolated static func hasFullAccess() -> Bool {
-        let probe = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Application Support/com.apple.TCC/TCC.db")
-        let fd = open(probe.path, O_RDONLY)
-        if fd >= 0 { close(fd) }
-        return fd >= 0
+    /// Also asked every few seconds while somebody is giving the access, so that the note goes by itself.
+    func lookAtAccess() {
+        let now = Self.access()
+        if fullAccess != (now == .given) { fullAccess = now == .given }
+        if asksForAccess != (now == .missing) { asksForAccess = now == .missing }
+        guard fullAccess else { return }
+        // Should it ever be taken away again, the note starts from the beginning.
+        for key in [AccessNote.asked, AccessNote.hidden] where UserDefaults.standard.object(forKey: key) != nil { UserDefaults.standard.removeObject(forKey: key) }
     }
+
+    nonisolated static func access() -> FullAccess {
+        #if DEBUG
+        // `CHINNI_ACCESS=/path`: given as soon as that file is there. Only with a sandbox, or the walk could raise real questions.
+        if ProcessInfo.processInfo.environment["CHINNI_SANDBOX"] != nil, let sign = ProcessInfo.processInfo.environment["CHINNI_ACCESS"] {
+            return FileManager.default.fileExists(atPath: sign) ? .given : .missing
+        }
+        #endif
+        return .look()
+    }
+    nonisolated static func hasFullAccess() -> Bool { access() == .given }
 
     nonisolated static func runningApps() -> Set<String> {
         Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
@@ -527,7 +541,7 @@ final class AppModel {
         if [.intro, .results].contains(self[section].phase) { scan(section) }
     }
 
-    func showFeedback() { feedback.open(at: current, fullAccess: fullAccess) }
+    func showFeedback() { feedback.open(at: current, access: Self.access()) }
 
     /// The known days come up at once; only an empty diary has to be begun.
     func showHistory() {

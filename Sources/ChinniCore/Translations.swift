@@ -3615,6 +3615,10 @@ Töliq disk ruxsati bor
 Полный доступ к диску есть
 Has full disk access
 
+Töliq disk ruxsati aniqlanmadi
+Полный доступ к диску: не удалось определить
+Full disk access could not be determined
+
 Fikringiz yetib bordi
 Ваш отзыв дошёл
 Your feedback has arrived

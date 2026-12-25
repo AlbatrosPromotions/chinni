@@ -51,6 +51,7 @@ struct Sidebar: View {
     @Environment(AppModel.self) private var model
     @Environment(Updates.self) private var updates
     @Namespace private var marker
+    @AppStorage(AccessNote.hidden) private var noteIsHidden = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -80,13 +81,14 @@ struct Sidebar: View {
                     .disabled(model.working > 0)
                     .transition(.opacity.combined(with: .offset(y: 10)))
             }
-            if !model.fullAccess, !updates.isWaiting { AccessNote() }
+            if model.asksForAccess, !noteIsHidden, !updates.isWaiting { AccessNote().transition(.opacity.combined(with: .offset(y: 10))) }
             if let disk = model.disk { DiskMeter(disk: disk, forecast: model.history.forecast) { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.showHistory() } } }
         }
         .padding(.top, 58)
         .padding(.horizontal, 14)
         .padding(.bottom, 20)
         .animation(.spring(duration: 0.5), value: updates.isWaiting)
+        .animation(.spring(duration: 0.5), value: model.asksForAccess && !noteIsHidden)
     }
 
     private func size(of section: Section) -> Int64? {
@@ -231,6 +233,10 @@ struct AccessNote: View {
     /// The person went to give the access. If it is still missing after that, macOS may hold a permission for an older signature,
     /// which the switch does not renew.
     static let asked = "access.asked"
+    /// Çinni works without the access too, so whoever cannot or will not give it is not reminded for ever. The disk map still offers it.
+    static let hidden = "access.hidden"
+    @Environment(AppModel.self) private var model
+    @State private var hovering = false
     @AppStorage(Self.asked) private var hasAsked = false
     static func openSettings() {
         UserDefaults.standard.set(true, forKey: asked)
@@ -250,11 +256,29 @@ struct AccessNote: View {
             }
             .multilineTextAlignment(.leading)
             .padding(12)
+            .padding(.trailing, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .overlay(alignment: .topTrailing) {
+            Button { UserDefaults.standard.set(true, forKey: Self.hidden) } label: {
+                Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(hovering ? .primary : .secondary)
+                    .frame(width: 28, height: 28).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .onHover { hovering = $0 }
+            .help(tr("Yopiş"))
+            .accessibilityLabel(tr("Yopiş"))
+        }
+        // Whoever comes back from the settings sees it go, without a restart when macOS allows that.
+        .task(id: hasAsked) {
+            while hasAsked, !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(2))
+                model.lookAtAccess()
+            }
+        }
         .padding(.bottom, 14)
     }
 }

@@ -21,7 +21,7 @@ import Testing
         let bot = try String(contentsOf: URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../bot/worker.js").standardizedFileURL, encoding: .utf8)
         let most = try #require(bot.firstMatch(of: /const MOST = (\d+);/).flatMap { Int($0.1) })
         #expect(bot.contains("/^#chinni [^\\n#·]{1,40}$/"))
-        let longest = Feedback(kind: .other, text: String(repeating: "a", count: Feedback.limit), facts: Feedback.facts(version: "10.10.10", section: "Dasturçi axlati", fullAccess: false))
+        let longest = Feedback(kind: .other, text: String(repeating: "a", count: Feedback.limit), facts: Feedback.facts(version: "10.10.10", section: "Dasturçi axlati", access: .unknown))
         #expect(longest.canGo && longest.message.utf16.count <= most)
     }
 
@@ -33,7 +33,7 @@ import Testing
     }
 
     @Test func factsNameNobody() {
-        let all = Feedback.facts(version: "0.7.1", section: "Umumiy", fullAccess: true).joined(separator: "\n")
+        let all = Feedback.facts(version: "0.7.1", section: "Umumiy", access: .given).joined(separator: "\n")
         #expect(all.contains("0.7.1") && all.contains("macOS"))
         #expect(!all.contains(NSUserName()) && !all.contains(NSFullUserName()) && !all.contains(ProcessInfo.processInfo.hostName))
     }
