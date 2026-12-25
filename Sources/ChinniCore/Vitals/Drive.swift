@@ -85,22 +85,27 @@ public struct DiskHistory: Sendable, Equatable {
     }
 
     /// Days on which much was cleared away say nothing about how fast things pile up, so they are left out.
+    /// So is one single big day: a program of 14 GB installed once is not installed again tomorrow. Two such days are a habit, and count.
     public func forecast(total: Int64) -> Forecast {
         let recent = days.tail { $0.day > (days.last?.day ?? 0) - 30 }
         let enough = 5
         guard let first = recent.first, let last = recent.last, last.day - first.day >= enough else {
             return .learning(days: enough - ((recent.last?.day ?? 0) - (recent.first?.day ?? 0)))
         }
-        var filled: Int64 = 0, span = 0
-        for (a, b) in zip(recent, recent.dropFirst()) where b.free - a.free < total / 50 {
-            filled += a.free - b.free
-            span += b.day - a.day
-        }
-        guard span >= enough else { return .learning(days: enough - span) }
-        let perDay = filled / Int64(span)
+        var steps = zip(recent, recent.dropFirst()).filter { $1.free - $0.free < total / 50 }.map { (filled: $0.free - $1.free, days: $1.day - $0.day) }
+        let usual = steps.map { $0.filled / Int64($0.days) }.sorted()[safe: steps.count / 2] ?? 0
+        let big = steps.indices.filter { steps[$0].filled > max(4 * max(0, usual) * Int64(steps[$0].days), total / 100) }
+        if big.count == 1, steps.reduce(0, { $0 + $1.days }) - steps[big[0]].days >= enough - 1 { steps.remove(at: big[0]) }
+        let span = steps.reduce(0) { $0 + $1.days }
+        guard span >= enough - 1 else { return .learning(days: enough - span) }
+        let perDay = steps.reduce(0) { $0 + $1.filled } / Int64(span)
         guard perDay > 0, last.free / perDay <= 365 else { return .steady }
         return .fills(inDays: Int(last.free / perDay), perDay: perDay)
     }
+}
+
+private extension Array {
+    subscript(safe i: Int) -> Element? { indices.contains(i) ? self[i] : nil }
 }
 
 private extension Array {

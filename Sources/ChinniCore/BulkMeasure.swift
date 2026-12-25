@@ -85,13 +85,15 @@ final class BulkMeasure: Sendable {
 
     struct Entry {
         var name = "", type: fsobj_type_t = 0, modified = 0, inode: UInt64 = 0
+        /// When it appeared in this folder. Unlike the other dates, copying and unpacking cannot set it back. Read only when asked for.
+        var arrived = 0
         var links: UInt32 = 1, bytes: Int64 = 0
         /// Blocks this file shares with its clones, and the number all of them carry.
         var shared: Int64 = 0, clone: UInt64 = 0
     }
 
     /// Everything directly inside one folder, except what belongs to another volume. False when the folder cannot be opened.
-    static func list(_ path: String, _ device: dev_t, _ buffer: UnsafeMutableRawPointer, _ capacity: Int, each: (Entry) -> Void) -> Bool {
+    static func list(_ path: String, _ device: dev_t, _ buffer: UnsafeMutableRawPointer, _ capacity: Int, arrivals: Bool = false, each: (Entry) -> Void) -> Bool {
         let fd = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
         guard fd >= 0 else { return false }
         defer { close(fd) }
@@ -99,7 +101,7 @@ final class BulkMeasure: Sendable {
         var list = attrlist()
         list.bitmapcount = u_short(ATTR_BIT_MAP_COUNT)
         list.commonattr = attrgroup_t(truncatingIfNeeded: ATTR_CMN_RETURNED_ATTRS) | attrgroup_t(ATTR_CMN_NAME) | attrgroup_t(ATTR_CMN_DEVID)
-            | attrgroup_t(ATTR_CMN_OBJTYPE) | attrgroup_t(ATTR_CMN_MODTIME) | attrgroup_t(ATTR_CMN_FILEID)
+            | attrgroup_t(ATTR_CMN_OBJTYPE) | attrgroup_t(ATTR_CMN_MODTIME) | attrgroup_t(ATTR_CMN_FILEID) | (arrivals ? attrgroup_t(ATTR_CMN_ADDEDTIME) : 0)
         list.fileattr = attrgroup_t(ATTR_FILE_LINKCOUNT) | attrgroup_t(ATTR_FILE_ALLOCSIZE)
         list.forkattr = attrgroup_t(ATTR_CMNEXT_PRIVATESIZE) | attrgroup_t(ATTR_CMNEXT_CLONEID)
 
@@ -127,6 +129,7 @@ final class BulkMeasure: Sendable {
                 if has(ATTR_CMN_OBJTYPE) { e.type = take(fsobj_type_t.self) }
                 if has(ATTR_CMN_MODTIME) { e.modified = take(timespec.self).tv_sec }
                 if has(ATTR_CMN_FILEID) { e.inode = take(UInt64.self) }
+                if has(ATTR_CMN_ADDEDTIME) { e.arrived = take(timespec.self).tv_sec }
                 guard !e.name.isEmpty, dev == device else { continue }
                 if returned.fileattr & attrgroup_t(ATTR_FILE_LINKCOUNT) != 0 { e.links = take(UInt32.self) }
                 if returned.fileattr & attrgroup_t(ATTR_FILE_ALLOCSIZE) != 0 { e.bytes = take(Int64.self) }

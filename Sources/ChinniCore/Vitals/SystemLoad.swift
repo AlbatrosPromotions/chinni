@@ -54,6 +54,12 @@ enum Kernel {
         return m
     }
 
+    /// Room the files of moved-out memory take on the disk, used or not.
+    static func swapFiles() -> Int64 {
+        var swap = xsw_usage(), size = MemoryLayout<xsw_usage>.size
+        return sysctlbyname("vm.swapusage", &swap, &size, nil, 0) == 0 ? Int64(clamping: swap.xsu_total) : 0
+    }
+
     static func booted() -> Date? {
         var t = timeval(), size = MemoryLayout<timeval>.size
         return sysctlbyname("kern.boottime", &t, &size, nil, 0) == 0 ? Date(timeIntervalSince1970: Double(t.tv_sec)) : nil
