@@ -61,7 +61,7 @@ Disk map
 
 Nimani qidiramiz?
 Что ищем?
-What to find?
+What shall we find?
 
 Çangni artamiz,\nçinni qoladi
 Пыль сметём,\nфарфор цел
@@ -85,7 +85,7 @@ Large files\neating up space
 
 Ikki marta\nsaqlangan fayllar
 Одно и то же,\nно дважды
-Files you\nkeep twice
+Files saved\nmore than once
 
 Ilovani izi bilan\nöçiriş
 Удаление\nбез остатков
@@ -105,15 +105,15 @@ Looks through worktrees, caches, large files and apps in one go. Nothing is remo
 
 Har bir worktree içida saqlanmagan yoki yuborilmagan iş bor-yöqligi tekşiriladi. Faqat bexatarlari belgilanadi.
 В каждом worktree ищет несохранённую и неотправленную работу. Отмечает только то, что удалить безопасно.
-Checks every worktree for unsaved or unpushed work. Only the safe ones get ticked.
+Checks every worktree for unsaved or unpushed work. Only the safe ones get selected.
 
 Xcode, simulyator, Docker va npm qoldiqlari. Faqat qayta yiğiladigan yoki yuklanadiganlari belgilanadi.
 Остатки Xcode, симулятора, Docker и npm. Отмечает только то, что соберётся или скачается заново.
-Leftovers of Xcode, simulators, Docker and npm. Only what can be rebuilt or downloaded again gets ticked.
+Leftovers from Xcode, simulators, Docker and npm. Only what can be rebuilt or downloaded again gets selected.
 
 Ilovalar özi qayta yaratadigan fayllar. Oçiq turgan ilovalarnikiga tegilmaydi.
 Файлы, которые приложения создадут заново. Файлы открытых приложений не трогает.
-Files that apps make again by themselves. Those of open apps are left alone.
+Files that apps create again on their own. Files of open apps are left alone.
 
 100 MB dan katta fayllar, uzoq vaqt oçilmaganlari alohida. Qaysi biri kerakligini özingiz hal qilasiz.
 Файлы больше 100 МБ, давно не открытые отдельно. Что из них нужно, решаете вы.
@@ -156,7 +156,7 @@ yesterday
 %1 {1:day|days} ago
 
 %@ oy oldin
-%1 {1:месяц|месяца|месяцев} назад
+%1 мес. назад
 %1 {1:month|months} ago
 
 %@ yil oldin
@@ -201,11 +201,11 @@ Move %1 to the Trash?
 
 Hammasi qayta yaratiladi yoki serverda saqlangan.
 Всё это создастся заново или уже есть на сервере.
-All of it can be made again or is saved on the server.
+All of it can be recreated or is saved on the server.
 
 %@ tasini özingiz tanladingiz. Ularni yana bir körib çiqing.
 Вы сами отметили %1 {1:объект|объекта|объектов}. Просмотрите ещё раз.
-You ticked %1 {1:item|items} yourself. Please look once more.
+You selected %1 {1:item|items} yourself. Please take one more look.
 
 Diqqat
 Внимание
@@ -281,7 +281,7 @@ No full disk access
 
 Berilsa, macOS har papka uçun alohida söramaydi. Sozlamani oçiş
 С ним macOS не спросит о каждой папке. Открыть настройки
-With it macOS stops asking per folder. Open settings
+Allow it and macOS stops asking for each folder. Open settings
 
 Til
 Язык
@@ -357,7 +357,7 @@ After one scan, search answers at once. Nothing gets removed.
 
 Bunday narsa topilmadi
 Ничего не нашлось
-Nothing like that
+Nothing found
 
 Fayllar faqat nomi, turi, hajmi va vaqti böyiça qidiriladi, içidagi matn qaralmaydi.
 Файлы ищутся по имени, типу, размеру и времени, но не по тексту внутри.
@@ -368,16 +368,16 @@ nimani öçirsam böladi
 what can I delete
 
 Bunday nom yöq, usiz qidirildi
-Такого имени нет, поиск идёт без него
+Такого имени нет, ищем без него
 No such name, searched without it
 
 %@ şarti bölmasa, %@ ta topiladi
 Без условия «%1» найдётся %2
-Without “%1” there would be %2
+Without “%1”, %2 would be found
 
 Şartni oliş
 Убрать условие
-Drop it
+Remove it
 
 Şunga öxşaşlari bor:
 Есть похожие:
@@ -392,8 +392,8 @@ Supurilmoqda
 Sweeping
 
 Fayllar Savatga köçirilmoqda
-Файлы переезжают в Корзину
-Files are moving to the Trash
+Перемещаем файлы в Корзину
+Moving files to the Trash
 
 Heç narsa köçirilmadi
 Ничего не перемещено
@@ -553,7 +553,7 @@ Notifications from Çinni are off in macOS settings.
 
 macOS sozlamalarida Çinniga fonda işlaş taqiqlangan.
 В настройках macOS для Çinni запрещена работа в фоне.
-Çinni may not run in the background, says macOS settings.
+macOS settings do not allow Çinni to run in the background.
 
 Avval Çinnini Applications papkasiga köçirib, qayta oçing.
 Сначала переместите Çinni в папку Applications и откройте снова.
@@ -595,17 +595,9 @@ Jurnallar
 Журналы
 Logs
 
-Dasturlaş vositalari
-Инструменты разработки
-Developer tools
-
-Kerak bölsa qayta yuklanadi yoki yiğiladi
-При необходимости скачается или соберётся заново
-Downloaded or rebuilt when needed
-
 Ilova uni özi qayta yaratadi
-Приложение создаст заново
-The app makes it again
+Приложение создаст это заново
+The app recreates it on its own
 
 Eski iş yozuvlari
 Старые записи о работе
@@ -615,21 +607,9 @@ Xcode qayta yiğadi
 Xcode соберёт заново
 Xcode builds it again
 
-Içida katta modellar bölişi mumkin, körib tanlang
-Внутри могут быть большие модели, посмотрите сами
-May hold large models, look before choosing
-
-Dastur hozir oçiq, avval yoping
-Программа открыта, сначала закройте
-The program is open, close it first
-
 Ilova hozir oçiq, avval yoping
 Приложение открыто, сначала закройте
 The app is open, close it first
-
-Qayta yuklaş uzoq çözilişi mumkin
-Скачивать заново может быть долго
-Downloading again may take long
 
 Yarim yildan beri oçilmagan
 Не открывали полгода
@@ -884,7 +864,7 @@ In Music
 Clean %1?
 
 Har bir papka lagandagi bir bölak: qança katta bölsa, şunça köp joy olgan. Bosib içiga kirasiz, heç narsa öçmaydi.
-Каждая папка — кусочек блюда: чем он больше, тем больше места занято. Нажмите, чтобы войти внутрь. Ничего не удаляется.
+Каждая папка — часть тарелки: чем она больше, тем больше места занято. Нажмите, чтобы войти внутрь. Ничего не удаляется.
 Each folder is a piece of the plate: the bigger it is, the more space it takes. Click to go inside. Nothing is deleted.
 
 %@ ta, şundan %@ tasi Savatsiz öçadi
@@ -916,8 +896,8 @@ macOS и прочее
 macOS and the rest
 
 Umumiy nusxalar
-Общие копии
-Shared copies
+Общее для копий
+Shared by copies
 
 Böş joy
 Свободно
@@ -963,16 +943,16 @@ Töliq disk ruxsati berilsa, yana köproq papka körinadi.
 С полным доступом к диску будет видно больше папок.
 With full disk access more folders will show.
 
-Bu yerni “%@” bölimida xavfsiz tozalaş mumkin
+Bu yerni “%@” bölimida bexatar tozalaş mumkin
 Это место можно безопасно очистить в разделе «%1»
 This can be cleaned safely in “%1”
 
 Hozir işlatilmoqda, işi tugagaç urinib köring
 Сейчас используется, попробуйте позже
-In use right now, try again when it is done
+In use right now, try again when it finishes
 
 Uning öz dasturi öçira olmadi
-Его собственная программа не смогла удалить
+Его собственная программа не смогла это удалить
 Its own program could not delete it
 
 Paketlar keşi
@@ -988,16 +968,16 @@ Boşqa keş va modellar
 Other caches and models
 
 Kerak bölsa, özi qayta yuklaydi
-При необходимости загрузит заново
-Downloads again by itself when needed
+При необходимости скачается заново
+Downloaded again when needed
 
 Yuklab olingan modellar, qayta yuklaş uzoq çöziladi
-Загруженные модели, повторная загрузка долгая
-Downloaded models, slow to download again
+Скачанные модели, качать заново долго
+Downloaded models, slow to get again
 
 Sinov brauzerlari, keyin qölda qayta yuklanadi
-Браузеры для тестов, потом загружаются вручную
-Test browsers, downloaded again by hand
+Браузеры для тестов, скачать заново придётся вручную
+Test browsers, you would have to download them again yourself
 
 yiğilgan kod
 собранный код
@@ -1013,7 +993,7 @@ extension files
 
 %@ özi qayta yaratadi
 %1 создаст заново
-%1 makes it again
+%1 recreates it
 
 Yiğiş natijasi, Xcode qayta yiğadi
 Результат сборки, Xcode соберёт заново
@@ -1021,10 +1001,10 @@ Build output, Xcode builds it again
 
 Xcode qayta yaratadi
 Xcode создаст заново
-Xcode makes it again
+Xcode recreates it
 
 Xcode qayta yuklaydi
-Xcode загрузит заново
+Xcode скачает заново
 Xcode downloads it again
 
 Hujjatlar keşi
@@ -1053,7 +1033,7 @@ Apple Watch files
 
 Simulyator oçilganda qayta yaratiladi
 Создастся заново при запуске симулятора
-Made again when a simulator opens
+Recreated when a simulator opens
 
 Simulyator keşi
 Кэш симулятора
@@ -1072,8 +1052,8 @@ npx vositalari
 npx tools
 
 Hozir işlayotgan vosita şu yerdan oçilgan bölişi mumkin
-Отсюда может работать запущенный инструмент
-A running tool may have been opened from here
+Отсюда может работать открытый сейчас инструмент
+A tool you are using may be running from here
 
 Yarn (yangi)
 Yarn (новый)
@@ -1081,7 +1061,7 @@ Yarn (new)
 
 Loyihalar kutubxonani şu yerdan oçadi
 Проекты берут библиотеки отсюда
-Projects open their libraries from here
+Projects load their libraries from here
 
 pnpm ombori
 Хранилище pnpm
@@ -1136,8 +1116,8 @@ Emulyator
 Emulator
 
 Emulyatorlar şu tizim bilan işlaydi, qayta yuklanadi
-На этой системе работают эмуляторы, загружается заново
-Emulators run on this system, can be downloaded again
+Нужен эмуляторам, можно скачать заново
+Emulators need it, can be downloaded again
 
 Tizim fayli
 Образ системы
@@ -1157,7 +1137,7 @@ uvx tools may be running from here
 
 Hozir işlatilmoqda, işi tugagaç tozalang
 Сейчас используется, очистите позже
-In use right now, clean it when it is done
+In use right now, clean it when it finishes
 
 Hozir oçiq, avval öçiring
 Сейчас запущен, сначала выключите
@@ -1172,7 +1152,7 @@ Holds test apps and their data
 %1 is not installed, this simulator cannot open
 
 Savatsiz öçadi. %@
-Удаляется минуя Корзину. %1
+Удаляется, минуя Корзину. %1
 Skips the Trash. %1
 
 %@ tizimi
@@ -1180,7 +1160,7 @@ Skips the Trash. %1
 %1 system
 
 Kerak bölsa, Xcodeʼdan qayta yuklanadi
-При необходимости загружается снова из Xcode
+Можно снова скачать из Xcode
 Can be downloaded again from Xcode
 
 Yiğiş keşi
@@ -1189,7 +1169,7 @@ Build cache
 
 Keyingi yiğişda qayta yaratiladi
 Создастся заново при следующей сборке
-Made again on the next build
+Recreated on the next build
 
 Nomsiz qolgan obrazlar
 Образы без имени
@@ -1209,7 +1189,7 @@ Code editors
 
 Menyu qatorida tursin
 Показывать в строке меню
-Show in the menu bar
+Show in Menu Bar
 
 %@ joy böşadi
 Освободилось %1
@@ -1268,8 +1248,8 @@ Nusxa olindi: %@
 Copied: %1
 
 macOS ruxsat bermadi. Tizim sozlamalarida Kiriş obyektlariga qarang.
-macOS не разрешила. Загляните в Системные настройки, Объекты входа.
-macOS did not allow it. See Login Items in System Settings.
+macOS не разрешила. Проверьте «Объекты входа» в Системных настройках.
+macOS did not allow it. Check Login Items in System Settings.
 
 Yöq
 Нет
@@ -1309,19 +1289,19 @@ under a minute
 
 bugun töladi
 хватит лишь на сегодня
-full today
+fills up today
 
 %@ kunda töladi
 хватит на %1 {1:день|дня|дней}
-full in %1 {1:day|days}
+fills up in %1 {1:day|days}
 
 %@ haftada töladi
 хватит на %1 {1:неделю|недели|недель}
-full in %1 {1:week|weeks}
+fills up in %1 {1:week|weeks}
 
 %@ oyda töladi
 хватит на %1 {1:месяц|месяца|месяцев}
-full in %1 {1:month|months}
+fills up in %1 {1:month|months}
 
 Ekran xizmati
 Служба экрана
@@ -1405,11 +1385,11 @@ Chip temperature
 
 Heç narsa, faqat lagan
 Ничего, только тарелка
-Nothing, just the plate
+Nothing, only the plate
 
 Qarayapman
-Смотрю
-Looking
+Проверяю
+Checking
 
 Hammasi joyida
 Всё в порядке
@@ -1417,11 +1397,11 @@ All is well
 
 Xotira yetişmayapti
 Не хватает памяти
-Memory is short
+Running low on memory
 
 Mac qizib ketgan
 Mac перегрелся
-The Mac is hot
+Your Mac is hot
 
 Diskda joy qolmadi
 На диске нет места
@@ -1441,7 +1421,7 @@ Saving power
 
 Bir soniya.
 Секунду.
-One second.
+One moment.
 
 %@ ta unutilgan server
 %1 {1:забытый сервер|забытых сервера|забытых серверов}
@@ -1452,68 +1432,68 @@ One second.
 project %1
 
 Mac yengil işlayapti, heç narsa qiliş şart emas.
-Mac работает легко, ничего делать не нужно.
-The Mac runs with ease, nothing to do.
+Mac работает легко, делать ничего не нужно.
+Your Mac is running smoothly. Nothing to do.
 
 %@ sekin diskka köçirilgan.
 %1 вынесено на медленный диск.
 %1 has moved to the slower disk.
 
 Ilovalar joy talaşyapti.
-Приложениям тесно.
-Apps are competing for room.
+Приложениям тесно в памяти.
+Apps are competing for memory.
 
 %@ %@ joyni bekorga band qilib turibdi.
-%1 Зря занимают место: %2.
-%1 Taking up room for nothing: %2.
+%1 Зря занимают память: %2.
+%1 Wasting memory: %2.
 
 %@ Eng köp olgani: %@.
-%1 Больше всех занял: %2.
-%1 The most is used by %2.
+%1 Больше всех занимает %2.
+%1 Using the most: %2.
 
 Sovuş uçun sekinlaşdi. Eng band qilgani: %@.
 Замедлился, чтобы остыть. Больше всех грузит: %1.
-Slowed down to cool off. The heaviest is %1.
+It slowed down to cool off. The heaviest load is %1.
 
 Sovuş uçun sekinlaşdi.
 Замедлился, чтобы остыть.
-Slowed down to cool off.
+It slowed down to cool off.
 
 Atigi %@ böş. macOSʼning öziga ham joy yetmayapti.
 Свободно всего %1. Места не хватает даже самой macOS.
-Only %1 free. Even macOS itself is short of room.
+Only %1 left. Even macOS is short of space.
 
 Hamma yadro band, şuning uçun boşqa işlar kutib turibdi.
 Все ядра заняты, остальное ждёт очереди.
 All cores are busy, so other work has to wait.
 
 %@ %@ ta yadrodan %@ tasini band qilgan.
-Занято %3 из %2 ядер: %1.
+Занято ядер: %3 из %2. Больше всех грузит %1.
 %3 of %2 cores are used by %1.
 
 Spotlight fayllarni qidiruvga tayyorlayapti. Özi tugaydi, kutiş kifoya.
 Spotlight готовит файлы к поиску. Закончит сам, просто подождите.
-Spotlight is preparing files for search. It ends by itself, just wait.
+Spotlight is preparing files for search. It will finish on its own.
 
 Time Machine zaxira nusxa olyapti. Özi tugaydi, kutiş kifoya.
 Time Machine делает резервную копию. Закончит сам, просто подождите.
-Time Machine is backing up. It ends by itself, just wait.
+Time Machine is backing up. It will finish on its own.
 
 Suratlar tahlil qilinyapti. Özi tugaydi, kutiş kifoya.
-Анализируются фотографии. Закончится само, просто подождите.
-Photos are being analysed. It ends by itself, just wait.
+Идёт анализ фотографий. Закончится сам, просто подождите.
+Photos are being analyzed. It will finish on its own.
 
 macOS yangilaniş ustida işlayapti. Özi tugaydi, kutiş kifoya.
-macOS занята обновлением. Закончится само, просто подождите.
-macOS is working on an update. It ends by itself, just wait.
+macOS готовит обновление. Закончит сама, просто подождите.
+macOS is working on an update. It will finish on its own.
 
 iCloud fayllarni moslayapti. Özi tugaydi, kutiş kifoya.
 iCloud синхронизирует файлы. Закончит сам, просто подождите.
-iCloud is syncing files. It ends by itself, just wait.
+iCloud is syncing files. It will finish on its own.
 
 Batareya uzoqroq yetsin deb Mac sekinroq işlayapti.
 Mac работает медленнее, чтобы батареи хватило дольше.
-The Mac runs slower so the battery lasts longer.
+Your Mac runs slower to make the battery last longer.
 
 Joy böşatiş
 Освободить место
@@ -1548,51 +1528,51 @@ böş, %@
 free, %1
 
 Disk qaçon tölişini aytiş uçun yana %@ kun kuzatişim kerak.
-Чтобы сказать, когда диск заполнится, нужно понаблюдать ещё %1 {1:день|дня|дней}.
-To say when the disk fills up, I need to watch for %1 more {1:day|days}.
+Понаблюдаю ещё %1 {1:день|дня|дней} и скажу, когда диск заполнится.
+Give me %1 more {1:day|days} and I can tell when the disk will fill up.
 
 Oxirgi kunlarda disk sezilarli tölmadi.
-В последние дни диск заметно не заполнялся.
-The disk has not filled noticeably in recent days.
+В последние дни диск почти не заполнялся.
+The disk has barely filled up lately.
 
 Kuniga örtaça %@ qöşilyapti. Şunday ketsa, disk %@.
 В среднем прибавляется %1 в день. При таком темпе места %2.
-About %1 is added a day. At this rate the disk is %2.
+About %1 is added a day. At this rate the disk %2.
 
 Yetarli
-Достаточно
-Enough
+Хватает
+Enough left
 
 Siqilgan
-Сжата
-Compressed
+Часть сжата
+Partly compressed
 
 Yetişmayapti
 Не хватает
-Short
+Low
 
 band, yetarli
 занято, хватает
 used, enough left
 
 band, siqilgan
-занято, сжата
-used, compressed
+занято, часть сжата
+used, partly compressed
 
 band, yetişmayapti
 занято, не хватает
-used, running short
+used, running low
 
 ventilyator aylanyapti
 вентилятор крутится
 fan is on
 
 ventilyator jim
-вентилятор молчит
-fan is quiet
+вентилятор не крутится
+fan is off
 
 %@da töladi
-полная через %1
+зарядится через %1
 full in %1
 
 Quvvat olyapti
@@ -1600,7 +1580,7 @@ Quvvat olyapti
 Charging
 
 Töla, tokda
-Полная, от сети
+Заряжена, от сети
 Full, plugged in
 
 Tokka ulangan
@@ -1640,12 +1620,12 @@ Bu Wi‑Fi himoyasi eskirgan (%@). Router sozlamasidan WPA2 yoki WPA3 ni tanlang
 This Wi‑Fi uses outdated protection (%1). Choose WPA2 or WPA3 in the router settings.
 
 Bu Wi‑Fi himoyasiz. Parol va töloqlarni VPN orqali yoki telefon internetida qiling.
-Этот Wi‑Fi без защиты. Пароли и платежи лучше через VPN или интернет телефона.
-This Wi‑Fi is not protected. Use a VPN or your phone for passwords and payments.
+Этот Wi‑Fi без защиты. Пароли и платежи лучше через VPN или мобильный интернет.
+This Wi‑Fi is not protected. Use a VPN or your phone’s internet for passwords and payments.
 
 macOS bu Wi‑Fi himoyasi haqida maʼlumot bermadi.
 macOS не сообщила о защите этого Wi‑Fi.
-macOS gave no information about how this Wi‑Fi is protected.
+macOS did not say how this Wi‑Fi is protected.
 
 %@ ta Claude işlayapti
 Claude за работой: %1
@@ -1665,19 +1645,19 @@ Claude: %1
 
 %@ şu orqali işlaydi
 Через него работает %1
-%1 runs through it
+%1 depends on it
 
 %@dan beri oçiq, Mac bilan yonadi
-Открыт %1, запускается вместе с Mac
-Open for %1, starts with the Mac
+Работает %1, запускается вместе с Mac
+Running for %1, starts with the Mac
 
 %@dan beri oçiq
-Открыт %1
-Open for %1
+Работает %1
+Running for %1
 
 %@dan beri oçiq, ulangan heç kim yöq
-Открыт %1, никто не подключён
-Open for %1, nobody connected
+Работает %1, подключений нет
+Running for %1, no connections
 
 Çinni, siz aytgunça
 Çinni, пока не скажете
@@ -1708,8 +1688,8 @@ The Mac stays awake until %1.
 %1, %2 idle
 
 %@ yopilsinmi? Saqlanmagan iş bölsa, ilova özi söraydi.
-Закрыть %1? Если есть несохранённое, приложение спросит само.
-Close %1? If there is unsaved work, the app will ask.
+Закрыть %1? Если что‑то не сохранено, приложение спросит само.
+Close %1? The app will ask about any unsaved work.
 
 %@ ta unutilgan server töxtatilsinmi? %@ böşaydi, kodga tegilmaydi.
 Остановить %1 {1:забытый сервер|забытых сервера|забытых серверов}? Освободится %2, код не пострадает.
@@ -1736,15 +1716,15 @@ Stop %1? Its site will not open; the code is left alone.
 %1 Another program started it, so it may come back.
 
 %@ loyihasida Claude töxtatilsinmi? Bajarayotgan işi yarmida qoladi, suhbat özi saqlanadi.
-Остановить Claude в проекте %1? Работа прервётся на середине, сам разговор сохранится.
-Stop Claude in %1? Its work is cut off midway; the conversation itself is kept.
+Остановить Claude в проекте %1? Работа прервётся на середине, но разговор сохранится.
+Stop Claude in %1? Its work will be cut off, but the conversation is kept.
 
 %@ loyihasida %@ töxtatilsinmi? Bajarayotgan işi yarmida qoladi.
 Остановить %2 в проекте %1? Работа прервётся на середине.
-Stop %2 in %1? Its work is cut off midway.
+Stop %2 in %1? Its work will be cut off.
 
 Mac hozir uxlasinmi? %@ ta Claude işlayapti, uyğonguniça töxtab turadi.
-Усыпить Mac сейчас? Claude за работой (%1) и остановится до пробуждения.
+Усыпить Mac сейчас? Claude за работой: %1. До пробуждения всё встанет на паузу.
 Put the Mac to sleep now? %1 Claude {1:session is|sessions are} at work and will pause until it wakes.
 
 Mac hozir uxlasinmi?
@@ -1813,7 +1793,7 @@ Open Trash
 
 SSD holati
 Состояние SSD
-SSD condition
+SSD health
 
 Yeyilgani
 Износ
@@ -1821,7 +1801,7 @@ Wear
 
 Şu paytgaça yozilgan
 Записано за всё время
-Written so far
+Total written
 
 Harorati
 Температура
@@ -1852,7 +1832,7 @@ Siqib qöyilgan
 Compressed
 
 Keş, kerak bölsa böşaydi
-Кэш, освободится при нужде
+Кэш, освободится при необходимости
 Cache, freed when needed
 
 Diskka köçirilgan
@@ -1873,7 +1853,7 @@ Fan
 
 Mac yeyayotgan quvvat
 Потребление Mac
-Power the Mac draws
+Mac power use
 
 Öçmay işlagani
 Без перезагрузки
@@ -1896,8 +1876,8 @@ band
 busy
 
 Jim turibdi
-Молчит
-Quiet
+Не крутится
+Not spinning
 
 %@ ayl/daq
 %1 об/мин
@@ -1912,8 +1892,8 @@ Quvvatni tejaş sozlamasi
 Power saving settings
 
 Siğimi, yangisiga nisbatan
-Ёмкость от новой
-Capacity compared with new
+Ёмкость от исходной
+Capacity, compared with new
 
 macOS maslahati
 Совет macOS
@@ -1921,7 +1901,7 @@ macOS advises
 
 Almaştiriş kerak
 Нужна замена
-Replace it
+Needs replacing
 
 Zaryad sikllari
 Циклы зарядки
@@ -1936,7 +1916,7 @@ Sarflanayotgan quvvat
 Power going out
 
 Zaryadlagiç
-Зарядка
+Адаптер питания
 Charger
 
 Quvvatni köp yeyayotganlar
@@ -1992,14 +1972,14 @@ macOS firewall
 Off
 
 Himoya devori begona kompyuterlardan keladigan ulanişlarni tösadi. Kafe yoki aeroport Wi‑Fi tarmoğida foydali.
-Брандмауэр закрывает подключения с чужих компьютеров. Полезен в Wi‑Fi кафе и аэропортов.
+Брандмауэр не пускает подключения с чужих компьютеров. Полезен в Wi‑Fi кафе и аэропортов.
 The firewall blocks connections from other computers. Useful on café and airport Wi‑Fi.
 
 Internet tezligini ölçaş
 Измерить скорость интернета
 Measure internet speed
 
-20 soniyaça oladi va bir necha yuz MB yuklaydi.
+20 soniyaça oladi va bir neça yuz MB yuklaydi.
 Займёт около 20 секунд и несколько сотен МБ трафика.
 Takes about 20 seconds and a few hundred MB of data.
 
@@ -2053,7 +2033,7 @@ Let it sleep
 
 Mac uxlamay turişi kerakmi?
 Не давать Mac уснуть?
-Should the Mac stay awake?
+Keep your Mac awake?
 
 1 soat
 1 час
@@ -2088,8 +2068,8 @@ Macʼni hozir uxlatiş
 Put the Mac to sleep now
 
 Qarayapman.
-Смотрю.
-Looking.
+Проверяю.
+Checking.
 
 Hozir heç narsa ulanmagan.
 Сейчас ничего не подключено.
@@ -2121,7 +2101,7 @@ To reorder, drag by the left edge.
 
 Lagan yonida turadigan son
 Число рядом с тарелкой
-Figure next to the plate
+Number next to the plate
 
 Mac yonganda özi çiqsin
 Открывать при входе
@@ -2160,7 +2140,7 @@ Böş
 Empty
 
 Mac yonganda ham çiqib tursinmi?
-Открывать при входе в Mac?
+Показывать и после входа в систему?
 Show it at login too?
 
 Ha
@@ -2187,7 +2167,7 @@ Yaşiriş
 Скрыть
 Hide
 
-Suratlar
+Rasmlar
 Фото и картинки
 Pictures
 

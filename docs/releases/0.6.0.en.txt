@@ -1,0 +1,6 @@
+Çinni now speaks Uzbek, Russian and English
+Developer junk: clears what Xcode, simulators, Docker and package managers leave behind
+Disk map: every folder is a part of the plate, sized by the space it takes
+Duplicates: finds photos, videos and documents saved more than once
+A small Çinni in the menu bar shows your disk, memory, processor and battery
+Search now finds files under 100 MB and understands plain sentences better

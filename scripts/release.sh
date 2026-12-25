@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Makes dist/release/<version>: the zip and the signed appcast.xml the app reads.
+# Makes dist/release.noindex/<version>: the zip and the signed appcast.xml the app reads.
 #   scripts/release.sh 0.4.0            only prepares the files
 #   scripts/release.sh 0.4.0 --publish  also puts them on GitHub, so every copy of the app will offer the update
 # Write docs/releases/0.4.0.txt first: one line per change, in the new alphabet. The app shows it as is.
@@ -15,7 +15,7 @@ base="${BASE_URL:-https://github.com/AlbatrosPromotions/chinni/releases/download
 tools=.build/artifacts/sparkle/Sparkle/bin
 key=(--account chinni); [[ -n "${KEY_FILE:-}" ]] && key=(--ed-key-file "$KEY_FILE")
 
-out="${RELEASE_DIR:-dist/release/$version}"
+out="${RELEASE_DIR:-dist/release.noindex/$version}"
 rm -rf "$out"; mkdir -p "$out"
 VERSION="$version" OUT="$out" scripts/build-app.sh ${UNIVERSAL---universal}
 [[ -n "$(plutil -extract SUPublicEDKey raw "$out/Chinni.app/Contents/Info.plist")" ]] || { echo "SUPublicEDKey is empty: this build could never update"; exit 1; }

@@ -21,7 +21,7 @@ enum MapText {
     static var systemHelp: String { tr("macOS, uning vaqtinçalik fayllari va oçib bölmaydigan papkalar") }
     static var sharedHelp: String { tr("Bir neça nusxa birga işlatadigan joy. Barça nusxalari öçirilsagina böşaydi") }
     static var closed: String { tr("Töliq disk ruxsati berilsa, yana köproq papka körinadi.") }
-    static func cleanIn(_ section: String) -> String { tr("Bu yerni “\(section)” bölimida xavfsiz tozalaş mumkin") }
+    static func cleanIn(_ section: String) -> String { tr("Bu yerni “\(section)” bölimida bexatar tozalaş mumkin") }
     static func share(_ part: Double) -> String {
         part < 0.01 ? "<1%" : "\(Int((part * 100).rounded()))%"
     }

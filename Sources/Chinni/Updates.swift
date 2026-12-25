@@ -82,6 +82,11 @@ final class Updates: NSObject {
         guard name != "install" else { return }
         version = "0.4.0"
         notes = ["Disk tölib borayotganini oldindan aytadi", "Katta fayllar röyxati ikki barobar tez oçiladi", "Kiçik xatolar tuzatildi"]
+        // `CHINNI_NOTES=docs/releases/0.6.0` shows what the next version will really say.
+        if let file = ProcessInfo.processInfo.environment["CHINNI_NOTES"], let text = try? String(contentsOfFile: file + (Language.current == .uz ? "" : ".\(Language.current.rawValue)") + ".txt", encoding: .utf8) {
+            version = (file as NSString).lastPathComponent
+            notes = text.split(whereSeparator: \.isNewline).map(String.init)
+        }
         stage = switch name {
         case "downloading": .downloading(0.62)
         case "installing": .installing
@@ -265,7 +270,7 @@ struct UpdateSheet: View {
             .padding(16)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .frame(maxHeight: 220)
+        .frame(maxHeight: 290)
         .fixedSize(horizontal: false, vertical: true)
         .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
