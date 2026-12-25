@@ -78,7 +78,8 @@ let isIn = false;
 try { isIn = JSON.parse(who.stdout).loggedIn === true; } catch {}
 if (!isIn) {
   say("     Brauzer ochiladi: hisobingizga kiring (yoʻq boʻlsa, bepul oching) va Allow bosing.");
-  if (run(["login"]).status !== 0) stop("Cloudflarega kirilmadi.");
+  // wrangler gives up after two minutes, which is too short for somebody who opens an account first.
+  while (run(["login"]).status !== 0) await ask("     Hali kirilmadi. Hisob tayyor boʻlgach, Enter bosing, sahifa yana ochiladi: ");
 }
 const notes = mkdtempSync(join(tmpdir(), "chinni-bot-")), file = join(notes, "out.json");
 if (run(["deploy"], { env: { ...process.env, WRANGLER_OUTPUT_FILE_PATH: file } }).status !== 0) stop("Cloudflarega joylab boʻlmadi. Yuqoridagi yozuvni menga koʻrsating.");
