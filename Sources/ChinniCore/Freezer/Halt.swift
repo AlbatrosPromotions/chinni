@@ -6,6 +6,7 @@ public final class Halt: Sendable {
     private let reason = Mutex<FreezeError?>(nil)
     public init() {}
     public func stop() { set(.stopped) }
+    public var isStopped: Bool { error != nil }
     func set(_ e: FreezeError) { reason.withLock { $0 = $0 ?? e } }
     var error: FreezeError? { reason.withLock { $0 } }
     func check() throws { if let e = error { throw e } }

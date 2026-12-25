@@ -218,6 +218,7 @@ final class MapModel {
             else if p.hasPrefix(h + "/Library/Caches/") || p.hasPrefix(h + "/Library/Logs/") { .junk }
             else if p.hasPrefix(h + "/Library/Developer/") { .developer }
             else if p.hasPrefix("/Applications/") || p.hasPrefix(h + "/Applications/") { .apps }
+            else if p.hasPrefix("\(h)/\(Workspace.freezerName)/") { .freezer }
             else if !p.contains("/."), !p.hasPrefix(h + "/Library/"), p.hasPrefix(h + "/"),
                     node.children.first.map({ $0.kind == .file && $0.size >= LargeFileScanner.minimum }) == true { .large }
             else { nil }

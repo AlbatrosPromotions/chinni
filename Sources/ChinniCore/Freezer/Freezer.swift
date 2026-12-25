@@ -65,7 +65,7 @@ public struct FreezeProgress: Sendable, Equatable {
 /// then does the archive go to the Trash. Whatever stops the work in between, at least one whole copy is always there under its own name.
 public struct Freezer: Sendable {
     /// Room that always stays free while something is written.
-    static let reserve: Int64 = 1_500_000_000
+    public static let reserve: Int64 = 1_500_000_000
     /// Not worth it when less than a sixth is saved.
     static let worth = 0.85
     static let unfinished = [".muzlayapti-", ".eriyapti-"]
@@ -334,24 +334,18 @@ public struct Freezer: Sendable {
         if renamex_np(folder.path, hidden.path, UInt32(RENAME_EXCL)) == 0 { scrap(hidden) }
     }
 
-    /// Lies in the folder for whoever finds it without the app.
-    private static let letter = """
-        Bu yerda Çinni muzlatgan loyihalar turadi. Ularning asli diskda yöq, şuning uçun papkalarni öçirmang.
-        Qaytariş: Çinni → Muzlatgiç → Qaytariş. Çinni bölmasa, .aar faylni ikki marta bosing, macOS uni özi oçadi.
-
-        Здесь лежат проекты, замороженные Çinni. Оригиналов на диске нет, поэтому не удаляйте эти папки.
-        Вернуть: Çinni → Морозилка → Вернуть. Без Çinni дважды щёлкните файл .aar, macOS откроет его сама.
-
-        These are projects frozen by Çinni. The originals are no longer on the disk, so do not delete these folders.
-        To get one back: Çinni → Freezer → Bring back. Without Çinni, double-click the .aar file and macOS opens it by itself.
-
-        """
+    /// Lies in the folder for whoever finds it without the app, in all three languages.
+    private static var letter: String {
+        let what: Phrase = "Bu yerda Çinni muzlatgan loyihalar turadi. Ularning asli diskda yöq, şuning uçun papkalarni öçirmang."
+        let how: Phrase = "Qaytariş: Çinni → Muzlatgiç → Qaytariş. Çinni bölmasa, .aar faylni ikki marta bosing, macOS uni özi oçadi."
+        return Language.allCases.map { what.text(in: $0) + "\n" + how.text(in: $0) + "\n" }.joined(separator: "\n")
+    }
 }
 
 public extension Workspace {
     /// A visible folder of the person's own: it is backed up like any other and does not go when the app is removed.
     var freezer: URL { home.appending(path: Self.freezerName) }
-    internal static let freezerName = "Chinni Muzlatgich"
+    static let freezerName = "Chinni Muzlatgich"
 }
 
 /// Bytes into a share of the whole, told at most twenty times a second.

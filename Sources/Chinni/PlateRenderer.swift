@@ -24,6 +24,8 @@ struct PlateTarget: Equatable {
     /// Only the disk map has these: its painting, and the tiles under the pointer.
     var scene: MapScene?
     var lit: Set<Int> = []
+    /// How much of the plate is under ice, 0...1.
+    var frost: Double = 0
 }
 
 struct PlateStyle: Equatable {
@@ -44,6 +46,8 @@ struct PlateStyle: Equatable {
     static let copies = PlateStyle(motif: 7, glaze: [0.500, 0.120, 0.170], accent: [0.130, 0.330, 0.420])
     /// Olive over cobalt, with leaves that answer each other round the rim.
     static let assistant = PlateStyle(motif: 9, glaze: [0.265, 0.315, 0.085], accent: [0.105, 0.215, 0.560])
+    /// Winter sky and rowan berries: six-pointed crystals, because snow has no other.
+    static let freezer = PlateStyle(motif: 12, glaze: [0.165, 0.330, 0.480], accent: [0.660, 0.130, 0.170])
     static let map = PlateStyle(motif: 8, glaze: [0.030, 0.300, 0.480], accent: [0.780, 0.500, 0.120])
     /// Black slip and tomato red, after the inscribed Samanid plates of Afrasiab: this one is about words.
     static let search = PlateStyle(motif: 5, glaze: [0.215, 0.125, 0.115], accent: [0.640, 0.170, 0.090])
@@ -80,6 +84,8 @@ private struct Uniforms {
     var detail: Float = 0
     var painted: Float = 1
     var grown = SIMD2<Float>()
+    var frost: Float = 0
+    var frostDetail: Float = 0
 }
 
 /// Critically damped spring: quick, never overshoots.
@@ -108,9 +114,10 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
     /// Leaves and flowers that have begun before `kept` are whole, those up to `goal` open as `front` passes. None is ever left half open.
     private var front = Spring(0, response: 3.4), bloom = 0.0, kept = 0.0, goal = 0.0
     private static let longest = 0.33
-    private var breeze = Spring(0, response: 2.2), hush = Spring(0, response: 0.45), painted = Spring(0, response: 0.9)
+    private var breeze = Spring(0, response: 2.2), hush = Spring(0, response: 0.45), painted = Spring(0, response: 0.9), frost = Spring(0, response: 1.1)
     private var wind = SIMD2<Double>(), focus = SIMD2<Float>(0, 1)
     private let art: OwnArt
+    private let ice: FrostArt
     private var spin = 0.0, time = 0.0, gleam = 1.0, flip = 0.0, flipping = false
     private var shown: PlateStyle, next: PlateStyle
     private var last: CFTimeInterval?
@@ -146,6 +153,7 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
             guard let painter = MapPainter(device: device, library: library) else { return nil }
             self.painter = painter
             art = OwnArt(device: device, queue: queue)
+            ice = FrostArt(device: device, queue: queue)
         } catch {
             NSLog("Chinni shader: \(error)")
             return nil
@@ -158,6 +166,8 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
     func aim(_ t: PlateTarget) {
         x.target = t.center.x; y.target = t.center.y; radius.target = t.radius
         dust.target = t.dust; scan.target = t.scanning ? 1 : 0; sweep.target = t.sweep
+        frost.target = t.frost
+        if t.frost > 0 { ice.want { [weak self] in self?.wake() } }
         spinRate.target = t.spinning && !reduceMotion ? 0.16 : 0
         grow(to: t.bloom)
         hush.target = t.focus == nil ? 0 : 1
@@ -180,7 +190,7 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
         }
         if !started || reduceMotion {
             started = true
-            for path in [\PlateRenderer.x, \.y, \.radius, \.dust, \.heart] + (reduceMotion ? [\.hush] : []) { self[keyPath: path].value = self[keyPath: path].target; self[keyPath: path].velocity = 0 }
+            for path in [\PlateRenderer.x, \.y, \.radius, \.dust, \.heart, \.frost] + (reduceMotion ? [\.hush] : []) { self[keyPath: path].value = self[keyPath: path].target; self[keyPath: path].velocity = 0 }
         }
         target = t
         wake()
@@ -227,7 +237,7 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
     private var showsMap: Bool { shown.motif == PlateStyle.map.motif }
     private var resting: Bool {
         !target.scanning && !target.spinning && !flipping && gleam >= 1 && (!showsMap || painter.resting)
-            && [x, y, radius, dust, scan, sweep, tiltX, tiltY, spinRate, heart, front, breeze, hush].allSatisfy(\.resting)
+            && [x, y, radius, dust, scan, sweep, tiltX, tiltY, spinRate, heart, front, breeze, hush, frost].allSatisfy(\.resting)
             && (shown.naqsh == nil || painted.resting && painted.value > 0.5)
     }
 
@@ -236,7 +246,7 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
         let dt = min(0.05, last.map { now - $0 } ?? 1 / 60)
         last = now
         time += reduceMotion ? 0 : dt
-        for path in [\PlateRenderer.x, \.y, \.radius, \.dust, \.scan, \.sweep, \.tiltX, \.tiltY, \.spinRate, \.heart, \.breeze, \.hush] { self[keyPath: path].step(dt) }
+        for path in [\PlateRenderer.x, \.y, \.radius, \.dust, \.scan, \.sweep, \.tiltX, \.tiltY, \.spinRate, \.heart, \.breeze, \.hush, \.frost] { self[keyPath: path].step(dt) }
         // The ornament is painted beside the window's own work, and nothing grows before it is there.
         if art.ready == shown.naqsh, shown.naqsh != nil {
             painted.target = 1
@@ -302,11 +312,14 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
         u.painted = Float(painted.value)
         // Which size of the painting fits the plate on screen.
         u.detail = Float(max(0, log2(Double(art.side) / max(1, radius.value * 2 * scale))))
+        u.frost = ice.texture == nil ? 0 : Float(max(0, frost.value))
+        u.frostDetail = Float(max(0, log2(Double(FrostArt.side) / max(1, radius.value * 2 * scale))))
         let painting = showsMap ? painter.paint(buffer, side: Int(target.radius * 2 * scale)) : painter.blank
         guard let e = buffer.makeRenderCommandEncoder(descriptor: pass) else { return }
         e.setFragmentTexture(painting, index: 0)
         for (i, t) in (art.ready == shown.naqsh ? art.textures : []).enumerated() { e.setFragmentTexture(t, index: 1 + i) }
         if art.ready != shown.naqsh || art.textures.isEmpty { for i in 1...4 { e.setFragmentTexture(painter.blank, index: i) } }
+        e.setFragmentTexture(ice.texture ?? painter.blank, index: 5)
         let length = MemoryLayout<Uniforms>.stride
         e.setRenderPipelineState(plate)
         e.setFragmentBytes(&u, length: length, index: 0)
@@ -340,8 +353,9 @@ final class PlateRenderer: NSObject, MTKViewDelegate {
         gleam = pose.gleam
         shown = t.style
         painter.finish()
+        if t.frost > 0 { ice.make() }
         if let n = t.style.naqsh { art.make(n, side: Int(min(3072, max(768, t.radius * 2 * scale)))); painted.target = 1 }
-        for path in [\PlateRenderer.x, \.y, \.radius, \.dust, \.scan, \.sweep, \.heart, \.hush, \.painted] { self[keyPath: path].value = self[keyPath: path].target }
+        for path in [\PlateRenderer.x, \.y, \.radius, \.dust, \.scan, \.sweep, \.heart, \.hush, \.painted, \.frost] { self[keyPath: path].value = self[keyPath: path].target }
         settle(t.bloom)
         if pose.grown < 1 { kept = 0; front.value = pose.grown * (t.bloom + Self.longest) }
         (tiltX.value, tiltY.value, spin, time) = (pose.tilt.x, pose.tilt.y, pose.spin, pose.time)

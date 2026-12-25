@@ -36,6 +36,8 @@ struct Uniforms {
     float detail;     // which size of the painting to read
     float painted;    // the ornament appears on the bare plate
     float2 grown;     // what has begun before the first is whole, what begins before the second is growing
+    float frost;      // how much of the plate is under ice
+    float frostDetail;
 };
 
 static float hash(float2 p) {
@@ -71,10 +73,65 @@ static float leaf(float r, float a, float n, float rc, float len, float wid) {
     return abs(y) - wid * (1 - x * x) * (1 + 0.45 * clamp(x, -1.0, 1.0));
 }
 
+// Distance to a stroke between two points.
+static float stroke(float2 p, float2 a, float2 b, float w) {
+    float2 d = b - a;
+    return length(p - a - d * saturate(dot(p - a, d) / dot(d, d))) - w;
+}
+// One arm of a snow crystal along x, `y` already folded: twigs at sixty degrees, longest in the middle.
+static float crystal(float2 p, float len, float w) {
+    float d = stroke(p, float2(0), float2(len, 0), w);
+    for (int i = 0; i < 4; i++) {
+        float at = len * (0.30 + 0.18 * i), twig = len * (i == 0 ? 0.17 : i == 1 ? 0.27 : i == 2 ? 0.20 : 0.11);
+        d = min(d, stroke(p, float2(at, 0), float2(at, 0) + twig * float2(0.5, 0.866), w * 0.82));
+    }
+    return d;
+}
+
 // Returns main paint in x and accent paint in y.
 static float2 ornament(float r, float a, int motif, float aa) {
     float n = motif == 0 ? 8 : motif == 1 ? 12 : motif == 2 ? 10 : motif == 3 ? 9 : motif == 4 ? 16 : motif == 6 ? 11 : motif == 7 ? 14 : motif == 8 ? 6 : motif == 9 ? 10 : 7;
     float main = 0, second = 0;
+
+    if (motif == 12) {
+        // The well: one great snow crystal. Between its arms, sprigs of rowan.
+        float w6 = wedge(a, 6);
+        float2 p = r * float2(cos(w6), abs(sin(w6)));
+        main = max(main, ink(crystal(p, 0.430, 0.0062), aa));
+        main = max(main, ink(abs(r * cos(wedge(a + M_PI_F / 6, 6)) - 0.088) - 0.0034, aa));
+        float w12 = wedge(a + M_PI_F / 6, 6);
+        float2 b = r * float2(cos(w12), abs(sin(w12)));
+        main = max(main, ink(stroke(b, float2(0.270, 0), float2(0.405, 0), 0.0026), aa));
+        main = max(main, ink(stroke(b, float2(0.330, 0), float2(0.372, 0.030), 0.0022), aa));
+        second = max(second, ink(length(b - float2(0.418, 0)) - 0.0150, aa));
+        second = max(second, ink(length(b - float2(0.384, 0.036)) - 0.0130, aa));
+        // Bands, and a row of drifting flakes on the wall.
+        main = max(main, ringLine(r, 0.487, 0.0060, aa));
+        main = max(main, ringLine(r, 0.503, 0.0018, aa));
+        main = max(main, ringLine(r, 0.700, 0.0018, aa));
+        main = max(main, ringLine(r, 0.715, 0.0055, aa));
+        float w24 = wedge(a, 24);
+        float2 f = float2(r - 0.602, r * w24);
+        float turnIn = atan2(f.y, f.x), fr = length(f), fw = wedge(turnIn, 6);
+        bool isBig = fmod(round(a / (2 * M_PI_F / 24)) + 24, 2.0) < 0.5;
+        if (isBig) main = max(main, ink(crystal(fr * float2(cos(fw), abs(sin(fw))), 0.052, 0.0024), aa * 1.2));
+        else second = max(second, ink(fr - 0.0085, aa));
+        main = max(main, ringLine(r, 0.950, 0.0022, aa));
+        main = max(main, smoothstep(0.968 - aa, 0.968 + aa, r));
+        // Rim: firs under snow, standing with their feet to the well, berries between them.
+        float w18 = wedge(a, 18);
+        float2 t = float2(r - 0.752, abs(r * w18));
+        main = max(main, ink(stroke(t, float2(0), float2(0.172, 0), 0.0030), aa));
+        for (int i = 0; i < 5; i++) {
+            float at = 0.040 + 0.028 * i, wide = 0.062 - 0.0105 * i;
+            main = max(main, ink(stroke(t, float2(at, 0), float2(at - wide * 0.42, wide), 0.0046 - 0.0004 * i), aa));
+        }
+        float between = r * wedge(a + M_PI_F / 18, 18);
+        second = max(second, ink(length(float2(r - 0.898, between)) - 0.0120, aa));
+        main = max(main, ink(stroke(float2(r, between), float2(0.850, 0), float2(0.884, 0), 0.0020), aa));
+        second = max(second, ink(length(float2(r - 0.842, between)) - 0.0062, aa));
+        return float2(main, second);
+    }
 
     // Girih star in the well: chords of one circle, each tangent to an inner one.
     if (r < 0.48) {
@@ -175,7 +232,7 @@ vertex Full plateVertex(uint id [[vertex_id]]) {
 static float turn(float2 q) { return fract(atan2(q.x, q.y) / (2 * M_PI_F) + 1); }
 
 fragment float4 plateFragment(Full in [[stage_in]], constant Uniforms &u [[buffer(0)]], texture2d<float> painting [[texture(0)]],
-                              texture2d<float> ownBase [[texture(1)]], texture2d<float> ownLeaves [[texture(2)]], texture2d<float> ownFlowers [[texture(3)]], texture2d<float> ownBirth [[texture(4)]]) {
+                              texture2d<float> ownBase [[texture(1)]], texture2d<float> ownLeaves [[texture(2)]], texture2d<float> ownFlowers [[texture(3)]], texture2d<float> ownBirth [[texture(4)]], texture2d<float> frostArt [[texture(5)]]) {
     float2 pt = in.position.xy / u.scale;
     float2 uv = pt / u.size;
     float2 q = (pt - u.center) / u.radius;
@@ -298,8 +355,44 @@ fragment float4 plateFragment(Full in [[stage_in]], constant Uniforms &u [[buffe
         float3 dustColor = mix(float3(0.70, 0.655, 0.585), float3(0.56, 0.515, 0.455), grain) * (0.84 + 0.30 * speck);
         lit = mix(lit, dustColor * (0.46 + 0.62 * diffuse), cover * 0.90);
 
+        // Ice: needles run in from the lip, and hoar thickens behind them.
+        float hoar = 0;
+        if (u.frost > 0.0005) {
+            constexpr sampler ice(filter::linear, mip_filter::linear, address::clamp_to_edge);
+            float2 at = length(s) * float2(cos(a), -sin(a)) * 0.5 + 0.5;
+            float d = 1.4 / 1024 * exp2(u.frostDetail);
+            float2 here = frostArt.sample(ice, at, level(u.frostDetail)).xy;
+            float2 rise = float2(frostArt.sample(ice, at + float2(d, 0), level(u.frostDetail)).x - frostArt.sample(ice, at - float2(d, 0), level(u.frostDetail)).x,
+                                 frostArt.sample(ice, at + float2(0, d), level(u.frostDetail)).x - frostArt.sample(ice, at - float2(0, d), level(u.frostDetail)).x);
+            float at01 = u.frost * 1.16;
+            float needle = here.x * smoothstep(here.y - 0.004, here.y + 0.030, at01 - 0.012);
+            // Freshly frozen ends are the brightest.
+            float young = needle * exp(-max(0.0, at01 - here.y) * 22) * smoothstep(1.0, 0.86, u.frost);
+            float veil = fbm(local * 5.5 + 40), fine = noise(local * 120) * 0.6 + noise(local * 260) * 0.4;
+            // The body of a plume is the same picture out of focus; between the plumes lies only a thin film.
+            float2 blur = frostArt.sample(ice, at, level(3.6)).xy, wide = frostArt.sample(ice, at, level(5.0)).xy;
+            float body2 = smoothstep(0.05, 0.42, blur.x) * smoothstep(blur.y - 0.02, blur.y + 0.10, at01 - 0.03);
+            float film = smoothstep(wide.y - 0.06, wide.y + 0.16, at01 - 0.05) * (0.52 + 0.44 * veil);
+            hoar = saturate(max(film, body2 * 0.8));
+            float2 tip = float2(rise.x, -rise.y) * needle;
+            float spinBack = -u.spin;
+            tip = float2(tip.x * cos(spinBack) - tip.y * sin(spinBack), tip.x * sin(spinBack) + tip.y * cos(spinBack));
+            float relief = saturate(0.5 + 1.3 * dot(tip, L.xy));
+            // Clear ice is blue and lets the painting through; the plumes on it are white.
+            float light = 0.50 + 0.56 * diffuse;
+            lit = mix(lit, float3(0.60, 0.755, 0.895) * light * (0.94 + 0.12 * fine), film * 0.62);
+            lit = mix(lit, float3(0.845, 0.925, 0.985) * light * (0.92 + 0.16 * fine), body2 * (0.34 + 0.22 * veil));
+            lit = mix(lit, float3(0.52, 0.68, 0.84) * light, needle * 0.36 * (1 - relief));
+            lit = mix(lit, float3(0.985, 0.995, 1.0) * (0.70 + 0.40 * relief), needle * (0.46 + 0.50 * relief));
+            lit += young * float3(0.55, 0.75, 0.95) * 0.55;
+            // Single crystals catch the light as the plate leans.
+            float2 grid = local * 92, id = floor(grid), jitter = float2(hash(id + 3.1), hash(id + 8.7)) - 0.5;
+            float facet = hash(id + 17.3), glint = pow(0.5 + 0.5 * sin(facet * 40 + dot(u.tilt, float2(38, 53)) + u.spin * 9), 14.0);
+            lit += smoothstep(0.16, 0.0, length(fract(grid) - 0.5 - jitter * 0.6)) * glint * step(0.72, facet) * max(hoar, needle) * 0.95;
+        }
+
         // Glaze: soft window reflections and one tight highlight.
-        float shine = 1 - 0.95 * cover;
+        float shine = (1 - 0.95 * cover) * (1 - 0.80 * hoar);
         float3 V = float3(0, 0, 1), R = reflect(-V, N), H = normalize(L + V);
         if (gold > 0.001) {
             // Burnished gold lies on top of the glaze and mirrors the room, bright on one side and brown on the other.

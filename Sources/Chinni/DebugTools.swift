@@ -13,6 +13,7 @@ import SwiftUI
         if args.contains("--agents") { countAgents() }
         if let i = args.firstIndex(where: { $0 == "--muzlat" || $0 == "--erit" }), args.count > i + 1 { freeze(args[i + 1], back: args[i] == "--erit") }
         if let i = args.firstIndex(of: "--naqsh"), args.count > i + 1 { drawPlates(to: URL(filePath: args[i + 1])); exit(0) }
+        if let i = args.firstIndex(of: "--ayoz"), args.count > i + 1 { drawFrost(to: URL(filePath: args[i + 1])); exit(0) }
         if let i = args.firstIndex(of: "--glyphs"), args.count > i + 1 { BarDebug.drawGlyphs(to: URL(filePath: args[i + 1])); exit(0) }
         if let i = args.firstIndex(of: "--card"), args.count > i + 1 { drawCard(to: URL(filePath: args[i + 1])) }
         guard let i = args.firstIndex(of: "--icon"), args.count > i + 1 else { return }
@@ -36,6 +37,20 @@ import SwiftUI
             exit(0)
         }
         dispatchMain()
+    }
+
+    /// The freezer's plate at several stages of freezing, on both rooms.
+    private static func drawFrost(to folder: URL) {
+        guard let device = MTLCreateSystemDefaultDevice(), let r = PlateRenderer(device: device, format: .bgra8Unorm) else { return }
+        for dark in [false, true] {
+            r.dark = dark
+            for (i, frost) in [0, 0.15, 0.35, 0.6, 0.85, 1].enumerated() {
+                var t = PlateTarget()
+                t.style = .freezer; t.center = CGPoint(x: 0.5, y: 0.5); t.radius = 210; t.dust = 0; t.frost = frost
+                guard let image = r.still(t, size: CGSize(width: 470, height: 470), scale: 2) else { return }
+                try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: folder.appending(path: "ayoz-\(dark ? "tun" : "kun")-\(i).png"))
+            }
+        }
     }
 
     /// `--muzlat Projects/dokon` and `--erit dokon` without a window, to be killed at any moment. Only inside a sandbox.

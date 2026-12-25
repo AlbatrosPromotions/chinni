@@ -20,11 +20,13 @@ struct SectionScreen: View {
                 case .scanning: ScanningView(model: model).transition(.phase)
                 case .results:
                     Group {
-                        if model.section == .home { HomeResults() } else if model.section == .map { MapView() } else { ResultsView(model: model) }
+                        if model.section == .home { HomeResults() } else if model.section == .map { MapView() } else if model.section == .freezer { FreezerView() } else { ResultsView(model: model) }
                     }
                     .transition(.phase)
-                case .cleaning: CleaningView(model: model).transition(.phase)
-                case .done: DoneView(model: model).transition(.phase)
+                case .cleaning:
+                    Group { if model.section == .freezer { FreezingView() } else { CleaningView(model: model) } }.transition(.phase)
+                case .done:
+                    Group { if model.section == .freezer { FrozenView(model: model) } else { DoneView(model: model) } }.transition(.phase)
                 }
             }
         }
@@ -103,7 +105,7 @@ struct BigSize: View {
 }
 
 /// Text placed under the plate, which sits in the upper part of the space.
-private struct UnderPlate<Content: View>: View {
+struct UnderPlate<Content: View>: View {
     @ViewBuilder let content: Content
     var body: some View {
         GeometryReader { geo in

@@ -3,7 +3,7 @@ import ChinniCore
 import Observation
 
 enum Section: String, CaseIterable, Identifiable {
-    case search, assistant, home, agents, developer, junk, large, copies, apps, map
+    case search, assistant, home, agents, developer, junk, large, copies, apps, freezer, map
     var id: String { rawValue }
 
     /// Not built yet, so the sidebar leaves them out. Take a section out of here once it works.
@@ -23,6 +23,7 @@ enum Section: String, CaseIterable, Identifiable {
         case .large: tr("Katta fayllar")
         case .copies: tr("Bir xil fayllar")
         case .apps: tr("Ilovalar")
+        case .freezer: tr("Muzlatgiç")
         case .map: tr("Disk xaritasi")
         }
     }
@@ -37,6 +38,7 @@ enum Section: String, CaseIterable, Identifiable {
         case .large: "square.stack.3d.up"
         case .copies: "square.on.square"
         case .apps: "square.grid.2x2"
+        case .freezer: "snowflake"
         case .map: "chart.pie"
         }
     }
@@ -51,6 +53,7 @@ enum Section: String, CaseIterable, Identifiable {
         case .large: tr("Joyni yeb yotgan\nkatta fayllar")
         case .copies: tr("Ikki marta\nsaqlangan fayllar")
         case .apps: tr("Ilovani izi bilan\nöçiriş")
+        case .freezer: tr("Eski loyihalar\nmuzda kutadi")
         case .map: tr("Diskda nima\nqança joy oladi")
         }
     }
@@ -65,6 +68,7 @@ enum Section: String, CaseIterable, Identifiable {
         case .large: tr("100 MB dan katta fayllar, uzoq vaqt oçilmaganlari alohida. Qaysi biri kerakligini özingiz hal qilasiz.")
         case .copies: tr("Nomi har xil bölsa ham, içi aynan bir xil fayllar topiladi. Bittasi har doim joyida qoladi. Fotolar ilovasi va loyihalar içiga tegilmaydi.")
         case .apps: tr("Ilova bilan birga uning keş, sozlama va boşqa qoldiqlarini ham topadi.")
+        case .freezer: tr("Uzoq tegilmagan loyihalar siqilib, bitta faylga joylanadi. Git tarixi va saqlanmagan işlar aynan qoladi, kerak bölganda loyiha bir bosişda joyiga qaytadi.")
         case .map: tr("Har bir papka lagandagi bir bölak: qança katta bölsa, şunça köp joy olgan. Bosib içiga kirasiz, heç narsa öçmaydi.")
         }
     }
@@ -79,6 +83,7 @@ enum Section: String, CaseIterable, Identifiable {
         case .large: .large
         case .copies: .copies
         case .apps: .apps
+        case .freezer: .freezer
         case .map: .map
         }
     }
@@ -250,10 +255,13 @@ final class AppModel {
     let search = SearchModel()
     let map = MapModel()
     let assistant = AssistantModel()
+    let freezer = FreezerModel()
     /// Parts read at least once since the app opened.
     private(set) var read: Set<Section> = []
     /// Clean-ups and erasures under way. The app must not restart for an update until this is zero.
     private(set) var working = 0
+    func beginWork() { working += 1 }
+    func endWork() { working -= 1 }
 
     init() {
         #if DEBUG
@@ -294,6 +302,7 @@ final class AppModel {
     func refresh() {
         disk = DiskSpace.current(at: workspace.home)
         if let disk { own.look(at: disk) }
+        lookIntoFreezer()
         fullAccess = Self.hasFullAccess()
         if fullAccess { UserDefaults.standard.removeObject(forKey: AccessNote.asked) }
     }
@@ -378,6 +387,12 @@ final class AppModel {
         case .junk: target.show(try await JunkScanner(workspace, runningApps: running).scan(progress: report))
         case .large: target.show(try await LargeFileScanner(workspace).scan(progress: report))
         case .copies: target.show(try await CopyScanner(workspace).scan(progress: report))
+        case .freezer:
+            let workspace = workspace
+            freezer.show(try await ProjectScanner(workspace).scan(progress: report))
+            await Task.detached { Freezer(workspace).tidy() }.value
+            freezer.reload(workspace)
+            return
         case .apps:
             let apps = try await AppScanner(workspace, runningApps: running, ownBundleID: Bundle.main.bundleIdentifier).scan(progress: report)
             target.show(apps.flatMap { [$0.app] + $0.leftovers }, apps: apps)
@@ -484,7 +499,7 @@ final class AppModel {
         let model = self[section]
         model.task?.cancel()
         if section == .search { return }
-        model.phase = (section == .map ? map.isEmpty : model.items.isEmpty) ? .intro : .results
+        model.phase = (section == .map ? map.isEmpty : section == .freezer ? freezer.isEmpty : model.items.isEmpty) ? .intro : .results
     }
 
     // MARK: Cleaning
@@ -568,6 +583,10 @@ final class AppModel {
             model.phase = search.isBlank ? .intro : .results
             return
         }
+        if section == .freezer {
+            model.phase = freezer.isEmpty ? .intro : .results
+            return
+        }
         // Back to the plan: what is done is marked there, the rest still waits.
         if section == .assistant {
             model.phase = .results
@@ -603,6 +622,7 @@ final class AppModel {
             if isOpen { t.focus = own.life.isWiped ? plateRing?.span : nil }
         }
         if current == .assistant { aimAssistant(&t, m) }
+        if current == .freezer { aimFreezer(&t, m) }
         if current == .map {
             t.scene = place == .results ? map.scene : .ornament
             t.lit = map.lit

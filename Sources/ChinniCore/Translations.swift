@@ -3050,5 +3050,253 @@ My Mac’s own plate
 Macʼimning öz lagani. %@ toza kun.
 Тарелка моего Mac. %1 {1:чистый день|чистых дня|чистых дней}.
 My Mac’s own plate. %1 clean {1:day|days}.
+
+Muzlatgiç
+Морозилка
+Freezer
+
+Eski loyihalar\nmuzda kutadi
+Старые проекты\nждут во льду
+Old projects\nwait on ice
+
+Uzoq tegilmagan loyihalar siqilib, bitta faylga joylanadi. Git tarixi va saqlanmagan işlar aynan qoladi, kerak bölganda loyiha bir bosişda joyiga qaytadi.
+Проекты, которых давно не касались, сжимаются в один файл. История git и незаконченная работа остаются как есть, а когда проект понадобится, он вернётся на место одним нажатием.
+Projects nobody has touched for a long time are pressed into a single file. Git history and unfinished work stay exactly as they are, and one click brings a project back to its place.
+
+Bu yerda Çinni muzlatgan loyihalar turadi. Ularning asli diskda yöq, şuning uçun papkalarni öçirmang.
+Здесь лежат проекты, замороженные Çinni. Оригиналов на диске нет, поэтому не удаляйте эти папки.
+These are projects frozen by Çinni. The originals are no longer on the disk, so do not delete these folders.
+
+Qaytariş: Çinni → Muzlatgiç → Qaytariş. Çinni bölmasa, .aar faylni ikki marta bosing, macOS uni özi oçadi.
+Вернуть: Çinni → Морозилка → Вернуть. Без Çinni дважды щёлкните файл .aar, macOS откроет его сама.
+To get one back: Çinni → Freezer → Bring back. Without Çinni, double-click the .aar file and macOS opens it by itself.
+
+Yarim yildan beri tegilmagan
+Не тронуты больше полугода
+Untouched for half a year
+
+Ikki oydan beri tegilmagan
+Не тронуты больше двух месяцев
+Untouched for two months
+
+Siqişdan foyda yöq, içi allaqaçon siqilgan
+Сжимать нет смысла, внутри всё уже сжато
+Nothing to gain, its contents are already compressed
+
+macOS undan özi foydalanadi: %@
+Им пользуется сама macOS: %1
+macOS itself uses it: %1
+
+Boşqa loyiha uning git tarixiga tayanadi: %@
+На его историю git опирается другой проект: %1
+Another project relies on its git history: %1
+
+Taşqarida unga boğlangan worktree bor: %@
+Снаружи есть связанный с ним worktree: %1
+A worktree outside is linked to it: %1
+
+iCloud bilan sinxronlanadi, boşqa qurilmalardan ham yöqolardi
+Синхронизируется с iCloud и пропал бы с других устройств
+Synced with iCloud, so it would vanish from other devices too
+
+Öqib bölmaydigan fayl bor: %@
+Есть файл, который нельзя прочитать: %1
+A file cannot be read: %1
+
+Boşqa foydalanuvçining fayli bor: %@
+Есть файл другого пользователя: %1
+A file belongs to another user: %1
+
+Siqib bölmaydigan narsa bor: %@
+Есть то, что нельзя упаковать: %1
+Something in it cannot be packed: %1
+
+Bir qismi boşqa diskda: %@
+Часть лежит на другом диске: %1
+Part of it is on another disk: %1
+
+Bir qismi faqat iCloudʼda: %@
+Часть есть только в iCloud: %1
+Part of it is only in iCloud: %1
+
+Tizim qulflagan fayl bor: %@
+Есть файл, закрытый системой: %1
+A file is locked by the system: %1
+
+Diskda joy yetmadi
+На диске не хватило места
+Not enough room on the disk
+
+Muzlatiş paytida özgardi
+Изменился во время заморозки
+It changed while being frozen
+
+Muzdagi nusxa şikastlangan, unga tegilmadi
+Замороженная копия повреждена, она оставлена как есть
+The frozen copy is damaged and was left as it is
+
+Nusxa aslidan farq qildi: %@
+Копия отличается от оригинала: %1
+The copy differs from the original: %1
+
+Muzlatgiç hozir band, birozdan keyin urinib köring
+Морозилка сейчас занята, попробуйте чуть позже
+The freezer is busy, try again in a moment
+
+Töxtatildi
+Остановлено
+Stopped
+
+Papkadagi loyiha muzdagidan farq qiladi, şuning uçun nusxa joyida qoldi
+Проект в папке отличается от замороженного, поэтому копия осталась
+The project in the folder differs from the frozen one, so the copy stays
+
+eski loyihalar muzlatilsa, taxminan şunça joy böşaydi
+примерно столько освободится, если заморозить старые проекты
+is about what freezing the old projects would free
+
+böşadi, %@ ta loyiha muzda
+освобождено, во льду %1 {1:проект|проекта|проектов}
+freed, %1 {1:project|projects} on ice
+
+Muzlatadigan loyiha yöq
+Замораживать нечего
+Nothing to freeze
+
+Git yoki loyiha fayli bor, 5 MB dan katta papkalar qidirildi.
+Искали папки больше 5 МБ с git или файлом проекта.
+Looked for folders over 5 MB with git or a project file.
+
+Yana qaysi loyihalar uxlab yotibdi?
+Какие ещё проекты спят?
+Which other projects are asleep?
+
+Uzoq vaqt oçilmaganlarini topib, qança joy böşaşini aytaman.
+Найду те, что давно не открывали, и скажу, сколько места освободится.
+I will find those not opened for long and say how much room they would free.
+
+muzda ~%@
+во льду ~%1
+on ice ~%1
+
+Taxminan %@ böşaydi
+Освободится примерно %1
+About %1 will be freed
+
+Avval %@ böş joy kerak: nusxa asli turganda yoziladi
+Сначала нужно %1 свободного места: копия пишется, пока оригинал ещё на месте
+First %1 of free space is needed: the copy is written while the original is still there
+
+%@ ta loyiha, asli tekşiruvdan keyin Savatga köçadi
+%1 {1:проект|проекта|проектов}, после проверки оригинал уйдёт в Корзину
+%1 {1:project|projects}, the original goes to the Trash after the check
+
+Muzlatiş
+Заморозить
+Freeze
+
+%@ ta loyiha muzlatilsinmi?
+Заморозить %1 {1:проект|проекта|проектов}?
+Freeze %1 {1:project|projects}?
+
+Loyiha siqilib, bitta faylga joylanadi: git tarixi, saqlanmagan işlar, ruxsatlar va havolalar bilan.
+Проект сжимается в один файл вместе с историей git, незаконченной работой, правами и ссылками.
+The project is pressed into one file, with its git history, unfinished work, permissions and links.
+
+Fayl diskdan qayta öqiladi va asli bilan baytma-bayt soliştiriladi.
+Файл заново читается с диска и сверяется с оригиналом байт за байтом.
+The file is read back from the disk and compared with the original byte by byte.
+
+Faqat hammasi mos kelsa, asli Savatga köçadi. Farq çiqsa, unga tegilmaydi.
+Только если всё совпало, оригинал уходит в Корзину. Если есть отличие, его не трогают.
+Only if everything matches does the original go to the Trash. If anything differs, it is left alone.
+
+Muzladi
+Заморожено
+Frozen
+
+Töxtatilmoqda
+Останавливается
+Stopping
+
+%@ tadan %@-loyiha
+Проект %2 из %1
+Project %2 of %1
+
+Köz yugurtirilmoqda
+Осматривается
+Looking it over
+
+Siqilmoqda, asliga hali tegilmadi
+Сжимается, оригинал ещё не тронут
+Compressing, the original is untouched so far
+
+Asli bilan soliştirilmoqda
+Сверяется с оригиналом
+Comparing with the original
+
+Asli Savatga köçmoqda
+Оригинал уходит в Корзину
+Moving the original to the Trash
+
+Heç narsa muzlatilmadi
+Ничего не заморожено
+Nothing was frozen
+
+Muzda uyquga ketdi
+Уснули во льду
+Asleep on ice
+
+Muz yana bir tekşirilmoqda
+Лёд проверяется ещё раз
+Checking the ice once more
+
+Savatdagi asl nusxalar öçadi, loyihalar muzda qoladi. Har bir muz avval yana bir marta tekşiriladi: buzuq çiqsa, uning asli öçirilmaydi. Savatdagi boşqa fayllaringizga tegilmaydi.
+Оригиналы в Корзине удалятся, проекты останутся во льду. Каждая копия перед этим проверяется ещё раз: если она повреждена, оригинал не удаляется. Другие файлы в Корзине не тронут.
+The originals in the Trash are erased, the projects stay on ice. Each copy is checked once more first: if it is damaged, its original is not erased. Your other files in the Trash are left alone.
+
+%@ ta loyiha: %@ edi, muzda %@.
+%1 {1:проект|проекта|проектов}: было %2, во льду %3.
+%1 {1:project|projects}: %2 before, %3 on ice.
+
+%@ joy böşadi.
+Освобождено %1.
+%1 freed.
+
+Asli Savatda, joy Savatdan öçirilgaç böşaydi.
+Оригинал в Корзине, место освободится после удаления из неё.
+The original is in the Trash, and the room comes back once it is erased there.
+
+Soliştiriş va ortiqça nusxani oliş
+Сверить и убрать лишнюю копию
+Compare and remove the extra copy
+
+Eski joyi band edi, yangi joyi: %@
+Старое место было занято, новое: %1
+Its old place was taken, the new one: %1
+
+Joyiga qaytdi: %@
+Снова на месте: %1
+Back in its place: %1
+
+Eski joyida şu nomli papka turibdi
+На старом месте есть папка с этим именем
+A folder of that name stands in its old place
+
+Soliştirilmoqda
+Сверяется
+Comparing
+
+Eritilmoqda
+Оттаивает
+Thawing
+
+Muzda: %@
+Во льду: %1
+On ice: %1
+
+Qaytariş
+Вернуть
+Bring back
 """#
 }
