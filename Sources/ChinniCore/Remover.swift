@@ -4,6 +4,8 @@ public struct Removed: Sendable, Equatable {
     public let item: CleanItem
     /// nil when the item's own program deleted it at once.
     public let trashed: URL?
+    /// The other files of an item made of many.
+    var others: [URL] = []
 }
 
 public struct RemovalFailure: Sendable, Equatable {
@@ -45,6 +47,8 @@ public struct Remover: Sendable {
         case .simulator(let id):
             guard let now = workspace.tools.simulators()?.first(where: { $0.id == id }) else { throw SafetyError.toolFailed }
             if now.isBooted { throw SafetyError.appIsRunning }
+        case .agent: try AgentScanner(workspace, runningApps: runningApps()).confirm(item.url)
+        case .pieces(let pieces): return try await trash(item, try await AgentScanner(workspace, runningApps: runningApps()).confirm(pieces))
         case .copy(let twin): try CopyScanner.confirm(item.url, twin)
         case .tool(let job):
             try workspace.tools.run(job)
@@ -52,7 +56,7 @@ public struct Remover: Sendable {
         case .junk, .largeFile: break
         }
 
-        let trashed = try await trash(item)
+        let trashed = try await trash(item.url, isApplication: { if case .application = item.kind { true } else { false } }())
         // Drop git's record only when nothing was at stake, so a restored worktree with edits still works.
         if case .worktree(let repository) = item.kind, item.verdict == .safe {
             _ = try? git?.run(["worktree", "remove", item.url.path], in: repository)
@@ -60,22 +64,39 @@ public struct Remover: Sendable {
         return Removed(item: item, trashed: trashed)
     }
 
-    private func trash(_ item: CleanItem) async throws -> URL {
+    /// All of the pieces, or none: when one cannot be moved, those already in the Trash are put back.
+    private func trash(_ item: CleanItem, _ pieces: [Pieces.Piece]) async throws -> Removed {
+        var moved: [(from: URL, to: URL)] = []
+        do {
+            for piece in pieces {
+                let url = URL(filePath: piece.path)
+                moved.append((url, try await trash(url)))
+            }
+        } catch {
+            for m in moved.reversed() { try? FileManager.default.moveItem(at: m.to, to: m.from) }
+            throw error
+        }
+        var item = item
+        item.size = pieces.reduce(0) { $0 + $1.size }
+        return Removed(item: item, trashed: moved.first?.to, others: moved.dropFirst().map(\.to))
+    }
+
+    private func trash(_ item: URL, isApplication: Bool = false) async throws -> URL {
         let fm = FileManager.default
         if let folder = workspace.trashOverride {
             try fm.createDirectory(at: folder, withIntermediateDirectories: true)
-            let target = folder.appending(path: "\(UUID().uuidString)-\(item.url.lastPathComponent)")
-            try fm.moveItem(at: item.url, to: target)
+            let target = folder.appending(path: "\(UUID().uuidString)-\(item.lastPathComponent)")
+            try fm.moveItem(at: item, to: target)
             return target
         }
         do {
             var result: NSURL?
-            try fm.trashItem(at: item.url, resultingItemURL: &result)
+            try fm.trashItem(at: item, resultingItemURL: &result)
             guard let url = result as URL? else { throw SafetyError.noPermission }
             return url
         } catch {
             // App Store apps belong to the system; Finder can ask for the password.
-            if case .application = item.kind, let moved = try? await NSWorkspace.shared.recycle([item.url]), let url = moved[item.url] {
+            if isApplication, let moved = try? await NSWorkspace.shared.recycle([item]), let url = moved[item] {
                 return url
             }
             throw SafetyError.noPermission
@@ -84,7 +105,12 @@ public struct Remover: Sendable {
 
     /// Permanently erases things this app itself moved to the Trash.
     public func erase(_ removed: Removed) throws {
-        guard let trashed = removed.trashed else { return }
+        for url in [removed.trashed].compactMap({ $0 }) + removed.others { try erase(url) }
+        // Until now the simulator could be put back, so Xcode kept its record.
+        if case .simulator(let id) = removed.item.kind { workspace.tools.forget(simulator: id) }
+    }
+
+    private func erase(_ trashed: URL) throws {
         let url = SafetyGuard.canonical(trashed)
         let inTrash = if let folder = workspace.trashOverride {
             SafetyGuard.isInside(url, folder)
@@ -93,7 +119,5 @@ public struct Remover: Sendable {
         }
         guard inTrash else { throw SafetyError.outsideAllowedArea }
         try FileManager.default.removeItem(at: url)
-        // Until now the simulator could be put back, so Xcode kept its record.
-        if case .simulator(let id) = removed.item.kind { workspace.tools.forget(simulator: id) }
     }
 }

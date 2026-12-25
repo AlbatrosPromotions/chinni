@@ -255,7 +255,7 @@ struct WatchSwitch: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Toggle(isOn: Binding(get: { watch.isOn }, set: { watch.set($0) })) {
-                Text(tr("Yiğilib ketsa, ogohlantirsin")).font(.ui(13, .medium)).padding(.trailing, 4)
+                Text(tr("Worktreeʼlar yiğilsa, ogohlantirsin")).font(.ui(13, .medium)).padding(.trailing, 4)
             }
             .toggleStyle(.switch)
             .controlSize(.small)

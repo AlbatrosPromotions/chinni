@@ -172,7 +172,7 @@ final class AssistantModel {
         var s = MacFacts.Source(home: app.workspace.home)
         s.disk = app.disk
         if scope.space {
-            s.worktrees = app[.worktrees].items
+            s.agents = app[.agents].items
             s.developer = app[.developer].items
             s.junk = app[.junk].items
             s.large = app[.large].items

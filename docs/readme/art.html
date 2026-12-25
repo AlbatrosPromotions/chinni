@@ -44,6 +44,8 @@ h1, h2 { font-family: var(--display); font-weight: 440; letter-spacing: -.026em;
 .tile.big { --d: 700px; --x: 30px; --y: 168px; }
 .tile.middle { --x: 20px; --y: 182px; }
 .tile.high { --d: 400px; --x: 90px; --y: 118px; }
+.tile.deep { --y: 144px; }
+.tile.left { --d: 520px; --x: -150px; --y: 172px; }
 .tile::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .10); pointer-events: none; }
 .tile .words { position: absolute; left: 32px; right: 32px; top: 30px; z-index: 2; }
 .tile h2 { font-size: 32px; }
@@ -56,6 +58,8 @@ h1, h2 { font-family: var(--display); font-weight: 440; letter-spacing: -.026em;
 .phone .tile.big { --d: 640px; --x: 20px; --y: 160px; }
 .phone .tile.middle { --d: 330px; --x: 10px; --y: 172px; }
 .phone .tile.high { --d: 370px; --x: 60px; --y: 112px; }
+.phone .tile.deep { --y: 142px; }
+.phone .tile.left { --d: 460px; --x: -130px; --y: 168px; }
 
 .ask { position: absolute; left: 24px; right: 24px; bottom: 24px; z-index: 2; padding: 16px 20px 18px; border-radius: 18px; background: #fdfcfa; color: #1d1f24; box-shadow: 0 14px 36px rgb(12 4 2 / .42); }
 .ask b { display: block; font: 500 20px/1.2 var(--display); letter-spacing: -.018em; padding-bottom: 10px; border-bottom: 1.5px solid #a32b17; white-space: nowrap; }
@@ -86,6 +90,40 @@ h1, h2 { font-family: var(--display); font-weight: 440; letter-spacing: -.026em;
 .phone .list li { padding: 0 8px; gap: 10px; }
 .list b, .list small, .list em { white-space: nowrap; }
 
+/* Bir xil fayllar */
+.same { position: absolute; left: 24px; right: 24px; bottom: 24px; z-index: 2; padding: 8px 6px; border-radius: 18px; background: #fdfcfa; color: #1d1f24; box-shadow: 0 14px 36px rgb(30 2 6 / .42); }
+.same li { display: grid; grid-template-columns: 20px 1fr auto; gap: 11px; align-items: center; height: 38px; padding: 0 12px; font-size: 14.5px; white-space: nowrap; }
+.same li span { overflow: hidden; text-overflow: ellipsis; }
+.same small { font-size: 13px; color: #565c68; }
+.same .on span { color: #565c68; text-decoration: line-through; text-decoration-color: rgb(128 31 43 / .6); }
+.same .on .tick { background: #801f2b; }
+.lock { position: relative; width: 20px; height: 20px; border-radius: 6px; box-shadow: inset 0 0 0 1.3px rgb(29 31 36 / .16); }
+.lock::before { content: ""; position: absolute; left: 6px; top: 9px; width: 8px; height: 6px; border-radius: 1.5px; background: #5b5f69; }
+.lock::after { content: ""; position: absolute; left: 7.5px; top: 5px; width: 5px; height: 5px; border: 1.2px solid #5b5f69; border-bottom: 0; border-radius: 3px 3px 0 0; }
+.phone .same { left: 14px; right: 14px; bottom: 14px; }
+.phone .same li { padding: 0 8px; font-size: 14px; }
+
+/* Disk xaritasi: lagan toʻliq koʻrinadi */
+.tile.wide.whole { --d: 440px; --x: 372px; --y: 20px; height: 480px; }
+.whole .words { width: 300px; }
+.phone .tile.wide.whole { --d: 318px; --x: 16px; --y: 296px; height: 634px; }
+.phone .whole .words { width: auto; }
+
+/* Menyu qatoridagi panel */
+.tile.wide.bar { --d: 900px; --x: 240px; --y: -120px; height: 500px; }
+.bar .plate { display: none; }
+.bar .words { top: 76px; width: 318px; }
+.strip { position: absolute; inset: 0 0 auto; height: 34px; z-index: 2; background: rgb(255 255 255 / .13); font-size: 14px; font-weight: 500; font-feature-settings: "tnum"; }
+.strip span { position: absolute; top: 4px; display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 7px; }
+.strip span:first-child { right: 184px; background: rgb(255 255 255 / .22); }
+.strip span:last-child { right: 34px; }
+.screen { position: absolute; right: 44px; top: 44px; width: 376px; height: 676px; border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 1px rgb(0 0 0 / .10), 0 24px 60px rgb(4 8 36 / .5); }
+.screen img { width: 100%; display: block; transform: scale(1.012); }
+.phone .tile.wide.bar { --d: 700px; --x: -170px; --y: 120px; height: 640px; }
+.phone .bar .words { top: 60px; width: auto; }
+.phone .strip span:first-child { right: 100px; } .phone .strip span:last-child { right: 16px; }
+.phone .screen { left: 17px; right: 17px; top: 262px; width: auto; height: 568px; border-radius: 18px; }
+
 /* Tugmalar */
 .button { display: grid; place-items: center; height: 52px; border-radius: 26px; font: 600 17px/1 var(--text); color: #fff; background: #15308c; box-shadow: inset 0 1px 0 rgb(255 255 255 / .34), inset 0 0 0 1px rgb(255 255 255 / .10); }
 .button.quiet { color: #1d1f24; background: #eceef2; box-shadow: none; }
@@ -101,6 +139,7 @@ h1, h2 { font-family: var(--display); font-weight: 440; letter-spacing: -.026em;
 <div id="art"></div>
 <script type="module">
 import { openStage } from 'https://albatrospromotions.github.io/chinni/plate.js';
+import { DiskPlate, sample } from 'https://albatrospromotions.github.io/chinni/map.js';
 
 const plate = (style, set = '') => `<div class="plate"><canvas data-style="${style}" data-set='${set}'></canvas></div>`;
 const tile = (t, more = '') => `<div class="tile ${t.shape ?? ''}" style="--a:${t.colors[0]};--b:${t.colors[1]}">${plate(t.style, t.set)}<div class="words"><h2>${t.title}</h2><p>${t.text}</p></div>${t.extra ?? ''}</div>`;
@@ -114,6 +153,19 @@ const TILES = {
       <li class="on"><i class="tick"></i><span><b>eski-katalog</b><small>Hammasi serverda saqlangan</small></span><em>3,1 GB</em></li>
       <li><i class="tick"></i><span><b>tolov-xatosi</b><small class="warn">Saqlanmagan özgarişlar: 3 ta fayl</small></span><em>1,8 GB</em></li>
     </ul>` },
+  developer: { style: 'developer', shape: 'left', colors: ['#6152b4', '#281d5c'],
+    title: 'Dasturçi axlati', text: 'Xcode, simulyatorlar, Docker va paketlardan qolgan fayllar. Faqat qayta yiğiladigani belgilanadi.' },
+  map: { style: 'map', shape: 'wide whole', colors: ['#2f78aa', '#0a3352'],
+    title: 'Diskda nima qança joy oladi',
+    text: 'Har bir papka lagandagi bir bölak: qança katta bölsa, şunça köp joy olgan. Bosib içiga kirasiz. Oq çinni hali böş joy.' },
+  copies: { style: 'copies', shape: 'high deep', colors: ['#a94a56', '#52131b'],
+    title: 'Bir xil fayllar', text: 'Nomi har xil, içi bir xil rasm, video va hujjatlar. Bittasi har doim joyida qoladi.',
+    extra: `<ul class="same"><li><i class="lock"></i><span>~/Pictures/Registon.jpg</span><small>joyida qoladi</small></li>
+      <li class="on"><i class="tick"></i><span>~/Pictures/Samarqand/IMG_2041.jpg</span></li><li class="on"><i class="tick"></i><span>~/Downloads/Registon (1).jpg</span></li></ul>` },
+  menu: { style: 'home', shape: 'wide bar', colors: ['#3a5ac0', '#111f5e'],
+    title: 'Mac nega sekinlaşdi?',
+    text: 'Menyu qatoridagi kiçik lagan sababini bir gap bilan aytadi. Disk, xotira, protsessor, batareya va tarmoq bitta panelda. Unutilib qolgan serverni şu yerdan töxtatasiz.',
+    extra: `<div class="strip"><span><svg viewBox="0 0 18 18" width="18" height="18"><g fill="none" stroke="currentColor"><circle cx="9" cy="9" r="7.6" stroke-width="1.5"/><circle cx="9" cy="9" r="4.3" stroke-width="1.1"/></g><path fill="currentColor" d="M9 9Q10 7.9 9 6.1 8 7.9 9 9zM9 9Q10.1 10 11.9 9 10.1 8 9 9zM9 9Q8 10.1 9 11.9 10 10.1 9 9zM9 9Q7.9 8 6.1 9 7.9 10 9 9z"/></svg>78 GB</span><span>10:45</span></div><div class="screen"><img src="/screens/home-light.webp"></div>` },
   junk: { style: 'junk', colors: ['#b66f2c', '#6f380c'], set: '{"dust":0.75,"sweep":0.86}',
     title: 'Keraksiz fayllar', text: 'Ilovalar özi qayta yaratadigan keş va jurnallar. Oçiq turgan ilovalarnikiga tegilmaydi.' },
   large: { style: 'large', shape: 'big', colors: ['#934c7e', '#4a183d'],
@@ -121,7 +173,7 @@ const TILES = {
   apps: { style: 'apps', shape: 'middle', colors: ['#37875d', '#13452b'],
     title: 'Ilovani izi bilan öçiriş', text: 'Keşi, sozlamalari va boşqa qoldiqlarini ham topib, ilova bilan birga oladi.' },
   search: { style: 'search', shape: 'high', colors: ['#84564e', '#3a1f1b'],
-    title: 'Oddiy gap bilan qidiriş', text: 'Nima kerakligini yozasiz, Çinni özi tuşunadi.',
+    title: 'Oddiy gap bilan qidiriş', text: 'Özbekça, rusça yoki inglizça yozasiz, Çinni özi tuşunadi.',
     extra: `<div class="ask"><b>1 GB dan katta eski videolar</b><ul><li>1 GB dan katta</li><li>Video</li><li>6 oydan beri tegilmagan</li></ul></div>` },
 };
 
@@ -142,6 +194,7 @@ window.show = async ({ kind, args = [], dark, phone }) => {
   window.plates = [...root.querySelectorAll('canvas')].map(c => {
     const p = stage.add(c, { style: c.dataset.style, dust: 0, dark: kind === 'hero' ? dark : true });
     p.time = 1.2;
+    if (c.dataset.style === 'map') p.scene = new DiskPlate(sample());
     const { dust = 0, ...rest } = JSON.parse(c.dataset.set || '{}');
     p.dust.set(dust); Object.assign(p, rest);
     stage.draw(p);

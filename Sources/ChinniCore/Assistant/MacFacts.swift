@@ -3,7 +3,7 @@ import Foundation
 /// Everything the AI may learn about this Mac, one row at a time: what kind of thing, folder names, sizes and dates.
 /// Names of single files and their contents are never in here. The real things stay in `target`, on this Mac.
 public struct MacFacts: Sendable, Equatable {
-    public enum Topic: String, CaseIterable, Sendable { case disk, worktrees, developer, junk, large, apps, copies, map, load }
+    public enum Topic: String, CaseIterable, Sendable { case disk, agents, developer, junk, large, apps, copies, map, load }
     public enum Target: Sendable, Equatable {
         /// Told only so that it is known. Nothing can be done with it.
         case nothing
@@ -42,7 +42,7 @@ public struct MacFacts: Sendable, Equatable {
 
     public struct Source: Sendable {
         public var disk: DiskSpace?
-        public var worktrees: [CleanItem] = [], developer: [CleanItem] = [], junk: [CleanItem] = [], large: [CleanItem] = []
+        public var agents: [CleanItem] = [], developer: [CleanItem] = [], junk: [CleanItem] = [], large: [CleanItem] = []
         public var apps: [InstalledApp] = []
         /// Only if the person has already looked at them: finding copies takes a while.
         public var copies: (sets: Int, extra: Int64)?
@@ -98,14 +98,19 @@ public struct MacFacts: Sendable, Equatable {
                 + (i.skipsTrash ? [.init("no_trash", .bool(true))] : [])
         }
 
-        list(.worktrees, "w", s.worktrees) { i, id in
+        list(.agents, "w", s.agents) { i, id in
             let project: String, what: String
             switch i.kind {
             case .buildCache(let w): project = "\(i.group.key)/\(w.lastPathComponent)"; what = "build cache inside a git worktree"
-            default: project = i.group.key; what = "git worktree"
+            case .worktree: project = i.group.key; what = "git worktree"
+            default:
+                // Named by Çinni after a program, a project folder or a model. Where the row is a single file, that file's own name is cut off.
+                let isFile = i.kind == .agent && !isFolder(i.url), name = Self.tidy(isFile ? Self.without(i.url.lastPathComponent, in: i.name) : i.name)
+                return Row(id: id, topic: .agents, label: name.isEmpty ? "Bitta fayl" : .plain(name), place: Self.tidy(i.group.text), size: i.size, used: i.lastUsed, target: .items([i]),
+                           fields: [.init("what", .string("left by AI coding agents: \(Self.tidy(i.group.text(in: .en)))"))] + (name.isEmpty ? [] : [.init("name", .string(name))]) + [Self.gb("gb", i.size)] + days(i.lastUsed) + state(i))
             }
             let name = Self.tidy(i.name), place = Self.tidy(project)
-            return Row(id: id, topic: .worktrees, label: .plain(name), place: place, size: i.size, used: i.lastUsed, target: .items([i]),
+            return Row(id: id, topic: .agents, label: .plain(name), place: place, size: i.size, used: i.lastUsed, target: .items([i]),
                        fields: [.init("what", .string(what)), .init("folder", .string(name)), .init("project", .string(place)), Self.gb("gb", i.size)] + days(i.lastUsed) + state(i))
         }
         list(.developer, "d", s.developer) { i, id in
@@ -203,6 +208,10 @@ public struct MacFacts: Sendable, Equatable {
 
     // MARK: Words
 
+    /// "Claude Code 2.1.310" is "Claude Code" when the file is called "2.1.310".
+    private static func without(_ file: String, in name: String) -> String {
+        name.hasSuffix(file) ? name.dropLast(file.count).trimmingCharacters(in: CharacterSet(charactersIn: " /")) : name
+    }
     private static func rounded(_ v: Double) -> Double { v >= 10 ? v.rounded() : v >= 1 ? (v * 10).rounded() / 10 : (v * 1000).rounded() / 1000 }
     private static func gb(_ key: String, _ bytes: Int64) -> JSON.Field { .init(key, .number(rounded(Double(bytes) / 1e9))) }
     private static func memory(_ key: String, _ bytes: Int64) -> JSON.Field { .init(key, .number(rounded(Double(bytes) / 1_073_741_824))) }

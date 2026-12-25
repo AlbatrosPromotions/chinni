@@ -50,19 +50,20 @@ struct ResultsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ResultsHeader(bytes: model.found, caption: caption, hasBell: model.section == .worktrees) { app.scan(model.section) }
+            ResultsHeader(bytes: model.found, caption: caption, hasBell: model.section == .agents) { app.scan(model.section) }
             if model.items.isEmpty {
                 EmptyResult(notice: model.notice)
             } else if model.section == .copies {
                 CopiesList(model: model).modifier(Panel())
                 CleanBar(count: model.selection.count, bytes: model.selectedSize, direct: 0) { asking = true }
             } else {
+                if model.families.count > 1 { FamilyStrip(model: model) }
                 ScrollView {
                     LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
                         if model.section == .apps {
                             ForEach(model.apps) { AppRow(model: model, app: $0) }
                         } else {
-                            ForEach(model.groups) { group in
+                            ForEach(model.visible) { group in
                                 SwiftUI.Section {
                                     ForEach(group.items) { ItemRow(model: model, item: $0) }
                                 } header: { GroupHeader(model: model, group: group) }
@@ -71,6 +72,9 @@ struct ResultsView: View {
                     }
                     .padding(.bottom, 8)
                 }
+                // Another kind starts at the top of its own list.
+                .id(model.family)
+                .transition(.opacity.combined(with: .offset(y: 8)))
                 .modifier(Panel())
                 CleanBar(count: model.selection.count, bytes: model.selectedSize, direct: model.selected.count(where: \.skipsTrash)) { asking = true }
             }
@@ -158,6 +162,7 @@ struct ConfirmSheet: View {
             let size = Format.size(items.reduce(0) { $0 + $1.size })
             Text(direct == 0 ? tr("\(size) Savatga köçirilsinmi?") : tr("\(size) tozalansinmi?")).display(24)
             Text(direct > 0 ? tr("\(direct) tasi Savatga tuşmaydi: darhol öçadi va qaytarib bölmaydi.")
+                 : risky == 0 && items.contains { if case .pieces(let p) = $0.kind { p.sort == .scratch } else { false } } ? tr("Hammasi qayta yaratiladi, serverda bor yoki eskirgan vaqtinça fayl.")
                  : risky == 0 ? tr("Hammasi qayta yaratiladi yoki serverda saqlangan.")
                  : items.allSatisfy { if case .copy = $0.kind { true } else { false } } ? tr("Har bir fayldan kamida bitta nusxa joyida qoladi.")
                  : tr("\(risky) tasini özingiz tanladingiz. Ularni yana bir körib çiqing."))
@@ -426,7 +431,7 @@ struct HomeRow: View {
     private var detail: String {
         if let notice = model.notice { return notice.text }
         switch model.section {
-        case .worktrees: return tr("\(model.items.count { $0.parentID == nil }) ta topildi, \(Format.size(model.selectedSize)) bexatar tozalanadi")
+        case .agents: return tr("\(model.items.count { $0.parentID == nil }) ta topildi, \(Format.size(model.selectedSize)) bexatar tozalanadi")
         case .developer, .junk: return tr("\(model.items.count) ta papka, \(model.selection.count) tasi tanlandi")
         case .large: return tr("\(model.items.count) ta fayl, özingiz tanlaysiz")
         default: return tr("\(model.apps.count) ta ilova, özingiz tanlaysiz")
@@ -441,7 +446,7 @@ struct HomeRow: View {
                     .foregroundStyle(Palette(model.section.style).mark(scheme))
                     .frame(width: 30)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(model.section == .worktrees ? tr("Claude worktreeʼlari") : model.section.title).font(.ui(15, .semibold))
+                    Text(model.section.title).font(.ui(15, .semibold))
                     Text(detail).font(.ui(12)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()

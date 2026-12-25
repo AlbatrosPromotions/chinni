@@ -58,7 +58,7 @@ struct IntroView: View {
                     .buttonStyle(GlazeButtonStyle())
                     .keyboardShortcut(.defaultAction)
                     .padding(.top, 28)
-                if model.section == .worktrees { WatchSwitch().padding(.top, 34) }
+                if model.section == .agents { WatchSwitch().padding(.top, 34) }
             }
             .frame(width: max(250, geo.size.width * 0.37), alignment: .leading)
             .padding(.leading, Metrics.gutter)

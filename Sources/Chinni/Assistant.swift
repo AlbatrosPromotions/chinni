@@ -435,7 +435,7 @@ private struct TopicHeader: View {
     static func title(_ t: MacFacts.Topic) -> String {
         switch t {
         case .disk: tr("Disk")
-        case .worktrees: Section.worktrees.title
+        case .agents: Section.agents.title
         case .developer: Section.developer.title
         case .junk: Section.junk.title
         case .large: Section.large.title

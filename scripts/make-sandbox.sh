@@ -35,13 +35,29 @@ d=$h/Library/Developer; sim=$d/CoreSimulator/Devices; mkdir -p $root/bin
 fill $d/Xcode/DerivedData/Dokon-abcdefghijklmnopqrstuvwxyzab/Build/x 52000000; fill $d/Xcode/DerivedData/ModuleCache.noindex/x 21000000
 fill $d/Xcode/Archives/2026-05-14/Dokon.xcarchive/x 33000000; fill "$d/Xcode/iOS DeviceSupport/iPhone18,1 27.1 (24B79)/x" 38000000
 fill $h/.npm/_cacache/x 44000000; fill $h/.npm/_npx/x 12000000; fill $h/Library/Caches/Homebrew/x 29000000; fill $h/.gradle/caches/x 61000000
-fill $h/.cache/huggingface/x 47000000; fill $h/.android/avd/Pixel_9.avd/x 36000000
+fill $h/.android/avd/Pixel_9.avd/x 36000000
 u1=11111111-1111-4111-8111-111111111111 u2=22222222-2222-4222-8222-222222222222 u3=33333333-3333-4333-8333-333333333333
 fill $sim/$u1/data/x 23000000; fill $sim/$u2/data/x 58000000; fill $sim/$u3/data/x 19000000
 r=com.apple.CoreSimulator.SimRuntime
 print "{\"devices\":{\"$r.iOS-26-5\":[{\"udid\":\"$u1\",\"name\":\"iPhone 17\",\"state\":\"Shutdown\",\"isAvailable\":false},{\"udid\":\"$u3\",\"name\":\"iPad Air\",\"state\":\"Shutdown\",\"isAvailable\":false}],\"$r.iOS-27-2\":[{\"udid\":\"$u2\",\"name\":\"iPhone 18 Pro\",\"state\":\"Shutdown\",\"isAvailable\":true}]}}" > $root/bin/devices
 print "{\"a\":{\"identifier\":\"44444444-4444-4444-8444-444444444444\",\"version\":\"27.1\",\"build\":\"24B79\",\"runtimeIdentifier\":\"$r.iOS-27-1\",\"sizeBytes\":64000000,\"deletable\":true}}" > $root/bin/runtimes
 print '{"Images":[{"Repository":"<none>","Containers":"0","UniqueSize":"41MB"}],"BuildCache":[{"InUse":"false","Shared":"false","Size":"27MB"}]}' > $root/bin/docker-df
+# What AI agents leave behind, some of it long ago.
+aged() { local t=$(date -v-$2d +%Y%m%d%H%M); find "$1" -exec touch -h -t $t {} +; }
+c=$h/.claude/projects; q="$h/Library/Application Support"; tmp=$root/tmp/claude-$(id -u)
+chat() { local d=$c/${${1}//[^A-Za-z0-9]/-} id=$(uuidgen | tr A-Z a-z); mkdir -p $d; print "{\"type\":\"user\",\"cwd\":\"$1\"}" > $d/$id.jsonl
+  head -c $3 /dev/urandom | base64 >> $d/$id.jsonl; fill $d/$id/subagents/agent-a.jsonl $4; aged $d/$id.jsonl $2; aged $d/$id $2; }
+real=$(cd $h && pwd -P)
+for i in 1 2 3; do chat $real/Projects/dokon 45 9000000 21000000; done; chat $real/Projects/dokon/.claude/worktrees/eski-ish 60 7000000 18000000
+for i in 1 2; do chat $real/Projects/bozor 12 4000000 34000000; done; chat $real/Projects/taqvim 38 26000000 5000000
+mkdir -p $c/${${:-$real/Projects/dokon}//[^A-Za-z0-9]/-}/memory; print eslatma > $c/${${:-$real/Projects/dokon}//[^A-Za-z0-9]/-}/memory/MEMORY.md
+for i in 5:58 2:23; do fill $tmp/${${:-$real/Projects/dokon}//[^A-Za-z0-9]/-}/$(uuidgen | tr A-Z a-z)/scratchpad/x ${i#*:}000000; aged $tmp/*/*(om[1]) ${i%:*}; done
+for v in 2.1.310:24 2.1.332:25 2.1.346:26; do fill $h/.local/share/claude/versions/${v%:*} ${v#*:}000000; done; aged $h/.local/share/claude 20
+fill "$q/Claude/Cache/x" 33000000; fill "$q/Cursor/CachedData/x" 41000000; fill "$q/Cursor/User/globalStorage/state.vscdb" 5000000; fill "$q/Windsurf/Cache/x" 12000000
+fill "$q/Claude/vm_bundles/claudevm.bundle/rootfs.img" 84000000; fill "$q/Claude/vm_bundles/claudevm.bundle/sessiondata.img" 3000000
+fill $h/.codex/sessions/2026/10/03/rollout-2026-10-03T10-00-00-$(uuidgen).jsonl 17000000; aged $h/.codex/sessions 80; print x > $h/.codex/auth.json
+fill $h/.cache/huggingface/hub/models--Qwen--Qwen3-8B/blobs/x 66000000; print x > $h/.cache/huggingface/token; fill $h/.ollama/models/blobs/sha256-aa 52000000
+mkdir -p $h/.ollama/models/manifests/registry.ollama.ai/library/llama4; print '{"layers":[{"digest":"sha256:aa"}]}' > $h/.ollama/models/manifests/registry.ollama.ai/library/llama4/latest
 for t in simctl docker; do cat > $root/bin/$t <<'T'
 #!/bin/sh
 d="$(dirname "$0")"

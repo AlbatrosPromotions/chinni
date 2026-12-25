@@ -31,7 +31,7 @@ public struct Plan: Sendable, Equatable {
     }
 
     /// Sections a step may lead to, by the words the AI is given.
-    static let places = ["worktrees", "developer", "junk", "large", "copies", "apps", "map"]
+    static let places = ["agents", "developer", "junk", "large", "copies", "apps", "map"]
 
     // MARK: Reading the answer
 
@@ -60,8 +60,10 @@ public struct Plan: Sendable, Equatable {
                             if partly.contains(i.id) { continue }
                             whole.insert(i.id)
                         }
-                        // One folder can stand in two rows, as junk and as what an app left. It is counted once, where it was named first.
-                        if named.insert(i.id).inserted { items.append(i) }
+                        // One folder can stand in two rows, as a cache and as what an app left. It is counted once, where it was named first.
+                        let paths = if case .pieces(let p) = i.kind { p.parts.map(\.path) } else { [i.id] }
+                        if !named.isSuperset(of: paths) { items.append(i) }
+                        named.formUnion(paths)
                     }
                 }
                 if !items.isEmpty { kind = .clean(items) }

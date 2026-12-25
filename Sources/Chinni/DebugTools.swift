@@ -2,6 +2,7 @@
 import AppKit
 import ChinniCore
 import MetalKit
+import SwiftUI
 
 /// Only in debug builds: icon drawing and a scripted walk for screenshots.
 @MainActor enum DebugTools {
@@ -9,6 +10,7 @@ import MetalKit
         let args = CommandLine.arguments
         if let i = args.firstIndex(of: "--bar-art"), args.count > i + 1 { BarDebug.paint(to: URL(filePath: args[i + 1])); exit(0) }
         if args.contains("--copies") { countCopies() }
+        if args.contains("--agents") { countAgents() }
         guard let i = args.firstIndex(of: "--icon"), args.count > i + 1 else { return }
         drawIcon(to: URL(filePath: args[i + 1]))
         exit(0)
@@ -32,7 +34,21 @@ import MetalKit
         dispatchMain()
     }
 
-    /// `CHINNI_WALK=worktrees:scan` stops after that phase. Removal is allowed only inside a sandbox.
+    /// Reads what agents left in the real home folder and prints the rows. Nothing is moved.
+    private static func countAgents() -> Never {
+        Task.detached {
+            let began = Date(), items = (try? await AgentScanner(.live, runningApps: AppModel.runningApps()).scan { _ in }) ?? []
+            for (group, rows) in Dictionary(grouping: items, by: \.group).sorted(by: { $0.key.text < $1.key.text }) {
+                print("\(group.text): \(rows.count), \(Format.size(rows.reduce(0) { $0 + $1.size })), ticked \(Format.size(rows.filter(\.preselected).reduce(0) { $0 + $1.size }))")
+                for i in rows.prefix(9) { print("   \(i.preselected ? "x" : i.verdict == .review ? "?" : "-") \(Format.size(i.size))  \(i.name)  |  \(i.note.text)") }
+            }
+            print("\(Date().timeIntervalSince(began)) s")
+            exit(0)
+        }
+        dispatchMain()
+    }
+
+    /// `CHINNI_WALK=agents:scan` stops after that phase. Removal is allowed only inside a sandbox.
     static func drive(_ model: AppModel) async {
         let env = ProcessInfo.processInfo.environment
         guard let walk = env["CHINNI_WALK"]?.split(separator: ":"), let section = walk.first.flatMap({ Section(rawValue: String($0)) }) else { return }
@@ -68,6 +84,11 @@ import MetalKit
             m.selection = Set(m.groups.flatMap(\.quick).map(\.id))
             // Another copy stays instead, and the one kept so far goes with the rest.
             if step == "swap", let set = m.groups.flatMap(\.sets).first(where: \.canSwap) { m.keep(set.extras[0], in: set) }
+        }
+        // `CHINNI_FAMILY=2` clicks the second kind of what the agents left.
+        if section == .agents, let n = env["CHINNI_FAMILY"].flatMap({ Int($0) }), model[.agents].families.indices.contains(n - 1) {
+            try? await Task.sleep(for: .seconds(1))
+            withAnimation(.spring(duration: 0.38, bounce: 0.14)) { model[.agents].family = model[.agents].families[n - 1].id }
         }
         guard step == "clean" || step == "done", env["CHINNI_SANDBOX"] != nil else { return }
         // Nothing is ticked by itself in these two.

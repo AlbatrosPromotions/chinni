@@ -18,17 +18,18 @@ public struct DeveloperScanner: Sendable {
         var owners: [String] = []
         /// Better explanations for folders known by name.
         var notes: [String: Phrase] = [:]
+        /// Folders inside it that belong to another section.
+        var except: Set<String> = []
     }
 
     static let xcode: Phrase = "Xcode", simulators: Phrase = "Simulyatorlar", packages: Phrase = "Paketlar keşi", editors: Phrase = "Kod muharrirlari"
     /// Their system is gone, so nothing in them can be opened any more.
     public static let deadSimulators: Phrase = "Oçilmaydigan simulyatorlar"
-    static let android: Phrase = "Android", docker: Phrase = "Docker", other: Phrase = "Boşqa keş va modellar"
+    static let android: Phrase = "Android", docker: Phrase = "Docker", other: Phrase = "Boşqa keş"
 
     static func places(in w: Workspace) -> [Place] {
         func h(_ p: String) -> URL { w.home.appending(path: p) }
         let ide = ["com.apple.dt.Xcode"], again: Phrase = "Kerak bölsa, özi qayta yuklaydi"
-        let models: Phrase = "Yuklab olingan modellar, qayta yuklaş uzoq çöziladi"
         let browsers: Phrase = "Sinov brauzerlari, keyin qölda qayta yuklanadi"
         func cache(_ path: String, _ label: String, _ note: Phrase? = nil, _ verdict: Verdict = .safe) -> Place {
             Place(url: h(path), group: packages, note: note ?? again, verdict: verdict, label: label)
@@ -82,12 +83,10 @@ public struct DeveloperScanner: Sendable {
             // Its small .ini stays behind, so an emulator taken back out of the Trash works again.
             Place(url: h(".android/avd"), group: android, note: "Emulyator, içida ilovalari va maʼlumotlari bor", verdict: .review, label: tr("Emulyator"), each: true, owners: ["com.google.android.studio"]),
             Place(url: h("Library/Android/sdk/system-images"), group: android, note: "Emulyatorlar şu tizim bilan işlaydi, qayta yuklanadi", verdict: .review, label: tr("Tizim fayli"), each: true, owners: ["com.google.android.studio"]),
-        ] + editor("Code", "VS Code", "com.microsoft.VSCode") + editor("Cursor", "Cursor", "com.todesktop.230313mzl4w4u92") + [
-            Place(url: h(".ollama/models"), group: other, note: models, verdict: .review, label: tr("Ollama modellari")),
+        ] + editor("Code", "VS Code", "com.microsoft.VSCode") + [
             Place(url: h(".cache"), group: other, note: "Nima ekanini bilsangiz, tanlang", verdict: .review, each: true, notes: [
-                "huggingface": models, "torch": models, "modelscope": models, "whisper": models,
                 "puppeteer": browsers, "uv": "uvx vositalari şu yerdan oçilgan bölişi mumkin",
-            ]),
+            ], except: AgentScanner.claimed(in: ".cache")),
         ]
     }
 
@@ -95,7 +94,7 @@ public struct DeveloperScanner: Sendable {
     static func place(of url: URL, in w: Workspace) -> Place? {
         let path = SafetyGuard.canonical(url).path, parent = SafetyGuard.canonical(url).deletingLastPathComponent().path
         return places(in: w).first {
-            $0.each ? Workspace.real($0.url).path == parent && !url.lastPathComponent.hasPrefix(".") : SafetyGuard.canonical($0.url).path == path
+            $0.each ? Workspace.real($0.url).path == parent && !url.lastPathComponent.hasPrefix(".") && !$0.except.contains(url.lastPathComponent) : SafetyGuard.canonical($0.url).path == path
         }
     }
 
@@ -119,7 +118,7 @@ public struct DeveloperScanner: Sendable {
         for place in Self.places(in: workspace) {
             if place.each {
                 let children = (try? FileManager.default.contentsOfDirectory(at: place.url, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? []
-                jobs += children.map { ($0, place) }
+                jobs += children.filter { !place.except.contains($0.lastPathComponent) }.map { ($0, place) }
             } else { jobs.append((place.url, place)) }
         }
         let running = runningApps, open = OpenFiles.now()

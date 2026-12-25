@@ -3,7 +3,7 @@
 ## Worktree qarori (`WorktreeScanner.inspect`)
 - Bloklanadi: ichida ishlayotgan jarayon bor, git qulflagan, commit faqat shu yerda (branch, tag, serverda yoʻq).
 - Koʻrib chiqiladi: saqlanmagan oʻzgarish, tugallanmagan merge/rebase, ichida boshqa repozitoriy, gitʼda yoʻq noyob fayl (`.env` kabi, asosiy papkada aynan nusxasi boʻlmasa), yuborilmagan commit.
-- Bexatar: qolgani. Oldindan belgilash uchun yana ikki shart: `.claude/worktrees` ichida va 3 kun tegilmagan.
+- Bexatar: qolgani. Oldindan belgilash uchun yana ikki shart: agent papkasida (`isAgentMade`: Claude, Codex, Cursor, Grok, Windsurf) va 3 kun tegilmagan.
 - Olib tashlashdan oldin hammasi qayta tekshiriladi. Yangi holat paydo boʻlsa, toʻxtaydi.
 - Bexatar worktree Savatga koʻchgach git yozuvi `git worktree remove` bilan olinadi. Koʻrib chiqiladiganlarda yozuv qoladi, shunda Savatdan qaytarilsa ishlayveradi.
 
@@ -37,7 +37,7 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - Ochiq kalit `Info.plist` dagi `SUPublicEDKey`. Boʻsh boʻlsa yangilanish oʻchiq turadi va `release.sh` toʻxtaydi.
 - Sparkle versiyani `CFBundleVersion` boʻyicha solishtiradi, u `VERSION` bilan bir xil.
 - Tozalash yoki oʻchirish ketayotganda ilova qayta ochilmaydi (`AppModel.working`). Varaq (sheet) ochiq boʻlsa macOS ilovani yopmaydi, shuning uchun oʻrnatishdan oldin yopiladi.
-- Developer ID boʻlmasa hardened runtime oʻchiq: aks holda macOS Sparkleʼni yuklamaydi. Bunday imzoda har yangilanishdan keyin toʻliq disk ruxsatini qayta berish kerak boʻladi.
+- Developer ID boʻlmasa hardened runtime oʻchiq: aks holda macOS Sparkleʼni yuklamaydi. Bunday imzoda har yangilanishdan keyin toʻliq disk ruxsatini qayta berish kerak boʻladi. macOS ruxsatni imzo bilan birga yozadi: ad-hoc nusxaga berilgan ruxsat Developer ID li nusxaga oʻtmaydi, tugma yoqiq koʻrinsa ham. Tugmani oʻchirib yoqish yetmaydi, `−` va `+` kerak. Jurnalda: tccd "Failed to match existing code requirement".
 - `release.sh` ilovani Apple tekshiruvidan oʻtkazadi (`scripts/notarize.sh`, Xcodeʼga kirilgan hisob orqali). Boshqa Macʼda ogohlantirishsiz ochilishi shunga bogʻliq.
 - Sinash: `Info.plist` nusxasida boshqa id, sinov kaliti, `http://127.0.0.1` manzili va `NSAllowsLocalNetworking`; keyin `CONFIG=debug KEY_FILE=… INFO=… BASE_URL=… RELEASE_DIR=… scripts/release.sh` va `CHINNI_UPDATE=install`.
 
@@ -64,7 +64,9 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - Sinash: boshqa id bilan DEBUG yigʻma, `CHINNI_SANDBOX` va `CHINNI_TRIAL=9,1000` (boʻsh, jami GB), `--watch`. `CHINNI_WATCH=on|off|status|opened` launchd bilan gaplashadi. Ilova `/private/tmp` da tursa, macOS xabarga ruxsat bermaydi. Sinov nusxasini `dist/sinov.noindex` ga qoʻy: nomi `.noindex` bilan tugagan papka Spotlightʼga tushmaydi. Sinovdan keyin agentni oʻchirib, nusxani olib tashla.
 
 ## Menyu qatori (`Sources/ChinniCore/Vitals`, `Sources/Chinni/Bar`)
-- Alohida kichik ilova: `Chinni.app/Contents/Library/LoginItems/ChinniMenu.app`. Ichidagi dastur `Chinni` ning nusxasi, qaysi biri ekanini bundle id aytadi (`….menu`, `BarControl.isHelper`). Shrift va rasmlarni asosiy ilovadan oʻqiydi. Versiya yoki joy farq qilsa (`BarControl.stamp`), asosiy ilova uni qayta ochadi, kirishda ochilishni ham yangi joydan roʻyxatga oladi (`registerIfMoved`).
+- Alohida kichik ilova: `Chinni.app/Contents/Library/LoginItems/ChinniMenu.app`. Ichidagi dastur `Chinni` ning nusxasi, qaysi biri ekanini bundle id aytadi (`….menu`, `BarControl.isHelper`). Shrift va rasmlarni asosiy ilovadan oʻqiydi. Versiya yoki joy farq qilsa (`BarControl.stamp`), asosiy ilova uni qayta ochadi, kirishda ochilishni ham yangi joydan roʻyxatga oladi (`show`).
+- `unregister` macOS kirishda ochgan nusxani majburan (SIGKILL) toʻxtatadi, `register` esa darhol yangisini ochadi. Shuning uchun avval `quit`, keyin `unregister`; `register` dan keyin yana `open` qilinmaydi. Aks holda ikkinchisi chekinadi va macOS "ChinniMenu больше не открыта" deb oyna chiqaradi. Panelda "kirishda ochilsin" oʻchirilsa, oʻrniga `--take-over` bilan boshqasi ochiladi.
+- Sinashda macOS ochgan nusxa `ps` da yoʻl bilan emas, `….menu` nomi bilan koʻrinadi. Unga buyruq `defaults write <id> bar.try "wait 2; login off"` orqali beriladi (DEBUG).
 - Yopiq turganda 20 soniyada bir yengil qarash (`Monitor.glance`), ochilganda 2 soniyada bir toʻliq (`look`), sekin narsalar (batareya salomatligi, SSD, Bluetooth) bir daqiqada koʻpi bilan bir marta (`slow`). Metal ishlatilmaydi: lagan oldindan chizilgan rasm (`Resources/Bar`). `BarFrame.size` yoki lagan joyi oʻzgarsa: `.build/debug/Chinni --bar-art Resources/Bar`.
 - Hujjatsiz funksiyalar (harorat, ventilyator, SSD) ishlash paytida `dlsym` bilan topiladi. Topilmasa, qiymat koʻrsatilmaydi, ilova yiqilmaydi.
 - Sozlamalar asosiy ilovaning `UserDefaults` ida (`bar.*`, `disk.history`), til ham oʻsha yerdan.
@@ -80,12 +82,26 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 
 ## Dasturchi axlati (`DeveloperScanner`, `DeveloperTools`)
 - Joylar `places(in:)` jadvalida. `SafetyGuard` faqat shu joyning oʻzini yoki bevosita ichidagisini oʻtkazadi, chuqurrogʻini va havolani yoʻq.
-- Belgilanadi (`.safe`): vosita oʻzi qayta yaratadigan yoki yuklaydigan kesh. Belgilanmaydi (`.review`): arxiv, emulyator, simulyator, model, sinov brauzeri, nimaligi nomaʼlum `.cache/*`.
+- Belgilanadi (`.safe`): vosita oʻzi qayta yaratadigan yoki yuklaydigan kesh. Belgilanmaydi (`.review`): arxiv, emulyator, simulyator, sinov brauzeri, nimaligi nomaʼlum `.cache/*`.
 - Egasi ochiq boʻlsa yoki kesh ichidagi faylni biror dastur ushlab turgan boʻlsa (`OpenFiles`), belgilanmaydi. Ikkalasi oʻchirish oldidan yana tekshiriladi.
 - Simulyator papkasi Savatga koʻchadi, Xcode roʻyxatidagi yozuvi esa faqat Savatdan oʻchirilganda ketadi (`simctl delete`): shungacha qaytarib boʻladi. Ishlab turgani bloklanadi.
 - `.tool` elementlari (iOS tizimi, Docker) Savatga tushmaydi, oʻz vositasi darhol oʻchiradi. Shuning uchun hech qachon oldindan belgilanmaydi va oynada shunday deb yoziladi.
 - Docker: faqat nomsiz va ishlatilmayotgan obrazlar hamda yigʻish keshi. Volume va konteynerlar taklif qilinmaydi: ichida maʼlumot bor.
 - `simctl` `xcrun` siz topiladi: `xcrun` oʻrnatish oynasini ochib yuborishi mumkin. Sandboxʼda haqiqiy vositalar oʻrniga `<sandbox>/bin` dagilar ishlaydi.
+
+## AI agentlar (`AgentScanner`, `Families.swift`)
+Worktreeʼlar boʻlimining davomi: agentlardan qolgan hamma narsa bitta boʻlimda, tepadagi tasma turlarga ajratadi. Worktreeʼlarni `WorktreeScanner`, qolganini `AgentScanner` topadi.
+- Yoʻllar faqat jadvallardagi andozalardan chiqadi (`programs`, `spots`, `chatPlaces`). `SafetyGuard` oʻsha andozalarga qayta solishtiradi, havolani oʻtkazmaydi.
+- Bir joy ikki boʻlimda chiqmasin: `claimed(in:)` dagi papkalarni `JunkScanner` va `DeveloperScanner` tashlab ketadi. Yangi andoza qoʻshsang, ular oʻzi moslashadi.
+- Belgilanadi (`.safe`): dastur keshi, yangisi kelgan eski versiya, 3 kun tegilmagan vaqtinchalik papka. Dastur ochiq boʻlsa yoki fayl band boʻlsa, belgilanmaydi.
+- Belgilanmaydi (`.review`): 30 kun tegilmagan suhbat, 7 kunlik yordamchi agent yozuvlari, modellar, Cowork mashinasi, ichida repozitoriy bor vaqtinchalik papka.
+- Koʻrsatilmaydi: kirish kalitlari, sozlama, `memory`, reja, skill, plagin, Cursor va Codex suhbatlar roʻyxatini saqlaydigan bazalar, ochiq turgan suhbat, bir kundan yosh vaqtinchalik papka.
+- `Pieces`: koʻp fayldan iborat bitta qator (bitta loyihaning eski suhbatlari). Oʻchirish oldidan har biri qayta tekshiriladi: davom ettirilgan suhbat joyida qoladi. Savatga yo hammasi koʻchadi, yo bittasi ham (`Remover` ortga qaytaradi).
+- Claude Code terminaldagi suhbatlarni 30 kundan keyin oʻzi oʻchiradi, Claude ilovasidagilarni esa yoʻq. Joyning koʻpini suhbatning oʻzi emas, `subagents` va `tool-results` oladi.
+- Ollama modellari umumiy boʻlaklarga ega: faqat shu modelga tegishli boʻlaklar ketadi.
+- Cowork mashinasidan `machineKeeps` dagilar qoladi: suhbatlar `sessiondata.img` da. Qolganini Claude qayta yuklaydi, degan taxmin haqiqiy ilovada sinalmagan.
+- `~/.cache/huggingface` ni butunligicha olma: kirish kaliti (`token`) shu papkada.
+- Sinash: `Chinni --agents` haqiqiy Macʼda nima topilishini yozadi, hech narsaga tegmaydi. `CHINNI_WALK=agents:results CHINNI_FAMILY=2` tasmadagi ikkinchi turni ochadi.
 
 ## Bir xil fayllar (`CopyScanner`, `Copies.swift`)
 - Faqat mazmuni aynan bir xil fayllar: hajmi teng boʻlsa, avval toʻrt joyidan namuna, keyin butun fayl SHA-256 bilan solishtiriladi. Nomi hisobga olinmaydi. Haqiqiy uy papkasida 13 soniya ketdi.
@@ -111,6 +127,7 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - Yoʻl: savol → Çinni bilganlarini yigʻadi (`MacFacts`) → odam nima ketishini koʻradi va belgidan chiqaradi → `AIClient` → `Plan.read` → roʻyxat → odatdagi tasdiq, `Remover`, `SafetyGuard`. AI hech narsani oʻchirmaydi, yopmaydi va belgilamaydi.
 - AIʼga fayl yoʻli berilmaydi, faqat qisqa belgi (`j1`, `w2`). Javobdagi belgi yuborilgan qatorlarda boʻlmasa, tashlab yuboriladi (`Plan.ignored`, ekranda aytiladi). Shuning uchun papka nomiga yozilgan "buyruq" ham, AI xatosi ham roʻyxatda yoʻq narsani taklif qila olmaydi. Oldindan belgilash skanerning `preselected` qoidasi boʻyicha.
 - Yuboriladigani: papka va ilova nomi, hajm, sana, holat. Fayl nomi va mazmuni yuborilmaydi: fayl oʻrniga turi va papkasi ketadi, izohdagi ism `Phrase.withoutNames` bilan yashiriladi. Uy papkasi `~`. Koʻp qator boʻlsa mayda qismi yigʻiladi (`MacFacts.most`).
+- AI agentlar boʻlimidan turi va Çinni qoʻygan nom ketadi ("Claude Code: dokon", model nomi). Qator bitta fayl boʻlsa (`.agent`, masalan `.gguf`), uning nomi kesib tashlanadi. Suhbatlarning mazmuni yuborilmaydi.
 - Bir papka ikki qatorda turishi mumkin (kesh va ilova qoldigʻi). Rejada bir marta sanaladi, birinchi tilga olingan qadamda.
 - Bir xil fayllar rejadan oʻchirilmaydi, faqat oʻz boʻlimi ochiladi: oxirgi nusxani saqlash tekshiruvi oʻsha yerda.
 - Kalit: `Vault`, Keychain (nomi bundle id boʻyicha, sinov nusxasi oʻzinikini saqlaydi), iCloud bilan sinxronlanmaydi. Faqat soʻrov yuborilayotganda oʻqiladi, faqat oʻz egasining manziliga ketadi (yoʻnaltirish rad etiladi), jurnalga va sozlamaga yozilmaydi. Sinovda (`CHINNI_SANDBOX`, `CHINNI_AI_URL`) haqiqiy Keychainʼga tegilmaydi.

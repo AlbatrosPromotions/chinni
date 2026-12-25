@@ -282,8 +282,8 @@ private func item(_ path: String, _ kind: CleanItem.Kind = .junk, group: Phrase 
                          note: "Qayta yiğiladi, worktree joyida qoladi", gb: 1.5, ticked: true)
         let busy = item("Projects/dokon/.claude/worktrees/band", .worktree(repository: home.appending(path: "Projects/dokon")), group: .plain("dokon"),
                         note: "Hozir işlatilmoqda", gb: 9, .blocked)
-        s.worktrees = [tree, cache, busy, item("Projects/dokon/.claude/worktrees/env", .worktree(repository: home), group: .plain("dokon"),
-                                               note: "Gitʼda yöq fayl bor: \("maxfiy-parollar.txt")", gb: 2, .review)]
+        s.agents = [tree, cache, busy, item("Projects/dokon/.claude/worktrees/env", .worktree(repository: home), group: .plain("dokon"),
+                                            note: "Gitʼda yöq fayl bor: \("maxfiy-parollar.txt")", gb: 2, .review)]
         s.junk = [item("Library/Caches/com.spotify.client", gb: 3, ticked: true), item("Library/Logs/shaxsiy-jurnal.log", gb: 0.2)]
         s.large = [item("Movies/Töy videosi 2024.mov", .largeFile, group: "Eski", note: .plain("~/Movies"), gb: 24.6, days: 400, .review),
                    item("Documents/Shartnoma v2.Akmal bilan", .largeFile, group: "Eski", note: .plain("~/Documents"), gb: 2, .review)]
@@ -306,6 +306,24 @@ private func item(_ path: String, _ kind: CleanItem.Kind = .junk, group: Phrase 
         #expect(Set(f.rows.map(\.id)).count == f.rows.count)
         // The person sees every row in their own language.
         for r in f.rows { for l in Language.allCases { #expect(!r.label.text(in: l).isEmpty) } }
+    }
+
+    /// Beside worktrees the section holds chats, caches and models, and a model or an old version may be one file.
+    @Test func whatAgentsLeft() throws {
+        var s = MacFacts.Source(home: home)
+        let chats = Pieces(.chats, id: "/agents/chats/review/dokon", [.init(path: "/Users/dilnoza/.claude/projects/-Users-dilnoza-Projects-dokon/a.jsonl", size: 1)])
+        s.agents = [item(".claude/projects/-Users-dilnoza-Projects-dokon", .pieces(chats), group: AgentScanner.chats, note: "\(4) ta suhbat, 30 kundan beri tegilmagan. Öçsa, qaytib kirib bölmaydi", gb: 5, .review, name: "Claude Code: dokon"),
+                    item(".local/share/claude/versions/2.1.310", .agent, group: AgentScanner.caches, note: "Eski versiya, örniga yangisi kelgan", gb: 4, name: "Claude Code 2.1.310"),
+                    item("Library/Application Support/nomic.ai/GPT4All/akmal-uchun.gguf", .agent, group: AgentScanner.models, gb: 3, .review),
+                    item(".lmstudio/models/qwen/akmal.gguf", .agent, group: AgentScanner.models, gb: 2, .review, name: "qwen/akmal.gguf"),
+                    item(".cache/huggingface/hub/models--Qwen--Qwen3-8B", .agent, group: AgentScanner.models, gb: 1, .review, name: "Qwen/Qwen3-8B"),
+                    item(".ollama/models/manifests/registry.ollama.ai/library/llama4/latest", .pieces(Pieces(.ollama, id: "/agents/ollama/llama4:latest", [.init(path: "/x", size: 1)])), group: AgentScanner.models, gb: 0.5, .review, name: "Ollama: llama4:latest")]
+        let f = MacFacts(s, now: now) { !["2.1.310", "akmal-uchun.gguf", "akmal.gguf", "latest"].contains($0.lastPathComponent) }
+        let names = f.rows.map { JSON($0.text)?["name"]?.string }, sent = f.rows.map(\.text).joined(separator: "\n")
+        #expect(names == ["Claude Code: dokon", "Claude Code", nil, "qwen", "Qwen/Qwen3-8B", "Ollama: llama4:latest"], "\(sent)")
+        for secret in ["akmal", "gguf", "2.1.310", "dilnoza", "jsonl", "git worktree"] { #expect(!sent.contains(secret), "\(secret)") }
+        #expect(sent.contains("left by AI coding agents: ") && f.row("w1")?.text.contains("4 chats") == true, "\(sent)")
+        #expect(f.rows.allSatisfy { $0.topic == .agents && !$0.label.text(in: .uz).isEmpty })
     }
 
     @Test func namesCannotBreakOut() throws {
@@ -399,6 +417,18 @@ private func item(_ path: String, _ kind: CleanItem.Kind = .junk, group: Phrase 
             let p = try #require(Plan.read(answer([step("clean", order[0]), step("clean", order[1])].joined(separator: ",")), offer: rows))
             let ids = p.steps.flatMap(\.items).map(\.id)
             #expect(Set(ids).count == ids.count && ids.count == 2, "\(ids)")
+        }
+    }
+
+    /// Uninstalling an app takes its cache along, which is also one of the pieces of what an agent left.
+    @Test func piecesAreNotCountedTwice() throws {
+        var s = source
+        let path = s.apps[0].leftovers[0].url.path
+        s.agents = [item("Library/Application Support/Figma/Cache", .pieces(Pieces(.cache, id: "/agents/cache/Figma", [.init(path: path, size: 500_000_000)])), group: AgentScanner.caches, gb: 0.5, name: "Figma keşi")]
+        let rows = facts(s).rows
+        for (order, kept) in [(["w1", "a1"], ["Figma keşi", "Figma"]), (["a1", "w1"], ["Figma", "com.figma.Desktop"])] {
+            let p = try #require(Plan.read(answer([step("clean", order[0]), step("clean", order[1])].joined(separator: ",")), offer: rows))
+            #expect(p.steps.flatMap(\.items).map(\.name) == kept)
         }
     }
 

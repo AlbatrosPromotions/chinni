@@ -29,8 +29,9 @@ public struct JunkScanner: Sendable {
     public func scan(progress: @escaping ProgressHandler) async throws -> [CleanItem] {
         let meter = ProgressMeter(progress)
         var jobs: [(URL, Root)] = []
-        // Listed under developer junk, with an explanation of their own.
+        // Listed under developer junk or AI agents, with an explanation of their own.
         let elsewhere = Set(DeveloperScanner.places(in: workspace).map(\.url.path))
+            .union(AgentScanner.claimed(in: "Library/Caches").map { workspace.library.appending(path: "Caches/\($0)").path })
         for root in Self.roots(in: workspace) {
             let children = (try? FileManager.default.contentsOfDirectory(at: root.url, includingPropertiesForKeys: nil)) ?? []
             jobs += children.filter { !elsewhere.contains($0.path) }.map { ($0, root) }

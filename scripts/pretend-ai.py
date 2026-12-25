@@ -50,7 +50,8 @@ def plan(message):
     if any(r["id"] == "load" for r in rows):
         quits = [r["id"] for r in rows if r.get("can_quit")][:1]
         return dict(answer=w["slow"], goal_gb=None, steps=[step("quit", w["quit"], quits), step("stop", w["stop"], ids("s")), step("advice", w["wait"], [])], followups=w["again"])
-    steps = [step("clean", w["cache"], ids("j", "safe") + ids("d", "safe")), step("clean", w["trees"], ids("w", "safe")), step("clean", w["big"], ids("f")[:2]),
+    trees = [r["id"] for r in rows if r.get("what") == "git worktree" and r["state"] == "safe"]
+    steps = [step("clean", w["cache"], ids("j", "safe") + ids("d", "safe") + [i for i in ids("w", "safe") if i not in trees]), step("clean", w["trees"], trees), step("clean", w["big"], ids("f")[:2]),
              step("clean", w["apps"], ids("a")[:2]), step("open", w["map"], ["map"])]
     if "begona" in q:
         steps[0]["ids"] += ["j99", "/Users", "disk"]

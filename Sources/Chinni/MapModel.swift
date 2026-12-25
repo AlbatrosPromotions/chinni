@@ -214,7 +214,7 @@ final class MapModel {
     func cleaner(home: URL) -> Section? {
         guard let node = focus else { return nil }
         let p = node.path + "/", h = home.path
-        let match: Section? = if p.contains("/.claude/worktrees/") { .worktrees }
+        let match: Section? = if AgentScanner.covers(node.path, home: h) { .agents }
             else if p.hasPrefix(h + "/Library/Caches/") || p.hasPrefix(h + "/Library/Logs/") { .junk }
             else if p.hasPrefix(h + "/Library/Developer/") { .developer }
             else if p.hasPrefix("/Applications/") || p.hasPrefix(h + "/Applications/") { .apps }

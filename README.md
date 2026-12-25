@@ -16,7 +16,7 @@
   <a href="https://albatrospromotions.github.io/chinni/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/tugma-sayt-tun.webp"><img src="docs/img/tugma-sayt.webp" height="52" alt="Saytni oçiş"></picture></a>
 </p>
 
-<p align="center">macOS 15 va undan yangi. Bepul, Apple tekşiruvidan ötgan.</p>
+<p align="center">macOS 15 va undan yangi. Bepul, Apple tekşiruvidan ötgan.<br>Özbekça, rusça va inglizça.</p>
 
 <a href="https://albatrospromotions.github.io/chinni/#nima">
   <picture>
@@ -27,15 +27,36 @@
 
 <a href="https://albatrospromotions.github.io/chinni/#nima">
   <picture>
-    <source media="(max-width: 767px)" srcset="docs/img/tozalash-telefon.webp">
-    <img src="docs/img/tozalash.webp" width="100%" alt="Keraksiz fayllar: ilovalar özi qayta yaratadigan keş va jurnallar, oçiq turgan ilovalarnikiga tegilmaydi. Katta fayllar: 100 MB dan kattalari, uzoq vaqt oçilmaganlari alohida körinadi.">
+    <source media="(max-width: 767px)" srcset="docs/img/dasturchi-telefon.webp">
+    <img src="docs/img/dasturchi.webp" width="100%" alt="Dasturçi axlati: Xcode, simulyatorlar, Docker va paketlardan qolgan fayllar, faqat qayta yiğiladigani belgilanadi. Keraksiz fayllar: ilovalar özi qayta yaratadigan keş va jurnallar, oçiq turgan ilovalarnikiga tegilmaydi.">
+  </picture>
+</a>
+
+<a href="https://albatrospromotions.github.io/chinni/#nima">
+  <picture>
+    <source media="(max-width: 767px)" srcset="docs/img/xarita-telefon.webp">
+    <img src="docs/img/xarita.webp" width="100%" alt="Disk xaritasi, diskda nima qança joy oladi. Har bir papka lagandagi bir bölak: qança katta bölsa, şunça köp joy olgan. Bosib içiga kirasiz. Oq çinni hali böş joy.">
+  </picture>
+</a>
+
+<a href="https://albatrospromotions.github.io/chinni/#nima">
+  <picture>
+    <source media="(max-width: 767px)" srcset="docs/img/nusxalar-telefon.webp">
+    <img src="docs/img/nusxalar.webp" width="100%" alt="Katta fayllar: 100 MB dan kattalari, uzoq vaqt oçilmaganlari alohida körinadi. Bir xil fayllar: nomi har xil, içi bir xil rasm, video va hujjatlar, bittasi har doim joyida qoladi.">
+  </picture>
+</a>
+
+<a href="https://albatrospromotions.github.io/chinni/#menyu">
+  <picture>
+    <source media="(max-width: 767px)" srcset="docs/img/menyu-telefon.webp">
+    <img src="docs/img/menyu.webp" width="100%" alt="Mac nega sekinlaşdi? Menyu qatoridagi kiçik lagan sababini bir gap bilan aytadi. Disk, xotira, protsessor, batareya va tarmoq bitta panelda. Unutilib qolgan serverni şu yerdan töxtatasiz.">
   </picture>
 </a>
 
 <a href="https://albatrospromotions.github.io/chinni/#nima">
   <picture>
     <source media="(max-width: 767px)" srcset="docs/img/ilovalar-telefon.webp">
-    <img src="docs/img/ilovalar.webp" width="100%" alt="Ilovani izi bilan öçiriş: keşi, sozlamalari va boşqa qoldiqlarini ham topib, ilova bilan birga oladi. Oddiy gap bilan qidiriş: “1 GB dan katta eski videolar” deb yozasiz, Çinni özi tuşunadi.">
+    <img src="docs/img/ilovalar.webp" width="100%" alt="Ilovani izi bilan öçiriş: keşi, sozlamalari va boşqa qoldiqlarini ham topib, ilova bilan birga oladi. Oddiy gap bilan qidiriş: “1 GB dan katta eski videolar” deb özbekça, rusça yoki inglizça yozasiz, Çinni özi tuşunadi.">
   </picture>
 </a>
 

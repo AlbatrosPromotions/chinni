@@ -133,6 +133,7 @@ final class SearchModel {
         switch item.kind {
         case .largeFile where item.size < LargeFileScanner.minimum: "Fayllar"
         case .worktree, .buildCache: "Worktreeʼlar"
+        case .agent, .pieces: "AI agentlar"
         case .junk: "Keraksiz fayllar"
         case .developer, .simulator, .tool: "Dasturçi axlati"
         case .largeFile: "Katta fayllar"
