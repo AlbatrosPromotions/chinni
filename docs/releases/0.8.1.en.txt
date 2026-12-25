@@ -1,0 +1,5 @@
+Erasing from the Trash: pressing the button twice said “could not erase” even though everything was erased. Now you can see that erasing is under way
+Locked files and folders are erased from the Trash too
+Connecting the assistant is simpler: get a key, paste it here
+The note about disk access is shorter. If the access does not work, it shows what to do in two steps
+Changes made in the menu bar panel show at once in an open settings window
