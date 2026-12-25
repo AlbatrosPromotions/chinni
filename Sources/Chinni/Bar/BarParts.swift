@@ -31,29 +31,50 @@ struct Meter: View {
 }
 
 /// A line over time with its area washed in. `ceiling` nil lets the highest point set the scale.
+/// Under the pointer it tells which point is meant; what that point says is up to the owner.
 struct Curve: View {
     let values: [Double]
     var ceiling: Double? = 1
+    var floor = 0.0
     /// Room for this many points; fewer stand at the right end, where now is.
     var room = 180
+    var probe: Binding<Int?>?
     @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let top = max(ceiling ?? 0, values.max() ?? 0, 0.0001) * (ceiling == nil ? 1.15 : 1)
-        Canvas { context, size in
-            guard values.count > 1 else { return }
-            let step = size.width / CGFloat(room - 1), start = size.width - step * CGFloat(values.count - 1)
-            let points = values.enumerated().map { CGPoint(x: start + CGFloat($0) * step, y: (size.height - 1) * (1 - $1 / top) + 0.5) }
-            var line = Path()
-            line.addLines(points)
-            var area = line
-            area.addLine(to: CGPoint(x: size.width, y: size.height))
-            area.addLine(to: CGPoint(x: start, y: size.height))
-            area.closeSubpath()
-            let ink = palette.mark(scheme)
-            context.fill(area, with: .linearGradient(Gradient(colors: [ink.opacity(0.22), ink.opacity(0.03)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
-            context.stroke(line, with: .color(ink), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+        let top = max(ceiling ?? 0, values.max() ?? 0, floor + 0.0001), span = (top - floor) * (ceiling == nil ? 1.15 : 1)
+        GeometryReader { geo in
+            Canvas { context, size in
+                guard values.count > 1 else { return }
+                let step = size.width / CGFloat(room - 1), start = size.width - step * CGFloat(values.count - 1)
+                let points = values.enumerated().map { CGPoint(x: start + CGFloat($0) * step, y: (size.height - 1) * (1 - ($1 - floor) / span) + 0.5) }
+                var line = Path()
+                line.addLines(points)
+                var area = line
+                area.addLine(to: CGPoint(x: size.width, y: size.height))
+                area.addLine(to: CGPoint(x: start, y: size.height))
+                area.closeSubpath()
+                let ink = palette.mark(scheme)
+                context.fill(area, with: .linearGradient(Gradient(colors: [ink.opacity(0.22), ink.opacity(0.03)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
+                context.stroke(line, with: .color(ink), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+                if let i = probe?.wrappedValue, points.indices.contains(i) {
+                    let at = points[i]
+                    context.fill(Path(CGRect(x: at.x - 0.5, y: 0, width: 1, height: size.height)), with: .color(ink.opacity(0.45)))
+                    context.fill(Path(ellipseIn: CGRect(x: at.x - 3.5, y: at.y - 3.5, width: 7, height: 7)), with: .color(ink))
+                }
+            }
+            .contentShape(Rectangle().inset(by: -4))
+            .onContinuousHover { phase in
+                guard let probe, values.count > 1 else { return }
+                switch phase {
+                case .active(let at):
+                    let step = geo.size.width / CGFloat(room - 1), start = geo.size.width - step * CGFloat(values.count - 1)
+                    let i = min(values.count - 1, max(0, Int(((at.x - start) / step).rounded())))
+                    if probe.wrappedValue != i { probe.wrappedValue = i }
+                case .ended: probe.wrappedValue = nil
+                }
+            }
         }
         .accessibilityHidden(true)
     }
@@ -95,19 +116,27 @@ struct Shares: View {
     }
 }
 
-/// A plain fact: what it is on the left, what it is worth on the right.
+/// A plain fact: what it is on the left, what it is worth on the right. `copies` lets a click take the value along.
 struct Fact: View {
     let name: String
     let value: String
     var isWarning = false
+    var copies = false
+    @Environment(BarModel.self) private var model
+    @State private var hovering = false
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(name).foregroundStyle(.secondary)
             Spacer(minLength: 0)
+            if copies, hovering { Image(systemName: "doc.on.doc").font(.system(size: 10, weight: .medium)).foregroundStyle(.secondary) }
             Text(value).font(.ui(13, .medium, digits: true)).foregroundStyle(isWarning ? AnyShapeStyle(Warn()) : AnyShapeStyle(.primary)).multilineTextAlignment(.trailing)
         }
         .font(.ui(13))
+        .contentShape(Rectangle())
+        .pointed($hovering)
+        .onTapGesture { if copies { model.copy(value) } }
         .accessibilityElement(children: .combine)
+        .accessibilityActions { if copies { Button(tr("Nusxa oliş")) { model.copy(value) } } }
     }
 }
 
@@ -160,22 +189,77 @@ struct ProgramIcon: View {
     }
 }
 
-/// A row for something that runs. The way to stop it appears under the pointer, and asks first.
+/// Something that can be done right where it is shown.
+struct Deed {
+    let label: String
+    let act: () -> Void
+    init(_ label: String, _ act: @escaping () -> Void) { self.label = label; self.act = act }
+}
+
+/// Rows of a page, top to bottom, for the arrow keys.
+struct Reach: PreferenceKey {
+    static let defaultValue: [String] = []
+    static func reduce(value: inout [String], nextValue: () -> [String]) { value += nextValue() }
+}
+
+/// Marks a place the pointer or the arrow keys are at, and does its work when Return or the space bar is pressed there.
+private struct Spot: ViewModifier {
+    let id: String
+    let hovering: Bool
+    var corner: CGFloat
+    /// Room between the mark and the sides, and above and below it.
+    var inset: CGSize
+    let open: (() -> Void)?
+    let deed: (() -> Void)?
+    @Environment(BarModel.self) private var model
+    @Environment(\.palette) private var palette
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        let isAt = model.cursor == id
+        content
+            .background {
+                RoundedRectangle(cornerRadius: corner, style: .continuous).fill(.primary.opacity(hovering || isAt ? 0.045 : 0))
+                    .overlay { if isAt { RoundedRectangle(cornerRadius: corner, style: .continuous).strokeBorder(palette.mark(scheme), lineWidth: 1.5) } }
+                    .padding(.horizontal, inset.width).padding(.vertical, inset.height)
+            }
+            .animation(.easeOut(duration: 0.15), value: hovering)
+            .animation(.easeOut(duration: 0.12), value: isAt)
+            .onChange(of: model.pressed) {
+                guard model.cursor == id else { return }
+                if model.isDeed { (deed ?? open)?() } else { (open ?? deed)?() }
+            }
+    }
+}
+extension View {
+    /// Like `onHover`, but it also hears the pointer when it was already there before the view was.
+    func pointed(_ here: Binding<Bool>) -> some View {
+        onContinuousHover { phase in
+            let isHere = if case .active = phase { true } else { false }
+            if here.wrappedValue != isHere { here.wrappedValue = isHere }
+        }
+    }
+    func spot(_ id: String, hovering: Bool, corner: CGFloat = 8, inset: CGSize = .zero, open: (() -> Void)?, deed: (() -> Void)? = nil) -> some View {
+        modifier(Spot(id: id, hovering: hovering, corner: corner, inset: inset, open: open, deed: deed))
+    }
+}
+
+/// A row for something that runs. What can be done with it appears under the pointer; whatever stops something asks first, in place.
 struct RunRow<Icon: View>: View {
+    let id: String
     let name: String
     var detail: String?
     let value: String
     var note: String?
     var isWarning = false
-    /// nil when it is not offered.
-    var stop: (label: String, act: () -> Void)?
-    var open: (label: String, act: () -> Void)?
-    var question: String?
-    var answer: ((Bool) -> Void)?
+    var deeds: [Deed] = []
+    /// A click on the row itself.
+    var open: (() -> Void)?
     @ViewBuilder let icon: Icon
+    @Environment(BarModel.self) private var model
     @State private var hovering = false
 
     var body: some View {
+        let isAsked = model.question?.id == id, isLit = (hovering || model.cursor == id) && !isAsked && !deeds.isEmpty
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
                 icon
@@ -184,52 +268,93 @@ struct RunRow<Icon: View>: View {
                     if let detail { Text(detail).font(.ui(11.5)).foregroundStyle(isWarning ? AnyShapeStyle(Warn()) : AnyShapeStyle(.secondary)).lineLimit(1) }
                 }
                 Spacer(minLength: 6)
-                if hovering, question == nil, stop != nil || open != nil {
-                    if let open { SmallButton(title: open.label, action: open.act) }
-                    if let stop { SmallButton(title: stop.label, action: stop.act) }
-                } else {
-                    VStack(alignment: .trailing, spacing: 1) {
-                        Text(value).font(.ui(13, digits: true))
-                        if let note { Text(note).font(.ui(11.5, digits: true)).foregroundStyle(.secondary) }
+                ZStack(alignment: .trailing) {
+                    if isLit {
+                        HStack(spacing: 6) { ForEach(deeds, id: \.label) { d in SmallButton(title: d.label, action: d.act) } }.transition(.opacity)
+                    } else {
+                        VStack(alignment: .trailing, spacing: 1) {
+                            Text(value).font(.ui(13, digits: true)).contentTransition(.numericText())
+                            if let note { Text(note).font(.ui(11.5, digits: true)).foregroundStyle(.secondary) }
+                        }
+                        .transition(.opacity)
                     }
                 }
             }
-            .frame(minHeight: 30)
-            if let question, let answer {
-                VStack(alignment: .leading, spacing: 9) {
-                    Text(question).font(.ui(12.5)).fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: 8) {
-                        SmallButton(title: BarText.yes, isStrong: true) { answer(true) }
-                        SmallButton(title: BarText.no) { answer(false) }
-                    }
-                }
-                .padding(.leading, 30)
-                .padding(.bottom, 6)
-                .transition(.opacity)
-            }
+            .frame(minHeight: 34)
+            .contentShape(Rectangle())
+            .onTapGesture { open?() }
+            .spot(id, hovering: hovering && (open != nil || !deeds.isEmpty), inset: CGSize(width: -7, height: 0), open: open, deed: deeds.first?.act)
+            if isAsked { Asking(id: id).padding(.leading, 30).padding(.bottom, 6).transition(.opacity.combined(with: .offset(y: -6))) }
         }
-        .contentShape(Rectangle())
-        .onHover { hovering = $0 }
-        .animation(.easeOut(duration: 0.15), value: hovering)
-        .animation(.snappy(duration: 0.25), value: question)
+        .pointed($hovering)
+        .animation(.easeOut(duration: 0.12), value: isLit)
+        .animation(.snappy(duration: 0.25), value: isAsked)
+        .preference(key: Reach.self, value: open == nil && deeds.isEmpty ? [] : [id])
+        .id(id)
         // The buttons live under the pointer only, so the menu carries them for everyone else.
-        .contextMenu {
-            if let open { Button(open.label, action: open.act) }
-            if let stop { Button(stop.label, action: stop.act) }
+        .contextMenu { ForEach(deeds, id: \.label) { d in Button(d.label, action: d.act) } }
+        .accessibilityElement(children: isAsked ? .contain : .combine)
+        .accessibilityActions { ForEach(deeds, id: \.label) { d in Button(d.label, action: d.act) } }
+    }
+}
+
+/// The question about this very thing, when there is one. Nothing is stopped without its yes.
+struct Asking: View {
+    let id: String
+    @Environment(BarModel.self) private var model
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            if let q = model.question, q.id == id {
+                VStack(alignment: .leading, spacing: 9) {
+                    Text(q.text).font(.ui(12.5)).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
+                    Answers(yes: q.yes)
+                }
+                .transition(.opacity.combined(with: .offset(y: -6)))
+            }
         }
+        .animation(.snappy(duration: 0.25), value: model.question)
+    }
+}
+
+struct Answers: View {
+    let yes: String
+    @Environment(BarModel.self) private var model
+    var body: some View {
+        HStack(spacing: 8) {
+            SmallButton(title: yes, isStrong: true, isAt: model.cursor == "yes") { model.answer(true) }
+            SmallButton(title: BarText.no, isAt: model.cursor == "no") { model.answer(false) }
+        }
+    }
+}
+
+/// What has just been done, with a tick that draws the eye once.
+struct Said: View {
+    let word: BarModel.Word
+    @Environment(\.palette) private var palette
+    @Environment(\.colorScheme) private var scheme
+    @State private var bounce = 0
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 7) {
+            Image(systemName: word.isDone ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(word.isDone ? AnyShapeStyle(palette.mark(scheme)) : AnyShapeStyle(Warn()))
+                .symbolEffect(.bounce, value: bounce)
+            Text(word.text).font(.ui(13, .medium)).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
+        }
+        .onAppear { bounce += 1 }
+        .onChange(of: word) { bounce += 1 }
         .accessibilityElement(children: .combine)
-        .accessibilityActions {
-            if let open { Button(open.label, action: open.act) }
-            if let stop { Button(stop.label, action: stop.act) }
-        }
     }
 }
 
 struct SmallButton: View {
     let title: String
     var isStrong = false
+    /// The arrow keys are at it.
+    var isAt = false
     let action: () -> Void
     @Environment(\.palette) private var palette
+    @Environment(\.colorScheme) private var scheme
     @State private var hovering = false
     var body: some View {
         Button(action: action) {
@@ -239,42 +364,93 @@ struct SmallButton: View {
                 .padding(.horizontal, 11)
                 .frame(height: 25)
                 .background(isStrong ? AnyShapeStyle(palette.glaze.opacity(hovering ? 0.86 : 1)) : AnyShapeStyle(.primary.opacity(hovering ? 0.13 : 0.07)), in: Capsule())
+                .overlay { if isAt { Capsule().strokeBorder(palette.mark(scheme), lineWidth: 1.5).padding(-3) } }
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .fixedSize()
-        .onHover { hovering = $0 }
+        .pointed($hovering)
     }
 }
 
 /// The porcelain room of the main window, painted ahead of time so that nothing has to be drawn by the graphics chip here.
+/// The pointer wipes the dust off the plate, the way a cloth would.
 struct BarRoom: View {
     let used: Double
+    @Environment(BarModel.self) private var model
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var wiped: [CGPoint] = []
+    @State private var left: [CGPoint] = BarRoom.spots
+
+    static let plate = CGPoint(x: 330, y: 52), radius: CGFloat = 100
+    private static let cloth: CGFloat = 40
+
     var body: some View {
-        Image(nsImage: Self.art(dust: Self.level(used), dark: scheme == .dark))
-            .resizable()
-            .frame(width: BarFrame.size.width, height: BarFrame.size.height)
-            .accessibilityHidden(true)
+        ZStack(alignment: .topLeading) {
+            image("clean")
+            image("dust")
+                .mask {
+                    Canvas { context, size in
+                        context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black))
+                        guard !wiped.isEmpty else { return }
+                        context.blendMode = .destinationOut
+                        context.addFilter(.blur(radius: 4))
+                        for (a, b) in zip(wiped, wiped.dropFirst()) where hypot(a.x - b.x, a.y - b.y) < 60 {
+                            var line = Path()
+                            line.move(to: a)
+                            line.addLine(to: b)
+                            context.stroke(line, with: .color(.black), style: StrokeStyle(lineWidth: Self.cloth, lineCap: .round))
+                        }
+                    }
+                }
+                .opacity(model.isWiped ? 0 : Self.dust(used))
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.9), value: model.isWiped)
+                .animation(.easeOut(duration: 1.2), value: Self.dust(used))
+            Circle().fill(.clear).contentShape(Circle())
+                .frame(width: Self.radius * 2, height: Self.radius * 2)
+                .onContinuousHover(coordinateSpace: .named("panel")) { if case .active(let at) = $0 { wipe(at) } }
+                .offset(x: Self.plate.x - Self.radius, y: Self.plate.y - Self.radius)
+        }
+        .frame(width: BarFrame.size.width, height: BarFrame.size.height, alignment: .topLeading)
+        .onChange(of: model.wipes) { _, all in all.last.map(wipe) }
+        .accessibilityHidden(true)
     }
 
-    /// The fuller the disk, the dustier the plate.
-    static let dusts = [0, 0.38, 0.62, 0.9]
+    private func wipe(_ at: CGPoint) {
+        guard !model.isWiped, Self.dust(used) > 0.05 else { return }
+        if let last = wiped.last, hypot(last.x - at.x, last.y - at.y) < 3 { return }
+        wiped.append(at)
+        left.removeAll { hypot($0.x - at.x, $0.y - at.y) < Self.cloth / 2 }
+        // The last crumbs go by themselves.
+        if left.count < Self.spots.count / 4 { model.plateIsClean() }
+    }
+
+    /// Places on the visible part of the plate that a cloth has to pass.
+    private static let spots: [CGPoint] = stride(from: 0.0, to: BarFrame.size.width, by: 13).flatMap { x in
+        stride(from: 0.0, to: BarFrame.head, by: 13).map { CGPoint(x: x, y: $0) }
+    }.filter { hypot($0.x - plate.x, $0.y - plate.y) < radius - 6 }
+
+    /// The fuller the disk, the dustier the plate. The menu bar icon knows only four steps.
+    static func dust(_ used: Double) -> Double { min(1, max(0, (used - 0.45) / 0.5)) }
     static func level(_ used: Double) -> Int { used < 0.6 ? 0 : used < 0.8 ? 1 : used < 0.92 ? 2 : 3 }
 
     private static let cache = NSCache<NSString, NSImage>()
-    static func file(_ level: Int, dark: Bool) -> String { "room-\(dark ? "dark" : "light")-\(level).heic" }
-    private static var folder: URL? {
+    static func file(_ state: String, dark: Bool) -> String { "room-\(dark ? "dark" : "light")-\(state).heic" }
+    private static var folder: URL {
         #if DEBUG
         URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../Resources/Bar").standardizedFileURL
         #else
         BarControl.resources.appending(path: "Bar")
         #endif
     }
-    private static func art(dust: Int, dark: Bool) -> NSImage {
-        let name = file(dust, dark: dark)
+    private func image(_ state: String) -> some View {
+        Image(nsImage: Self.art(state, dark: scheme == .dark)).resizable().frame(width: BarFrame.size.width, height: BarFrame.size.height)
+    }
+    private static func art(_ state: String, dark: Bool) -> NSImage {
+        let name = file(state, dark: dark)
         if let i = cache.object(forKey: name as NSString) { return i }
-        let i = folder.flatMap { NSImage(contentsOf: $0.appending(path: name)) } ?? NSImage(size: BarFrame.size)
+        let i = NSImage(contentsOf: folder.appending(path: name)) ?? NSImage(size: BarFrame.size)
         cache.setObject(i, forKey: name as NSString)
         return i
     }

@@ -10,42 +10,52 @@ struct BarPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
-                IconButton(symbol: "chevron.left", label: "Orqaga") { model.question = nil; model.page = nil }.padding(.leading, -8)
+                IconButton(symbol: "chevron.left", label: tr("Orqaga")) { model.back() }.padding(.leading, -8)
                 Text(BarText.title(page)).display(20).accessibilityAddTraits(.isHeader)
             }
             .padding(.horizontal, BarFrame.gutter)
             .frame(height: 58)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    if let word = model.word { Text(word).font(.ui(13, .medium)).fixedSize(horizontal: false, vertical: true) }
-                    content
+            ScrollViewReader { reader in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        if let word = model.word { Said(word: word).transition(.opacity.combined(with: .offset(y: -6))) }
+                        content
+                    }
+                    .padding(.horizontal, BarFrame.gutter)
+                    .padding(.bottom, 22)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .animation(.snappy(duration: 0.28), value: model.word)
                 }
-                .padding(.horizontal, BarFrame.gutter)
-                .padding(.bottom, 22)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .scrollBounceBehavior(.basedOnSize)
+                .onPreferenceChange(Reach.self) { ids in MainActor.assumeIsolated { model.rows = ids } }
+                .onChange(of: model.cursor) { _, id in
+                    if let id, model.rows.contains(id) { withAnimation(.easeOut(duration: 0.2)) { reader.scrollTo(id) } }
+                }
             }
-            .scrollBounceBehavior(.basedOnSize)
         }
+        .frame(width: BarFrame.size.width, height: BarFrame.size.height, alignment: .topLeading)
         .background { room }
     }
 
     /// The plate steps back while there is something to read.
     private var room: some View {
-        (scheme == .dark ? Color(red: 0.045, green: 0.058, blue: 0.108) : Color(red: 0.938, green: 0.944, blue: 0.950)).opacity(0.955)
+        (scheme == .dark ? Color(red: 0.045, green: 0.058, blue: 0.108) : Color(red: 0.938, green: 0.944, blue: 0.950)).opacity(0.965)
     }
 
     @ViewBuilder private var content: some View {
-        if let v = model.vitals {
+        if page == .settings {
+            SettingsPage()
+        } else if let v = model.vitals {
             switch page {
             case .disk: DiskPage()
             case .memory: MemoryPage(v: v)
             case .processor: ProcessorPage(v: v)
             case .battery: BatteryPage(v: v)
             case .network: NetworkPage(v: v)
-            case .work: WorkPage(v: v)
+            case .work: WorkPage(v: v, opened: model.opened)
             case .awake: AwakePage(v: v)
             case .gadgets: GadgetPage()
-            case .settings: SettingsPage()
+            case .settings: EmptyView()
             }
         }
     }
@@ -66,57 +76,120 @@ private struct Lead: View {
     }
 }
 
+private struct Plain: View {
+    let text: String
+    var isQuiet = false
+    init(_ text: String, isQuiet: Bool = false) { self.text = text; self.isQuiet = isQuiet }
+    var body: some View {
+        Text(text).foregroundStyle(isQuiet ? .secondary : .primary).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// A chart, and under it what the pointer is at. Without a pointer the line says where the chart begins and ends.
+private struct Told: View {
+    let values: [Double]
+    var ceiling: Double? = 1
+    var floor = 0.0
+    var room = 180
+    var height: CGFloat = 60
+    let from: String, to: String
+    let say: (Int) -> String
+    @State private var at: Int?
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Curve(values: values, ceiling: ceiling, floor: floor, room: room, probe: $at).frame(height: height)
+            ZStack(alignment: .leading) {
+                if let at, values.indices.contains(at) {
+                    Text(say(at)).font(.ui(12, .medium, digits: true)).lineLimit(1).truncationMode(.middle)
+                } else {
+                    HStack { Text(from); Spacer(); Text(to) }.font(.ui(11.5, digits: true)).foregroundStyle(.secondary)
+                }
+            }
+            .frame(height: 16)
+        }
+    }
+}
+
 private struct ProgramList: View {
     let programs: [Program]
     let value: (Program) -> String
-    let note: (Program) -> String?
     @Environment(BarModel.self) private var model
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 2) {
             ForEach(programs) { p in
-                RunRow(name: BarText.name(p), detail: p.project, value: value(p), note: note(p),
-                       stop: canClose(p) ? ("Yopiş", { model.question = .program(p) }) : nil,
-                       question: model.question == .program(p) || isAsked(p) ? BarText.ask(p) : nil, answer: { model.answer($0) }) { ProgramIcon(program: p) }
+                RunRow(id: "program-\(p.id.pid)", name: BarText.name(p), detail: p.project, value: value(p), deeds: deeds(p)) { ProgramIcon(program: p) }
+            }
+        }
+        .animation(.snappy(duration: 0.35), value: programs.map(\.id))
+    }
+    /// Tools may hold unfinished work, so they are stopped by project; system services are not ours to end.
+    private func deeds(_ p: Program) -> [Deed] {
+        if p.isSystem { return [] }
+        if p.tool != nil { return model.vitals?.benches.isEmpty == false ? [Deed(tr("Loyihalarda köriş")) { model.go(.work) }] : [] }
+        return p.bundle.isEmpty ? [] : [Deed(tr("Yopiş")) { model.ask(quit: p) }]
+    }
+}
+
+/// The one step that helps here, with its question right below it.
+private struct Relief: View {
+    let step: Diagnosis.Step
+    @Environment(BarModel.self) private var model
+    var body: some View {
+        if case .stop(let l) = step, let label = BarText.step(step) {
+            VStack(alignment: .leading, spacing: 10) {
+                if model.question?.id != "forgotten" { SmallButton(title: label, isStrong: true) { model.ask(stop: l, id: "forgotten") } }
+                Asking(id: "forgotten")
             }
         }
     }
-    /// The figures change under the question, the program does not.
-    private func isAsked(_ p: Program) -> Bool { if case .program(let q) = model.question { q.id == p.id } else { false } }
-    /// Tools may hold unfinished work and system services are not ours to end.
-    private func canClose(_ p: Program) -> Bool { !p.isSystem && p.tool == nil && !p.bundle.isEmpty }
 }
+
+// MARK: Pages
 
 private struct DiskPage: View {
     @Environment(BarModel.self) private var model
     var body: some View {
         if let d = model.disk {
-            let p = Format.parts(d.free)
-            Lead(number: p.number, unit: p.unit, note: "böş, jami \(Format.size(d.total))")
-            Meter(share: Double(d.used) / Double(max(1, d.total)), isWarning: d.free < max(5_000_000_000, d.total / 50), height: 6)
+            let p = Format.parts(d.free), days = Array(model.history.days.suffix(30)), today = DiskHistory.day()
+            Lead(number: p.number, unit: p.unit, note: tr("böş, jami \(Format.size(d.total))"))
+            Meter(share: model.used, isWarning: d.isTight, height: 6)
             HStack(spacing: 8) {
-                SmallButton(title: "Joy böşatiş", isStrong: true) { BarControl.openMain("check") }
-                SmallButton(title: "Disk xaritasi") { BarControl.openMain("map") }
+                SmallButton(title: tr("Joy böşatiş"), isStrong: true) { BarControl.openMain("check") }
+                SmallButton(title: tr("Disk xaritasi")) { BarControl.openMain("map") }
             }
-            Caption("Qaçon töladi")
-            Text(BarText.story(model.forecast)).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
-            if model.history.days.count > 2 {
-                Curve(values: model.history.days.suffix(30).map { Double(d.total - $0.free) }, ceiling: Double(d.total), room: 30).frame(height: 54)
+            Caption(tr("Qaçon töladi"))
+            Plain(BarText.story(model.forecast))
+            if days.count > 2, let first = days.first, let low = days.map(\.free).min(), let high = days.map(\.free).max() {
+                let air = Double(max(high - low, d.total / 100)) * 0.15
+                Told(values: days.map { Double($0.free) }, ceiling: Double(high) + air, floor: max(0, Double(low) - air * 2), room: days.count,
+                     from: BarText.daysAgo(today - first.day), to: BarText.daysAgo(0)) { BarText.moment(days[$0], today: today) }
             }
         }
-        Caption("Nima joy olyapti")
-        Facts {
-            if model.store.pile > 0 { Fact(name: "Keraksiz worktreeʼlar", value: Format.size(model.store.pile)) }
-            Fact(name: "Savat", value: model.trash.map(Format.size) ?? "Körişga ruxsat yöq")
+        Caption(tr("Nima joy olyapti"))
+        VStack(spacing: 2) {
+            if model.store.pile > 0 {
+                RunRow(id: "pile", name: tr("Keraksiz worktreeʼlar"), value: Format.size(model.store.pile), deeds: [Deed(tr("Tozalaş")) { BarControl.openMain("check") }]) { Tag(symbol: "arrow.triangle.branch") }
+            }
+            RunRow(id: "trash", name: tr("Savat"), value: model.trash.map(Format.size) ?? tr("Körişga ruxsat yöq"), deeds: [Deed(tr("Savatni oçiş")) { BarControl.openTrash() }]) { Tag(symbol: "trash") }
         }
         if let h = model.slow?.drive {
-            Caption("SSD holati")
+            Caption(tr("SSD holati"))
             Facts {
-                Fact(name: "Yeyilgani", value: "\(h.worn)%", isWarning: h.worn >= 90)
-                Fact(name: "Şu paytgaça yozilgan", value: Format.size(h.written))
-                if let t = model.vitals?.sensors.drive { Fact(name: "Harorati", value: BarText.degrees(t)) }
-                Fact(name: "Özi haqida xabari", value: h.warns ? "Muammo bor, nusxa oling" : "Soğlom", isWarning: h.warns)
+                Fact(name: tr("Yeyilgani"), value: "\(h.worn)%", isWarning: h.worn >= 90)
+                Fact(name: tr("Şu paytgaça yozilgan"), value: Format.size(h.written))
+                if let t = model.vitals?.sensors.drive { Fact(name: tr("Harorati"), value: BarText.degrees(t)) }
+                Fact(name: tr("Özi haqida xabari"), value: h.warns ? tr("Muammo bor, nusxa oling") : tr("Soğlom"), isWarning: h.warns)
             }
         }
+    }
+}
+
+private struct Tag: View {
+    let symbol: String
+    var body: some View {
+        Image(systemName: symbol).font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+            .frame(width: 22, height: 22).background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .accessibilityHidden(true)
     }
 }
 
@@ -124,16 +197,17 @@ private struct MemoryPage: View {
     let v: Vitals
     var body: some View {
         let m = v.memory, p = Format.memoryParts(m.used)
-        Lead(number: p.number, unit: p.unit, note: "band, jami \(Format.memory(m.total)). \(BarText.pressure(m.pressure)).")
+        Lead(number: p.number, unit: p.unit, note: tr("band, jami \(Format.memory(m.total)). \(BarText.pressure(m.pressure))."))
+        Relief(step: Diagnosis.relief(v.signs))
         Shares(parts: [
-            .init(id: "Ilovalar", bytes: m.apps, color: Shares.color(0)),
-            .init(id: "macOS özi", bytes: m.wired, color: Shares.color(1)),
-            .init(id: "Siqib qöyilgan", bytes: m.compressed, color: Shares.color(2)),
-            .init(id: "Keş, kerak bölsa böşaydi", bytes: m.cached, color: Shares.color(4)),
+            .init(id: tr("Ilovalar"), bytes: m.apps, color: Shares.color(0)),
+            .init(id: tr("macOS özi"), bytes: m.wired, color: Shares.color(1)),
+            .init(id: tr("Siqib qöyilgan"), bytes: m.compressed, color: Shares.color(2)),
+            .init(id: tr("Keş, kerak bölsa böşaydi"), bytes: m.cached, color: Shares.color(4)),
         ], total: m.total)
-        Facts { Fact(name: "Diskka köçirilgan", value: Format.memory(m.swap), isWarning: m.swap > m.total / 2) }
-        Caption("Eng köp olganlar")
-        ProgramList(programs: Array(v.programs.prefix(8)), value: { Format.memory($0.memory) }, note: { _ in nil })
+        Facts { Fact(name: tr("Diskka köçirilgan"), value: Format.memory(m.swap), isWarning: m.swap > m.total / 2) }
+        Caption(tr("Eng köp olganlar"))
+        ProgramList(programs: Array(v.programs.prefix(8))) { Format.memory($0.memory) }
     }
 }
 
@@ -142,31 +216,29 @@ private struct ProcessorPage: View {
     let v: Vitals
     var body: some View {
         Lead(number: "\(Int((v.load.total * 100).rounded()))", unit: "%", note: heat)
-        VStack(alignment: .leading, spacing: 5) {
-            Curve(values: model.loads).frame(height: 64)
-            HStack { Text("1 soat oldin"); Spacer(); Text("hozir") }.font(.ui(11)).foregroundStyle(.tertiary)
+        if model.moments.count > 1 {
+            Told(values: model.moments.map(\.load), from: BarText.when(model.moments[0]), to: tr("hozir")) { BarText.moment(model.moments[$0]) }
         }
         CoreBars(cores: v.load.cores)
         Facts {
-            if let t = v.sensors.chip { Fact(name: "Çip harorati", value: BarText.degrees(t), isWarning: v.thermal.rawValue >= ProcessInfo.ThermalState.serious.rawValue) }
-            if !v.sensors.fans.isEmpty { Fact(name: "Ventilyator", value: fans) }
-            if let w = v.sensors.watts { Fact(name: "Mac yeyayotgan quvvat", value: BarText.watts(w)) }
-            if let b = v.booted { Fact(name: "Öçmay işlagani", value: BarText.span(-b.timeIntervalSinceNow)) }
+            if let t = v.sensors.chip { Fact(name: tr("Çip harorati"), value: BarText.degrees(t), isWarning: v.thermal.rawValue >= ProcessInfo.ThermalState.serious.rawValue) }
+            if !v.sensors.fans.isEmpty { Fact(name: tr("Ventilyator"), value: fans) }
+            if let w = v.sensors.watts { Fact(name: tr("Mac yeyayotgan quvvat"), value: BarText.watts(w)) }
+            if let b = v.booted { Fact(name: tr("Öçmay işlagani"), value: BarText.span(-b.timeIntervalSinceNow)) }
         }
-        Caption("Eng köp işlatayotganlar")
-        ProgramList(programs: Array(v.programs.filter { $0.cpu >= 0.005 }.sorted { $0.cpu > $1.cpu }.prefix(8)), value: { BarText.percent($0.cpu / Double(max(1, v.load.cores.count))) }, note: { _ in nil })
+        Caption(tr("Eng köp işlatayotganlar"))
+        ProgramList(programs: Array(v.programs.filter { $0.cpu >= 0.005 }.sorted { $0.cpu > $1.cpu }.prefix(8))) { BarText.percent($0.cpu / Double(max(1, v.load.cores.count))) }
     }
     private var heat: String {
         switch v.thermal {
-        case .fair: "band. Mac biroz iliq."
-        case .serious, .critical: "band. Mac qizigan, özini sekinlaştirdi."
-        default: "band"
+        case .fair: tr("band. Mac biroz iliq.")
+        case .serious, .critical: tr("band. Mac qizigan, özini sekinlaştirdi.")
+        default: tr("band")
         }
     }
     private var fans: String {
-        let turning = v.sensors.fans.filter { $0 > 0 }
-        guard let top = turning.max() else { return "Jim turibdi" }
-        return "\(Int(top.rounded()).formatted(.number.locale(Format.locale))) ayl/daq"
+        guard let top = v.sensors.fans.max(), top > 0 else { return tr("Jim turibdi") }
+        return tr("\(Int(top.rounded()).formatted(.number.locale(Format.locale))) ayl/daq")
     }
 }
 
@@ -177,7 +249,7 @@ private struct CoreBars: View {
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text("Yadrolar").foregroundStyle(.secondary)
+            Text(tr("Yadrolar")).foregroundStyle(.secondary)
             Spacer(minLength: 0)
             HStack(alignment: .bottom, spacing: 5) {
                 ForEach(cores.indices, id: \.self) { i in
@@ -201,20 +273,21 @@ private struct BatteryPage: View {
         if let b = v.battery {
             Lead(number: "\(b.charge)", unit: "%", note: BarText.battery(b))
             Meter(share: Double(b.charge) / 100, isWarning: b.charge <= 15 && !b.isPluggedIn, height: 6)
+            SmallButton(title: tr("Quvvatni tejaş sozlamasi")) { BarControl.openSettings(.battery) }
             Facts {
                 if let h = model.slow?.health {
-                    if let c = h.capacity { Fact(name: "Siğimi, yangisiga nisbatan", value: "\(c)%", isWarning: h.needsService) }
-                    if h.needsService { Fact(name: "macOS maslahati", value: "Almaştiriş kerak", isWarning: true) }
+                    if let c = h.capacity { Fact(name: tr("Siğimi, yangisiga nisbatan"), value: "\(c)%", isWarning: h.needsService) }
+                    if h.needsService { Fact(name: tr("macOS maslahati"), value: tr("Almaştiriş kerak"), isWarning: true) }
                 }
-                if let c = b.cycles { Fact(name: "Zaryad sikllari", value: "\(c)") }
-                if let t = v.sensors.battery { Fact(name: "Harorati", value: BarText.degrees(t), isWarning: t >= 45) }
-                if let w = b.watts { Fact(name: w > 0 ? "Kirayotgan quvvat" : "Sarflanayotgan quvvat", value: BarText.watts(w)) }
-                if let a = b.adapterWatts { Fact(name: "Zaryadlagiç", value: "\(a)\u{00A0}W") }
+                if let c = b.cycles { Fact(name: tr("Zaryad sikllari"), value: "\(c)") }
+                if let t = v.sensors.battery { Fact(name: tr("Harorati"), value: BarText.degrees(t), isWarning: t >= 45) }
+                if let w = b.watts { Fact(name: w > 0 ? tr("Kirayotgan quvvat") : tr("Sarflanayotgan quvvat"), value: BarText.watts(w)) }
+                if let a = b.adapterWatts { Fact(name: tr("Zaryadlagiç"), value: BarText.watts(Double(a))) }
             }
             let hungry = v.programs.filter { $0.power > 0.05 }.sorted { $0.power > $1.power }.prefix(6)
             if !hungry.isEmpty {
-                Caption("Quvvatni köp yeyayotganlar")
-                ProgramList(programs: Array(hungry), value: { BarText.watts($0.power) }, note: { _ in nil })
+                Caption(tr("Quvvatni köp yeyayotganlar"))
+                ProgramList(programs: Array(hungry)) { BarText.watts($0.power) }
             }
         }
     }
@@ -224,87 +297,173 @@ private struct NetworkPage: View {
     @Environment(BarModel.self) private var model
     let v: Vitals
     var body: some View {
-        let n = v.network, p = BarText.speedParts(n.down)
-        Lead(number: p.number, unit: p.unit, note: "yuklab olinyapti, \(BarText.speed(n.up)) yuborilyapti")
-        Curve(values: model.downs, ceiling: nil, room: 90).frame(height: 54)
+        let n = v.network, p = BarText.speedParts(n.down), downs = model.downs
+        Lead(number: p.number, unit: p.unit, note: tr("yuklab olinyapti, \(BarText.speed(n.up)) yuborilyapti"))
+        if downs.count > 1 {
+            Told(values: downs, ceiling: nil, room: 90, height: 54, from: BarText.secondsAgo((downs.count - 1) * 2), to: tr("hozir")) {
+                "\(BarText.secondsAgo((downs.count - 1 - $0) * 2)): \(BarText.speed(downs[$0]))"
+            }
+        }
+        SpeedCard()
         if n.link == .wifi {
             Text(BarText.protection(n)).lineSpacing(2)
                 .foregroundStyle(n.security == .open || n.security == .old ? AnyShapeStyle(Warn()) : AnyShapeStyle(.primary))
                 .fixedSize(horizontal: false, vertical: true)
         }
         Facts {
-            Fact(name: "Ulaniş", value: BarText.link(n))
-            if let s = n.signal { Fact(name: "Signal", value: s > 0.66 ? "Kuçli" : s > 0.33 ? "Örtaça" : "Kuçsiz", isWarning: s <= 0.33) }
-            if let r = n.rate { Fact(name: "Router bilan tezlik", value: "\(Int(r)) Mbit/s") }
-            if let a = n.address { Fact(name: "Ulaniş manzili", value: a) }
-            Fact(name: "VPN", value: n.hasTunnel ? "Yoqilgan" : "Yöq")
-            if let on = model.slow?.firewall { Fact(name: "macOS himoya devori", value: on ? "Yoqilgan" : "Öçiq") }
+            Fact(name: tr("Ulaniş"), value: BarText.link(n))
+            if let s = n.signal { Fact(name: tr("Signal"), value: s > 0.66 ? tr("Kuçli") : s > 0.33 ? tr("Örtaça") : tr("Kuçsiz"), isWarning: s <= 0.33) }
+            if let r = n.rate { Fact(name: tr("Router bilan tezlik"), value: tr("\(String(Int(r))) Mbit/s")) }
+            if let a = n.address { Fact(name: tr("Ulaniş manzili"), value: a, copies: true) }
+            Fact(name: "VPN", value: n.hasTunnel ? tr("Yoqilgan") : tr("Yöq"))
+            if let on = model.slow?.firewall { Fact(name: tr("macOS himoya devori"), value: on ? tr("Yoqilgan") : tr("Öçiq")) }
         }
         if model.slow?.firewall == false {
             VStack(alignment: .leading, spacing: 9) {
-                Text("Himoya devori begona kompyuterlardan keladigan ulanişlarni tösadi. Kafe yoki aeroport Wi‑Fi tarmoğida foydali.")
+                Text(tr("Himoya devori begona kompyuterlardan keladigan ulanişlarni tösadi. Kafe yoki aeroport Wi‑Fi tarmoğida foydali."))
                     .font(.ui(12.5)).foregroundStyle(.secondary).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
-                SmallButton(title: "Sozlamani oçiş") { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Network-Settings.extension?Firewall")!) }
+                SmallButton(title: tr("Sozlamani oçiş")) { BarControl.openSettings(.firewall) }
             }
         }
+    }
+}
+
+/// How fast the internet really is, measured only when asked.
+private struct SpeedCard: View {
+    @Environment(BarModel.self) private var model
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            switch model.speed {
+            case .unknown:
+                SmallButton(title: tr("Internet tezligini ölçaş"), isStrong: true) { model.measureSpeed() }
+                Text(tr("20 soniyaça oladi va bir necha yuz MB yuklaydi.")).font(.ui(12)).foregroundStyle(.secondary)
+            case .measuring(let since):
+                Text(tr("Internet tezligini ölçayapman.")).font(.ui(13, .medium))
+                TimelineView(.periodic(from: since, by: 0.5)) { t in Meter(share: min(0.96, t.date.timeIntervalSince(since) / 20)) }
+            case .known(let s):
+                HStack(alignment: .top, spacing: 24) {
+                    figure(BarText.bits(s.down), tr("yuklab oliş"))
+                    figure(BarText.bits(s.up), tr("yuboriş"))
+                    if let d = s.delay { figure(("\(Int(d.rounded()))", tr("ms")), tr("keçikiş")) }
+                }
+                SmallButton(title: tr("Qayta ölçaş")) { model.measureSpeed() }
+            case .failed:
+                Text(tr("Ölçab bölmadi. Internet ulanganini tekşiring.")).foregroundStyle(Warn())
+                SmallButton(title: tr("Qayta ölçaş")) { model.measureSpeed() }
+            }
+        }
+        .animation(.snappy(duration: 0.3), value: model.speed)
+    }
+    private func figure(_ p: (number: String, unit: String), _ what: String) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(p.number).display(23, digits: true)
+                Text(p.unit).font(.ui(11.5, .medium)).foregroundStyle(.secondary)
+            }
+            Text(what).font(.ui(11.5)).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
 private struct WorkPage: View {
     @Environment(BarModel.self) private var model
     let v: Vitals
+    @State private var open: Set<String>
+    init(v: Vitals, opened: String?) { self.v = v; _open = State(initialValue: opened.map { [$0] } ?? []) }
     var body: some View {
         if v.benches.isEmpty {
-            Text("Hozir heç bir loyihada iş ketmayapti.").foregroundStyle(.secondary)
+            Plain(tr("Hozir heç bir loyihada iş ketmayapti."), isQuiet: true)
         } else {
             let total = v.benches.reduce(0) { $0 + $1.memory }, p = Format.memoryParts(total)
-            Lead(number: p.number, unit: p.unit, note: "xotira \(v.benches.count) ta loyihada. \(BarText.work(v)).")
-            VStack(spacing: 6) {
+            Lead(number: p.number, unit: p.unit, note: tr("xotira \(v.benches.count) ta loyihada. \(BarText.work(v))."))
+            if !model.forgotten.isEmpty { Relief(step: .stop(model.forgotten)) }
+            VStack(spacing: 2) {
                 ForEach(v.benches) { b in
-                    RunRow(name: BarText.name(b), detail: BarText.detail(b), value: Format.memory(b.memory), note: b.cpu >= 0.1 ? "\(BarText.cores(b.cpu)) yadro" : nil) {
-                        Image(systemName: b.folder == Bench.simulators ? "iphone" : b.folder == Bench.containers ? "shippingbox" : b.sessions > 0 ? "sparkle" : "folder")
-                            .font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
-                            .frame(width: 22, height: 22).background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                            .accessibilityHidden(true)
+                    let id = "bench-" + b.id, isOpen = open.contains(b.id)
+                    RunRow(id: id, name: BarText.name(b), detail: BarText.detail(b), value: Format.memory(b.memory), note: b.cpu >= 0.1 ? tr("\(BarText.cores(b.cpu)) yadro") : nil,
+                           open: b.tools.isEmpty ? nil : { if isOpen { open.remove(b.id) } else { open.insert(b.id) } }) {
+                        Tag(symbol: b.folder == Bench.simulators ? "iphone" : b.folder == Bench.containers ? "shippingbox" : b.sessions > 0 ? "sparkle" : "folder")
+                            .overlay(alignment: .leading) {
+                                if !b.tools.isEmpty { Image(systemName: "chevron.right").font(.system(size: 7, weight: .bold)).foregroundStyle(.tertiary).rotationEffect(.degrees(isOpen ? 90 : 0)).offset(x: -11) }
+                            }
+                    }
+                    if isOpen {
+                        ForEach(b.tools, id: \.tool) { part in
+                            RunRow(id: "part-\(b.id)-\(part.tool.rawValue)", name: BarText.name(part), value: Format.memory(part.memory), note: part.cpu >= 0.1 ? tr("\(BarText.cores(part.cpu)) yadro") : nil,
+                                   deeds: part.heads.isEmpty || part.tool == .shell || part.tool == .other || part.tool == .docker ? [] : [Deed(tr("Töxtatiş")) { model.ask(end: part, of: b) }]) {
+                                Color.clear.frame(width: 22, height: 1)
+                            }
+                            .transition(.opacity.combined(with: .offset(y: -8)))
+                        }
                     }
                 }
             }
+            .animation(.snappy(duration: 0.28), value: open)
+            .animation(.snappy(duration: 0.35), value: v.benches.map(\.id))
         }
         if !v.listeners.isEmpty {
-            Caption("Oçiq portlar")
-            VStack(spacing: 6) {
+            Caption(tr("Oçiq portlar"))
+            VStack(spacing: 2) {
                 ForEach(v.listeners) { l in
-                    RunRow(name: [BarText.name(l), l.project].compactMap(\.self).joined(separator: ", "), detail: BarText.detail(l), value: Format.memory(l.memory),
-                           isWarning: l.isIdle() && l.tool != .database,
-                           stop: ("Töxtatiş", { model.question = .listener(l) }),
-                           open: l.tool == .database || l.tool == .docker ? nil : ("Oçiş", { NSWorkspace.shared.open(URL(string: "http://localhost:\(l.port)")!) }),
-                           question: isAsked(l) ? BarText.ask(l) : nil, answer: { model.answer($0) }) {
+                    RunRow(id: "port-\(l.id)", name: [BarText.name(l), l.project].compactMap(\.self).joined(separator: ", "), detail: BarText.detail(l), value: Format.memory(l.memory),
+                           isWarning: l.isForgotten(), deeds: deeds(l)) {
                         Text(String(l.port)).font(.ui(12, .medium, digits: true)).frame(width: 40, height: 22)
                             .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                     }
                 }
             }
+            .animation(.snappy(duration: 0.35), value: v.listeners.map(\.id))
         }
     }
-    private func isAsked(_ l: Listener) -> Bool { if case .listener(let q) = model.question { q.id == l.id } else { false } }
+    private func deeds(_ l: Listener) -> [Deed] {
+        let stop = Deed(tr("Töxtatiş")) { model.ask(stop: [l]) }
+        if l.tool == .docker { return [] }
+        return l.tool == .database ? [stop] : [stop, Deed(tr("Oçiş")) { NSWorkspace.shared.open(URL(string: "http://localhost:\(l.port)")!) }]
+    }
 }
 
 private struct AwakePage: View {
+    @Environment(BarModel.self) private var model
     let v: Vitals
     var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let until = model.awakeUntil {
+                Text(BarText.holding(until)).font(.ui(13, .medium))
+                SmallButton(title: tr("Endi uxlasin"), isStrong: true) { model.letSleep() }
+            } else {
+                Text(tr("Mac uxlamay turişi kerakmi?")).font(.ui(13, .medium))
+                HStack(spacing: 8) {
+                    SmallButton(title: tr("1 soat")) { model.stayAwake(1) }
+                    SmallButton(title: tr("4 soat")) { model.stayAwake(4) }
+                    SmallButton(title: tr("Özim aytgunimça")) { model.stayAwake(nil) }
+                }
+            }
+        }
+        .animation(.snappy(duration: 0.28), value: model.awakeUntil)
+        Hairline()
         if v.wakers.isEmpty {
-            Text("Heç kim uxlatmay turgani yöq. Mac tegilmasa, odatdagidek uxlaydi.").lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+            Plain(tr("Dasturlardan heç biri uxlatmay turgani yöq."), isQuiet: true)
         } else {
-            Text("Bu dasturlar oçiq ekan, Mac özi uxlamaydi. Batareyada bölsa, u tezroq tugaydi.")
-                .foregroundStyle(.secondary).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
-            VStack(spacing: 6) {
+            Plain(tr("Bu dasturlar oçiq ekan, Mac özi uxlamaydi. Batareyada bölsa, u tezroq tugaydi."), isQuiet: true)
+            VStack(spacing: 2) {
                 ForEach(v.wakers) { w in
-                    RunRow(name: w.name, detail: w.keepsScreen ? "Ekranni ham öçirmayapti" : "Ekran öçadi, Mac uxlamaydi", value: BarText.span(-w.since.timeIntervalSinceNow)) {
-                        ProgramIcon(program: v.programs.first { $0.id.pid == w.pid } ?? Program(id: .init(pid: w.pid, start: 0), name: w.name))
+                    let p = v.programs.first { $0.id.pid == w.pid }
+                    RunRow(id: p.map { "program-\($0.id.pid)" } ?? "waker-\(w.pid)", name: w.name, detail: w.keepsScreen ? tr("Ekranni ham öçirmayapti") : tr("Ekran öçadi, Mac uxlamaydi"),
+                           value: BarText.span(-w.since.timeIntervalSinceNow), deeds: p.map(deeds) ?? []) {
+                        ProgramIcon(program: p ?? Program(id: .init(pid: w.pid, start: 0), name: w.name))
                     }
                 }
             }
         }
+        Hairline()
+        VStack(alignment: .leading, spacing: 10) {
+            if model.question?.id != "sleep" { SmallButton(title: tr("Macʼni hozir uxlatiş")) { model.askSleep() } }
+            Asking(id: "sleep")
+        }
+    }
+    private func deeds(_ p: Program) -> [Deed] {
+        p.isSystem || p.tool != nil || p.bundle.isEmpty ? [] : [Deed(tr("Yopiş")) { model.ask(quit: p) }]
     }
 }
 
@@ -312,21 +471,21 @@ private struct GadgetPage: View {
     @Environment(BarModel.self) private var model
     var body: some View {
         let all = model.slow?.gadgets ?? []
-        if all.isEmpty { Text(model.slow == nil ? "Qarayapman." : "Hozir heç narsa ulanmagan.").foregroundStyle(.secondary) }
-        VStack(spacing: 8) {
+        if all.isEmpty { Plain(model.slow == nil ? tr("Qarayapman.") : tr("Hozir heç narsa ulanmagan."), isQuiet: true) }
+        VStack(spacing: 4) {
             ForEach(all) { g in
-                RunRow(name: g.name, detail: detail(g), value: g.charge.map { "\($0)%" } ?? "", isWarning: (g.charge ?? 100) <= 15,
-                       stop: g.volume == nil ? nil : ("Uziş", { model.eject(g) })) {
-                    Image(systemName: symbol(g.kind)).font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
-                        .frame(width: 24, height: 24).background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                        .accessibilityHidden(true)
-                }
+                RunRow(id: "gadget-" + g.id, name: g.name, detail: detail(g), value: g.charge.map { "\($0)%" } ?? "", isWarning: (g.charge ?? 100) <= 15, deeds: deeds(g)) { Tag(symbol: symbol(g.kind)) }
             }
         }
+        .animation(.snappy(duration: 0.35), value: all.map(\.id))
+    }
+    private func deeds(_ g: Gadget) -> [Deed] {
+        guard let volume = g.volume else { return [] }
+        return [Deed(tr("Uziş")) { model.eject(g) }, Deed(tr("Oçiş")) { NSWorkspace.shared.open(volume) }]
     }
     private func detail(_ g: Gadget) -> String? {
-        if let s = g.space { return "\(Format.size(s.free)) böş, jami \(Format.size(s.total))" }
-        return g.caseCharge.map { "Ğilofida \($0)%" }
+        if let s = g.space { return tr("\(Format.size(s.free)) böş, jami \(Format.size(s.total))") }
+        return g.caseCharge.map { tr("Ğilofida \($0)%") }
     }
     private func symbol(_ k: Gadget.Kind) -> String {
         switch k {
@@ -341,44 +500,110 @@ private struct GadgetPage: View {
     }
 }
 
+// MARK: Settings
+
 private struct SettingsPage: View {
     @Environment(BarModel.self) private var model
     @Environment(\.palette) private var palette
     @Environment(\.colorScheme) private var scheme
     var body: some View {
-        @Bindable var model = model
-        Caption("Lagan yonida turadigan son")
-        VStack(alignment: .leading, spacing: 2) {
-            ForEach(BarModel.Beside.allCases, id: \.self) { b in
-                Button { model.beside = b } label: {
-                    HStack {
-                        Text(name(b)).font(.ui(13, model.beside == b ? .semibold : .regular))
-                        Spacer()
-                        if model.beside == b { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(palette.mark(scheme)) }
-                    }
-                    .frame(height: 30).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(model.beside == b ? .isSelected : [])
-            }
+        Caption(tr("Kataklar"))
+        OrderList(items: model.tiles.filter { $0 != .battery || model.vitals?.battery != nil }, title: BarText.title, isOn: { !model.hidden.contains($0.rawValue) },
+                  set: { model.setShown($0.rawValue, $1) }, move: { model.move($0, before: $1) })
+        Caption(tr("Qatorlar"))
+        OrderList(items: model.lines, title: BarText.title, isOn: { !model.hidden.contains("line-" + $0.rawValue) },
+                  set: { model.setShown("line-" + $0.rawValue, $1) }, move: { model.move($0, before: $1) })
+        Text(tr("Joyini almaştiriş uçun çap çetidan uşlab torting.")).font(.ui(12)).foregroundStyle(.secondary)
+        Caption(tr("Lagan yonida turadigan son"))
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(BarModel.Beside.allCases, id: \.self) { b in Choice(text: BarText.title(b), isOn: model.beside == b, id: "beside-" + b.rawValue) { model.beside = b } }
         }
         Hairline()
         Toggle(isOn: Binding(get: { model.startsAtLogin }, set: { model.setLogin($0) })) {
-            Text("Mac yonganda özi çiqsin").frame(maxWidth: .infinity, alignment: .leading)
+            Text(tr("Mac yonganda özi çiqsin")).frame(maxWidth: .infinity, alignment: .leading)
         }
         .toggleStyle(.switch).controlSize(.small).tint(palette.mark(scheme))
         Hairline()
         VStack(alignment: .leading, spacing: 9) {
-            SmallButton(title: "Menyu qatoridan olib taşlaş") { BarControl.remove() }
-            Text("Keyin Çinni menyusidan qaytarsa böladi.").font(.ui(12)).foregroundStyle(.secondary)
+            SmallButton(title: tr("Menyu qatoridan olib taşlaş")) { BarControl.remove() }
+            Text(tr("Keyin Çinni menyusidan qaytarsa böladi.")).font(.ui(12)).foregroundStyle(.secondary)
         }
     }
-    private func name(_ b: BarModel.Beside) -> String {
-        switch b {
-        case .space: "Diskdagi böş joy"
-        case .load: "Protsessor yuklamasi"
-        case .heat: "Çip harorati"
-        case .none: "Heç narsa, faqat lagan"
+}
+
+private struct Choice: View {
+    let text: String, isOn: Bool, id: String
+    let action: () -> Void
+    @Environment(\.palette) private var palette
+    @Environment(\.colorScheme) private var scheme
+    @State private var hovering = false
+    var body: some View {
+        Button(action: action) {
+            HStack {
+                Text(text).font(.ui(13, isOn ? .semibold : .regular))
+                Spacer()
+                if isOn { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(palette.mark(scheme)) }
+            }
+            .frame(height: 30).contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .spot(id, hovering: hovering, inset: CGSize(width: -7, height: 0), open: action)
+        .pointed($hovering)
+        .preference(key: Reach.self, value: [id])
+        .id(id)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+/// What is shown and in which order: a switch on the right, a grip on the left.
+private struct OrderList<T: Hashable>: View {
+    let items: [T]
+    let title: (T) -> String
+    let isOn: (T) -> Bool
+    let set: (T, Bool) -> Void
+    /// Puts the first where the second stands.
+    let move: (T, T) -> Void
+    @Environment(\.palette) private var palette
+    @Environment(\.colorScheme) private var scheme
+    @State private var held: T?
+    @State private var pull: CGFloat = 0
+    private let step: CGFloat = 32
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(items, id: \.self) { item in
+                HStack(spacing: 10) {
+                    Image(systemName: "line.3.horizontal").font(.system(size: 11, weight: .medium)).foregroundStyle(held == item ? .primary : .tertiary)
+                        .frame(width: 24, height: step).contentShape(Rectangle())
+                        .gesture(DragGesture(minimumDistance: 2, coordinateSpace: .named("order")).onChanged { drag(item, to: $0.location.y) }.onEnded { _ in withAnimation(.snappy(duration: 0.25)) { held = nil; pull = 0 } })
+                        .accessibilityHidden(true)
+                    Text(title(item)).opacity(isOn(item) ? 1 : 0.5)
+                    Spacer(minLength: 0)
+                    Toggle(title(item), isOn: Binding(get: { isOn(item) }, set: { set(item, $0) })).labelsHidden().toggleStyle(.switch).controlSize(.mini).tint(palette.mark(scheme))
+                }
+                .frame(height: step)
+                .background(.primary.opacity(held == item ? 0.07 : 0), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .scaleEffect(held == item ? 1.02 : 1)
+                .offset(y: held == item ? pull : 0)
+                .zIndex(held == item ? 1 : 0)
+                .accessibilityElement(children: .combine)
+                .accessibilityActions {
+                    if let i = items.firstIndex(of: item) {
+                        if i > 0 { Button(tr("Yuqoriga")) { move(item, items[i - 1]) } }
+                        if i + 1 < items.count { Button(tr("Pastga")) { move(item, items[i + 1]) } }
+                    }
+                }
+            }
+        }
+        .coordinateSpace(.named("order"))
+        .padding(.leading, -6)
+    }
+
+    private func drag(_ item: T, to y: CGFloat) {
+        if held == nil { withAnimation(.easeOut(duration: 0.12)) { held = item } }
+        guard let at = items.firstIndex(of: item) else { return }
+        let to = min(items.count - 1, max(0, Int(y / step)))
+        if to != at { withAnimation(.snappy(duration: 0.22)) { move(item, items[to]) } }
+        pull = min(step * CGFloat(items.count), max(0, y)) - (CGFloat(to) + 0.5) * step
     }
 }

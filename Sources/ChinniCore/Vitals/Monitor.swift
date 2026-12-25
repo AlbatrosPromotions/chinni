@@ -161,16 +161,28 @@ public final class Monitor: @unchecked Sendable {
 }
 
 public enum Stopper {
-    public enum Answer: Sendable { case asked, gone, refused }
-    /// Asks one of this person's programs to finish, the way Terminal's ^C does. Nothing is ever forced.
+    public enum Answer: Sendable {
+        case asked, gone, refused
+        /// macOS itself keeps it running, and was asked to let it rest until the next login.
+        case rested
+    }
+    /// Asks one of this person's programs to finish, the way Terminal's ^C does.
     /// The pid is checked together with its start, so a newcomer that got the same number is safe.
     public static func ask(_ id: Running.ID) -> Answer { ask([id])[0] }
 
     public static func ask(_ ids: [Running.ID]) -> [Answer] {
         let all = Dictionary(ProcessTable().read(withOthers: false).map { ($0.pid, $0) }, uniquingKeysWith: { $1 })
+        var services: [pid_t: String]?
         return ids.map { id in
             guard let now = all[id.pid], now.id == id else { return .gone }
             guard now.isMine, !Program.isSystem(now), id.pid != getpid() else { return .refused }
+            // A server set up to start with the Mac is started again at once unless launchd is told to leave it.
+            if now.parent == 1 {
+                services = services ?? Keepers.services(in: Shell.run("/bin/launchctl", ["list"], limit: 5) ?? "")
+                if let label = services?[id.pid] {
+                    return Shell.run("/bin/launchctl", ["bootout", "gui/\(getuid())/\(label)"], limit: 25) != nil ? .rested : .refused
+                }
+            }
             return kill(id.pid, SIGTERM) == 0 ? .asked : .refused
         }
     }
@@ -227,5 +239,5 @@ public struct SpeedTest: Sendable, Equatable {
     /// macOS lets go by itself when the time is over.
     public var isHolding: Bool { until.map { $0 > .now } ?? false }
 
-    public static func sleepNow() { _ = Shell.run("/usr/bin/pmset", ["sleepnow"], limit: 5) }
+    public nonisolated static func sleepNow() { _ = Shell.run("/usr/bin/pmset", ["sleepnow"], limit: 5) }
 }

@@ -3,7 +3,7 @@ import Foundation
 
 /// A developer's tool at work, named the way its user would name it.
 public enum Tool: String, Sendable, CaseIterable {
-    case claude, codex, cursor, node, vite, next, expo, php, python, ruby, java, gradle, go, cargo, swift, xcode, docker, database, shell, other
+    case claude, codex, cursor, node, vite, next, nuxt, expo, php, python, ruby, java, gradle, go, cargo, swift, xcode, docker, database, shell, other
     public var title: String {
         switch self {
         case .claude: "Claude Code"
@@ -12,6 +12,7 @@ public enum Tool: String, Sendable, CaseIterable {
         case .node: "Node"
         case .vite: "Vite"
         case .next: "Next.js"
+        case .nuxt: "Nuxt"
         case .expo: "Expo"
         case .php: "PHP"
         case .python: "Python"
@@ -56,6 +57,7 @@ public enum Tool: String, Sendable, CaseIterable {
                 if last.hasPrefix("codex") { return .codex }
                 if last.hasPrefix("vite") || w.contains("/vite/") { return .vite }
                 if last == "next" || w.contains("/next/dist/") { return .next }
+                if last.hasPrefix("nuxt") || w.contains("/nuxt/bin/") { return .nuxt }
                 if last == "expo" || w.contains("/@expo/") || last == "metro" { return .expo }
             }
             return .node
@@ -79,10 +81,24 @@ public struct Listener: Sendable, Equatable, Identifiable {
     public var isUsed: Bool
     /// Only this Mac can reach it.
     public var isLocal: Bool
+    /// Who starts it again when it ends.
+    public enum Keeper: Sendable, Equatable {
+        case nobody
+        /// It is one of the person's login items, so macOS does, now or at the next login.
+        case macOS
+        /// Another program that is a login item itself.
+        case another
+    }
+    public var keeper = Keeper.nobody
+    /// The local address that Herd or Valet passes on to this port, such as `shop.test`.
+    public var site: String?
     /// Started long ago and nobody is connected.
     public func isIdle(now: Date = .now) -> Bool { !isUsed && now.timeIntervalSince(started) > 86_400 }
-    /// Idle, and nothing is lost by ending it. A database may be what several sites wait for.
-    public func isForgotten(now: Date = .now) -> Bool { isIdle(now: now) && tool != .database && tool != .docker }
+    /// Idle, and by the look of it nobody will miss it. A database may be what several sites wait for,
+    /// and a server that starts with the Mac or stands behind a local address was set up on purpose.
+    public func isForgotten(now: Date = .now) -> Bool {
+        isIdle(now: now) && tool != .database && tool != .docker && keeper == .nobody && site == nil
+    }
     public init(port: Int, process: Running.ID, tool: Tool, name: String, project: String?, started: Date, memory: Int64, isUsed: Bool, isLocal: Bool) {
         self.port = port; self.process = process; self.tool = tool; self.name = name; self.project = project
         self.started = started; self.memory = memory; self.isUsed = isUsed; self.isLocal = isLocal
@@ -125,6 +141,8 @@ final class Workshop {
     private var tools: [Running.ID: Tool] = [:]
     private var folders: [Running.ID: (at: TimeInterval, place: Place?)] = [:]
     private let home = FileManager.default.homeDirectoryForCurrentUser.path
+
+    private let keepers = Keepers()
 
     /// `rate` is the share of one core each process uses.
     func look(_ all: [Running], rate: [Running.ID: Double]) -> (benches: [Bench], listeners: [Listener], roles: [pid_t: Role]) {
@@ -180,14 +198,19 @@ final class Workshop {
         .filter { $0.memory > 20_000_000 || $0.sessions > 0 }
         .sorted { $0.memory > $1.memory }
 
-        let listeners = Self.ports(mine).compactMap { found -> Listener? in
+        let knocked = Self.ports(mine)
+        keepers.refresh(for: Set(knocked.map(\.pid)), now: now)
+        let listeners = knocked.compactMap { found -> Listener? in
             guard let p = byPid[found.pid], let tool = freshTools[p.id] else { return nil }
             let place = inherited(p)
             // Apps and agents talk to themselves through ports all day; only servers are worth a line.
             // From 49152 up macOS hands out ports by itself, so nobody chose those.
             guard found.port < 49_152, tool.serves || p.name == "nginx" || (place != nil && tool == .other) else { return nil }
-            return Listener(port: found.port, process: p.id, tool: tool, name: p.name, project: place.map { ($0.repository as NSString).lastPathComponent },
-                            started: p.started, memory: p.memory, isUsed: found.isUsed, isLocal: found.isLocal)
+            var l = Listener(port: found.port, process: p.id, tool: tool, name: p.name, project: place.map { ($0.repository as NSString).lastPathComponent },
+                             started: p.started, memory: p.memory, isUsed: found.isUsed, isLocal: found.isLocal)
+            l.keeper = keepers.keeper(of: p, among: byPid)
+            l.site = keepers.sites[found.port]
+            return l
         }
         var roles = self.roles(mine)
         for p in mine where roles[p.pid] != nil { roles[p.pid]!.project = inherited(p).map { ($0.repository as NSString).lastPathComponent } }
@@ -278,5 +301,53 @@ final class Workshop {
         var byPort: [Int: Found] = [:]
         for f in open.values.sorted(by: { $0.pid < $1.pid }) where byPort[f.port] == nil { byPort[f.port] = f }
         return byPort.values.map { Found(pid: $0.pid, port: $0.port, isUsed: busy.contains($0.port), isLocal: $0.isLocal) }
+    }
+}
+
+/// Which servers were set up to run on their own. Asked again when a new port opens, else once in five minutes.
+final class Keepers {
+    /// The person's own login items by the process they run as.
+    private(set) var services: [pid_t: String] = [:]
+    /// Local addresses by the port they lead to.
+    private(set) var sites: [Int: String] = [:]
+    private var known: Set<pid_t> = [], at = -Double.infinity
+
+    func refresh(for pids: Set<pid_t>, now: TimeInterval) {
+        guard now - at > 300 || (!pids.isSubset(of: known) && now - at > 5) else { return }
+        at = now
+        known = pids
+        services = Self.services(in: Shell.run("/bin/launchctl", ["list"], limit: 5) ?? "")
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        sites = [:]
+        for folder in ["Library/Application Support/Herd/config/valet/Nginx", ".config/valet/Nginx"] {
+            for file in (try? FileManager.default.contentsOfDirectory(at: home.appending(path: folder), includingPropertiesForKeys: nil)) ?? [] {
+                guard let text = try? String(contentsOf: file, encoding: .utf8) else { continue }
+                for port in Self.ports(in: text) { sites[port] = file.lastPathComponent }
+            }
+        }
+    }
+
+    func keeper(of p: Running, among all: [pid_t: Running]) -> Listener.Keeper {
+        if services[p.pid] != nil { return .macOS }
+        var q = p, steps = 0
+        while q.parent > 1, steps < 12, let up = all[q.parent] {
+            if services[up.pid] != nil { return .another }
+            q = up; steps += 1
+        }
+        return .nobody
+    }
+
+    /// Ordinary apps are in the list too, under names macOS gives them, and are not meant here.
+    static func services(in list: String) -> [pid_t: String] {
+        var out: [pid_t: String] = [:]
+        for line in list.split(separator: "\n") {
+            let words = line.split(separator: "\t")
+            guard words.count == 3, let pid = pid_t(words[0]), !words[2].hasPrefix("application."), !words[2].hasPrefix("com.apple.") else { continue }
+            out[pid] = String(words[2])
+        }
+        return out
+    }
+    static func ports(in nginx: String) -> [Int] {
+        nginx.matches(of: /proxy_pass\s+https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):(\d+)/).compactMap { Int($0.1) }
     }
 }

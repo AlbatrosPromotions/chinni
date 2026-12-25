@@ -46,17 +46,16 @@ final class BarApp: NSObject, NSApplicationDelegate {
         // Chinni was thrown away while this went on running.
         if !FileManager.default.fileExists(atPath: Bundle.main.bundlePath) { NSApp.terminate(nil) }
         guard let button = item?.button else { return }
-        let disk = model.disk, used = disk.map { Double($0.used) / Double(max(1, $0.total)) } ?? 0
-        button.image = PlateGlyph.image(dust: BarRoom.level(used))
+        button.image = PlateGlyph.image(dust: BarRoom.level(model.used))
         button.imagePosition = .imageLeading
         let load = model.vitals.flatMap { panel == nil ? nil : $0.load.total } ?? model.glance.load
         let text: String? = switch model.beside {
-        case .space: disk.map { Format.size($0.free) }
+        case .space: model.disk.map { Format.size($0.free) }
         case .load: BarText.percent(load)
         case .heat: ((panel == nil ? nil : model.vitals?.sensors.chip) ?? model.glance.chip).map(BarText.degrees)
         case .none: nil
         }
-        let font = Typeface.ui.map { Typeface.font($0, size: 12.5, weight: 500, digits: true) as NSFont } ?? .monospacedDigitSystemFont(ofSize: 12.5, weight: .medium)
+        let font = Typeface.font(.ui, cyrillic: Typeface.isCyrillic, size: 12.5, weight: 500, digits: true).map { $0 as NSFont } ?? .monospacedDigitSystemFont(ofSize: 12.5, weight: .medium)
         button.attributedTitle = NSAttributedString(string: text.map { " " + $0 } ?? "", attributes: [.font: font, .baselineOffset: 0.5])
         button.setAccessibilityLabel(["Çinni", text].compactMap(\.self).joined(separator: ", "))
     }
@@ -108,11 +107,16 @@ final class BarPanel: NSPanel {
         hasShadow = true
         isReleasedWhenClosed = false
         animationBehavior = .none
-        let view = NSHostingView(rootView: BarRoot().environment(model))
+        let view = BarView(rootView: AnyView(BarRoot().environment(model)))
         view.sizingOptions = []
         contentView = view
     }
     override var canBecomeKey: Bool { true }
+    #if DEBUG
+    /// Where the recording's own pointer is; SwiftUI asks for the real one between events.
+    var pretended: NSPoint?
+    override var mouseLocationOutsideOfEventStream: NSPoint { pretended ?? super.mouseLocationOutsideOfEventStream }
+    #endif
 
     func appear() {
         let calm = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, end = frame.origin
@@ -134,6 +138,17 @@ final class BarPanel: NSPanel {
         } completionHandler: { MainActor.assumeIsolated { self.orderOut(nil); self.contentView = nil } }
     }
 
+    /// The arrow keys walk over tiles and rows, Return opens, the space bar takes the action beside.
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown, event.modifierFlags.isDisjoint(with: [.command, .control, .option]), let key = Self.keys[event.keyCode] {
+            model.key(key)
+            return
+        }
+        if event.type == .mouseMoved || event.type == .leftMouseDown { model.cursor = model.question == nil ? nil : model.cursor }
+        super.sendEvent(event)
+    }
+    private static let keys: [UInt16: BarModel.Key] = [126: .up, 125: .down, 123: .left, 124: .right, 36: .enter, 76: .enter, 49: .space]
+
     override func resignKey() {
         super.resignKey()
         onClose?()
@@ -141,8 +156,13 @@ final class BarPanel: NSPanel {
 
     /// Escape goes back one step, and closes from the first page.
     override func cancelOperation(_ sender: Any?) {
-        if model.question != nil { model.question = nil } else if model.page != nil { model.page = nil } else { onClose?() }
+        if model.question != nil { model.question = nil } else if model.page != nil { model.back() } else { onClose?() }
     }
+}
+
+/// The first click already counts, also while the panel is still taking the keys over.
+private final class BarView: NSHostingView<AnyView> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
 /// The plate at the size of a menu bar icon. It gathers dust as the disk fills.

@@ -1,34 +1,39 @@
 import ChinniCore
 import Foundation
 
-/// Every word the menu bar shows, in one place for the translation.
-enum BarText {
-    static let none = "–"
+/// Every word the menu bar puts together from figures, in one place.
+@MainActor enum BarText {
+    nonisolated static let none = "–"
+    static var no: String { tr("Yöq") }
 
     // MARK: Figures
 
     static func percent(_ share: Double) -> String { "\(Int((share * 100).rounded()))%" }
     static func degrees(_ t: Double) -> String { "\(Int(t.rounded()))°" }
-    static func watts(_ w: Double) -> String { "\(abs(w).formatted(.number.precision(.fractionLength(0...1)).locale(Format.locale)))\u{00A0}W" }
+    static func watts(_ w: Double) -> String { abs(w).formatted(.number.precision(.fractionLength(0...1)).locale(Format.locale)) + "\u{00A0}" + tr("W") }
     static func speedParts(_ bytes: Double) -> (number: String, unit: String) {
         let p = Format.parts(bytes < 1000 ? 0 : Int64(bytes))
-        return bytes < 1000 ? ("0", "KB/s") : (p.number, p.unit + "/s")
+        return bytes < 1000 ? ("0", tr("\(Language.current.sizeUnits[1])/s")) : (p.number, tr("\(p.unit)/s"))
     }
     static func speed(_ bytes: Double) -> String { let p = speedParts(bytes); return "\(p.number)\u{00A0}\(p.unit)" }
+    static func bits(_ b: Double) -> (number: String, unit: String) {
+        ((b / 1e6).formatted(.number.precision(.fractionLength(0...(b < 10e6 ? 1 : 0))).locale(Format.locale)), tr("Mbit/s"))
+    }
     static func cores(_ cpu: Double) -> String { cpu.formatted(.number.precision(.fractionLength(cpu < 10 ? 1 : 0)).locale(Format.locale)) }
 
     /// "3 kun", "5 soat", "12 daqiqa".
     static func span(_ seconds: TimeInterval) -> String {
         let m = Int(max(0, seconds) / 60)
-        if m < 1 { return "1 daqiqadan kam" }
-        if m < 60 { return "\(m) daqiqa" }
-        if m < 48 * 60 { return "\(m / 60) soat" }
-        return "\(m / 1440) kun"
+        if m < 1 { return tr("1 daqiqadan kam") }
+        if m < 60 { return tr("\(m) daqiqa") }
+        return m < 48 * 60 ? tr("\(m / 60) soat") : tr("\(m / 1440) kun")
     }
     static func clock(_ minutes: Int) -> String {
-        minutes < 60 ? "\(minutes) daqiqa" : minutes % 60 == 0 ? "\(minutes / 60) soat" : "\(minutes / 60) soat \(minutes % 60) daqiqa"
+        minutes < 60 ? tr("\(minutes) daqiqa") : minutes % 60 == 0 ? tr("\(minutes / 60) soat") : tr("\(minutes / 60) soat \(minutes % 60) daqiqa")
     }
-    static func inDays(_ d: Int) -> String { d < 1 ? "bugun" : d < 14 ? "\(d) kunda" : d < 60 ? "\(d / 7) haftada" : "\(d / 30) oyda" }
+    private static func inDays(_ d: Int) -> String {
+        d < 1 ? tr("bugun töladi") : d < 14 ? tr("\(d) kunda töladi") : d < 60 ? tr("\(d / 7) haftada töladi") : tr("\(d / 30) oyda töladi")
+    }
 
     // MARK: Names
 
@@ -36,202 +41,246 @@ enum BarText {
         if p.tool == .claude, p.name == "claude" { return Tool.claude.title }
         switch p.name {
         case "limactl", "com.docker.backend", "com.apple.Virtualization.VirtualMachine": return "Docker"
-        case "WindowServer": return "Ekran xizmati"
-        case "kernel_task": return "macOS yadrosi"
-        case "launchd": return "macOS xizmatlari"
+        case "WindowServer": return tr("Ekran xizmati")
+        case "kernel_task": return tr("macOS yadrosi")
+        case "launchd": return tr("macOS xizmatlari")
         default: break
         }
         switch Diagnosis.chore(p.name) {
         case .spotlight: return "Spotlight"
         case .backup: return "Time Machine"
-        case .photos: return "Suratlar tahlili"
-        case .update: return "macOS yangilanişi"
+        case .photos: return tr("Suratlar tahlili")
+        case .update: return tr("macOS yangilanişi")
         case .cloud: return "iCloud"
         case nil: break
         }
-        if let tool = p.tool, tool != .other, p.bundle.isEmpty { return tool.title }
+        if let tool = p.tool, tool != .other, p.bundle.isEmpty { return name(tool) }
         return p.name
+    }
+    static func name(_ t: Tool) -> String { t == .database ? tr("Baza") : t.title }
+    static func name(_ part: Bench.Part) -> String {
+        let n = part.tool == .other ? tr("Boşqalar") : name(part.tool)
+        return part.count > 1 ? "\(n) × \(part.count)" : n
     }
     static func name(_ b: Bench) -> String {
         switch b.folder {
-        case Bench.simulators: "Simulyatorlar"
+        case Bench.simulators: tr("Simulyatorlar")
         case Bench.containers: "Docker"
         default: b.name
         }
     }
-    static func name(_ l: Listener) -> String { l.tool == .other ? l.name : l.tool.title }
+    static func name(_ l: Listener) -> String { l.tool == .other ? l.name : name(l.tool) }
+
+    static func title(_ p: BarModel.Page) -> String {
+        switch p {
+        case .disk: tr("Disk")
+        case .memory: tr("Xotira")
+        case .processor: tr("Protsessor")
+        case .battery: tr("Batareya")
+        case .network: tr("Tarmoq")
+        case .work: tr("Loyihalar")
+        case .awake: tr("Uxlatmayotganlar")
+        case .gadgets: tr("Ulangan qurilmalar")
+        case .settings: tr("Sozlamalar")
+        }
+    }
+    static func title(_ l: BarModel.Line) -> String {
+        switch l {
+        case .awake: title(BarModel.Page.awake)
+        case .ports: tr("Oçiq portlar")
+        case .gadgets: title(BarModel.Page.gadgets)
+        case .trash: tr("Savat")
+        }
+    }
+    static func title(_ b: BarModel.Beside) -> String {
+        switch b {
+        case .space: tr("Diskdagi böş joy")
+        case .load: tr("Protsessor yuklamasi")
+        case .heat: tr("Çip harorati")
+        case .none: tr("Heç narsa, faqat lagan")
+        }
+    }
 
     // MARK: The one sentence
 
     static func title(_ d: Diagnosis?) -> String {
         switch d?.cause {
-        case nil: "Qarayapman"
-        case .fine: "Hammasi joyida"
-        case .memory: "Xotira yetişmayapti"
-        case .heat: "Mac qizib ketgan"
-        case .disk: "Diskda joy qolmadi"
-        case .processor: "Protsessor töla band"
-        case .housekeeping: "macOS özi işlayapti"
-        case .lowPower: "Quvvat tejalyapti"
+        case nil: tr("Qarayapman")
+        case .fine: tr("Hammasi joyida")
+        case .memory: tr("Xotira yetişmayapti")
+        case .heat: tr("Mac qizib ketgan")
+        case .disk: tr("Diskda joy qolmadi")
+        case .processor: tr("Protsessor töla band")
+        case .housekeeping: tr("macOS özi işlayapti")
+        case .lowPower: tr("Quvvat tejalyapti")
         }
     }
     static func reason(_ d: Diagnosis?, _ v: Vitals?) -> String {
-        guard let d, let v else { return "Bir soniya." }
+        guard let d, let v else { return tr("Bir soniya.") }
         let who: String? = switch d.step {
-        case .stop(let l): "unutilgan \(l.count == 1 ? "server" : "\(l.count) ta server")"
-        case .look(let b): b.folder.hasPrefix("/") ? "\(b.name) loyihasi" : name(b)
+        case .stop(let l): tr("\(l.count) ta unutilgan server")
+        case .look(let b): b.folder.hasPrefix("/") ? tr("\(b.name) loyihasi") : name(b)
         default: d.culprit.map(name)
         }
         switch d.cause {
-        case .fine: return "Mac yengil işlayapti, heç narsa qiliş şart emas."
+        case .fine: return tr("Mac yengil işlayapti, heç narsa qiliş şart emas.")
         case .memory:
-            let moved = v.memory.swap > 1_000_000_000 ? "\(Format.memory(v.memory.swap)) sekin diskka köçirilgan." : "Ilovalar joy talaşyapti."
+            let moved = v.memory.swap > 1_000_000_000 ? tr("\(Format.memory(v.memory.swap)) sekin diskka köçirilgan.") : tr("Ilovalar joy talaşyapti.")
             guard let who else { return moved }
-            return "\(moved) Eng köp olgani: \(who)."
-        case .heat: return "Sovuş uçun sekinlaşdi." + (who.map { " Eng band qilgani: \($0)." } ?? "")
-        case .disk: return "Atigi \(Format.size(v.disk?.free ?? 0)) böş. macOSʼning öziga ham joy yetmayapti."
+            if case .stop = d.step { return tr("\(moved) \(who) joyni bekorga band qilib turibdi.") }
+            return tr("\(moved) Eng köp olgani: \(who).")
+        case .heat: return who.map { tr("Sovuş uçun sekinlaşdi. Eng band qilgani: \($0).") } ?? tr("Sovuş uçun sekinlaşdi.")
+        case .disk: return tr("Atigi \(Format.size(v.disk?.free ?? 0)) böş. macOSʼning öziga ham joy yetmayapti.")
         case .processor:
-            guard let who else { return "Hamma yadro band, şuning uçun boşqa işlar kutib turibdi." }
+            guard let who else { return tr("Hamma yadro band, şuning uçun boşqa işlar kutib turibdi.") }
             let load: Double = if case .look(let b) = d.step { b.cpu } else { d.culprit?.cpu ?? 0 }
-            return "\(who) \(max(1, v.load.cores.count)) ta yadrodan \(cores(load)) tasini band qilgan."
+            return tr("\(who) \(max(1, v.load.cores.count)) ta yadrodan \(cores(load)) tasini band qilgan.")
         case .housekeeping(let c):
             return switch c {
-            case .spotlight: "Spotlight fayllarni qidiruvga tayyorlayapti. Özi tugaydi, kutiş kifoya."
-            case .backup: "Time Machine zaxira nusxa olyapti. Özi tugaydi, kutiş kifoya."
-            case .photos: "Suratlar tahlil qilinyapti. Özi tugaydi, kutiş kifoya."
-            case .update: "macOS yangilaniş ustida işlayapti. Özi tugaydi, kutiş kifoya."
-            case .cloud: "iCloud fayllarni moslayapti. Özi tugaydi, kutiş kifoya."
+            case .spotlight: tr("Spotlight fayllarni qidiruvga tayyorlayapti. Özi tugaydi, kutiş kifoya.")
+            case .backup: tr("Time Machine zaxira nusxa olyapti. Özi tugaydi, kutiş kifoya.")
+            case .photos: tr("Suratlar tahlil qilinyapti. Özi tugaydi, kutiş kifoya.")
+            case .update: tr("macOS yangilaniş ustida işlayapti. Özi tugaydi, kutiş kifoya.")
+            case .cloud: tr("iCloud fayllarni moslayapti. Özi tugaydi, kutiş kifoya.")
             }
-        case .lowPower: return "Batareya uzoqroq yetsin deb Mac sekinroq işlayapti."
+        case .lowPower: return tr("Batareya uzoqroq yetsin deb Mac sekinroq işlayapti.")
         }
     }
     static func step(_ s: Diagnosis.Step) -> String? {
         switch s {
         case .none, .wait: nil
-        case .clean: "Joy böşatiş"
-        case .close(let p): "\(name(p))ni yopiş"
-        case .stop(let l): l.count == 1 ? "\(l[0].port)-portni töxtatiş" : "\(l.count) ta serverni töxtatiş"
-        case .look: "Loyihalarni köriş"
+        case .clean: tr("Joy böşatiş")
+        case .close(let p): tr("\(name(p))ni yopiş")
+        case .stop(let l): l.count == 1 ? tr("\(String(l[0].port))-portni töxtatiş") : tr("\(l.count) ta serverni töxtatiş")
+        case .look: tr("Loyihalarni köriş")
         }
     }
 
-    // MARK: Tiles
+    // MARK: Tiles and rows
 
-    static func title(_ p: BarModel.Page) -> String {
-        switch p {
-        case .disk: "Disk"
-        case .memory: "Xotira"
-        case .processor: "Protsessor"
-        case .battery: "Batareya"
-        case .network: "Tarmoq"
-        case .work: "Loyihalar"
-        case .awake: "Uxlatmayotganlar"
-        case .gadgets: "Ulangan qurilmalar"
-        case .settings: "Sozlamalar"
-        }
-    }
     static func forecast(_ f: DiskHistory.Forecast) -> String {
         switch f {
-        case .learning: "böş joy"
-        case .steady: "böş, tölmayapti"
-        case .fills(let days, _): "böş, \(inDays(days)) töladi"
+        case .learning: tr("böş joy")
+        case .steady: tr("böş, tölmayapti")
+        case .fills(let days, _): tr("böş, \(inDays(days))")
         }
     }
     static func story(_ f: DiskHistory.Forecast) -> String {
         switch f {
-        case .learning(let d): "Disk qaçon tölişini aytiş uçun yana \(max(1, d)) kun kuzatişim kerak."
-        case .steady: "Oxirgi kunlarda disk sezilarli tölmadi."
-        case .fills(let days, let perDay): "Kuniga örtaça \(Format.size(perDay)) qöşilyapti. Şunday ketsa, disk \(inDays(days)) töladi."
+        case .learning(let d): tr("Disk qaçon tölişini aytiş uçun yana \(max(1, d)) kun kuzatişim kerak.")
+        case .steady: tr("Oxirgi kunlarda disk sezilarli tölmadi.")
+        case .fills(let days, let perDay): tr("Kuniga örtaça \(Format.size(perDay)) qöşilyapti. Şunday ketsa, disk \(inDays(days)).")
         }
     }
     static func pressure(_ p: MemoryState.Pressure) -> String {
-        switch p { case .calm: "Yetarli"; case .tight: "Siqilgan"; case .critical: "Yetişmayapti" }
+        switch p { case .calm: tr("Yetarli"); case .tight: tr("Siqilgan"); case .critical: tr("Yetişmayapti") }
+    }
+    static func pressureShort(_ p: MemoryState.Pressure) -> String {
+        switch p { case .calm: tr("band, yetarli"); case .tight: tr("band, siqilgan"); case .critical: tr("band, yetişmayapti") }
+    }
+    static func processor(_ v: Vitals?) -> String {
+        guard let v else { return none }
+        let turning = v.sensors.fans.contains { $0 > 0 }
+        return [v.sensors.chip.map(degrees), v.sensors.fans.isEmpty ? nil : turning ? tr("ventilyator aylanyapti") : tr("ventilyator jim")].compactMap(\.self).joined(separator: ", ")
     }
     static func battery(_ b: BatteryState) -> String {
-        if b.isCharging { return b.minutes.map { "\(clock($0))da töladi" } ?? "Quvvat olyapti" }
-        if b.isPluggedIn { return b.isFull ? "Töla, tokda" : "Tokka ulangan" }
-        return b.minutes.map { "Yana \(clock($0))" } ?? "Batareyada"
+        if b.isCharging { return b.minutes.map { tr("\(clock($0))da töladi") } ?? tr("Quvvat olyapti") }
+        if b.isPluggedIn { return b.isFull ? tr("Töla, tokda") : tr("Tokka ulangan") }
+        return b.minutes.map { tr("Yana \(clock($0))") } ?? tr("Batareyada")
     }
     static func link(_ n: NetworkState) -> String {
         switch n.link {
-        case .none: "Ulanmagan"
-        case .wifi: ["Wi‑Fi", n.security == .open ? "himoyasiz" : n.securityName].compactMap(\.self).joined(separator: ", ")
-        case .cable: "Kabel"
-        case .other: "Ulangan"
+        case .none: tr("Ulanmagan")
+        case .wifi: ["Wi‑Fi", n.security == .open ? tr("himoyasiz") : n.securityName].compactMap(\.self).joined(separator: ", ")
+        case .cable: tr("Kabel")
+        case .other: tr("Ulangan")
         }
     }
     static func protection(_ n: NetworkState) -> String {
         switch n.security {
-        case .good: "Bu Wi‑Fi himoyalangan (\(n.securityName ?? "WPA2")). Parolini bilmagan odam yuborgan narsangizni öqiy olmaydi."
-        case .old: "Bu Wi‑Fi himoyasi eskirgan (\(n.securityName ?? "WPA")). Router sozlamasidan WPA2 yoki WPA3 ni tanlang."
-        case .open: "Bu Wi‑Fi himoyasiz. Parol va töloqlarni VPN orqali yoki telefon internetida qiling."
-        case .unknown: "macOS bu Wi‑Fi himoyasi haqida maʼlumot bermadi."
+        case .good: tr("Bu Wi‑Fi himoyalangan (\(n.securityName ?? "WPA2")). Parolini bilmagan odam yuborgan narsangizni öqiy olmaydi.")
+        case .old: tr("Bu Wi‑Fi himoyasi eskirgan (\(n.securityName ?? "WPA")). Router sozlamasidan WPA2 yoki WPA3 ni tanlang.")
+        case .open: tr("Bu Wi‑Fi himoyasiz. Parol va töloqlarni VPN orqali yoki telefon internetida qiling.")
+        case .unknown: tr("macOS bu Wi‑Fi himoyasi haqida maʼlumot bermadi.")
         }
     }
     static func work(_ v: Vitals) -> String {
         let s = v.benches.reduce(0) { $0 + $1.sessions }
-        return s > 0 ? "\(s) ta Claude işlayapti" : "Claude işlamayapti"
+        return s > 0 ? tr("\(s) ta Claude işlayapti") : tr("Claude işlamayapti")
     }
     static func detail(_ b: Bench) -> String? {
         var out: [String] = []
-        if b.sessions > 0 { out.append("\(b.sessions) ta Claude") }
-        if b.worktrees > 0 { out.append("\(b.worktrees) ta worktree") }
+        if b.sessions > 0 { out.append(tr("\(b.sessions) ta Claude")) }
+        if b.worktrees > 0 { out.append(tr("\(b.worktrees) ta worktree")) }
         // The two heaviest tools say what is going on; a shell or a helper without a name does not.
-        out += b.tools.filter { ![.claude, .shell, .other].contains($0.tool) && !(b.folder == Bench.containers && $0.tool == .docker) }.prefix(2).map(\.tool.title)
+        out += b.tools.filter { ![.claude, .shell, .other].contains($0.tool) && !(b.folder == Bench.containers && $0.tool == .docker) }.prefix(2).map { name($0.tool) }
         return out.isEmpty ? nil : out.joined(separator: ", ")
     }
     static func detail(_ l: Listener) -> String {
-        let since = "\(span(-l.started.timeIntervalSinceNow))dan beri oçiq"
-        return l.isUsed ? since : since + ", ulangan heç kim yöq"
+        let open = span(-l.started.timeIntervalSinceNow)
+        // What was set up on purpose says so instead of looking abandoned.
+        if let site = l.site { return tr("\(site) şu orqali işlaydi") }
+        if l.keeper != .nobody { return tr("\(open)dan beri oçiq, Mac bilan yonadi") }
+        return l.isUsed ? tr("\(open)dan beri oçiq") : tr("\(open)dan beri oçiq, ulangan heç kim yöq")
+    }
+    static func awake(_ m: BarModel) -> String {
+        if let until = m.awakeUntil { return until == .distantFuture ? tr("Çinni, siz aytgunça") : tr("Çinni, \(time(until)) gaça") }
+        guard let all = m.vitals?.wakers else { return none }
+        guard let first = all.first else { return tr("Heç kim") }
+        return all.count == 1 ? first.name : tr("\(first.name) va yana \(all.count - 1) ta")
+    }
+    static func holding(_ until: Date) -> String { until == .distantFuture ? tr("Mac siz aytgunça uxlamaydi.") : tr("Mac \(time(until)) gaça uxlamaydi.") }
+    private static func time(_ d: Date) -> String { d.formatted(.dateTime.hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits).locale(Format.locale)) }
+    static func ports(_ v: Vitals?, idle: Int) -> String {
+        guard let v else { return none }
+        if v.listeners.isEmpty { return tr("Yöq") }
+        return idle > 0 ? tr("\(v.listeners.count) ta, \(idle) tasi bekor") : tr("\(v.listeners.count) ta")
+    }
+    static func gadgets(_ g: [Gadget]?) -> String {
+        guard let g else { return none }
+        guard let first = g.first else { return tr("Yöq") }
+        if let low = g.filter({ $0.charge != nil }).min(by: { $0.charge! < $1.charge! }), let c = low.charge { return "\(low.name), \(c)%" }
+        return g.count == 1 ? first.name : tr("\(g.count) ta")
     }
 
     // MARK: Questions before something is stopped
 
-    static func ask(_ p: Program) -> String { "\(name(p)) yopilsinmi? Saqlanmagan iş bölsa, ilova özi söraydi." }
+    static func ask(_ p: Program) -> String { tr("\(name(p)) yopilsinmi? Saqlanmagan iş bölsa, ilova özi söraydi.") }
     static func ask(_ l: [Listener]) -> String {
         guard l.count == 1, let one = l.first else {
-            return "\(l.count) ta unutilgan server töxtatilsinmi? \(Format.memory(l.reduce(0) { $0 + $1.memory })) böşaydi, kodga tegilmaydi."
+            return tr("\(l.count) ta unutilgan server töxtatilsinmi? \(Format.memory(l.reduce(0) { $0 + $1.memory })) böşaydi, kodga tegilmaydi.")
         }
-        return one.tool == .database ? "Baza töxtatilsinmi? Unga ulangan saytlar işlamay qoladi."
-            : "\([name(one), one.project].compactMap(\.self).joined(separator: ", ")) töxtatilsinmi? Sayti oçilmay turadi, kodga tegilmaydi."
+        let what = [name(one), one.project].compactMap(\.self).joined(separator: ", ")
+        let loss = one.tool == .database ? tr("Baza töxtatilsinmi? Unga ulangan saytlar işlamay qoladi.")
+            : one.site.map { tr("\(what) töxtatilsinmi? \($0) oçilmay qoladi, kodga tegilmaydi.") } ?? tr("\(what) töxtatilsinmi? Sayti oçilmay turadi, kodga tegilmaydi.")
+        return switch one.keeper {
+        case .nobody: loss
+        case .macOS: tr("\(loss) Mac qayta yonganda özi yana yonadi.")
+        case .another: tr("\(loss) Uni boşqa dastur yoqqan, özi yana yonişi mumkin.")
+        }
     }
     static func ask(_ part: Bench.Part, _ b: Bench) -> String {
         switch part.tool {
-        case .claude: "\(b.name) loyihasidagi \(part.count > 1 ? "Claude suhbatlari" : "Claude") töxtatilsinmi? Bajarayotgan işi yarmida qoladi, suhbat özi saqlanadi."
-        case .database: "Baza töxtatilsinmi? Unga ulangan saytlar işlamay qoladi."
-        default: "\(name(b)) loyihasidagi \(part.tool.title) töxtatilsinmi? Bajarayotgan işi yarmida qoladi."
+        case .claude: tr("\(name(b)) loyihasida Claude töxtatilsinmi? Bajarayotgan işi yarmida qoladi, suhbat özi saqlanadi.")
+        case .database: tr("Baza töxtatilsinmi? Unga ulangan saytlar işlamay qoladi.")
+        default: tr("\(name(b)) loyihasida \(name(part.tool)) töxtatilsinmi? Bajarayotgan işi yarmida qoladi.")
         }
     }
     static func askSleep(_ v: Vitals?) -> String {
         let s = v?.benches.reduce(0) { $0 + $1.sessions } ?? 0
-        return s > 0 ? "Mac hozir uxlasinmi? \(s) ta Claude işlayapti, uyğonguniça töxtab turadi." : "Mac hozir uxlasinmi?"
+        return s > 0 ? tr("Mac hozir uxlasinmi? \(s) ta Claude işlayapti, uyğonguniça töxtab turadi.") : tr("Mac hozir uxlasinmi?")
     }
-    static func freed(_ memory: Int64) -> String { memory > 50_000_000 ? "Tayyor, \(Format.memory(memory)) böşadi" : "Tayyor" }
-    static let no = "Yöq"
+    static func freed(_ memory: Int64) -> String { memory > 50_000_000 ? tr("Tayyor, \(Format.memory(memory)) xotira böşadi") : tr("Tayyor") }
 
     // MARK: Charts under the pointer
 
-    static func moment(_ m: BarModel.Moment) -> String {
-        let when = -m.at.timeIntervalSinceNow < 60 ? "Hozir" : "\(span(-m.at.timeIntervalSinceNow)) oldin"
-        return ["\(when) \(percent(m.load))", m.busiest.map { "eng köp \(name($0))" }].compactMap(\.self).joined(separator: ", ")
+    static func when(_ m: BarModel.Moment) -> String {
+        let past = -m.at.timeIntervalSinceNow
+        return past < 60 ? tr("Hozir") : tr("\(span(past)) oldin")
     }
-    static func moment(_ d: DiskHistory.Day, today: Int) -> String {
-        let ago = today - d.day
-        return "\(ago == 0 ? "Bugun" : ago == 1 ? "Keça" : "\(ago) kun oldin") \(Format.size(d.free)) böş edi"
-    }
-    static func bits(_ b: Double) -> (number: String, unit: String) {
-        (b / 1e6).formatted(.number.precision(.fractionLength(b < 10e6 ? 1 : 0)).locale(Format.locale)).pair("Mbit/s")
-    }
-    static func title(_ l: BarModel.Line) -> String {
-        switch l {
-        case .awake: "Uxlatmayotganlar"
-        case .ports: "Oçiq portlar"
-        case .gadgets: "Ulangan qurilmalar"
-        case .trash: "Savat"
-        }
-    }
-}
-
-private extension String {
-    func pair(_ unit: String) -> (number: String, unit: String) { (self, unit) }
+    static func who(_ m: BarModel.Moment) -> String { m.busiest.map { tr("eng köp \(name($0))") } ?? tr("heç kim band qilmagan") }
+    static func moment(_ m: BarModel.Moment) -> String { "\(when(m)): \(percent(m.load)), \(who(m))" }
+    static func daysAgo(_ n: Int) -> String { n <= 0 ? tr("Bugun") : n == 1 ? tr("Keça") : tr("\(n) kun oldin") }
+    static func moment(_ d: DiskHistory.Day, today: Int) -> String { tr("\(daysAgo(today - d.day)): \(Format.size(d.free)) böş") }
+    static func secondsAgo(_ s: Int) -> String { s < 2 ? tr("Hozir") : s < 60 ? tr("\(s) soniya oldin") : tr("\(span(Double(s))) oldin") }
 }

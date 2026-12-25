@@ -1,6 +1,7 @@
 import AppKit
 import ChinniCore
 import Observation
+import SwiftUI
 
 /// What the menu bar knows and does. While the panel is closed it takes one light look every twenty seconds.
 @MainActor @Observable
@@ -17,7 +18,7 @@ final class BarModel {
         var id: String, text: String, yes: String, work: Work
     }
     /// One line about what has just been done.
-    struct Word: Equatable { var text: String, isDone = true }
+    struct Word: Equatable { var text: String, isDone = true, step: Diagnosis.Step? }
     /// The processor twenty seconds long, and who used it most.
     struct Moment: Equatable { var at: Date, load: Double, busiest: Program? }
     enum Speed: Equatable { case unknown, measuring(since: Date), known(SpeedTest), failed }
@@ -39,15 +40,18 @@ final class BarModel {
     var question: Question?
     var word: Word?
     /// The plate in the panel was wiped by hand. It is dusty again the next time, unless the disk really was cleaned.
-    var isWiped = false
+    private(set) var isWiped = false
+    /// A cloth led over the plate by something other than the pointer; only the recording does that.
+    var wipes: [CGPoint] = []
     /// The place the keyboard is at.
     var cursor: String?
+    /// Goes up when Return or the space bar is pressed.
     private(set) var pressed = 0
 
     private(set) var tiles: [Page]
     private(set) var lines: [Line]
     private(set) var hidden: Set<String>
-    var beside: Beside { didSet { store.beside = beside; changed?() } }
+    var beside: Beside { didSet { keep { $0.beside = beside }; changed?() } }
     private(set) var startsAtLogin: Bool
     var asksAboutLogin: Bool
 
@@ -56,7 +60,9 @@ final class BarModel {
     @ObservationIgnored let store: BarStore
     /// Where each tile and row stands, so that its page can unfold from there.
     @ObservationIgnored var frames: [String: CGRect] = [:]
-    @ObservationIgnored private(set) var origin: CGRect?
+    private(set) var origin: CGRect?
+    /// The project whose parts are laid out when the page of projects opens.
+    @ObservationIgnored private(set) var opened: String?
     /// Rows of the open page the keyboard can reach, top to bottom.
     @ObservationIgnored var rows: [String] = []
     @ObservationIgnored private let monitor = Monitor()
@@ -122,7 +128,8 @@ final class BarModel {
     }
 
     func open() {
-        page = nil; question = nil; word = nil; cursor = nil; isWiped = false
+        LanguageChoice.apply()
+        page = nil; question = nil; word = nil; cursor = nil; isWiped = false; wipes = []
         awakeUntil = stay.isHolding ? stay.until : nil
         watching?.cancel()
         watching = Task { [weak self, monitor] in
@@ -154,6 +161,11 @@ final class BarModel {
     }
 
     func show(_ v: Vitals, isWhole: Bool) {
+        // Room was made while the panel was open: the plate shows it.
+        if self.isWhole, let old = vitals?.disk?.free, let new = v.disk?.free, new - old >= 2_000_000_000, question == nil {
+            isWiped = true
+            say(tr("\(Format.size(new - old)) joy böşadi"))
+        }
         vitals = v
         self.isWhole = isWhole
         guard isWhole else { return }
@@ -168,6 +180,24 @@ final class BarModel {
         show(v, isWhole: true)
         self.slow = slow; self.history = history; self.trash = trash; self.moments = moments; self.downs = downs
     }
+    /// Does to the made-up Mac what the answer would do to a real one.
+    private func pretend(toDo work: Question.Work) {
+        guard var v = vitals else { return }
+        var freed: Int64 = 0
+        switch work {
+        case .quit(let p):
+            freed = p.memory
+            v.programs.removeAll { $0.id == p.id }
+        case .end(let ids, let memory):
+            freed = memory
+            v.listeners.removeAll { ids.contains($0.process) }
+        case .sleep: return
+        }
+        v.memory.apps -= freed
+        v.signs.programs = v.programs; v.signs.listeners = v.listeners; v.signs.memory = v.memory
+        v.diagnosis = .of(v.signs)
+        Task { try? await Task.sleep(for: .milliseconds(450)); withAnimation(.snappy(duration: 0.35)) { show(v, isWhole: true) }; say(BarText.freed(freed)) }
+    }
     #endif
 
     // MARK: Going around
@@ -177,6 +207,7 @@ final class BarModel {
         question = nil
         cursor = nil
         rows = []
+        opened = nil
         self.page = page
     }
     func back() {
@@ -188,17 +219,17 @@ final class BarModel {
     // MARK: Asking first
 
     func ask(quit p: Program) {
-        question = Question(id: "program-\(p.id.pid)", text: BarText.ask(p), yes: "Ha, yopilsin", work: .quit(p))
+        question = Question(id: "program-\(p.id.pid)", text: BarText.ask(p), yes: tr("Ha, yopilsin"), work: .quit(p))
     }
     func ask(stop l: [Listener], id: String? = nil) {
         guard let first = l.first else { return }
-        question = Question(id: id ?? "port-\(first.id)", text: BarText.ask(l), yes: "Ha, töxtatilsin", work: .end(l.map(\.process), memory: l.reduce(0) { $0 + $1.memory }))
+        question = Question(id: id ?? "port-\(first.id)", text: BarText.ask(l), yes: tr("Ha, töxtatilsin"), work: .end(l.map(\.process), memory: l.reduce(0) { $0 + $1.memory }))
     }
     func ask(end part: Bench.Part, of bench: Bench) {
-        question = Question(id: "part-\(bench.id)-\(part.tool.rawValue)", text: BarText.ask(part, bench), yes: "Ha, töxtatilsin", work: .end(part.heads, memory: part.memory))
+        question = Question(id: "part-\(bench.id)-\(part.tool.rawValue)", text: BarText.ask(part, bench), yes: tr("Ha, töxtatilsin"), work: .end(part.heads, memory: part.memory))
     }
     func askSleep() {
-        question = Question(id: "sleep", text: BarText.askSleep(vitals), yes: "Ha, uxlasin", work: .sleep)
+        question = Question(id: "sleep", text: BarText.askSleep(vitals), yes: tr("Ha, uxlasin"), work: .sleep)
     }
 
     /// The step the sentence proposes. It asks first and then does it, without a detour.
@@ -208,7 +239,7 @@ final class BarModel {
         case .clean: BarControl.openMain("check")
         case .close(let p): ask(quit: p)
         case .stop(let l): ask(stop: l, id: "forgotten")
-        case .look: go(.work)
+        case .look(let b): go(.work); opened = b.id
         }
     }
 
@@ -231,10 +262,17 @@ final class BarModel {
 
     // MARK: Doing
 
-    func say(_ text: String, isDone: Bool = true) {
-        word = Word(text: text, isDone: isDone)
+    func say(_ text: String, isDone: Bool = true, step: Diagnosis.Step? = nil) {
+        word = Word(text: text, isDone: isDone, step: step)
         fading?.cancel()
-        fading = Task { try? await Task.sleep(for: .seconds(5)); if !Task.isCancelled { word = nil } }
+        fading = Task { try? await Task.sleep(for: .seconds(step == nil ? 5 : 9)); if !Task.isCancelled { word = nil } }
+    }
+
+    /// The person wiped the dust off with the pointer. The disk itself is as full as before, so that is offered next.
+    func plateIsClean() {
+        guard !isWiped else { return }
+        isWiped = true
+        if question == nil { say(tr("Lagan yaltiradi. Endi diskni ham tozalaymizmi?"), step: .clean) }
     }
 
     private func quit(_ p: Program) async {
@@ -244,31 +282,34 @@ final class BarModel {
             await end([p.id], p.memory)
             return
         }
-        say("\(name) yopilyapti")
+        say(tr("\(name) yopilyapti"))
         for _ in 0..<20 where !app.isTerminated { try? await Task.sleep(for: .milliseconds(250)) }
-        app.isTerminated ? say(BarText.freed(p.memory)) : say("\(name) hali oçiq. Balki saqlaş haqida sörayotgandir.", isDone: false)
+        app.isTerminated ? say(BarText.freed(p.memory)) : say(tr("\(name) hali oçiq. Balki saqlaş haqida sörayotgandir."), isDone: false)
     }
 
     private func end(_ ids: [Running.ID], _ memory: Int64) async {
         let answers = await Task.detached { Stopper.ask(ids) }.value
-        guard answers.contains(where: { $0 == .asked }) else {
-            say(answers.allSatisfy { $0 == .gone } ? "Allaqaçon yopilgan ekan" : "macOS buni töxtatişga ruxsat bermadi", isDone: false)
+        guard answers.contains(where: { $0 == .asked || $0 == .rested }) else {
+            say(answers.allSatisfy { $0 == .gone } ? tr("Allaqaçon yopilgan ekan") : tr("macOS buni töxtatişga ruxsat bermadi"), isDone: false)
             return
         }
         for _ in 0..<12 {
             try? await Task.sleep(for: .milliseconds(250))
-            if await Task.detached(operation: { Stopper.left(ids).isEmpty }).value { say(BarText.freed(memory)); return }
+            if await Task.detached(operation: { Stopper.left(ids).isEmpty }).value {
+                say(answers.contains(.rested) ? tr("\(BarText.freed(memory)). Mac qayta yonganda özi yana yonadi.") : BarText.freed(memory))
+                return
+            }
         }
-        say("Töxtaşi söraldi, hali tugamadi", isDone: false)
+        say(tr("Töxtaşi söraldi, hali tugamadi"), isDone: false)
     }
 
     func eject(_ g: Gadget) {
         guard let volume = g.volume else { return }
         #if DEBUG
-        if isPretending { say("\(g.name) uzildi"); slow?.gadgets.removeAll { $0.id == g.id }; return }
+        if isPretending { say(tr("\(g.name) uzildi, endi sugursangiz böladi")); slow?.gadgets.removeAll { $0.id == g.id }; return }
         #endif
-        do { try NSWorkspace.shared.unmountAndEjectDevice(at: volume); say("\(g.name) uzildi, endi sugursangiz böladi") }
-        catch { say("\(g.name) band. Undagi oçiq fayllarni yoping.", isDone: false) }
+        do { try NSWorkspace.shared.unmountAndEjectDevice(at: volume); say(tr("\(g.name) uzildi, endi sugursangiz böladi")) }
+        catch { say(tr("\(g.name) band. Undagi oçiq fayllarni yoping."), isDone: false) }
         Task { slow = await monitor.slow() }
     }
 
@@ -296,7 +337,7 @@ final class BarModel {
     func copy(_ text: String) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
-        say("Nusxa olindi: \(text)")
+        say(tr("Nusxa olindi: \(text)"))
     }
 
     func setLogin(_ on: Bool) {
@@ -308,28 +349,33 @@ final class BarModel {
             guard await !BarControl.setLogin(on) else { return }
             startsAtLogin = !on
             store.startsAtLogin = !on
-            say("macOS ruxsat bermadi. Sozlamalar, Umumiy, Kiriş obyektlariga qarang.", isDone: false)
+            say(tr("macOS ruxsat bermadi. Tizim sozlamalarida Kiriş obyektlariga qarang."), isDone: false)
         }
     }
 
     // MARK: Arranging
 
-    func move(_ p: Page, to i: Int) {
-        let shown = shownTiles
-        guard shown.indices.contains(i), shown[i] != p, let from = tiles.firstIndex(of: p), let to = tiles.firstIndex(of: shown[i]) else { return }
-        tiles.remove(at: from)
-        tiles.insert(p, at: to)
-        store.tiles = tiles.map(\.rawValue)
+    private func keep(_ write: (BarStore) -> Void) {
+        #if DEBUG
+        if isPretending { return }
+        #endif
+        write(store)
     }
-    func move(_ l: Line, to i: Int) {
-        guard lines.indices.contains(i), let from = lines.firstIndex(of: l), from != i else { return }
-        lines.remove(at: from)
-        lines.insert(l, at: i)
-        store.lines = lines.map(\.rawValue)
+
+    /// Puts one where the other stands.
+    func move(_ p: Page, before q: Page) {
+        guard let from = tiles.firstIndex(of: p), let to = tiles.firstIndex(of: q) else { return }
+        tiles.insert(tiles.remove(at: from), at: to)
+        keep { $0.tiles = tiles.map(\.rawValue) }
+    }
+    func move(_ l: Line, before q: Line) {
+        guard let from = lines.firstIndex(of: l), let to = lines.firstIndex(of: q) else { return }
+        lines.insert(lines.remove(at: from), at: to)
+        keep { $0.lines = lines.map(\.rawValue) }
     }
     func setShown(_ id: String, _ on: Bool) {
         if on { hidden.remove(id) } else { hidden.insert(id) }
-        store.hidden = hidden.sorted()
+        keep { $0.hidden = hidden.sorted() }
     }
 
     // MARK: Keys
@@ -363,6 +409,11 @@ final class BarModel {
     }
     /// Space takes the action beside the spot, Return opens the spot.
     @ObservationIgnored private(set) var isDeed = false
+}
+
+extension DiskSpace {
+    /// So little that macOS itself begins to suffer.
+    var isTight: Bool { free < max(5_000_000_000, total / 50) }
 }
 
 /// Kept with the main app's own settings, so both see the same.

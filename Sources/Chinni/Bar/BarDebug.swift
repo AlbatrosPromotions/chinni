@@ -22,7 +22,67 @@ enum BarDebug {
         if let demo = env["CHINNI_BAR_DEMO"] { model.pretend(demo) } else { model.open(); model.rest() }
         Task {
             try? await Task.sleep(for: .milliseconds(300))
-            model.page = env["CHINNI_BAR"].flatMap(BarModel.Page.init)
+            if let page = env["CHINNI_BAR"].flatMap(BarModel.Page.init) { model.go(page) }
+            if let film = env["CHINNI_BAR_PLAY"] { await Hand(panel: panel, model: model).play(film) }
+        }
+    }
+
+    /// A hand that is not there: it sends the panel the same events a mouse and a keyboard would, without touching the real ones.
+    /// `CHINNI_BAR_PLAY="move 96 260; wait 1; click; key down; wipe"`, points from the top left corner of the panel.
+    @MainActor final class Hand {
+        private final class Arrow: NSImageView { override func hitTest(_ point: NSPoint) -> NSView? { nil } }
+        private let panel: BarPanel, model: BarModel
+        private var at = CGPoint(x: 300, y: 560)
+        private let arrow = Arrow(image: NSCursor.arrow.image)
+        init(panel: BarPanel, model: BarModel) {
+            self.panel = panel; self.model = model
+            arrow.frame.size = NSCursor.arrow.image.size
+            arrow.wantsLayer = true
+            panel.contentView?.addSubview(arrow)
+            show()
+        }
+        private func show() {
+            let spot = NSCursor.arrow.hotSpot
+            // The hosting view counts from the top.
+            arrow.setFrameOrigin(NSPoint(x: at.x - spot.x, y: at.y - spot.y))
+            panel.pretended = NSPoint(x: at.x, y: BarFrame.size.height - at.y)
+        }
+        private func send(_ type: NSEvent.EventType) {
+            let place = NSPoint(x: at.x, y: BarFrame.size.height - at.y)
+            guard let e = NSEvent.mouseEvent(with: type, location: place, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0) else { return }
+            if type == .mouseMoved { panel.contentView?.mouseMoved(with: e) } else { panel.sendEvent(e) }
+        }
+        private func glide(to end: CGPoint, over seconds: Double) async {
+            let start = at, steps = max(1, Int(seconds * 60))
+            for i in 1...steps {
+                let x = Double(i) / Double(steps), eased = x * x * (3 - 2 * x)
+                at = CGPoint(x: start.x + (end.x - start.x) * eased, y: start.y + (end.y - start.y) * eased)
+                show(); send(.mouseMoved)
+                try? await Task.sleep(for: .milliseconds(16))
+            }
+        }
+        func play(_ film: String) async {
+            for step in film.split(separator: ";") {
+                let w = step.split(separator: " ").map(String.init)
+                func n(_ i: Int) -> Double { w.count > i ? Double(w[i]) ?? 0 : 0 }
+                switch w[0] {
+                case "wait": try? await Task.sleep(for: .seconds(n(1)))
+                case "move": await glide(to: CGPoint(x: n(1), y: n(2)), over: n(3) > 0 ? n(3) : 0.55)
+                case "press": send(.leftMouseDown)
+                case "lift": send(.leftMouseUp)
+                case "click": send(.leftMouseDown); try? await Task.sleep(for: .milliseconds(70)); send(.leftMouseUp)
+                case "drag":
+                    let start = at
+                    for i in 1...40 { at = CGPoint(x: start.x, y: start.y + (n(1) - start.y) * Double(i) / 40); show(); send(.leftMouseDragged); try? await Task.sleep(for: .milliseconds(16)) }
+                case "key":
+                    let keys: [String: BarModel.Key] = ["up": .up, "down": .down, "left": .left, "right": .right, "enter": .enter, "space": .space]
+                    if let k = keys[w[1]] { model.key(k) }
+                case "hide": arrow.isHidden = true
+                case "wipe":
+                    for i in 0...7 { await glide(to: CGPoint(x: i % 2 == 0 ? 366 : 238, y: 8 + Double(i) * 20), over: 0.24) }
+                default: break
+                }
+            }
         }
     }
 
@@ -31,11 +91,11 @@ enum BarDebug {
         guard let device = MTLCreateSystemDefaultDevice(), let r = PlateRenderer(device: device, format: .bgra8Unorm) else { return }
         for dark in [false, true] {
             r.dark = dark
-            for (i, dust) in BarRoom.dusts.enumerated() {
-                let size = BarFrame.size
-                let t = PlateTarget(center: CGPoint(x: 330 / size.width, y: 52 / size.height), radius: 100, dust: dust)
+            for (state, dust) in [("clean", 0.0), ("dust", 0.9)] {
+                let size = BarFrame.size, at = BarRoom.plate
+                let t = PlateTarget(center: CGPoint(x: at.x / size.width, y: at.y / size.height), radius: BarRoom.radius, dust: dust)
                 guard let art = r.still(t, size: size, scale: 2),
-                      let out = CGImageDestinationCreateWithURL(folder.appending(path: BarRoom.file(i, dark: dark)) as CFURL, "public.heic" as CFString, 1, nil) else { continue }
+                      let out = CGImageDestinationCreateWithURL(folder.appending(path: BarRoom.file(state, dark: dark)) as CFURL, "public.heic" as CFString, 1, nil) else { continue }
                 CGImageDestinationAddImage(out, art, [kCGImageDestinationLossyCompressionQuality: 0.82] as CFDictionary)
                 CGImageDestinationFinalize(out)
             }
@@ -78,6 +138,7 @@ enum BarDebug {
 extension BarModel {
     /// A Mac that does not exist, for pictures that may be shown to others.
     func pretend(_ mood: String) {
+        asksAboutLogin = false
         var v = Vitals()
         let gb: Int64 = 1_000_000_000
         func program(_ pid: pid_t, _ name: String, _ bundle: String, _ cpu: Double, _ memory: Double, _ power: Double, tool: Tool? = nil, project: String? = nil, isSystem: Bool = false) -> Program {
@@ -108,8 +169,9 @@ extension BarModel {
                        listener(5173, .vite, "eski-loyiha", hours: 74, gb / 4, isUsed: false)]
         v.wakers = [Waker(pid: 15, name: "Music", since: Date(timeIntervalSinceNow: -5400), keepsScreen: false)]
         var s = Diagnosis.Signs()
-        s.load = v.load.total; s.cores = 10; s.memory = v.memory; s.disk = v.disk; s.programs = v.programs; s.benches = v.benches
+        s.load = v.load.total; s.cores = 10; s.memory = v.memory; s.disk = v.disk; s.programs = v.programs; s.benches = v.benches; s.listeners = v.listeners
         if busy { s.memory.pressure = .calm }
+        v.signs = s
         v.diagnosis = .of(s)
         var slow = Slow()
         slow.health = BatteryHealth(capacity: 91, needsService: false)
@@ -123,15 +185,16 @@ extension BarModel {
             return DiskHistory.Day(day: today - 23 + i, free: free + before + wobble)
         }
         let base = busy ? 0.62 : 0.10
-        let wave = (0..<180).map { (i: Int) -> Double in
+        let wave = (0..<180).map { (i: Int) -> Moment in
             let x = Double(i), slowly = 0.14 * sin(x / 9), quickly = 0.08 * sin(x / 2.3), late = busy && i > 120 ? 0.2 : 0
-            return min(1, max(0.02, base + slowly + quickly + late))
+            let who = v.programs[i > 120 ? 0 : i > 70 ? 3 : 1]
+            return Moment(at: Date(timeIntervalSinceNow: Double(i - 179) * 20), load: min(1, max(0.02, base + slowly + quickly + late)), busiest: who)
         }
         let flow = (0..<90).map { (i: Int) -> Double in
             let x = Double(i), slowly = 1.7e6 * sin(x / 6), quickly = 9e5 * sin(x / 1.9)
             return max(0, 2e6 + slowly + quickly)
         }
-        pose(v, slow: slow, history: DiskHistory(days), trash: 12 * gb, loads: wave, downs: flow)
+        pose(v, slow: slow, history: DiskHistory(days), trash: 12 * gb, moments: wave, downs: flow)
     }
 }
 #endif

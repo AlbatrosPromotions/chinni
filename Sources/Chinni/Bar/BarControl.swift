@@ -80,6 +80,14 @@ import ServiceManagement
         NSWorkspace.shared.open([url], withApplicationAt: mainApp, configuration: how)
     }
 
+    /// The Trash is opened, not emptied: Chinni deletes for good only what it moved there itself.
+    static func openTrash() { NSWorkspace.shared.open(.homeDirectory.appending(path: ".Trash")) }
+
+    enum Setting: String {
+        case battery = "com.apple.Battery-Settings.extension", firewall = "com.apple.Network-Settings.extension?Firewall"
+    }
+    static func openSettings(_ s: Setting) { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:" + s.rawValue)!) }
+
     /// Taken away by the person, from the menu bar itself.
     static func remove() {
         BarStore().wanted = false
