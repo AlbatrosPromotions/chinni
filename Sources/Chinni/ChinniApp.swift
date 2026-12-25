@@ -46,7 +46,7 @@ struct ChinniApp: App {
                 .task {
                     updates.isAppBusy = { model.working > 0 }
                     updates.start()
-                    watch.open = { model.showWorktrees() }
+                    watch.open = { $0 == .filling ? model.showHistory() : model.showWorktrees() }
                     BarControl.show()
                 }
                 .onOpenURL { model.follow($0) }
@@ -84,6 +84,7 @@ struct ChinniApp: App {
                     ForEach(Language.allCases) { Text($0.name).tag($0) }
                 }
                 Toggle(model.say("Menyu qatorida tursin"), isOn: Binding(get: { bar }, set: { bar = $0; BarControl.set($0) }))
+                Toggle(model.say("Disk tölişidan oldin ogohlantirsin"), isOn: Binding(get: { watch.warns }, set: { watch.set($0, .filling) }))
                 Toggle(model.say("Worktreeʼlar yiğilsa, ogohlantirsin"), isOn: Binding(get: { watch.isOn }, set: { watch.set($0) }))
                 Button(model.say("Yangi versiyani tekşiriş…")) { updates.check() }.disabled(!updates.canCheck || model.working > 0)
             }

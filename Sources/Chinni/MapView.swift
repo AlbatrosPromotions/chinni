@@ -133,7 +133,7 @@ private struct MapPlate: View {
 }
 
 /// Lettering comes in once the tiles under it have nearly stopped.
-private struct Settled: ViewModifier {
+struct Settled: ViewModifier {
     let after: Double
     @State private var isShown = false
     func body(content: Content) -> some View {

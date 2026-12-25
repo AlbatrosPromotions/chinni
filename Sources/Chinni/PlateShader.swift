@@ -73,13 +73,13 @@ static float leaf(float r, float a, float n, float rc, float len, float wid) {
 
 // Returns main paint in x and accent paint in y.
 static float2 ornament(float r, float a, int motif, float aa) {
-    float n = motif == 0 ? 8 : motif == 1 ? 12 : motif == 2 ? 10 : motif == 3 ? 9 : motif == 4 ? 16 : motif == 6 ? 11 : motif == 7 ? 14 : motif == 8 ? 6 : motif == 9 ? 10 : 7;
+    float n = motif == 0 ? 8 : motif == 1 ? 12 : motif == 2 ? 10 : motif == 3 ? 9 : motif == 4 ? 16 : motif == 6 ? 11 : motif == 7 ? 14 : motif == 8 ? 6 : motif == 9 ? 10 : motif == 11 ? 15 : 7;
     float main = 0, second = 0;
 
     // Girih star in the well: chords of one circle, each tangent to an inner one.
     if (r < 0.48) {
         float2 p = r * float2(cos(a), sin(a));
-        float skip = motif == 0 || motif == 8 ? 2 : motif == 4 || motif == 7 ? 5 : motif == 1 || motif == 6 || motif == 9 ? 4 : 3;
+        float skip = motif == 0 || motif == 8 ? 2 : motif == 4 || motif == 7 || motif == 11 ? 5 : motif == 1 || motif == 6 || motif == 9 ? 4 : 3;
         float c = 0.476 * cos(M_PI_F * skip / n), strands = 1e3;
         for (float j = 0; j < n; j++) {
             float b = 2 * M_PI_F * j / n + M_PI_F * skip / n;
@@ -147,6 +147,22 @@ static float2 ornament(float r, float a, int motif, float aa) {
         float gap = r * (s * 0.5 - abs(w));
         main = max(main, ink(abs(gap) - 0.0110 * (1 - pow((r - 0.836) / 0.082, 2.0)), aa) * step(abs(r - 0.836), 0.082));
         second = max(second, ink(length(float2(gap, r - 0.836 + 0.100 * turnabout)) - 0.0075, aa));
+        return float2(main, second);
+    }
+
+    if (motif == 11) {
+        // Rim: thirty cypresses for thirty days, no two neighbours equally tall, over a stitched hem like that of the ribbon.
+        float days = 30, s = 2 * M_PI_F / days, w = wedge(a, days);
+        float k = fmod(round(a / s) + 60, days);
+        float tall = 0.052 + 0.082 * fract(sin(k * 12.9898 + 4.1) * 4375.8545);
+        float up = (r - 0.752) / tall, body = sqrt(max(0.0, 1 - up)) * (0.80 + 0.34 * up) * 0.034;
+        float d = max(abs(r * w) - body, max(0.752 - r, up - 1.0));
+        bool isBare = fmod(k, 5.0) == 2;
+        if (isBare) main = max(main, ink(abs(d + 0.004) - 0.0032, aa)); else main = max(main, ink(d, aa));
+        second = max(second, ink(leaf(r, a, days, 0.752 + tall + 0.016, 0.010, 0.0055), aa) * step(0.0, 0.146 - tall));
+        float hem = abs(wedge(a, days * 2)) * r;
+        main = max(main, ink(abs(r - 0.738 - 0.35 * hem) - 0.0024, aa));
+        second = max(second, ink(length(float2(r - 0.932, r * wedge(a + s * 0.5, days))) - 0.0060, aa));
         return float2(main, second);
     }
 

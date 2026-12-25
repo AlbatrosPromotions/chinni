@@ -145,7 +145,7 @@ private struct BarHeadline: View {
                     .transition(.opacity.combined(with: .offset(y: -6)))
                 } else {
                     VStack(alignment: .leading, spacing: 11) {
-                        Text(BarText.reason(d, v)).lineSpacing(1).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        Text(BarText.reason(d, v, grower: model.growers.first)).lineSpacing(1).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         if let d, let step = BarText.step(d.step) { SmallButton(title: step, isStrong: true) { model.take(d.step) } }
                     }
                     .transition(.opacity)

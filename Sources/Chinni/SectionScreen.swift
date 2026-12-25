@@ -20,7 +20,7 @@ struct SectionScreen: View {
                 case .scanning: ScanningView(model: model).transition(.phase)
                 case .results:
                     Group {
-                        if model.section == .home { HomeResults() } else if model.section == .map { MapView() } else { ResultsView(model: model) }
+                        if model.section == .home { HomeResults() } else if model.section == .map { MapView() } else if model.section == .history { HistoryView() } else { ResultsView(model: model) }
                     }
                     .transition(.phase)
                 case .cleaning: CleaningView(model: model).transition(.phase)

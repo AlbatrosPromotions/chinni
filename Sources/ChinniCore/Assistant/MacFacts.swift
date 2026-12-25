@@ -173,6 +173,7 @@ public struct MacFacts: Sendable, Equatable {
         case .processor: "the processor is busy"
         case .housekeeping: "macOS is doing work that ends by itself"
         case .lowPower: "low power mode is on"
+        case .filling(let days, _): "at this pace the disk is full in \(days) days"
         }
         var fields: [JSON.Field] = [
             .init("what", .string("how this Mac is doing right now")), .init("verdict_of_chinni", .string(verdict)),

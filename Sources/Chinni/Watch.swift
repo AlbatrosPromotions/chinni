@@ -1,24 +1,30 @@
 import AppKit
 import ChinniCore
-import IOKit.ps
 import ServiceManagement
 import SwiftUI
 import UserNotifications
 
-/// The promise to speak up when worktrees fill the disk. Off until the person turns it on.
+/// The promise to speak up before the disk is full, or when worktrees pile up. Off until the person turns it on.
 /// launchd wakes `Chinni --watch` once a day; it looks, perhaps leaves one notification, and quits.
 @MainActor @Observable
 final class Watch: NSObject {
     enum Problem: Equatable { case notifications, background, place }
+    /// What it may speak about, each with a switch of its own. The words are the keys in the preferences.
+    enum Topic: String, CaseIterable { case piles = "watch.wanted", filling = "watch.filling" }
 
-    private(set) var isOn = false
+    private var active: Set<Topic> = []
+    /// Worktrees piling up.
+    var isOn: Bool { active.contains(.piles) }
+    /// The disk about to be full.
+    var warns: Bool { active.contains(.filling) }
     private(set) var problem: Problem?
-    /// Called when the notification is clicked.
-    @ObservationIgnored var open: (() -> Void)? { didSet { if wasClicked, open != nil { clicked() } } }
-    @ObservationIgnored private var wasClicked = false
+    /// Called when a notification is clicked.
+    @ObservationIgnored var open: ((Topic) -> Void)? { didSet { if let wasClicked, open != nil { clicked(wasClicked) } } }
+    @ObservationIgnored private var wasClicked: Topic?
 
     nonisolated static let argument = "--watch"
-    nonisolated private static let notice = "worktrees"
+    /// The same identifier replaces an older notice instead of piling up next to it.
+    nonisolated private static func notice(_ t: Topic) -> String { t == .piles ? "worktrees" : "filling" }
     /// A bare debug binary has no bundle, and asking for the notification centre there would crash.
     nonisolated private static var isBundled: Bool { Bundle.main.bundleURL.pathExtension == "app" }
     private static var service: SMAppService { .agent(plistName: "\(Bundle.main.bundleIdentifier ?? "uz.chinni.app").watch.plist") }
@@ -34,13 +40,13 @@ final class Watch: NSObject {
     /// The person can also switch it off in System Settings, so the system is asked each time.
     func refresh() {
         guard Self.isBundled else { return }
-        guard Store.wanted else { isOn = false; return }
+        guard !Store.wanted.isEmpty else { active = []; return }
         Task {
             await Self.registerIfMoved()
             let allowed = await Self.mayNotify()
-            guard Store.wanted else { return }
+            guard !Store.wanted.isEmpty else { return }
             problem = !allowed ? .notifications : Self.service.status == .enabled ? nil : .background
-            isOn = problem == nil
+            active = problem == nil ? Store.wanted : []
         }
     }
 
@@ -57,13 +63,13 @@ final class Watch: NSObject {
         do { try service.register(); Store.place = here } catch { NSLog("Chinni watch: \(error)") }
     }
 
-    func set(_ on: Bool) {
+    func set(_ on: Bool, _ topic: Topic = .piles) {
         problem = nil
-        Store.wanted = on
-        isOn = on
+        Store.want(topic, on)
+        if on { active.insert(topic) } else { active.remove(topic) }
         guard Self.isBundled else { return }
         Task {
-            if on { await start() } else { try? await Self.service.unregister(); Store.place = nil }
+            if on { await start() } else if Store.wanted.isEmpty { try? await Self.service.unregister(); Store.place = nil }
         }
     }
 
@@ -77,8 +83,8 @@ final class Watch: NSObject {
 
     private func fail(_ why: Problem) {
         problem = why
-        isOn = false
-        if why == .place { Store.wanted = false }
+        active = []
+        if why == .place { for t in Topic.allCases { Store.want(t, false) } }
     }
 
     func openSettings() {
@@ -89,10 +95,10 @@ final class Watch: NSObject {
         }
     }
 
-    private func clicked() {
-        guard let open else { wasClicked = true; return }
-        wasClicked = false
-        open()
+    private func clicked(_ topic: Topic) {
+        guard let open else { wasClicked = topic; return }
+        wasClicked = nil
+        open(topic)
     }
 
     nonisolated private static func mayNotify() async -> Bool {
@@ -105,10 +111,8 @@ final class Watch: NSObject {
     /// Kept in the app's own preferences on this Mac.
     private enum Store {
         private static var d: UserDefaults { .standard }
-        static var wanted: Bool {
-            get { d.bool(forKey: "watch.wanted") }
-            set { d.set(newValue, forKey: "watch.wanted") }
-        }
+        static var wanted: Set<Topic> { Set(Topic.allCases.filter { d.bool(forKey: $0.rawValue) }) }
+        static func want(_ t: Topic, _ on: Bool) { d.set(on, forKey: t.rawValue) }
         static var repositories: [String] {
             get { d.stringArray(forKey: "watch.repositories") ?? [] }
             set { d.set(newValue, forKey: "watch.repositories") }
@@ -126,13 +130,20 @@ final class Watch: NSObject {
             get { (d.object(forKey: "watch.told") as? Date).map { .init(date: $0, bytes: Int64(d.integer(forKey: "watch.toldBytes"))) } }
             set { d.set(newValue?.date, forKey: "watch.told"); d.set(Int(newValue?.bytes ?? 0), forKey: "watch.toldBytes") }
         }
+        static var toldFilling: FillWatch.Told? {
+            get { (d.object(forKey: "watch.fillingTold") as? Date).map { .init(date: $0, days: d.integer(forKey: "watch.fillingDays")) } }
+            set { d.set(newValue?.date, forKey: "watch.fillingTold"); d.set(newValue?.days ?? 0, forKey: "watch.fillingDays") }
+        }
     }
 }
 
 extension Watch: UNUserNotificationCenterDelegate {
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                             withCompletionHandler done: @escaping () -> Void) {
-        if response.actionIdentifier == UNNotificationDefaultActionIdentifier { Task { @MainActor in self.clicked() } }
+        if response.actionIdentifier == UNNotificationDefaultActionIdentifier {
+            let topic: Topic = response.notification.request.identifier == Self.notice(.filling) ? .filling : .piles
+            Task { @MainActor in self.clicked(topic) }
+        }
         done()
     }
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
@@ -147,10 +158,10 @@ extension Watch {
     static func trial(_ word: String) {
         let names = ["not registered", "enabled", "requires approval", "not found"]
         do {
-            if word == "on" { Store.wanted = true; try service.register() }
+            if word == "on" { Store.want(.piles, true); try service.register() }
             if word == "off" {
                 UNUserNotificationCenter.current().removeAllDeliveredNotifications()
-                Store.wanted = false
+                Topic.allCases.forEach { Store.want($0, false) }
                 try service.unregister()
             }
         } catch { print("error: \(error)") }
@@ -196,13 +207,14 @@ extension Watch {
         #endif
         func say(_ s: String) { if isTrial { FileHandle.standardError.write(Data((s + "\n").utf8)) } }
 
-        guard isTrial || (Store.wanted && !ProcessInfo.processInfo.isLowPowerModeEnabled) else { return }
-        if !isTrial, let looked = Store.looked {
-            let since = abs(looked.timeIntervalSinceNow)
-            // A look costs about a minute of quiet work, so on battery it waits for the charger, up to three days.
-            let onBattery = IOPSGetProvidingPowerSourceType(nil)?.takeUnretainedValue() as String? == kIOPMBatteryPowerKey
-            if since < 20 * 3600 || (onBattery && since < 72 * 3600) { return }
-        }
+        let wanted = isTrial ? Set(Topic.allCases) : Store.wanted
+        guard isTrial || (!wanted.isEmpty && !ProcessInfo.processInfo.isLowPowerModeEnabled) else { return }
+        // The page of the day first: both notices lean on it. The menu bar may have written it already.
+        if !isTrial { await DiaryWork.keepIfDue(in: workspace) }
+        // One notice a day is enough, and the full disk is the bigger news.
+        if wanted.contains(.filling), let disk, await tellFilling(disk, workspace, isTrial: isTrial) { return }
+        guard wanted.contains(.piles) else { return }
+        if !isTrial, let looked = Store.looked, !DiaryRule.isDue(looked, onBattery: DiaryWork.onBattery, lowPower: false) { return }
         guard let disk, PileWatch.isFilling(disk) else {
             say("disk has room")
             Store.looked = .now
@@ -221,19 +233,47 @@ extension Watch {
         guard PileWatch.shouldTell(pile, disk: disk, told: Store.told) else { return say("nothing to say") }
         guard isBundled, await mayNotify() else { return say("may not notify") }
 
+        guard await tell(.piles, title(pile), text(pile, disk: disk)) else { return }
+        Store.told = .init(date: .now, bytes: pile.bytes)
+        say("told: \(title(pile)) | \(text(pile, disk: disk))")
+        let delivered = await UNUserNotificationCenter.current().deliveredNotifications().map(\.request.identifier)
+        say("delivered: \(delivered)")
+    }
+
+    nonisolated private static func tell(_ topic: Topic, _ title: String, _ body: String) async -> Bool {
         let content = UNMutableNotificationContent()
-        content.title = title(pile)
-        content.body = text(pile, disk: disk)
-        // The same identifier replaces an older notice instead of piling up next to it.
-        do {
-            try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: notice, content: content, trigger: nil))
-            Store.told = .init(date: .now, bytes: pile.bytes)
-            say("told: \(content.title) | \(content.body)")
-            // The request leaves this process a moment after `add` returns.
-            try? await Task.sleep(for: .seconds(2))
-            let delivered = await UNUserNotificationCenter.current().deliveredNotifications().map(\.request.identifier)
-            say("delivered: \(delivered)")
-        } catch { NSLog("Chinni watch: \(error)") }
+        content.title = title
+        content.body = body
+        do { try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: notice(topic), content: content, trigger: nil)) } catch {
+            NSLog("Chinni watch: \(error)")
+            return false
+        }
+        // The request leaves this process a moment after `add` returns.
+        try? await Task.sleep(for: .seconds(2))
+        return true
+    }
+
+    /// Says how many days are left while something can still be done about it.
+    nonisolated private static func tellFilling(_ disk: DiskSpace, _ workspace: Workspace, isTrial: Bool) async -> Bool {
+        let store = BarStore()
+        var levels = store.history
+        if !isTrial {
+            // Without the menu bar nobody else writes the free space down.
+            levels.note(disk.free, on: DiskHistory.day())
+            store.history = levels
+        }
+        let forecast = levels.forecast(total: disk.total)
+        guard case .fills(let days, let perDay) = forecast, FillWatch.shouldTell(forecast, told: Store.toldFilling) else { return false }
+        let who = FillWatch.growers(DiaryWork.keeper(in: workspace).load()).first
+        guard isBundled, await mayNotify(), await tell(.filling, title(filling: days), text(perDay: perDay, who: who)) else { return false }
+        Store.toldFilling = .init(date: .now, days: days)
+        return true
+    }
+
+    nonisolated static func title(filling days: Int) -> String { days < 1 ? tr("Disk bugun töladi") : tr("Disk \(days) kunda töladi") }
+    nonisolated static func text(perDay: Int64, who: DiskSum?) -> String {
+        guard let who else { return tr("Kuniga örtaça \(Format.size(perDay)) qöşilyapti. Kim qöşayotganini körsataman.") }
+        return tr("Kuniga örtaça \(Format.size(perDay)) qöşilyapti. Oxirgi haftada eng köpi: \(HistoryText.name(who.owner)), \(Format.size(who.net)).")
     }
 
     nonisolated static func title(_ pile: PileWatch.Pile) -> String { tr("Worktreeʼlar \(Format.size(pile.bytes)) joy egallab turibdi") }
@@ -272,11 +312,51 @@ struct WatchSwitch: View {
     }
 
     private var detail: String {
-        switch watch.problem {
+        watch.trouble ?? tr("Çinni yopiq bölsa ham kuniga bir marta qaraydi. Disk töla boşlasa, haftasiga köpi bilan bitta xabar keladi. Özi heç narsa öçirmaydi.")
+    }
+}
+
+extension Watch {
+    /// Why it cannot keep its promise.
+    var trouble: String? {
+        switch problem {
         case .notifications: tr("macOS sozlamalarida Çinni xabarlariga ruxsat berilmagan.")
         case .background: tr("macOS sozlamalarida Çinniga fonda işlaş taqiqlangan.")
         case .place: tr("Avval Çinnini Applications papkasiga köçirib, qayta oçing.")
-        case nil: tr("Çinni yopiq bölsa ham kuniga bir marta qaraydi. Disk töla boşlasa, haftasiga köpi bilan bitta xabar keladi. Özi heç narsa öçirmaydi.")
+        case nil: nil
+        }
+    }
+}
+
+/// The same promise about the whole disk, and the diary behind it.
+struct FillingSwitch: View {
+    @Environment(Watch.self) private var watch
+    @Environment(\.palette) private var palette
+    @Environment(\.colorScheme) private var scheme
+    @AppStorage(DiaryWork.off) private var isOff = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            part(tr("Disk tölişidan oldin ogohlantirsin"), isOn: Binding(get: { watch.warns }, set: { watch.set($0, .filling) }),
+                 tr("Ikki hafta qolganda bitta xabar keladi: neça kun qolgani va kim eng köp joy olayotgani. Haftasiga köpi bilan bir marta."))
+            if let problem = watch.trouble {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(problem).font(.ui(12)).foregroundStyle(Warn()).fixedSize(horizontal: false, vertical: true)
+                    if watch.problem != .place { Button(tr("Sozlamani oçiş")) { watch.openSettings() }.buttonStyle(.link).font(.ui(12)).foregroundStyle(.primary) }
+                }
+            }
+            part(tr("Har kuni yozib borsin"), isOn: Binding(get: { !isOff }, set: { isOff = !$0 }),
+                 tr("Kuniga bir marta diskni jimgina ölçaydi. Yozuv faqat şu Macʼda turadi, içida papka nomlari va hajmlari bor."))
+        }
+    }
+
+    private func part(_ title: String, isOn: Binding<Bool>, _ detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle(isOn: isOn) { Text(title).font(.ui(13, .medium)).padding(.trailing, 4) }
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .tint(palette.mark(scheme))
+            Text(detail).font(.ui(12)).lineSpacing(2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
