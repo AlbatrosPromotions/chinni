@@ -1,6 +1,6 @@
 # Tarix
 
-## Keyingi versiya
+## 0.9.0 (2026-12-25)
 - Menyu qatoridagi panelning birinchi sahifasi yangilandi: har bir qiymat oʻz kartasida, oxirgi besh daqiqa grafigi doim koʻrinib va yurib turadi. Tugmalar (Joy boʻshatish, Boʻshatish…, Tejash) kursorsiz ham joyida, kursor kelganda hech narsa siljimaydi yoki paydo boʻlmaydi.
 - Kartadagi grafikda choʻqqini bossangiz, panel tepasida oʻsha soniya va uni band qilgan uch dastur chiqadi, qolgan kartalar ham oʻsha soniyani koʻrsatadi. "Hozirga qaytish" bilan qaytiladi. Qotish joyi grafikda toʻq sariq nuqta.
 - Panel yopilib bir daqiqa ichida qayta ochilsa, qolgan joyidan davom etadi.
