@@ -281,6 +281,7 @@ final class AppModel {
     func refresh() {
         disk = DiskSpace.current(at: workspace.home)
         fullAccess = Self.hasFullAccess()
+        if fullAccess { UserDefaults.standard.removeObject(forKey: AccessNote.asked) }
     }
 
     /// Readable only with Full Disk Access; opening it never prompts.

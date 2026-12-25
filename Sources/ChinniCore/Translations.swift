@@ -283,6 +283,14 @@ Töliq disk ruxsati yöq
 Нет полного доступа
 No full disk access
 
+Ruxsat hali yetib kelmadi
+Доступ пока не сработал
+Access hasn’t come through yet
+
+Çinnini qayta oçib köring. Yordam bermasa, uni röyxatdan − bilan oliş va + bilan qayta qöşiş kerak. Sozlamani oçiş
+Перезапустите Çinni. Если не поможет, удалите её из списка кнопкой − и добавьте снова кнопкой +. Открыть настройки
+Reopen Çinni. If that doesn’t help, remove it from the list with − and add it again with +. Open settings
+
 Berilsa, macOS har papka uçun alohida söramaydi. Sozlamani oçiş
 С ним macOS не спросит о каждой папке. Открыть настройки
 Allow it and macOS stops asking for each folder. Open settings
