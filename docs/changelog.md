@@ -7,6 +7,7 @@
 - Jonli lagan: har bir Macʼning oʻz oʻzbek naqshi bor va u hech qachon oʻzgarmaydi. Birinchi tozalashda chang ostidan chiqadi, disk toza tursa oʻttiz kun davomida gullaydi, disk toʻlsa yana chang bosadi. "Umumiy"dagi laganga bosilsa, naqsh qaysi maktabdan ekani va har gulning maʼnosi koʻrinadi.
 - Laganni doʻstlarga rasm yoki 7 soniyalik video qilib yuborish mumkin. Ichida Mac va fayllar haqida hech narsa yoʻq.
 - Menyu qatoridagi belgi va panelda ham shu Macʼning lagani turadi.
+- Ilova belgisi yangi laganda: Rishton anori, oʻrtasida sakkiz qirrali yulduz.
 - AI yordamchi (⌘K): muammo oddiy gap bilan aytiladi, Claude, OpenAI yoki Gemini odamning oʻz kaliti bilan reja tuzadi. Nima yuborilishi oldindan koʻrinadi, tanlash va tasdiqlash odamda qoladi. Kalitsiz ham ilova toʻliq ishlaydi.
 - Toʻliq disk ruxsati berilgani bilan ishlamasa, yozuv nima qilishni aytadi (roʻyxatdan olib, qayta qoʻshish).
 - AI agentlar boʻlimi (oldingi Worktreeʼlar): Claude Code, Cursor, Codex, Windsurf, Antigravity va boshqalardan qolgan worktree, kesh, eski versiya, suhbat, vaqtinchalik fayl va modellar bir joyda, turlarga ajratilgan. Suhbat va modellar oldindan belgilanmaydi, kirish kalitlari, sozlama va xotira roʻyxatga ham chiqmaydi.
