@@ -1,0 +1,6 @@
+Living plate: every Mac has its own ornament, and it blooms while the disk stays clean. You can send it to friends
+Disk history: what filled the disk and when, and when it will be full at this pace
+Freezer: presses old projects into one file without deleting them and brings them back in one click
+AI agents: what Claude Code, Cursor, Codex and others left behind, all in one place
+AI assistant (new, still on trial): describe the problem in plain words and it makes a plan. Needs your own Claude, OpenAI or Gemini key
+If full disk access doesn’t work, Çinni tells you what to do
