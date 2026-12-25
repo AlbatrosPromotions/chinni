@@ -2718,5 +2718,337 @@ Temporary
 Modellar
 Модели
 Models
+
+Çinni toza,\nnaqşi ösyapti
+Чинни чистая,\nузор растёт
+Clean china,\ngrowing pattern
+
+Laganim
+Моя тарелка
+My Plate
+
+%@ %@
+%1 %2
+%1 %2
+
+Rişton
+Риштанский
+Rishtan
+
+Ğijduvon
+Гиждуванский
+Gijduvan
+
+Xorazm
+Хорезмский
+Khorezm
+
+Şahrisabz
+Шахрисабзский
+Shahrisabz
+
+Rişton kulolları ranglarida: lojuvard, firuza va jigarrang.
+В цветах риштанских гончаров: кобальт, бирюза и коричневый.
+In the colours of Rishtan potters: cobalt, turquoise and brown.
+
+Ğijduvon kulolları ranglarida: töq jigarrang, yaşil va sariq.
+В цветах гиждуванских гончаров: тёмно-коричневый, зелёный и жёлтый.
+In the colours of Gijduvan potters: dark brown, green and yellow.
+
+Xorazm kulolları ranglarida: töq kök, havorang va firuza.
+В цветах хорезмских гончаров: синий, голубой и бирюза.
+In the colours of Khorezm potters: deep blue, light blue and turquoise.
+
+Şahrisabz kulolları ranglarida: qizil, sariq va kök.
+В цветах шахрисабзских гончаров: красный, жёлтый и синий.
+In the colours of Shahrisabz potters: red, yellow and blue.
+
+anori
+гранат
+pomegranate
+
+bodomi
+миндаль
+almond
+
+qalampiri
+перец
+pepper
+
+lolasi
+тюльпан
+tulip
+
+qöçqorağı
+бараний рог
+ram’s horn
+
+atirguli
+розан
+rose
+
+paxtasi
+хлопок
+cotton
+
+Anor
+Гранат
+Pomegranate
+
+Bodom
+Миндаль
+Almond
+
+Qalampir
+Перец
+Pepper
+
+Lola
+Тюльпан
+Tulip
+
+Qöçqorak
+Бараний рог
+Ram’s horn
+
+Atirgul
+Розан
+Rose
+
+Paxta
+Хлопок
+Cotton
+
+Tökinlik belgisi
+Знак изобилия
+A sign of plenty
+
+Uzoq umr va salomatlik
+Долгая жизнь и здоровье
+Long life and health
+
+Yomonlikdan asraydi
+Оберегает от зла
+Keeps evil away
+
+Poklik belgisi
+Знак чистоты
+A sign of purity
+
+Kuç va jasorat
+Сила и смелость
+Strength and courage
+
+Tinçlik va gözallik
+Мир и красота
+Peace and beauty
+
+Özbek çinnisining taniş guli
+Знакомый узор узбекской посуды
+The well-known flower of Uzbek china
+
+Islimi
+Ислими
+Islimi
+
+Ilon izi
+Змеиный след
+Snake trail
+
+Zanjira
+Цепочка
+Chain
+
+Tölqin
+Волна
+Wave
+
+Marjon
+Бусы
+Beads
+
+Panjara
+Панджара
+Lattice
+
+Uzluksiz ösadigan novda
+Побег, который растёт без конца
+A shoot that never stops growing
+
+Yomon közdan asraydi
+Оберегает от сглаза
+Guards against the evil eye
+
+Bir-biriga örilgan halqalar
+Сплетённые кольца
+Rings woven together
+
+Aylanib oqadigan suv
+Вода, бегущая по кругу
+Water running in a circle
+
+Ipga tizilgan munçoq
+Бусины на нити
+Beads on a thread
+
+Ganç derazalardagi töqima
+Плетение резных окон из ганча
+The weave of carved plaster windows
+
+Girih
+Гирих
+Girih
+
+Gulbarg
+Лепестки
+Petals
+
+Quyoş
+Солнце
+Sun
+
+Mehrob
+Михраб
+Mihrab
+
+Kosagul
+Цветок в чаше
+Bowl flower
+
+Yulduz
+Звезда
+Star
+
+Boşi ham, oxiri ham yöq tugun
+Узел без начала и конца
+A knot with no beginning and no end
+
+Bir-birini quçgan doiralar
+Круги, обнявшие друг друга
+Circles that embrace
+
+Ortadan taralgan nurlar
+Лучи из самой середины
+Rays from the centre
+
+Aylana turgan ravoqlar
+Арки, вставшие в круг
+Arches standing in a ring
+
+Qatma-qat oçilgan gul
+Цветок, раскрытый слой за слоем
+A flower open layer by layer
+
+Kökdagi eng yoruğ nuqta
+Самая яркая точка неба
+The brightest point in the sky
+
+Kurtak
+Росток
+Sprout
+
+Barg
+Лист
+Leaf
+
+Ğunça
+Бутон
+Bud
+
+Gul
+Цветок
+Flower
+
+Zarhal
+Позолота
+Gold
+
+Öz naqşingiz çang ostida
+Ваш узор под слоем пыли
+Your pattern is under the dust
+
+Öz naqşingiz\nçang ostida
+Ваш узор\nпод слоем пыли
+Your pattern is\nunder the dust
+
+Har bir Macʼning öz lagani bor: %@ milliondan ortiq naqşdan biri. Sizniki birinçi tozalaşdan keyin yuzaga çiqadi, disk toza turgani sari gullaydi.
+У каждого Mac своя тарелка: один узор из более чем %1 {1:миллиона|миллионов|миллионов}. Ваш появится после первой очистки и будет цвести, пока на диске чисто.
+Every Mac has a plate of its own: one pattern out of more than %1 million. Yours appears after the first cleanup and blooms while the disk stays clean.
+
+çang bosyapti
+покрывается пылью
+gathering dust
+
+%@ toza kun
+%1 {1:чистый день|чистых дня|чистых дней}
+%1 clean {1:day|days}
+
+kurtak çiqardi
+пошли ростки
+sprouting
+
+Disk tölgani sari laganni çang bosyapti, gullari yumildi. Tozalansa, yana oçiladi.
+Диск заполняется, тарелка покрывается пылью, цветы закрылись. После очистки они раскроются снова.
+The disk is filling up, so the plate gathers dust and its flowers have closed. Clean up and they open again.
+
+%@ toza kun yiğildi. Lagan töliq gulladi va zarhal bilan bezaldi.
+%1 {1:чистый день|чистых дня|чистых дней} за плечами. Тарелка расцвела целиком и украшена позолотой.
+%1 clean {1:day|days} so far. The plate is in full bloom and trimmed with gold.
+
+Kurtaklar çiqdi. Disk toza tursa, naqş kundan kunga ösadi.
+Появились первые ростки. Пока на диске чисто, узор растёт день за днём.
+The first sprouts are out. While the disk stays clean, the pattern grows day by day.
+
+%@ toza kun yiğildi. Yana %@ kundan keyin: %@.
+%1 {1:чистый день|чистых дня|чистых дней} за плечами. Ещё через %2 {2:день|дня|дней}: %3.
+%1 clean {1:day|days} so far. In %2 more {2:day|days}: %3.
+
+Laganingizning naqşi çiqdi: %@.
+Проявился узор вашей тарелки: %1.
+Your plate’s pattern has come through: %1.
+
+Köriş
+Посмотреть
+Take a look
+
+Ulaşiş
+Поделиться
+Share
+
+Qisqa video
+Короткое видео
+Short video
+
+Yuboriş…
+Отправить…
+Send…
+
+Saqlaş…
+Сохранить…
+Save…
+
+Olindi
+Скопировано
+Copied
+
+Video tayyorlanmoqda
+Видео готовится
+Making the video
+
+Video çiqmadi. Rasmni yuborib köring.
+Видео не получилось. Попробуйте отправить картинку.
+The video didn’t work out. Try sending the picture.
+
+Içida faqat lagan va uning nomi bor, Macʼingiz va fayllaringiz haqida heç narsa yöq.
+Внутри только тарелка и её название, ничего о вашем Mac и файлах.
+It holds only the plate and its name, nothing about your Mac or files.
+
+Macʼimning öz lagani
+Тарелка моего Mac
+My Mac’s own plate
+
+Macʼimning öz lagani. %@ toza kun.
+Тарелка моего Mac. %1 {1:чистый день|чистых дня|чистых дней}.
+My Mac’s own plate. %1 clean {1:day|days}.
 """#
 }

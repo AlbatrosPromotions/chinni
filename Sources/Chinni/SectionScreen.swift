@@ -3,12 +3,15 @@ import SwiftUI
 
 struct SectionScreen: View {
     let model: SectionModel
+    @Environment(AppModel.self) private var app
 
     var body: some View {
         ZStack {
             // One view for the whole search, so the field keeps the keyboard while things move around it.
             if model.section == .search, [.intro, .scanning, .results].contains(model.phase) {
                 SearchView(model: model).transition(.phase)
+            } else if model.section == .home, app.isPlateOpen {
+                OwnPlateView().transition(.phase)
             } else if model.section == .assistant, [.intro, .scanning, .results].contains(model.phase) {
                 AssistantView(model: model).transition(.phase)
             } else {
@@ -27,6 +30,7 @@ struct SectionScreen: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(.easeInOut(duration: 0.4), value: model.phase)
+        .animation(.easeInOut(duration: 0.4), value: app.isPlateOpen)
     }
 }
 
@@ -44,7 +48,7 @@ struct IntroView: View {
     var body: some View {
         GeometryReader { geo in
             VStack(alignment: .leading, spacing: 0) {
-                Headline(text: model.section.headline, size: min(42, geo.size.width * 0.046))
+                Headline(text: model.section == .home && app.own.life.isFresh ? tr("Çinni toza,\nnaqşi ösyapti") : model.section.headline, size: min(42, geo.size.width * 0.046))
                 Text(model.section.intro)
                     .font(.ui(14))
                     .lineSpacing(4)
@@ -173,7 +177,11 @@ struct DoneView: View {
                     }
                 }
                 .padding(.top, 24)
-                if o.removed.contains(where: { if case .worktree = $0.item.kind { true } else { false } }) { WatchOffer().padding(.top, 20) }
+                if !o.removed.isEmpty, app.own.isFirst {
+                    PlateNews().padding(.top, 20)
+                } else if o.removed.contains(where: { if case .worktree = $0.item.kind { true } else { false } }) {
+                    WatchOffer().padding(.top, 20)
+                }
                 if let notice = model.notice {
                     Text(notice.text).font(.ui(12)).multilineTextAlignment(.center).padding(.top, 14)
                 }

@@ -64,7 +64,7 @@ final class BarApp: NSObject, NSApplicationDelegate {
         // Chinni was thrown away while this went on running.
         if !FileManager.default.fileExists(atPath: Bundle.main.bundlePath) { NSApp.terminate(nil) }
         guard let button = item?.button else { return }
-        button.image = PlateGlyph.image(dust: BarRoom.level(model.used))
+        button.image = PlateGlyph.image(OwnPlate.shared)
         button.imagePosition = .imageLeading
         let load = model.vitals.flatMap { panel == nil ? nil : $0.load.total } ?? model.glance.load
         let text: String? = switch model.beside {
@@ -183,23 +183,34 @@ private final class BarView: NSHostingView<AnyView> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
-/// The plate at the size of a menu bar icon. It gathers dust as the disk fills.
+/// The plate at the size of a menu bar icon: the flower of this Mac in its well, open as wide as on the big plate, and dust on the rim.
 @MainActor enum PlateGlyph {
-    private static var made: [Int: NSImage] = [:]
+    private static var made: [Look: NSImage] = [:]
 
-    static func image(dust: Int) -> NSImage {
-        if let i = made[dust] { return i }
+    struct Look: Hashable {
+        var petals = 4, heart = Naqsh.Heart.lens, size = 3, dust = 0
+    }
+    static func look(_ own: OwnPlate) -> Look {
+        let l = own.life, dust = l.dust < 0.12 ? 0 : l.dust < 0.40 ? 1 : l.dust < 0.75 ? 2 : 3
+        guard l.isWiped else { return Look(dust: dust) }
+        let petals = [7: 5, 8: 4, 9: 3, 10: 5, 11: 6, 12: 6][own.naqsh.fold] ?? 4
+        return Look(petals: petals, heart: own.naqsh.heart, size: l.bloom < 0.30 ? 1 : l.bloom < 0.70 ? 2 : 3, dust: dust)
+    }
+
+    static func image(_ own: OwnPlate) -> NSImage {
+        let look = look(own)
+        if let i = made[look] { return i }
         let i = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
             guard let c = NSGraphicsContext.current?.cgContext else { return false }
-            draw(in: c, rect, dust: dust)
+            draw(in: c, rect, look)
             return true
         }
         i.isTemplate = true
-        made[dust] = i
+        made[look] = i
         return i
     }
 
-    static func draw(in c: CGContext, _ rect: CGRect, dust: Int) {
+    static func draw(in c: CGContext, _ rect: CGRect, _ look: Look) {
         let s = rect.width / 18, m = CGPoint(x: rect.midX, y: rect.midY)
         func circle(_ r: CGFloat) -> CGRect { CGRect(x: m.x - r * s, y: m.y - r * s, width: 2 * r * s, height: 2 * r * s) }
         c.setStrokeColor(.black)
@@ -208,24 +219,37 @@ private final class BarView: NSHostingView<AnyView> {
         c.strokeEllipse(in: circle(7.6))
         c.setLineWidth(1.1 * s)
         c.strokeEllipse(in: circle(4.3))
-        // The star in the well, as on the big plate.
-        for i in 0..<4 {
+        let long = [2.0, 2.5, 2.95][min(3, max(1, look.size)) - 1] * s, wide = (look.petals > 5 ? 0.78 : look.petals == 3 ? 1.35 : 1.0) * s
+        for i in 0..<look.petals {
             c.saveGState()
             c.translateBy(x: m.x, y: m.y)
-            c.rotate(by: CGFloat(i) * .pi / 2)
+            c.rotate(by: CGFloat(i) / CGFloat(look.petals) * 2 * .pi)
             c.move(to: .zero)
-            c.addQuadCurve(to: CGPoint(x: 0, y: 2.9 * s), control: CGPoint(x: 1.0 * s, y: 1.1 * s))
-            c.addQuadCurve(to: .zero, control: CGPoint(x: -1.0 * s, y: 1.1 * s))
+            switch look.heart {
+            case .lens:
+                c.addQuadCurve(to: CGPoint(x: 0, y: long), control: CGPoint(x: wide, y: long * 0.38))
+                c.addQuadCurve(to: .zero, control: CGPoint(x: -wide, y: long * 0.38))
+            case .round:
+                let r = min(wide * 0.86, long * 0.32)
+                c.addEllipse(in: CGRect(x: -r, y: long - 2 * r, width: 2 * r, height: 2 * r))
+            case .tulip:
+                c.addCurve(to: CGPoint(x: 0, y: long), control1: CGPoint(x: wide * 0.5, y: long * 0.2), control2: CGPoint(x: wide * 1.5, y: long * 0.95))
+                c.addCurve(to: .zero, control1: CGPoint(x: -wide * 1.5, y: long * 0.95), control2: CGPoint(x: -wide * 0.5, y: long * 0.2))
+            case .swirl:
+                c.addQuadCurve(to: CGPoint(x: wide * 0.9, y: long * 0.92), control: CGPoint(x: wide * 1.35, y: long * 0.30))
+                c.addQuadCurve(to: .zero, control: CGPoint(x: -wide * 0.75, y: long * 0.72))
+            }
             c.fillPath()
             c.restoreGState()
         }
+        if look.heart == .round { c.fillEllipse(in: circle(0.62)) }
         // Dust lies on the rim, a little more with each step.
         let specks: [(turn: CGFloat, r: CGFloat, size: CGFloat)] = [
             (0.10, 6.0, 0.62), (0.47, 5.9, 0.52), (0.78, 6.0, 0.6),
             (0.22, 6.0, 0.5), (0.63, 6.0, 0.64), (0.92, 5.9, 0.5),
             (0.34, 6.0, 0.62), (0.55, 6.0, 0.5), (0.02, 6.0, 0.5), (0.70, 5.9, 0.52),
         ]
-        for p in specks.prefix([0, 3, 6, 10][min(3, max(0, dust))]) {
+        for p in specks.prefix([0, 3, 6, 10][min(3, max(0, look.dust))]) {
             let a = p.turn * 2 * .pi, at = CGPoint(x: m.x + sin(a) * p.r * s, y: m.y + cos(a) * p.r * s)
             c.fillEllipse(in: CGRect(x: at.x - p.size * s, y: at.y - p.size * s, width: 2 * p.size * s, height: 2 * p.size * s))
         }

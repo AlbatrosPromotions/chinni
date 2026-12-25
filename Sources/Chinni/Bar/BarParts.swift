@@ -373,10 +373,10 @@ struct SmallButton: View {
     }
 }
 
-/// The porcelain room of the main window, painted ahead of time so that nothing has to be drawn by the graphics chip here.
-/// The pointer wipes the dust off the plate, the way a cloth would.
+/// The porcelain room of the main window with this Mac's plate, painted ahead of time so that nothing has to be drawn by the graphics chip here.
+/// The pointer wipes the dust off the plate, the way a cloth would, and a click leads to its page.
 struct BarRoom: View {
-    let used: Double
+    private var dust: Double { OwnPlate.shared.life.dust }
     @Environment(BarModel.self) private var model
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -388,8 +388,8 @@ struct BarRoom: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            image("clean")
-            image("dust")
+            image(.clean)
+            image(.dust)
                 .mask {
                     Canvas { context, size in
                         context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black))
@@ -404,12 +404,14 @@ struct BarRoom: View {
                         }
                     }
                 }
-                .opacity(model.isWiped ? 0 : Self.dust(used))
+                .opacity(model.isWiped ? 0 : dust)
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.9), value: model.isWiped)
-                .animation(.easeOut(duration: 1.2), value: Self.dust(used))
+                .animation(.easeOut(duration: 1.2), value: dust)
             Circle().fill(.clear).contentShape(Circle())
                 .frame(width: Self.radius * 2, height: Self.radius * 2)
                 .onContinuousHover(coordinateSpace: .named("panel")) { if case .active(let at) = $0 { wipe(at) } }
+                .onTapGesture { BarControl.openMain("plate") }
+                .help(PlateText.line(OwnPlate.shared))
                 .offset(x: Self.plate.x - Self.radius, y: Self.plate.y - Self.radius)
         }
         .frame(width: BarFrame.size.width, height: BarFrame.size.height, alignment: .topLeading)
@@ -418,7 +420,7 @@ struct BarRoom: View {
     }
 
     private func wipe(_ at: CGPoint) {
-        guard !model.isWiped, Self.dust(used) > 0.05 else { return }
+        guard !model.isWiped, dust > 0.05 else { return }
         if let last = wiped.last, hypot(last.x - at.x, last.y - at.y) < 3 { return }
         wiped.append(at)
         left.removeAll { hypot($0.x - at.x, $0.y - at.y) < Self.cloth / 2 }
@@ -431,27 +433,7 @@ struct BarRoom: View {
         stride(from: 0.0, to: BarFrame.head, by: 13).map { CGPoint(x: x, y: $0) }
     }.filter { hypot($0.x - plate.x, $0.y - plate.y) < radius - 6 }
 
-    /// The fuller the disk, the dustier the plate. The menu bar icon knows only four steps.
-    static func dust(_ used: Double) -> Double { min(1, max(0, (used - 0.45) / 0.5)) }
-    static func level(_ used: Double) -> Int { used < 0.6 ? 0 : used < 0.8 ? 1 : used < 0.92 ? 2 : 3 }
-
-    private static let cache = NSCache<NSString, NSImage>()
-    static func file(_ state: String, dark: Bool) -> String { "room-\(dark ? "dark" : "light")-\(state).heic" }
-    private static var folder: URL {
-        #if DEBUG
-        URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../Resources/Bar").standardizedFileURL
-        #else
-        BarControl.resources.appending(path: "Bar")
-        #endif
-    }
-    private func image(_ state: String) -> some View {
-        Image(nsImage: Self.art(state, dark: scheme == .dark)).resizable().frame(width: BarFrame.size.width, height: BarFrame.size.height)
-    }
-    private static func art(_ state: String, dark: Bool) -> NSImage {
-        let name = file(state, dark: dark)
-        if let i = cache.object(forKey: name as NSString) { return i }
-        let i = NSImage(contentsOf: folder.appending(path: name)) ?? NSImage(size: BarFrame.size)
-        cache.setObject(i, forKey: name as NSString)
-        return i
+    private func image(_ layer: BarArt.Layer) -> some View {
+        Image(nsImage: BarArt.shared.picture(layer, dark: scheme == .dark)).resizable().frame(width: BarFrame.size.width, height: BarFrame.size.height)
     }
 }

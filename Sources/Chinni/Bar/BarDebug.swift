@@ -19,7 +19,7 @@ enum BarDebug {
         panel.setFrameOrigin(NSPoint(x: 200, y: 200))
         panel.orderBack(nil)
         stage = panel
-        if let demo = env["CHINNI_BAR_DEMO"] { model.pretend(demo) } else { model.open(); model.rest() }
+        if let demo = env["CHINNI_BAR_DEMO"] { model.pretend(demo); BarArt.shared.refresh() } else { model.open(); model.rest() }
         Task {
             try? await Task.sleep(for: .milliseconds(300))
             if let page = env["CHINNI_BAR"].flatMap(BarModel.Page.init) { model.go(page) }
@@ -115,20 +115,28 @@ enum BarDebug {
         }
     }
 
-    /// `--bar-art <folder>` paints the panel's background with the plate of the main window.
-    @MainActor static func paint(to folder: URL) {
-        guard let device = MTLCreateSystemDefaultDevice(), let r = PlateRenderer(device: device, format: .bgra8Unorm) else { return }
-        for dark in [false, true] {
-            r.dark = dark
-            for (state, dust) in [("clean", 0.0), ("dust", 0.9)] {
-                let size = BarFrame.size, at = BarRoom.plate
-                let t = PlateTarget(center: CGPoint(x: at.x / size.width, y: at.y / size.height), radius: BarRoom.radius, dust: dust)
-                guard let art = r.still(t, size: size, scale: 2),
-                      let out = CGImageDestinationCreateWithURL(folder.appending(path: BarRoom.file(state, dark: dark)) as CFURL, "public.heic" as CFString, 1, nil) else { continue }
-                CGImageDestinationAddImage(out, art, [kCGImageDestinationLossyCompressionQuality: 0.82] as CFDictionary)
-                CGImageDestinationFinalize(out)
+    /// `--bar-art <folder>` paints the pictures that come with the app: the plate everybody knows from the icon.
+    @MainActor static func paint(to folder: URL) { _ = BarArt.paint(.home, bloom: 0, to: folder) }
+
+    /// `--glyphs <file>` puts every menu bar icon on one sheet: hearts by rows, petals and sizes by columns, dust below.
+    @MainActor static func drawGlyphs(to file: URL) {
+        var all: [[PlateGlyph.Look]] = Naqsh.Heart.allCases.map { h in [3, 4, 5, 6].flatMap { n in [1, 2, 3].map { PlateGlyph.Look(petals: n, heart: h, size: $0) } } }
+        all.append((0...3).flatMap { d in [3, 5, 6].map { PlateGlyph.Look(petals: $0, heart: .tulip, size: 3, dust: d) } })
+        let side = 108, width = side * 12, height = side * all.count
+        guard let c = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return }
+        c.setFillColor(gray: 1, alpha: 1)
+        c.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        for (y, row) in all.enumerated() {
+            for (x, look) in row.enumerated() {
+                let at = CGPoint(x: x * side, y: height - (y + 1) * side)
+                PlateGlyph.draw(in: c, CGRect(x: at.x + 4, y: at.y + 22, width: 64, height: 64), look)
+                // As big as in a menu bar with a fine screen.
+                PlateGlyph.draw(in: c, CGRect(x: at.x + 70, y: at.y + 36, width: 36, height: 36), look)
             }
         }
+        guard let art = c.makeImage(), let out = CGImageDestinationCreateWithURL(file as CFURL, "public.png" as CFString, 1, nil) else { return }
+        CGImageDestinationAddImage(out, art, nil)
+        CGImageDestinationFinalize(out)
     }
 
     // MARK: Figures

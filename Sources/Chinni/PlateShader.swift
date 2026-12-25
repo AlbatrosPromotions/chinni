@@ -24,6 +24,18 @@ struct Uniforms {
     float heart;      // the star in the middle of the map, gone once there is text
     float4 glaze;
     float4 accent;
+    // The plate of this Mac only.
+    float4 flower;
+    float4 body;
+    float2 wind;      // where the pointer is, in plate radii
+    float2 focus;     // the ring being spoken of
+    float front;      // how far growing has come
+    float breeze;     // how much the pointer stirs it
+    float hush;       // how far the other rings step back
+    float lobes;      // waves of the lip
+    float detail;     // which size of the painting to read
+    float painted;    // the ornament appears on the bare plate
+    float2 grown;     // what has begun before the first is whole, what begins before the second is growing
 };
 
 static float hash(float2 p) {
@@ -41,6 +53,10 @@ static float fbm(float2 p) {
     float v = 0, a = 0.5;
     for (int i = 0; i < 5; i++) { v += a * noise(p); p = float2x2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= 0.5; }
     return v;
+}
+// `birth`: when growth reaches this spot, and when the leaf or flower it belongs to begins.
+static float hasGrown(float2 birth, float2 grown, float front) {
+    return max(step(birth.y, grown.x), step(birth.y, grown.y) * smoothstep(birth.x - 0.028, birth.x + 0.028, front));
 }
 // Folds an angle into one of n equal wedges, centred on zero.
 static float wedge(float a, float n) {
@@ -158,7 +174,8 @@ vertex Full plateVertex(uint id [[vertex_id]]) {
 // Clockwise position from the top, 0...1.
 static float turn(float2 q) { return fract(atan2(q.x, q.y) / (2 * M_PI_F) + 1); }
 
-fragment float4 plateFragment(Full in [[stage_in]], constant Uniforms &u [[buffer(0)]], texture2d<float> painting [[texture(0)]]) {
+fragment float4 plateFragment(Full in [[stage_in]], constant Uniforms &u [[buffer(0)]], texture2d<float> painting [[texture(0)]],
+                              texture2d<float> ownBase [[texture(1)]], texture2d<float> ownLeaves [[texture(2)]], texture2d<float> ownFlowers [[texture(3)]], texture2d<float> ownBirth [[texture(4)]]) {
     float2 pt = in.position.xy / u.scale;
     float2 uv = pt / u.size;
     float2 q = (pt - u.center) / u.radius;
@@ -186,7 +203,9 @@ fragment float4 plateFragment(Full in [[stage_in]], constant Uniforms &u [[buffe
     s *= 1 + 0.10 * dot(q, u.tilt);
     s /= max(0.6, cos(length(u.tilt) * 0.8));
     float ang = atan2(s.y, s.x);
-    float lobes = 1 - 0.010 * (0.5 - 0.5 * cos((ang + u.spin) * 32));
+    bool isOwn = int(u.motif + 0.5) == 10;
+    float waves = isOwn ? u.lobes : 32;
+    float lobes = 1 - (waves < 1 ? 0.0 : 0.010 * 32 / max(waves, 24.0)) * (0.5 - 0.5 * cos((ang + u.spin) * waves));
     float r = length(s) / mix(1.0, lobes, smoothstep(0.80, 0.99, length(s)));
     float aa = 1.1 / (u.radius * u.scale) / max(squeeze, 0.12);
 
@@ -207,14 +226,43 @@ fragment float4 plateFragment(Full in [[stage_in]], constant Uniforms &u [[buffe
         // Under-glaze paint, slightly uneven like a brush.
         float2 local = r * float2(cos(a), sin(a));
         // The disk map leaves its rings to the folders: only a small star, a fine line and the lip are fixed.
-        float2 o = motif != 8 ? ornament(r, a, motif, aa)
+        float2 o = isOwn ? float2(0) : motif != 8 ? ornament(r, a, motif, aa)
             : r < 0.288 ? ornament(r / 0.60, a, motif, aa / 0.60) * u.heart
             : float2(max(ringLine(r, 0.302, 0.0016, aa), max(ringLine(r, 0.950, 0.0022, aa), smoothstep(0.968 - aa, 0.968 + aa, r))), 0);
         float wash = 0.80 + 0.34 * fbm(local * 7) - 0.10 * noise(local * 60);
-        float3 body = float3(0.968, 0.958, 0.932) * (0.985 + 0.03 * noise(local * 9));
+        float3 body = u.body.rgb * (0.985 + 0.03 * noise(local * 9));
         float3 paint = mix(u.glaze.rgb * 1.35 + 0.05, u.glaze.rgb * 0.62, saturate(wash));
         float3 albedo = mix(body, paint, o.x * 0.96);
         albedo = mix(albedo, u.accent.rgb * (0.85 + 0.25 * wash), o.y * 0.94);
+        float gold = 0;
+        if (isOwn) {
+            constexpr sampler fine(filter::linear, mip_filter::linear, address::clamp_to_edge);
+            float2 at = float2(local.x, -local.y) * 0.5 + 0.5;
+            float4 inks = ownBase.sample(fine, at, level(u.detail));
+            // What has grown stirs a little where the pointer passes.
+            float near = exp(-dot(s - u.wind, s - u.wind) * 5.5) * u.breeze;
+            float2 stir = float2(noise(local * 7 + u.time * 2.2), noise(local * 7 + 31 - u.time * 1.9)) - 0.5;
+            at += stir * near * 0.017;
+            float4 leaves = ownLeaves.sample(fine, at, level(u.detail)), flowers = ownFlowers.sample(fine, at, level(u.detail)), birth = ownBirth.sample(fine, at, level(u.detail));
+            inks.xyz = mix(inks.xyz, float3(leaves.xy, 0), leaves.z * hasGrown(birth.xy, u.grown, u.front));
+            inks.xyz = mix(inks.xyz, flowers.xyz, flowers.w * hasGrown(birth.zw, u.grown, u.front));
+            // Gold runs down both sides of the plate from the top.
+            inks.w *= hasGrown(float2(leaves.w + 0.22 * abs(atan2(local.x, local.y)) / M_PI_F, leaves.w), u.grown, u.front);
+            inks.xyz *= 1 - inks.w;
+            // Only the ring being spoken of keeps its full colour.
+            float inside = smoothstep(u.focus.x - 0.012, u.focus.x + 0.004, r) * (1 - smoothstep(u.focus.y - 0.004, u.focus.y + 0.012, r));
+            float loud = (1 - 0.80 * u.hush * (1 - inside)) * u.painted;
+            inks *= loud;
+            // Paint gathers along the edge of every stroke.
+            float4 pool = 1 - 0.55 * inks * (1 - inks);
+            albedo = mix(body, paint, inks.x * 0.96);
+            albedo = mix(albedo, u.accent.rgb * (0.80 + 0.32 * wash), inks.y * 0.95);
+            albedo = mix(albedo, u.flower.rgb * (0.82 + 0.26 * wash), inks.z * 0.95);
+            albedo *= min(pool.x, min(pool.y, pool.z));
+            gold = inks.w;
+            // The lip.
+            albedo = mix(albedo, paint, smoothstep(0.968 - aa, 0.968 + aa, r) * 0.96 * (0.4 + 0.6 * loud));
+        }
         if (motif == 8) {
             constexpr sampler smooth(filter::linear, address::clamp_to_edge);
             // Not `r`: the waves of the lip would bend the outer tiles.
@@ -253,6 +301,15 @@ fragment float4 plateFragment(Full in [[stage_in]], constant Uniforms &u [[buffe
         // Glaze: soft window reflections and one tight highlight.
         float shine = 1 - 0.95 * cover;
         float3 V = float3(0, 0, 1), R = reflect(-V, N), H = normalize(L + V);
+        if (gold > 0.001) {
+            // Burnished gold lies on top of the glaze and mirrors the room, bright on one side and brown on the other.
+            float facing = saturate(dot(N, H));
+            float room = 0.5 + 0.5 * dot(dir, normalize(float2(-0.62, 0.78) + u.tilt * 5));
+            float rub = 0.86 + 0.28 * noise(local * 46);
+            float3 metal = mix(float3(0.40, 0.235, 0.060), float3(0.965, 0.745, 0.340), saturate(room * 0.86 + 0.22 * diffuse) * rub);
+            metal += float3(1.0, 0.90, 0.62) * (pow(facing, 60) * 0.75 + pow(room, 9.0) * 0.30);
+            lit = mix(lit, metal, gold * (1 - cover * 0.92));
+        }
         float2 e = R.xy - float2(-0.40 + 0.05 * sin(drift), 0.50);
         float pane = smoothstep(0.17, 0.12, abs(e.x)) * smoothstep(0.23, 0.17, abs(e.y));
         pane *= 0.35 + 0.65 * smoothstep(0.006, 0.020, abs(e.x + 0.01)) * smoothstep(0.006, 0.020, abs(e.y));

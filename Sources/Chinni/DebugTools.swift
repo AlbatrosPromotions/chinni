@@ -11,6 +11,9 @@ import SwiftUI
         if let i = args.firstIndex(of: "--bar-art"), args.count > i + 1 { BarDebug.paint(to: URL(filePath: args[i + 1])); exit(0) }
         if args.contains("--copies") { countCopies() }
         if args.contains("--agents") { countAgents() }
+        if let i = args.firstIndex(of: "--naqsh"), args.count > i + 1 { drawPlates(to: URL(filePath: args[i + 1])); exit(0) }
+        if let i = args.firstIndex(of: "--glyphs"), args.count > i + 1 { BarDebug.drawGlyphs(to: URL(filePath: args[i + 1])); exit(0) }
+        if let i = args.firstIndex(of: "--card"), args.count > i + 1 { drawCard(to: URL(filePath: args[i + 1])) }
         guard let i = args.firstIndex(of: "--icon"), args.count > i + 1 else { return }
         drawIcon(to: URL(filePath: args[i + 1]))
         exit(0)
@@ -73,6 +76,12 @@ import SwiftUI
         }
         if section == .map, step != "intro" {
             await driveMap(model, step: String(step), env)
+            return
+        }
+        if section == .home, ["plate", "share", "film"].contains(step) || step.hasPrefix("ring") {
+            model.showPlate()
+            if step == "share" || step == "film" { try? await Task.sleep(for: .seconds(1)); model.isSharingPlate = true }
+            if step.hasPrefix("ring") { try? await Task.sleep(for: .seconds(4)); model.plateRing = step.last?.wholeNumberValue.flatMap(PlateRing.init) }
             return
         }
         guard step != "intro" else { return }
@@ -321,6 +330,62 @@ import SwiftUI
             let top = [home, apps, library, system, free]
             return DiskMap(root: DiskNode(id: 0, kind: .disk, size: top.reduce(0) { $0 + $1.size }, count: home.count, children: top), closed: 0)
         }
+    }
+
+    /// `--card folder` writes the picture and the film a friend would get. `CHINNI_PLATE`, `CHINNI_NAQSH` and `CHINNI_LANG` choose whose.
+    private static func drawCard(to folder: URL) -> Never {
+        Task {
+            let began = Date()
+            guard let card = PlateCard(.shared, dark: ProcessInfo.processInfo.environment["DARK"] != nil), let picture = card.picture(),
+                  let out = CGImageDestinationCreateWithURL(folder.appending(path: "card.png") as CFURL, "public.png" as CFString, 1, nil) else { exit(1) }
+            CGImageDestinationAddImage(out, picture, nil)
+            CGImageDestinationFinalize(out)
+            print("picture", Date().timeIntervalSince(began))
+            if ProcessInfo.processInfo.environment["FILM"] != nil {
+                do { try await card.film(to: folder.appending(path: "card.mp4")) { _ in } } catch { print(error); exit(1) }
+                print("film", Date().timeIntervalSince(began))
+            }
+            exit(0)
+        }
+        NSApplication.shared.run()
+        exit(0)
+    }
+
+    /// `--naqsh sheet.png` draws many plates side by side. `FROM=24 COLUMNS=6 ROWS=4 TILE=300 BLOOM=0.5 DUST=0 DARK=1` choose which and how.
+    /// `BLOOMS=0,0.3,1` puts the same plate in each row at those stages.
+    private static func drawPlates(to file: URL) {
+        let env = ProcessInfo.processInfo.environment
+        func n(_ k: String, _ d: Double) -> Double { env[k].flatMap(Double.init) ?? d }
+        guard let device = MTLCreateSystemDefaultDevice(), let r = PlateRenderer(device: device, format: .bgra8Unorm) else { return }
+        r.dark = n("DARK", 0) > 0
+        let blooms = env["BLOOMS"]?.split(separator: ",").compactMap { Double($0) }
+        let columns = blooms?.count ?? Int(n("COLUMNS", 6)), rows = Int(n("ROWS", 4)), tile = n("TILE", 300), scale = n("SCALE", 1)
+        let side = Int(tile * scale)
+        guard let c = CGContext(data: nil, width: columns * side, height: rows * side, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return }
+        for i in 0..<columns * rows {
+            let at = blooms == nil ? i : i / columns, seed = Int(n("FROM", 0)) + at
+            var naqsh = env["OWN"] != nil ? Naqsh.ofThisMac : Naqsh(seed: Data("\(seed)".utf8))
+            // `RIM=0,1,2` goes through the motifs one by one.
+            func forced<T>(_ key: String, _ all: [T]) -> T? { (env[key]?.split(separator: ",").compactMap { Int($0) }).map { all[$0[at % $0.count] % all.count] } }
+            forced("RIM", Naqsh.Rim.allCases).map { naqsh.rim = $0 }
+            forced("WALL", Naqsh.Wall.allCases).map { naqsh.wall = $0 }
+            forced("WELL", Naqsh.Well.allCases).map { naqsh.well = $0 }
+            forced("HEART", Naqsh.Heart.allCases).map { naqsh.heart = $0 }
+            forced("GROUND", Naqsh.Ground.allCases).map { naqsh.ground = $0 }
+            forced("EDGE", Naqsh.Edge.allCases).map { naqsh.edge = $0 }
+            forced("BETWEEN", Naqsh.Between.allCases).map { naqsh.between = $0 }
+            forced("SCHOOL", Naqsh.School.allCases).map { naqsh.school = $0 }
+            forced("MIX", [false, true]).map { naqsh.isSecondMix = $0 }
+            forced("FOLD", [7, 8, 9, 10, 11, 12]).map { naqsh.fold = $0 }
+            let began = Date()
+            let t = PlateTarget(center: CGPoint(x: 0.5, y: 0.5), radius: tile * 0.46, dust: n("DUST", 0), style: PlateStyle(naqsh), bloom: blooms?[i % columns] ?? n("BLOOM", 1))
+            guard let art = r.still(t, size: CGSize(width: tile, height: tile), scale: scale) else { continue }
+            c.draw(art, in: CGRect(x: (i % columns) * side, y: (rows - 1 - i / columns) * side, width: side, height: side))
+            print(seed, naqsh.name.text, naqsh.fold, naqsh.wall, naqsh.well, naqsh.heart, naqsh.ground, naqsh.edge, naqsh.between, naqsh.lobes, Int(-began.timeIntervalSinceNow * 1000), "ms")
+        }
+        guard let whole = c.makeImage(), let out = CGImageDestinationCreateWithURL(file as CFURL, "public.png" as CFString, 1, nil) else { return }
+        CGImageDestinationAddImage(out, whole, nil)
+        CGImageDestinationFinalize(out)
     }
 
     private static func drawIcon(to file: URL) {
