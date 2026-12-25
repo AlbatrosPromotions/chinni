@@ -10,10 +10,12 @@ enum LanguageChoice {
         #if DEBUG
         if let word = ProcessInfo.processInfo.environment["CHINNI_LANG"].flatMap(Language.init) { Language.current = word; return }
         #endif
-        let d = UserDefaults.standard
+        // The menu bar speaks whatever the main app speaks.
+        let d = BarControl.isHelper ? UserDefaults(suiteName: BarControl.mainID) ?? .standard : .standard
         switch d.string(forKey: key) {
         case followsMac: Language.current = .matching(macLanguages)
         case let word?: Language.current = Language(rawValue: word) ?? .uz
+        case nil where BarControl.isHelper: Language.current = .matching(macLanguages)
         // Up to 0.5.0 the app spoke only Uzbek. Whoever used it then keeps it until they choose otherwise.
         case nil where d.object(forKey: "SULastCheckTime") != nil || d.object(forKey: "NSWindow Frame main") != nil: choose(.uz)
         case nil:

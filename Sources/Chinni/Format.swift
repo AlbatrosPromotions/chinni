@@ -14,6 +14,12 @@ enum Format {
     }
     static func size(_ bytes: Int64) -> String { let p = parts(bytes); return "\(p.number)\u{00A0}\(p.unit)" }
 
+    /// Memory is sold and shown in powers of two: 16 GB is 17 179 869 184 bytes.
+    static func memoryParts(_ bytes: Int64) -> (number: String, unit: String) {
+        parts(Int64(Double(bytes) / (bytes >= 1 << 30 ? 1.073_741_824 : 1.048_576)))
+    }
+    static func memory(_ bytes: Int64) -> String { let p = memoryParts(bytes); return "\(p.number)\u{00A0}\(p.unit)" }
+
     static func ago(_ date: Date?) -> String? {
         guard let date, date > .init(timeIntervalSince1970: 86_400) else { return nil }
         let days = Int(Date().timeIntervalSince(date) / 86_400)

@@ -13,7 +13,7 @@ app="${OUT:-dist}/Chinni.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Frameworks"
 cp "$products/Chinni" "$app/Contents/MacOS/Chinni"
-cp -R Resources/Chinni.icns Resources/Fonts Resources/{uz,ru,en}.lproj "$app/Contents/Resources/"
+cp -R Resources/Chinni.icns Resources/Fonts Resources/Bar Resources/{uz,ru,en}.lproj "$app/Contents/Resources/"
 cp .build/artifacts/sparkle/Sparkle/LICENSE "$app/Contents/Resources/Sparkle-LICENSE.txt"
 sed "s/@VERSION@/$VERSION/" "${INFO:-Resources/Info.plist}" > "$app/Contents/Info.plist"
 # The daily look at the disk. launchd learns of it only when the person turns it on.
@@ -21,6 +21,13 @@ id="$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")"
 mkdir -p "$app/Contents/Library/LaunchAgents"
 sed "s/@ID@/$id/" Resources/watch.plist > "$app/Contents/Library/LaunchAgents/$id.watch.plist"
 plutil -lint -s "$app/Contents/Library/LaunchAgents/$id.watch.plist"
+
+# The menu bar app: the same program in a small bundle of its own, so that it can stay when the main app is closed.
+menu="$app/Contents/Library/LoginItems/ChinniMenu.app"
+mkdir -p "$menu/Contents/MacOS"
+cp "$products/Chinni" "$menu/Contents/MacOS/ChinniMenu"
+sed -e "s/@ID@/$id/" -e "s/@VERSION@/$VERSION/" Resources/menu.plist > "$menu/Contents/Info.plist"
+plutil -lint -s "$menu/Contents/Info.plist"
 
 # The app is not sandboxed, so Sparkle needs neither its XPC services nor its headers.
 sparkle="$app/Contents/Frameworks/Sparkle.framework"
@@ -39,6 +46,7 @@ sign=(codesign --force --sign "$identity")
 [[ "$identity" == "Developer ID"* ]] && sign+=(--options runtime --timestamp)
 "${sign[@]}" "$sparkle/Versions/B/Autoupdate" "$sparkle/Versions/B/Updater.app"
 "${sign[@]}" "$sparkle"
+"${sign[@]}" "$menu"
 "${sign[@]}" "$app"
 codesign --verify --strict --deep "$app"
 du -sh "$app"

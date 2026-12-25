@@ -11,7 +11,9 @@ let package = Package(
         .executableTarget(
             name: "Chinni",
             dependencies: ["ChinniCore", .product(name: "Sparkle", package: "Sparkle")],
-            linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]),
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks",
+                                          // The menu bar app sits in Contents/Library/LoginItems and shares the framework.
+                                          "-Xlinker", "-rpath", "-Xlinker", "@executable_path/../../../../../Frameworks"])]),
         .testTarget(name: "ChinniCoreTests", dependencies: ["ChinniCore"]),
     ],
     swiftLanguageModes: [.v6]

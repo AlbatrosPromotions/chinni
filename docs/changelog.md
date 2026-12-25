@@ -4,6 +4,7 @@
 - Dasturchi axlati boʻlimi: Xcode, simulyatorlar, paketlar keshi, muharrirlar, Android, Docker.
 - Ilova boshqa papkaga koʻchirilsa, ogohlantirish oʻzi qayta roʻyxatdan oʻtadi.
 - Disk xaritasi: diskdagi papkalar laganga boʻlak boʻlib chiziladi, bosib ichiga kiriladi. Oq chinni boʻsh joyni bildiradi.
+- Menyu qatoridagi Çinni: disk, xotira, protsessor, batareya, tarmoq va loyihalar holati, Mac nega sekinlashgani bir gapda. Unutilgan serverni toʻxtatish, ogʻir ilovani yopish, internet tezligini oʻlchash, uxlatmay turish shu yerning oʻzida. Kataklar tanlanadi va joyi almashadi.
 - Rus va ingliz tillari: butun interfeys, songa mos shakllar, oʻlchov birliklari, qidiruv misollari. Til ilova nomi yonidan almashtiriladi.
 - Ruscha matn uchun Montserrat va Google Sans.
 - Qidiruv qayta ishlandi: kundalik fayllar ham topiladi (100 MB dan kichiklari ham), uch tildagi oddiy gaplar, eski va yangi imlo, kirill va xatoli yozuv tushuniladi.
