@@ -330,6 +330,11 @@ public struct Freezer: Sendable {
 
     /// Projects may hold files and folders that are locked against deleting, as Go's own cache does.
     static func wipe(_ folder: URL) throws {
+        unlock(folder)
+        try FileManager.default.removeItem(at: folder)
+    }
+
+    static func unlock(_ folder: URL) {
         try? TreeWalker.walk(folder) { e in
             lchflags(e.path, 0)
             if e.isDirectory { chmod(e.path, 0o700) }
@@ -337,7 +342,6 @@ public struct Freezer: Sendable {
         }
         // Access lists may forbid deleting too.
         _ = try? Command.run(URL(filePath: "/bin/chmod"), ["-R", "-N", folder.path], timeout: 600)
-        try FileManager.default.removeItem(at: folder)
     }
 
     /// An archive whose original never left. It takes a hidden name first, so a break here leaves only something for `tidy`.

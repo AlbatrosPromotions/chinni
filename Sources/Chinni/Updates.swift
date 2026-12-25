@@ -421,7 +421,7 @@ private struct UpdateSteps: View {
 }
 
 /// The same thin line as the disk meter. Without a value it shimmers.
-private struct ProgressLine: View {
+struct ProgressLine: View {
     let done: Double?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var still

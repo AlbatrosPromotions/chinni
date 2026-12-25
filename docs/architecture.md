@@ -209,6 +209,13 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Release yigʻma va eski versiyalar odatdagidek oldinga chiqadi. Yangilanish sinovi shunday: avval foydalanuvchidan vaqt soʻra.
 - Yigʻish xato bersa, eski nusxani ishga tushirma: skriptda yigʻishdan keyin toʻxtash boʻlsin.
 
+## Savatdan oʻchirishning borishi (`Sources/ChinniCore/EraseProgress.swift`)
+- `Eraser` `removefile` bilan oʻchiradi va har fayldan keyin `EraseMeter` ga xabar beradi. Boshqa nomi (hard link) bor fayl sanalmaydi: joyi boʻshamaydi.
+- Narsa toʻliq faqat oʻchib boʻlgach sanaladi, chiziq ishdan oldinga oʻtib ketmaydi.
+- "Töxtatiş" hozirgi narsani oxirigacha oʻchiradi: yarmi oʻchgan papka Savatda butundek koʻrinmasin.
+- Qolgan vaqt (`EraseGuess`) taxmin bir necha soniya barqaror tursagina chiqadi.
+- "Böş joy" macOS hisobidan olinadi va faqat koʻpaygan boʻlsa yoziladi. Boshqa dasturlar ham shu paytda yozadi, shuning uchun oʻchirilgan hajmga teng chiqmasligi mumkin.
+
 ## Ilova menyusi (`Sources/Chinni/MenuWords.swift`)
 - macOS oʻzi qoʻshadigan menyularni (Tahrir, Yashirish, Chiqish, oyna oʻlchamlari) Mac tilida beradi, oʻzbekchasi esa umuman yoʻq. `MenuWords` ularni Çinni tiliga oʻgiradi: `action` boʻyicha yoki AppKitʼning oʻz soʻzi (`MenuCommands`) boʻyicha topadi. macOS yangi band qoʻshsa yoki nomini almashtirsa, qayta yuradi.
 - "Xizmatlar" ichidagi bandlar boshqa dasturlarniki, ularga tegilmaydi. Çinni haqidagi oyna va fayl tanlash oynasi ham macOSʼniki.
