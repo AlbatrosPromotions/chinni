@@ -250,6 +250,26 @@ struct DiskMeter: View {
     }
 }
 
+/// For whoever gave the access and still sees the note.
+struct AccessSteps: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            step("1.circle.fill", tr("Çinnini yopib, qayta oçing"))
+            step("2.circle.fill", tr("Bölmasa, röyxatda − bilan olib, + bilan qayta qöşing"))
+            Button(tr("Sozlamani oçiş")) { AccessNote.openSettings() }.buttonStyle(QuietButtonStyle()).padding(.leading, 28)
+        }
+        .padding(18)
+        .frame(width: 270, alignment: .leading)
+    }
+    private func step(_ symbol: String, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: symbol).font(.system(size: 16)).foregroundStyle(.white, Palette.glaze).frame(width: 18)
+            Text(text).font(.ui(.body)).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 struct AccessNote: View {
     /// The person went to give the access. If it is still missing after that, macOS may hold a permission for an older signature,
     /// which the switch does not renew.
@@ -257,7 +277,9 @@ struct AccessNote: View {
     /// Çinni works without the access too, so whoever cannot or will not give it is not reminded for ever. The disk map still offers it.
     static let hidden = "access.hidden"
     @Environment(AppModel.self) private var model
+    @Environment(\.colorScheme) private var scheme
     @State private var hovering = false
+    @State private var isExplaining = false
     @AppStorage(Self.asked) private var hasAsked = false
     static func openSettings() {
         UserDefaults.standard.set(true, forKey: asked)
@@ -265,23 +287,24 @@ struct AccessNote: View {
     }
     var body: some View {
         Button {
-            Self.openSettings()
+            if hasAsked { isExplaining = true } else { Self.openSettings() }
         } label: {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(hasAsked ? tr("Ruxsat hali yetib kelmadi") : tr("Töliq disk ruxsati yöq")).font(.ui(.note, .semibold))
-                Text(hasAsked ? tr("Çinnini qayta oçib köring. Yordam bermasa, uni röyxatdan − bilan oliş va + bilan qayta qöşiş kerak. Sozlamani oçiş")
-                     : tr("Berilsa, macOS har papka uçun alohida söramaydi. Sozlamani oçiş"))
-                    .font(.ui(.small))
-                    .foregroundStyle(.soft)
-                    .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 10) {
+                SettingTile(symbol: hasAsked ? "arrow.clockwise" : "key", isOn: false, size: 30)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(hasAsked ? tr("Ruxsat hali kelmadi") : tr("Töliq disk ruxsati yöq")).font(.ui(.note, .semibold))
+                    Text(hasAsked ? tr("Nima qilay?") : tr("Ruxsat beriş")).font(.ui(.note, .medium)).foregroundStyle(Palette.mark(scheme))
+                }
+                .lineLimit(1).minimumScaleFactor(0.85)
+                Spacer(minLength: 0)
             }
-            .multilineTextAlignment(.leading)
-            .padding(12)
+            .padding(10)
             .padding(.trailing, 12)
-            .frame(maxWidth: .infinity, alignment: .leading)
             .background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .contentShape(Rectangle())
         }
+        .help(hasAsked ? "" : tr("Berilsa, macOS har papka uçun alohida söramaydi. Bermasangiz ham işlayveradi."))
+        .popover(isPresented: $isExplaining, arrowEdge: .trailing) { AccessSteps() }
         .buttonStyle(.plain)
         .overlay(alignment: .topTrailing) {
             Button { UserDefaults.standard.set(true, forKey: Self.hidden) } label: {
