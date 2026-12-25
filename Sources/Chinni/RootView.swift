@@ -87,7 +87,7 @@ struct Sidebar: View {
                         .padding(.leading, 12).padding(.top, 16).padding(.bottom, 4)
                         .accessibilityAddTraits(.isHeader)
                 }
-                SidebarRow(section: section, isCurrent: model.current.row == section, size: size(of: section), isBusy: isBusy(section), height: row, marker: marker) {
+                SidebarRow(section: section, isCurrent: model.current.row == section, figure: figure(of: section), isBusy: isBusy(section), height: row, marker: marker) {
                     withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.open(row: section) }
                 }
             }
@@ -119,9 +119,19 @@ struct Sidebar: View {
         row.pair.contains { model.isLooking($0) || model[$0].phase == .cleaning || model[$0].meter != nil }
     }
 
-    private func size(of section: Section) -> Int64? {
+    /// What was found there. Apps are counted, because their size is nothing that waits to be cleaned.
+    private func figure(of section: Section) -> String? {
         let m = model[section]
-        return ![.home, .search].contains(section) && !m.items.isEmpty ? m.found : nil
+        switch section {
+        case .home, .search: return nil
+        case .apps: return m.apps.isEmpty ? nil : tr("\(m.apps.count) ta")
+        case .large:
+            // Both lists of this row, and a file that is in both only once.
+            let ids = Set(m.items.map(\.id)), extras = model[.copies].groups.flatMap(\.sets).flatMap(\.extras).filter { !ids.contains($0.id) }
+            let size = extras.reduce(m.found) { $0 + $1.size }
+            return size > 0 ? Format.size(size) : nil
+        default: return m.items.isEmpty ? nil : Format.size(m.found)
+        }
     }
 }
 
@@ -160,7 +170,7 @@ private struct LanguageMenu: View {
 struct SidebarRow: View {
     let section: Section
     let isCurrent: Bool
-    let size: Int64?
+    let figure: String?
     let isBusy: Bool
     let height: CGFloat
     let marker: Namespace.ID
@@ -178,15 +188,15 @@ struct SidebarRow: View {
                 Text(section.rowTitle)
                     .font(.ui(.body, isCurrent ? .semibold : .regular))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.88)
+                    .minimumScaleFactor(0.8)
                 Spacer(minLength: 4)
                 if isBusy {
                     ProgressView().controlSize(.mini).transition(.opacity).accessibilityLabel(tr("Iş davom etyapti"))
                 } else if section == .search {
                     Text("⌘F").font(.ui(.small)).foregroundStyle(.faint).accessibilityHidden(true)
                 }
-                if let size, !isBusy {
-                    Text(Format.size(size))
+                if let figure, !isBusy {
+                    Text(figure)
                         .font(.ui(.small, digits: true))
                         .foregroundStyle(.soft)
                         .fixedSize()

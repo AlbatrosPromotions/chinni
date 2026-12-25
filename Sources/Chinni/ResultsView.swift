@@ -1,4 +1,5 @@
 import ChinniCore
+import QuickLook
 import SwiftUI
 
 /// Reading goes on, here or on another page.
@@ -25,29 +26,69 @@ struct ResultsHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             if let title { Text(title).display(fitting: 40).frame(height: 60) } else { BigSize(bytes: bytes, size: 50) }
-            HStack(alignment: .firstTextBaseline, spacing: 14) {
-                Text(caption).font(.ui(.body)).foregroundStyle(.soft)
-                if let section, app.isLooking(section) {
-                    LookingNow()
-                } else if let rescan {
-                    Button(tr("Qayta tekşiriş"), action: rescan)
-                        .buttonStyle(.words)
-                        .font(.ui(.body))
-                    // Said once it is no longer news.
-                    TimelineView(.everyMinute) { now in
-                        if let at = section.flatMap(app.lookedAt), now.date.timeIntervalSince(at) > 10 * 60 {
-                            Text(Format.looked(at, now: now.date)).font(.ui(.note)).foregroundStyle(.soft)
-                        }
-                    }
-                }
-                if hasBell { WatchBell() }
-            }
+            // In a small window the time gives way first, then the name of the order.
+            ViewThatFits(in: .horizontal) { line(withTime: true); line(withTime: false); line(withTime: false, isTight: true) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 50)
         .padding(.bottom, 20)
         // Room for the plate resting in the corner.
         .padding(.trailing, 116)
+    }
+
+    private func line(withTime: Bool, isTight: Bool = false) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: isTight ? 10 : 14) {
+            Text(caption).font(.ui(.body)).foregroundStyle(.soft)
+            if let section, app.isLooking(section) {
+                LookingNow()
+            } else if let rescan {
+                Button(tr("Qayta tekşiriş"), action: rescan)
+                    .buttonStyle(.words)
+                    .font(.ui(.body))
+                // Said once it is no longer news.
+                if withTime {
+                    TimelineView(.everyMinute) { now in
+                        if let at = section.flatMap(app.lookedAt), now.date.timeIntervalSince(at) > 10 * 60 {
+                            Text(Format.looked(at, now: now.date)).font(.ui(.note)).foregroundStyle(.soft)
+                        }
+                    }
+                }
+            }
+            if hasBell { WatchBell() }
+            if let section, !ListOrder.of(section).isEmpty {
+                Spacer(minLength: 0)
+                OrderMenu(model: app[section], isTight: isTight)
+            }
+        }
+        .lineLimit(1)
+    }
+}
+
+/// In which order the rows stand.
+private struct OrderMenu: View {
+    @Bindable var model: SectionModel
+    let isTight: Bool
+    var body: some View {
+        Menu {
+            Picker(tr("Tartib"), selection: $model.order) { ForEach(ListOrder.of(model.section), id: \.self) { Text($0.title).tag($0) } }
+                .pickerStyle(.inline).labelsHidden()
+        } label: {
+            HStack(spacing: 4) {
+                if isTight { Image(systemName: "arrow.up.arrow.down").font(.system(size: 12, weight: .medium)) } else { Text(model.order.title) }
+                Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
+            }
+        }
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .buttonStyle(.words)
+        .font(.ui(.body))
+        .fixedSize()
+        // A menu does not say where its text stands, and is a little higher than the line.
+        .frame(height: 17)
+        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
+        .help(model.order.title)
+        .accessibilityLabel(tr("Tartib"))
+        .accessibilityValue(model.order.title)
     }
 }
 
@@ -64,13 +105,17 @@ struct Panel: ViewModifier {
 }
 
 struct ResultsView: View {
-    let model: SectionModel
+    @Bindable var model: SectionModel
     @Environment(AppModel.self) private var app
     @State private var asking = false
 
     private var caption: String {
         if model.section == .copies { return tr("ortiqça, \(model.groups.reduce(0) { $0 + $1.sets.count }) ta fayl bir neça marta saqlangan") }
-        return tr("\(model.section == .apps ? model.apps.count : model.items.count { $0.parentID == nil }) ta topildi")
+        // Nothing here is rubbish until the person says so.
+        if model.section == .apps { return tr("jami \(Format.size(model.found)). Keraksizini özingiz tanlaysiz.") }
+        let count = tr("\(model.items.count { $0.parentID == nil }) ta topildi")
+        // The same figure as on "Umumiy".
+        return model.safeSize > 0 && model.safeSize < model.found ? count + ", " + tr("bexatari \(Format.size(model.safeSize))") : count
     }
 
     var body: some View {
@@ -79,7 +124,7 @@ struct ResultsView: View {
 
     private var list: some View {
         VStack(spacing: 0) {
-            ResultsHeader(bytes: model.found, caption: model.notice?.text ?? caption, hasBell: model.section == .agents, section: model.section) { app.scan(model.section) }
+            ResultsHeader(bytes: model.found, title: model.section == .apps ? tr("\(model.apps.count) ta ilova") : nil, caption: model.notice?.text ?? caption, hasBell: model.section == .agents, section: model.section) { app.scan(model.section) }
             if model.section == .copies {
                 CopiesList(model: model).modifier(Panel())
                 CleanBar(count: model.selection.count, bytes: model.selectedSize, direct: 0) { asking = true }
@@ -99,14 +144,15 @@ struct ResultsView: View {
                     }
                     .padding(.bottom, 8)
                 }
-                .modifier(KeyWalk(rows: { model.section == .apps ? KeyRow.of(model.apps, in: model) : KeyRow.of(model.visible) }, press: model.press, fold: model.unfold))
+                .modifier(KeyWalk(rows: { model.section == .apps ? KeyRow.of(model.apps, in: model) : KeyRow.of(model.visible) }, press: model.press, look: model.look, fold: model.unfold))
                 // Another kind starts at the top of its own list.
                 .id(model.family)
                 .transition(.opacity.combined(with: .offset(y: 8)))
                 .modifier(Panel())
-                CleanBar(count: model.selection.count, bytes: model.selectedSize, direct: model.selected.count(where: \.skipsTrash)) { asking = true }
+                CleanBar(count: model.selection.count, bytes: model.selectedSize, direct: model.selected.count(where: \.skipsTrash), word: model.section == .apps ? tr("Öçiriş") : nil) { asking = true }
             }
         }
+        .quickLookPreview($model.shown)
         .padding(.leading, 20)
         .padding(.trailing, 28)
         .padding(.bottom, 20)
@@ -157,6 +203,8 @@ struct CleanBar: View {
     let direct: Int
     /// How many the person ticked in other sections, where that is not seen from here.
     var own = 0
+    /// For what is not cleaning, such as taking an app away.
+    var word: String?
     let action: () -> Void
 
     private var detail: String {
@@ -175,7 +223,7 @@ struct CleanBar: View {
             }
             Spacer()
             // With ⌘: Return alone, pressed twice, would go through the question as well.
-            Button(tr("Tozalaş"), action: action).buttonStyle(GlazeButtonStyle()).keyboardShortcut(.return, modifiers: .command).disabled(count == 0)
+            Button(word ?? tr("Tozalaş"), action: action).buttonStyle(GlazeButtonStyle()).keyboardShortcut(.return, modifiers: .command).disabled(count == 0)
         }
         .animation(.snappy(duration: 0.25), value: bytes)
         .padding(.horizontal, 6)
@@ -196,7 +244,7 @@ private struct ConfirmClean: ViewModifier {
 
     func body(content: Content) -> some View {
         content.sheet(isPresented: $isPresented) {
-            ConfirmSheet(items: app.pending(section).sorted { ($0.skipsTrash ? 1 : 0, $0.verdict, $0.size) > ($1.skipsTrash ? 1 : 0, $1.verdict, $1.size) }) {
+            ConfirmSheet(section: section, parts: ConfirmSheet.parts(section, in: app)) {
                 isPresented = false
                 app.clean(section)
             } cancel: { isPresented = false }
@@ -212,45 +260,60 @@ private struct ConfirmClean: ViewModifier {
     }
 }
 
-/// Shows exactly what will move, risky things first.
+/// Shows exactly what will move, by the place it is from, risky things first. A tick can still be taken back here.
 struct ConfirmSheet: View {
-    let items: [CleanItem]
+    struct Part: Identifiable { let id: String, title: String, model: SectionModel, items: [CleanItem] }
+    /// As they were when the question came up: what is unticked here stays in sight.
+    @State private var parts: [Part]
+    let section: Section
     let confirm: () -> Void
     let cancel: () -> Void
 
+    init(section: Section, parts: [Part], confirm: @escaping () -> Void, cancel: @escaping () -> Void) {
+        self.section = section
+        _parts = State(initialValue: parts)
+        self.confirm = confirm
+        self.cancel = cancel
+    }
+
+    @MainActor static func parts(_ section: Section, in app: AppModel) -> [Part] {
+        func order(_ items: [CleanItem]) -> [CleanItem] { items.sorted { ($0.skipsTrash ? 1 : 0, $0.verdict, $0.size) > ($1.skipsTrash ? 1 : 0, $1.verdict, $1.size) } }
+        let model = app[section]
+        switch section {
+        case .home:
+            return app.parts.map { Part(id: $0.rawValue, title: $0.title, model: app[$0], items: order(app[$0].selected)) }.filter { !$0.items.isEmpty }
+        // An app comes with what it left.
+        case .apps:
+            let ticked = model.selection
+            return model.apps.map { a in Part(id: a.id, title: a.app.name, model: model, items: ([a.app] + a.leftovers).filter { ticked.contains($0.id) }) }.filter { !$0.items.isEmpty }
+        default:
+            let ticked = model.selected, titles = Dictionary(grouping: ticked, by: \.group)
+            return titles.map { Part(id: $0.text, title: $0.text, model: model, items: order($1)) }.sorted { $0.items.reduce(0) { $0 + $1.size } > $1.items.reduce(0) { $0 + $1.size } }
+        }
+    }
+
+    private func isOn(_ item: CleanItem, _ part: Part) -> Bool { part.model.selection.contains(item.id) }
+
     var body: some View {
-        let risky = items.count { $0.verdict == .review }, direct = items.count(where: \.skipsTrash)
+        let items = parts.flatMap { p in p.items.filter { isOn($0, p) } }
+        let direct = items.count(where: \.skipsTrash), size = Format.size(items.reduce(0) { $0 + $1.size })
         VStack(alignment: .leading, spacing: 0) {
-            let size = Format.size(items.reduce(0) { $0 + $1.size })
-            Text(direct == 0 ? tr("\(size) Savatga köçirilsinmi?") : tr("\(size) tozalansinmi?")).display(.medium)
-            Text(direct > 0 ? tr("\(direct) tasi Savatga tuşmaydi: darhol öçadi va qaytarib bölmaydi.")
-                 : risky == 0 && items.contains { if case .pieces(let p) = $0.kind { p.sort == .scratch } else { false } } ? tr("Hammasi qayta yaratiladi, serverda bor yoki eskirgan vaqtinça fayl.")
-                 : risky == 0 ? tr("Hammasi qayta yaratiladi yoki serverda saqlangan.")
-                 : items.allSatisfy { if case .copy = $0.kind { true } else { false } } ? tr("Har bir fayldan kamida bitta nusxa joyida qoladi.")
-                 : tr("\(risky) tasini özingiz tanladingiz. Ularni yana bir körib çiqing."))
-                .font(.ui(.body)).foregroundStyle(.soft).padding(.top, 6)
+            Text(title(items, size, direct)).display(.medium).contentTransition(.numericText())
+            Text(items.isEmpty ? tr("Belgilasangiz, şu yerda çiqadi.") : reason(items, direct))
+                .font(.ui(.body)).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
             ScrollView {
-                LazyVStack(spacing: 0) {
-                    ForEach(items) { item in
-                        HStack(spacing: 10) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(item.fullName)
-                                    .font(.ui(.body, .medium)).lineLimit(1).truncationMode(.middle)
-                                Text(item.note.text).font(.ui(.small)).foregroundStyle(.soft).lineLimit(1).truncationMode(.middle)
-                            }
-                            Spacer()
-                            if item.verdict == .review {
-                                Image(systemName: "exclamationmark.circle.fill").font(.system(size: 12)).foregroundStyle(Warn()).accessibilityLabel(tr("Diqqat"))
-                            }
-                            Text(Format.size(item.size)).font(.ui(.note, digits: true)).foregroundStyle(.soft)
-                        }
-                        .padding(.horizontal, 14).padding(.vertical, 9)
+                LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
+                    ForEach(parts) { part in
+                        SwiftUI.Section {
+                            ForEach(part.items) { row($0, part) }
+                        } header: { header(part) }
                     }
                 }
-                .padding(.vertical, 6)
+                .padding(.bottom, 6)
             }
-            .frame(height: 260)
-            .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .frame(height: 300)
+            .background(.primary.opacity(0.04))
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .padding(.vertical, 18)
             HStack(spacing: 12) {
                 Spacer()
@@ -258,14 +321,75 @@ struct ConfirmSheet: View {
                 Button(direct == 0 ? tr("Savatga köçiriş") : tr("Tozalaş"), action: confirm).buttonStyle(GlazeButtonStyle())
                     // What cannot be brought back needs a deliberate click.
                     .keyboardShortcut(direct == 0 ? .defaultAction : nil)
+                    .disabled(items.isEmpty)
             }
         }
+        .animation(.snappy(duration: 0.2), value: items.count)
         .padding(28)
-        .frame(width: 520)
+        .frame(width: 560)
+    }
+
+    private func header(_ part: Part) -> some View {
+        let on = part.items.filter { isOn($0, part) }
+        return HStack {
+            Text(part.title).font(.ui(.note, .semibold)).lineLimit(1).truncationMode(.middle)
+            Spacer()
+            Text(on.isEmpty ? tr("olinmaydi") : Format.size(on.reduce(0) { $0 + $1.size })).font(.ui(.note, .semibold, digits: true))
+        }
+        .foregroundStyle(.soft)
+        .padding(.horizontal, 14)
+        .frame(height: 32)
+        .background { Rectangle().fill(.heading) }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private func row(_ item: CleanItem, _ part: Part) -> some View {
+        let on = isOn(item, part)
+        return HStack(spacing: 11) {
+            Tick(isOn: on)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.fullName).font(.ui(.body, .medium)).lineLimit(1).truncationMode(.middle)
+                // The orange sign stands next to its reason.
+                NoteLine(item: item)
+            }
+            Spacer()
+            Text(Format.size(item.size)).font(.ui(.note, digits: true)).foregroundStyle(.soft)
+        }
+        .opacity(on ? 1 : 0.55)
+        .padding(.horizontal, 14).padding(.vertical, 8)
+        .contentShape(Rectangle())
+        .onTapGesture { part.model.toggle(item) }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { part.model.toggle(item) }
+    }
+
+    private func title(_ items: [CleanItem], _ size: String, _ direct: Int) -> String {
+        if items.isEmpty { return tr("Heç narsa tanlanmagan") }
+        let gone = items.filter { if case .application = $0.kind { true } else { false } }
+        if section == .apps, let one = gone.first { return gone.count == 1 ? tr("\(one.name) öçirilsinmi?") : tr("\(gone.count) ta ilova öçirilsinmi?") }
+        return direct == 0 ? tr("\(size) Savatga köçirilsinmi?") : tr("\(size) tozalansinmi?")
+    }
+
+    private func reason(_ items: [CleanItem], _ direct: Int) -> String {
+        let risky = items.count { $0.verdict == .review }
+        if section == .apps { return tr("Ilova qoldiqlari bilan Savatga köçadi, u yerdan qaytarsa böladi.") }
+        if direct > 0 { return tr("\(direct) tasi Savatga tuşmaydi: darhol öçadi va qaytarib bölmaydi.") }
+        if risky == 0 {
+            return items.contains { if case .pieces(let p) = $0.kind { p.sort == .scratch } else { false } }
+                ? tr("Hammasi qayta yaratiladi, serverda bor yoki eskirgan vaqtinça fayl.") : tr("Hammasi qayta yaratiladi yoki serverda saqlangan.")
+        }
+        if items.allSatisfy({ if case .copy = $0.kind { true } else { false } }) { return tr("Har bir fayldan kamida bitta nusxa joyida qoladi.") }
+        return tr("\(risky) tasini özingiz tanladingiz. Ularni yana bir körib çiqing.")
     }
 }
 
 extension CleanItem {
+    /// An app that is not open, or what it left. Picked by the person, so nothing to warn of.
+    var isOfApp: Bool { switch kind { case .application, .leftover: verdict != .blocked; default: false } }
+    /// A file with something to look at, not a folder.
+    var canBeSeen: Bool { switch kind { case .largeFile, .copy: true; default: false } }
     /// On its own, "node_modules" does not say which worktree it is from.
     var fullName: String { parentID.map { "\(($0 as NSString).lastPathComponent)/\(name)" } ?? name }
 }
@@ -311,11 +435,52 @@ struct RevealButton: View {
     let url: URL
     var body: some View {
         Button { NSWorkspace.shared.activateFileViewerSelecting([url]) } label: {
-            Image(systemName: "magnifyingglass").font(.system(size: 12, weight: .medium)).frame(width: 26, height: 26).contentShape(Rectangle())
+            Image(systemName: "folder").font(.system(size: 12, weight: .medium)).frame(width: 26, height: 26).contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(.soft)
+        .buttonStyle(IconInRow())
         .help(tr("Finderʼda körsatiş"))
+        .accessibilityLabel(tr("Finderʼda körsatiş"))
+    }
+}
+
+/// A file as macOS shows it on the space bar.
+struct LookButton: View {
+    let model: SectionModel
+    let url: URL
+    var body: some View {
+        Button { model.shown = url } label: { Image(systemName: "eye").font(.system(size: 12, weight: .medium)).frame(width: 26, height: 26).contentShape(Rectangle()) }
+            .buttonStyle(IconInRow())
+            .help(tr("Oçmasdan köriş (böş joy tugmasi)"))
+            .accessibilityLabel(tr("Oçmasdan köriş"))
+    }
+}
+
+/// Always there, so nothing has to be found first. It only lights up under the pointer.
+private struct IconInRow: ButtonStyle {
+    @State private var hovering = false
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(hovering ? AnyShapeStyle(.primary) : AnyShapeStyle(.soft))
+            .background(.primary.opacity(configuration.isPressed ? 0.12 : hovering ? 0.07 : 0), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .onHover { hovering = $0 }
+    }
+}
+
+/// What the right button offers on a row.
+struct RowMenu: View {
+    let model: SectionModel
+    let item: CleanItem
+    var body: some View {
+        if item.verdict != .blocked { Button(model.selection.contains(item.id) ? tr("Belgini oliş") : tr("Belgilaş")) { model.press(item.id) } }
+        if item.canBeSeen { Button(tr("Oçmasdan köriş")) { model.shown = item.url } }
+        if !item.skipsTrash {
+            Divider()
+            Button(tr("Finderʼda körsatiş")) { NSWorkspace.shared.activateFileViewerSelecting([item.url]) }
+            Button(tr("Yölini nusxalaş")) {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(item.url.path, forType: .string)
+            }
+        }
     }
 }
 
@@ -337,7 +502,10 @@ struct ItemRow: View {
                 NoteLine(item: item)
             }
             Spacer(minLength: 12)
-            if !item.skipsTrash { RevealButton(url: item.url).opacity(hovering ? 1 : 0) }
+            HStack(spacing: 2) {
+                if item.canBeSeen { LookButton(model: model, url: item.url) }
+                if !item.skipsTrash { RevealButton(url: item.url) }
+            }
             // Caches are written to all the time, so there every row would only say "today".
             if model.section != .junk, let ago = Format.ago(item.lastUsed) {
                 Text(ago).font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).fixedSize().frame(minWidth: 84, alignment: .trailing)
@@ -352,6 +520,7 @@ struct ItemRow: View {
         .modifier(RowBackground(hovering: hovering, id: item.id))
         .onHover { hovering = $0 }
         .onTapGesture { model.toggle(item) }
+        .contextMenu { RowMenu(model: model, item: item) }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { model.toggle(item) }
@@ -395,10 +564,10 @@ struct NoteLine: View {
     let item: CleanItem
     var body: some View {
         // Large files are always the person's choice, so a warning on every row would say nothing.
-        let warns = item.verdict != .safe && item.kind != .largeFile
+        let warns = item.verdict != .safe && item.kind != .largeFile && !item.isOfApp
         HStack(spacing: 5) {
             if warns { Image(systemName: "exclamationmark.circle.fill").font(.system(size: 11)).foregroundStyle(Warn()).accessibilityHidden(true) }
-            Text(item.note.text)
+            if case .application = item.kind, item.verdict != .blocked { Text(tr("Ilovaning özi")) } else { Text(item.note.text) }
         }
             .font(.ui(.note))
             .foregroundStyle(.soft)
@@ -455,6 +624,7 @@ struct AppRow: View {
                         .font(.ui(.note)).foregroundStyle(.soft)
                 }
                 Spacer(minLength: 12)
+                RevealButton(url: app.app.url)
                 if !app.leftovers.isEmpty {
                     Button { model.unfold(app.id, !open) } label: {
                         Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
@@ -462,6 +632,7 @@ struct AppRow: View {
                     }
                     .buttonStyle(.plain).foregroundStyle(.soft).accessibilityLabel(tr("Qoldiqlarni körsatiş"))
                 }
+                Text(Format.ago(app.opened).map { tr("\($0) oçilgan") } ?? "").font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).fixedSize().frame(minWidth: 128, alignment: .trailing)
                 Text(Format.size(app.total)).font(.ui(.body, .medium, digits: true)).frame(width: 84, alignment: .trailing)
             }
             .padding(.horizontal, 12)
@@ -470,6 +641,13 @@ struct AppRow: View {
             .modifier(RowBackground(hovering: hovering, id: app.id))
             .onHover { hovering = $0 }
             .onTapGesture { model.toggle(app) }
+            .contextMenu {
+                RowMenu(model: model, item: app.app)
+                if !app.leftovers.isEmpty {
+                    Divider()
+                    Button(open ? tr("Qoldiqlarni yaşiriş") : tr("Qoldiqlarni körsatiş")) { model.unfold(app.id, !open) }
+                }
+            }
             .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
             if open {
                 ForEach(app.leftovers) { item in
@@ -486,6 +664,7 @@ struct AppRow: View {
                     .padding(.horizontal, 8)
                     .contentShape(Rectangle())
                     .onTapGesture { model.toggle(item) }
+                    .contextMenu { RowMenu(model: model, item: item) }
                 }
             }
         }

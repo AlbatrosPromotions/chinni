@@ -19,11 +19,12 @@ extension EnvironmentValues {
     @Entry var keyRow: String?
 }
 
-/// ↑ and ↓ walk through a list, Space presses the row, → and ← open and close it. Nothing shows until the first key.
+/// ↑ and ↓ walk through a list, Return ticks the row, Space shows the file or ticks what cannot be shown, → and ← open and close it. Nothing shows until the first key.
 struct KeyWalk: ViewModifier {
     /// Asked at each key, so drawing the list never pays for it.
     let rows: () -> [KeyRow]
     let press: (String) -> Void
+    var look: (String) -> Bool = { _ in false }
     var fold: (String, Bool) -> Void = { _, _ in }
     /// Up from the first row. Search goes back to its sentence.
     var leave: (() -> Void)?
@@ -43,9 +44,9 @@ struct KeyWalk: ViewModifier {
                 .onKeyPress(.upArrow) { move(-1, proxy) }
                 .onKeyPress(.rightArrow) { turn(true) }
                 .onKeyPress(.leftArrow) { turn(false) }
-                .onKeyPress(keys: [.space, .return], phases: .down) { _ in
+                .onKeyPress(keys: [.space, .return], phases: .down) { key in
                     guard let at, rows().contains(where: { $0.id == at }) else { return .ignored }
-                    press(at)
+                    if key.key != .space || !look(at) { press(at) }
                     return .handled
                 }
         }

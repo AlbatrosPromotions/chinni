@@ -310,7 +310,7 @@ private struct MapRow: View {
                 Text(MapText.share(Double(node.size) / Double(max(1, whole)))).font(.ui(.small, digits: true)).foregroundStyle(.soft)
             }
             Spacer(minLength: 6)
-            if hovering, let url = node.url { RevealButton(url: url) }
+            if let url = node.url { RevealButton(url: url) }
             Text(Format.size(node.size)).font(.ui(.body, .medium, digits: true)).fixedSize()
             Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.faint)
                 .opacity(node.canOpen ? 1 : 0)

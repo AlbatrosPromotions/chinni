@@ -37,7 +37,6 @@ private extension CleanItem.Kind {
 
 struct CopiesList: View {
     let model: SectionModel
-    @State private var shown: URL?
 
     var body: some View {
         ScrollView {
@@ -45,7 +44,7 @@ struct CopiesList: View {
                 ForEach(model.groups) { group in
                     SwiftUI.Section {
                         ForEach(group.sets) { set in
-                            CopyRow(model: model, set: set, shown: $shown)
+                            CopyRow(model: model, set: set)
                             if set.id != group.sets.last?.id { Divider().padding(.leading, 96).padding(.trailing, 20) }
                         }
                     } header: { GroupHeader(model: model, group: group) }
@@ -53,15 +52,13 @@ struct CopiesList: View {
             }
             .padding(.bottom, 8)
         }
-        .quickLookPreview($shown)
-        .modifier(KeyWalk(rows: { model.groups.flatMap(\.sets).flatMap { s in CopyRow.lines(s, isOpen: model.unfolded.contains(s.id)).map { KeyRow($0.id, in: s.id) } } }, press: model.press))
+        .modifier(KeyWalk(rows: { model.groups.flatMap(\.sets).flatMap { s in CopyRow.lines(s, isOpen: model.unfolded.contains(s.id)).map { KeyRow($0.id, in: s.id) } } }, press: model.press, look: model.look))
     }
 }
 
 private struct CopyRow: View {
     let model: SectionModel
     let set: CopySet
-    @Binding var shown: URL?
 
     /// More than this would push the next picture off the screen.
     private static let few = 4
@@ -70,7 +67,7 @@ private struct CopyRow: View {
     var body: some View {
         let lines = Self.lines(set, isOpen: model.unfolded.contains(set.id))
         HStack(alignment: .top, spacing: 16) {
-            Button { shown = set.kept.url } label: { Pile(url: set.kept.url) }
+            Button { model.shown = set.kept.url } label: { Pile(url: set.kept.url) }
                 .buttonStyle(.plain)
                 .help(tr("Kattaroq köriş"))
                 .accessibilityLabel(tr("Kattaroq köriş"))
@@ -106,7 +103,6 @@ private struct CopyLine: View {
     let model: SectionModel
     let set: CopySet
     let item: CleanItem
-    @State private var hovering = false
 
     var body: some View {
         let stays = item.id == set.kept.id, on = model.selection.contains(item.id)
@@ -115,21 +111,22 @@ private struct CopyLine: View {
             Text(place).font(.ui(.note)).foregroundStyle(on ? AnyShapeStyle(.soft) : AnyShapeStyle(.primary)).lineLimit(1).truncationMode(.middle)
                 .strikethrough(on, color: .secondary)
             Spacer(minLength: 8)
-            if hovering {
-                if !stays, set.canSwap {
-                    Button(tr("Şunisi qolsin")) { withAnimation(.snappy(duration: 0.28)) { model.keep(item, in: set) } }
-                        .buttonStyle(.words).font(.ui(.note))
-                }
-                RevealButton(url: item.url)
+            if !stays, set.canSwap {
+                Button(tr("Şunisi qolsin")) { withAnimation(.snappy(duration: 0.28)) { model.keep(item, in: set) } }
+                    .buttonStyle(.words).font(.ui(.note)).fixedSize()
             }
+            RevealButton(url: item.url)
             Text(stays ? tr("joyida qoladi") : Format.ago(item.lastUsed) ?? "")
-                .font(.ui(.note, stays ? .medium : .regular)).foregroundStyle(.soft).fixedSize()
+                .font(.ui(.note, stays ? .medium : .regular)).foregroundStyle(.soft).fixedSize().frame(minWidth: 92, alignment: .trailing)
         }
         .frame(height: 28)
         .overlay { Color.clear.modifier(KeyMark(id: item.id, radius: 7)).padding(.horizontal, -6) }
         .contentShape(Rectangle())
-        .onHover { hovering = $0 }
         .onTapGesture { model.toggle(item) }
+        .contextMenu {
+            RowMenu(model: model, item: item)
+            if !stays, set.canSwap { Button(tr("Şunisi qolsin")) { withAnimation(.snappy(duration: 0.28)) { model.keep(item, in: set) } } }
+        }
         .help(item.url.path)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(stays ? [] : on ? [.isButton, .isSelected] : .isButton)

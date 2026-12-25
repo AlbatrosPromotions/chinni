@@ -42,7 +42,13 @@ private struct PairSwitch: View {
     let section: Section
     @Environment(AppModel.self) private var app
     var body: some View {
-        Capsules(items: section.pair, chosen: section, title: \.title) { one in withAnimation(.spring(duration: 0.4, bounce: 0.12)) { app.current = one } }
+        Capsules(items: section.pair, chosen: section, title: title) { one in withAnimation(.spring(duration: 0.4, bounce: 0.12)) { app.current = one } }
+    }
+
+    /// With what each holds, because the row on the left shows both together.
+    private func title(_ one: Section) -> String {
+        let m = app[one]
+        return [.large, .copies].contains(one) && m.found > 0 ? one.title + "  " + Format.size(m.found) : one.title
     }
 }
 
@@ -249,7 +255,7 @@ struct DoneView: View {
 
     private func result(_ o: Outcome) -> some View {
             VStack(spacing: 0) {
-                Text(o.isOld && !o.erased ? tr("Savatda hali narsa bor") : o.wasStopped && !o.erased ? tr("Töxtatildi") : o.removed.isEmpty ? tr("Heç narsa köçirilmadi") : tr("Çinnidek toza")).display(.huge)
+                Text(o.isOld && !o.erased ? tr("Savatda hali narsa bor") : o.wasStopped && !o.erased ? tr("Töxtatildi") : o.removed.isEmpty ? tr("Heç narsa köçirilmadi") : removedApps(o) ?? tr("Çinnidek toza")).display(.huge).lineLimit(1).minimumScaleFactor(0.7)
                 if !o.removed.isEmpty {
                     Text(summary(o))
                         .font(.ui(.strong))
@@ -337,6 +343,13 @@ private struct WorkProgress: View {
 }
 
 extension DoneView {
+    /// Taking an app away is not cleaning.
+    private func removedApps(_ o: Outcome) -> String? {
+        guard model.section == .apps, !o.isOld else { return nil }
+        let apps = o.removed.filter { if case .application = $0.item.kind { true } else { false } }
+        return apps.count == 1 ? tr("\(apps[0].item.name) öçirildi") : apps.isEmpty ? tr("Qoldiqlar öçirildi") : tr("\(apps.count) ta ilova öçirildi")
+    }
+
     private func summary(_ o: Outcome) -> String {
         let waiting = o.trashed.reduce(0) { $0 + $1.item.size }
         // Only when macOS really counts more free space than before.
