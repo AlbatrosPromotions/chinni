@@ -19,7 +19,7 @@
     <key>CFBundleURLTypes</key>
     <array><dict><key>CFBundleURLName</key><string>uz.chinni.open</string><key>CFBundleURLSchemes</key><array><string>chinni</string></array></dict></array>
     <!-- Fikr boti manzili (bot/README.md). Boʻsh boʻlsa, ilovada fikr tugmasi koʻrinmaydi. -->
-    <key>ChinniFeedback</key><string></string>
+    <key>ChinniFeedback</key><string>https://chinni-fikr.albatrosflyhigh.workers.dev</string>
     <key>SUFeedURL</key><string>https://github.com/AlbatrosPromotions/chinni/releases/latest/download/appcast.xml</string>
     <key>SUPublicEDKey</key><string>RH9IjOZxXYpyDf+KR3ZTbB/ZZVHJgSreKCLa6U8M9ow=</string>
     <key>SUEnableAutomaticChecks</key><true/>
