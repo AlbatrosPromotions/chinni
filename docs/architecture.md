@@ -222,7 +222,7 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Ish yoʻq paytda oyna yopilsa, ilova ham yopiladi (avvalgidek). Ish ketayotgan boʻlsa, oynasiz davom etadi va Dockʼda qoladi. Dock bosilsa `ChinniApp` dagi `.task` yana ishga tushadi, shuning uchun undagi hammasi ikki marta chaqirishga chidashi kerak.
 - Chiqishda savol (`NSAlert`, chunki oyna yopiq boʻlishi mumkin). "Tugatib" va "toʻxtatib" ilovani yashiradi, `whenFree` ish tugagach yopadi. Odam ilovani qaytarsa, `whenFree` bekor boʻladi.
 - Mac oʻchirilayotgan yoki hisobdan chiqilayotgan boʻlsa (`kAEQuitReason`), savolsiz `stopWork()`: hozirgi narsa tugatiladi, keyin javob beriladi.
-- Toʻxtatish hech qachon `Task.cancel()` bilan qilinmaydi: `try? await Task.sleep` lar darhol qaytib, bosh oqim boʻsh aylanadi. `isStopping` belgisi keyingi narsadan oldin koʻriladi.
+- Toʻxtatish hech qachon `Task.cancel()` bilan qilinmaydi: `try? await Task.sleep` lar darhol qaytib, bosh oqim boʻsh aylanadi. `meter.wasStopped` keyingi narsadan oldin koʻriladi.
 
 ## Ilova menyusi (`Sources/Chinni/MenuWords.swift`)
 - macOS oʻzi qoʻshadigan menyularni (Tahrir, Yashirish, Chiqish, oyna oʻlchamlari) Mac tilida beradi, oʻzbekchasi esa umuman yoʻq. `MenuWords` ularni Çinni tiliga oʻgiradi: `action` boʻyicha yoki AppKitʼning oʻz soʻzi (`MenuCommands`) boʻyicha topadi. macOS yangi band qoʻshsa yoki nomini almashtirsa, qayta yuradi.

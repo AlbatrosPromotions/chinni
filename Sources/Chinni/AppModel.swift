@@ -169,6 +169,8 @@ final class SectionModel: Identifiable {
     /// There while things from here are being moved to the Trash or erased from it.
     var meter: EraseMeter?
     var isErasing: Bool { phase == .done && meter != nil }
+    /// While what was cleaned is on its way back.
+    var isReturning = false
     /// The one kind of things the person is looking at. nil shows all.
     var family: AgentFamily?
     struct Share: Identifiable, Equatable { var id: AgentFamily, size: Int64 }
@@ -279,6 +281,16 @@ final class SectionModel: Identifiable {
             return app
         })
         selection = section == .copies ? selection.intersection(rest) : rest
+    }
+    /// A list as it stood before a clean-up.
+    struct Copy { let items: [CleanItem], apps: [InstalledApp], selection: Set<String>, family: AgentFamily? }
+    var copy: Copy { .init(items: items, apps: apps, selection: selection, family: family) }
+    /// With the ticks as they were. What did not come back stays away.
+    func takeBack(_ old: Copy, without lost: Set<String>) {
+        show(old.items, apps: old.apps)
+        selection = old.selection
+        family = old.family
+        if !lost.isEmpty { drop(lost) }
     }
     private func recount() { selectedSize = items.reduce(0) { selection.contains($1.id) ? $0 + $1.size : $0 } }
 }
@@ -465,7 +477,7 @@ final class AppModel {
         model.task?.cancel()
         if section == .home { isPlateOpen = false }
         model.notice = nil
-        model.outcome = Outcome()
+        letGo(of: model)
         model.sweep = 0
         model.progress = ScanProgress()
         model.phase = .scanning
@@ -687,6 +699,8 @@ final class AppModel {
 
     // MARK: Cleaning
 
+    @ObservationIgnored private var befores: [Section: Before] = [:]
+
     /// Home cleans only the parts that can hold safe, preselected items.
     func pending(_ section: Section) -> [CleanItem] {
         section == .home ? safeParts.flatMap { self[$0].selected } : self[section].selected
@@ -728,14 +742,21 @@ final class AppModel {
             }
             try? await Task.sleep(for: .milliseconds(650))
             // The same file can be listed in several sections.
-            for (section, list) in sections where section != .search && !list.items.isEmpty { list.drop(gone) }
+            var before = Before(gone: gone, plate: own.life, search: search.remembered, ticks: self[.search].selection)
+            for (section, list) in sections where section != .search && !list.items.isEmpty {
+                let was = list.copy
+                list.drop(gone)
+                if list.items.count != was.items.count { before.lists[section] = (was, Set(list.items.map(\.id))) }
+            }
             self[.search].selection.subtract(gone)
             search.forget(gone)
             refreshSearch()
             if !outcome.removed.isEmpty {
                 map.isStale = true
                 if let disk = DiskSpace.current(at: workspace.home) { own.wipe(disk) }
+                before.plateAfter = own.life
             }
+            befores[section] = before
             let left = items.count - gone.count - outcome.failures.count
             outcome.wasStopped = left > 0
             model.outcome = outcome
@@ -747,12 +768,91 @@ final class AppModel {
         }
     }
 
+    /// How things stood before the clean-up whose result is on the screen.
+    private struct Before {
+        /// And what the clean-up left, to tell a list that was read anew meanwhile.
+        var lists: [Section: (was: SectionModel.Copy, left: Set<String>)] = [:]
+        let gone: Set<String>
+        var plate: PlateLife, plateAfter: PlateLife?
+        var search: SearchModel.Remembered?, ticks: Set<String>
+    }
+
+    /// "Qaytariş": everything of this clean-up that is still in the Trash goes back to where it was, and the lists look as before it.
+    func putBack(_ section: Section) {
+        let model = self[section], removed = model.outcome.trashed
+        guard model.phase == .done, !model.isErasing, !model.isReturning, !removed.isEmpty else { return }
+        let remover = Remover(workspace, git: git, runningApps: { Self.runningApps() })
+        beginWork()
+        model.isReturning = true
+        Task {
+            // The last one first: a folder made anew for one of them must not stand in the way of another.
+            let failed = await Task.detached(priority: .userInitiated) { () -> [(id: String, reason: SafetyError)] in
+                removed.reversed().compactMap { r in
+                    do { try remover.putBack(r); return nil } catch { return (r.item.id, error as? SafetyError ?? .noPermission) }
+                }
+            }.value
+            endWork()
+            model.isReturning = false
+            let back = Set(removed.map(\.item.id)).subtracting(failed.map(\.id))
+            guard !back.isEmpty else {
+                model.notice = Self.whyLost(failed)
+                return
+            }
+            if let before = befores[section] {
+                let lost = before.gone.subtracting(back)
+                for (section, list) in before.lists {
+                    let now = self[section]
+                    // Read anew meanwhile, or somebody is cleaning there: what came back shows at the next look.
+                    if Set(now.items.map(\.id)) == list.left, [.intro, .results, .done].contains(now.phase) { now.takeBack(list.was, without: lost) }
+                }
+                if let was = before.search { search.remember(was, without: lost) }
+                self[.search].selection = before.ticks.subtracting(lost)
+                // The plate was wiped for nothing.
+                if own.life == before.plateAfter { own.takeBack(before.plate) }
+            }
+            refreshSearch()
+            map.isStale = true
+            letGo(of: model, keeping: back)
+            model.sweep = 0
+            model.phase = .results
+            let said: Phrase = failed.isEmpty ? "\(back.count) ta narsa joyiga qaytdi" : Self.whyLost(failed)
+            model.notice = said
+            refresh()
+            try? await Task.sleep(for: .seconds(failed.isEmpty ? 6 : 20))
+            if model.notice == said, model.phase == .results { model.notice = nil }
+        }
+    }
+    private static func whyLost(_ failed: [(id: String, reason: SafetyError)]) -> Phrase {
+        failed.allSatisfy { $0.reason == .placeTaken }
+            ? "\(failed.count) tasi Savatda qoldi: örnida yangisi paydo bölgan"
+            : "\(failed.count) tasini qaytarib bölmadi, ular Savatda turibdi"
+    }
+
+    /// The result page is left, and with it the way back.
+    private func letGo(of model: SectionModel, keeping back: Set<String> = []) {
+        let removed = model.outcome.removed.filter { !back.contains($0.item.id) && $0.needsSettling }
+        model.outcome = Outcome()
+        befores[model.section] = nil
+        guard !removed.isEmpty else { return }
+        let remover = Remover(workspace, git: git, runningApps: { [] })
+        beginWork()
+        Task {
+            await Task.detached { for r in removed { remover.settle(r) } }.value
+            endWork()
+        }
+    }
+    /// The app is going with a result page still open.
+    func settleAll() {
+        let remover = Remover(workspace, git: git, runningApps: { [] })
+        for m in sections.values { for r in m.outcome.removed where r.needsSettling { remover.settle(r) } }
+    }
+
     static var uptime: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
     /// Erases from the Trash only what this app just put there.
     func eraseTrashed(_ section: Section) {
         let model = self[section], removed = model.outcome.trashed, all = model.outcome.removed
-        guard !model.isErasing, !removed.isEmpty else { return }
+        guard !model.isErasing, !model.isReturning, !removed.isEmpty else { return }
         let remover = Remover(workspace, git: git, runningApps: { Self.runningApps() })
         beginWork()
         let meter = EraseMeter(removed, at: Self.uptime)
@@ -801,7 +901,7 @@ final class AppModel {
 
     func finish(_ section: Section) {
         let model = self[section]
-        model.outcome = Outcome()
+        letGo(of: model)
         model.notice = nil
         model.sweep = 0
         if section == .search {

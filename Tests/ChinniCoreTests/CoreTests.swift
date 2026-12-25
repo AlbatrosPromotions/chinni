@@ -161,10 +161,10 @@ final class Sandbox {
         let item = try #require(try await s.scanWorktrees()["clean"])
         let removed = try await s.remover().moveToTrash(item)
         #expect(!s.exists(w) && s.exists(removed.trashed) && s.exists(repo.appending(path: "a.txt")))
-        #expect(try s.git.linkedWorktrees(of: repo).isEmpty)
-        #expect(try s.git.run(["branch", "--list", "clean"], in: repo).contains("clean"))
         try s.remover().erase(removed)
         #expect(!s.exists(removed.trashed))
+        #expect(try s.git.linkedWorktrees(of: repo).isEmpty)
+        #expect(try s.git.run(["branch", "--list", "clean"], in: repo).contains("clean"))
     }
 
     @Test func workAddedAfterScanStopsRemoval() async throws {

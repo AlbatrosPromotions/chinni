@@ -56,7 +56,7 @@ struct ResultsView: View {
 
     private var list: some View {
         VStack(spacing: 0) {
-            ResultsHeader(bytes: model.found, caption: caption, hasBell: model.section == .agents) { app.scan(model.section) }
+            ResultsHeader(bytes: model.found, caption: model.notice?.text ?? caption, hasBell: model.section == .agents) { app.scan(model.section) }
             if model.section == .copies {
                 CopiesList(model: model).modifier(Panel())
                 CleanBar(count: model.selection.count, bytes: model.selectedSize, direct: 0) { asking = true }
@@ -472,7 +472,7 @@ struct HomeResults: View {
     private var list: some View {
         let safe = app.safeParts, ready = safe.reduce(0) { $0 + app[$1].selectedSize }
         return VStack(spacing: 0) {
-            ResultsHeader(bytes: ready, caption: ready == 0 ? tr("öz-özidan tozalanadigan narsa qolmadi") : tr("şunça joyni hozir bexatar böşatiş mumkin")) { app.scan(.home) }
+            ResultsHeader(bytes: ready, caption: app[.home].notice?.text ?? (ready == 0 ? tr("öz-özidan tozalanadigan narsa qolmadi") : tr("şunça joyni hozir bexatar böşatiş mumkin"))) { app.scan(.home) }
             VStack(spacing: 0) {
                 // These add up to the number above.
                 rows(safe, isChosen: true)

@@ -36,7 +36,8 @@ final class SearchModel {
     @ObservationIgnored private var index = SearchIndex()
     @ObservationIgnored private var home = URL(filePath: "/")
     /// The last answer from Spotlight, so a finished scan does not ask it again.
-    @ObservationIgnored private var files: (sentence: String, items: [CleanItem])?
+    typealias Remembered = (sentence: String, items: [CleanItem])
+    @ObservationIgnored private var files: Remembered?
     @ObservationIgnored var workspace: Workspace?
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var preparing: Task<Void, Never>?
@@ -46,6 +47,13 @@ final class SearchModel {
 
     /// Cleaned files leave the remembered answer too, or they would come back to the list.
     func forget(_ gone: Set<String>) { files?.items.removeAll { gone.contains($0.id) } }
+    var remembered: Remembered? { files }
+    /// And come back to it with a clean-up that was taken back, unless something else was asked since.
+    func remember(_ old: Remembered, without gone: Set<String>) {
+        guard files?.sentence == old.sentence else { return }
+        files = old
+        forget(gone)
+    }
 
     func prepare(items: [CleanItem], apps: [InstalledApp], home: URL, showingIn model: SectionModel) {
         preparing?.cancel()

@@ -245,12 +245,15 @@ struct DoneView: View {
                 // Right under what was done: what was not.
                 if let notice = model.notice { Text(notice.text).font(.ui(.body)).multilineTextAlignment(.center).padding(.top, 6) }
                 HStack(spacing: 12) {
-                    if !o.erased, !o.trashed.isEmpty {
+                    if !o.trashed.isEmpty {
+                        Button(tr("Qaytariş")) { app.putBack(model.section) }.buttonStyle(QuietButtonStyle()).keyboardShortcut("z")
+                            .help(tr("Hammasi oldingi joyiga qaytadi"))
                         // What cannot be brought back never wears the colour of the usual next step.
                         Button(tr("Savatdan ham öçiriş…")) { asking = true }.buttonStyle(QuietButtonStyle())
                     }
                     Button(tr("Tayyor")) { app.finish(model.section) }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
                 }
+                .disabled(model.isReturning)
                 .padding(.top, 24)
                 if !o.removed.isEmpty, app.own.isFirst {
                     PlateNews().padding(.top, 20)

@@ -64,6 +64,11 @@ final class OwnPlate {
         isFirst = !life.isWiped
         change { $0.wipe(disk) }
     }
+    /// The cleaning was taken back.
+    func takeBack(_ before: PlateLife) {
+        isFirst = false
+        change { $0 = before }
+    }
 }
 
 #if DEBUG
