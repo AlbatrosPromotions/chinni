@@ -399,6 +399,7 @@ final class BarModel {
         store.askedAboutLogin = true
         store.startsAtLogin = on
         Task {
+            defer { BarControl.tellChanged() }
             guard await !BarControl.setLogin(on) else { return }
             startsAtLogin = !on
             store.startsAtLogin = !on
