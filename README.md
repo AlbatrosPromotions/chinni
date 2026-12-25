@@ -1,32 +1,77 @@
-# Chinni
+<a href="https://albatrospromotions.github.io/chinni/">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/muqova-tun-telefon-tinch.webp">
+    <source media="(prefers-reduced-motion: reduce) and (max-width: 767px)" srcset="docs/img/muqova-telefon-tinch.webp">
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme:dark)" srcset="docs/img/muqova-tun-tinch.webp">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/img/muqova-tinch.webp">
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/muqova-tun-telefon.webp">
+    <source media="(max-width: 767px)" srcset="docs/img/muqova-telefon.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/muqova-tun.webp">
+    <img src="docs/img/muqova.webp" width="100%" alt="Çinni. Çangni artamiz, çinni qoladi. Mac uçun bepul tozalaş ilovasi. Çang bosgan çinni lagan supurilib, toza böladi.">
+  </picture>
+</a>
 
-Mac uchun bepul tozalash ilovasi. Changni artadi, chinni qoladi.
+<p align="center">
+  <a href="https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Chinni.zip"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/tugma-yuklash-tun.webp"><img src="docs/img/tugma-yuklash.webp" height="52" alt="Yuklab oliş"></picture></a>&nbsp;
+  <a href="https://albatrospromotions.github.io/chinni/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/tugma-sayt-tun.webp"><img src="docs/img/tugma-sayt.webp" height="52" alt="Saytni oçiş"></picture></a>
+</p>
 
-[<img src="docs/img/sayt.png" height="52" alt="Saytni ochish">](https://albatrospromotions.github.io/chinni/)
+<p align="center">macOS 15 va undan yangi. Bepul, Apple tekşiruvidan ötgan.</p>
 
-**[Yuklab olish](https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Chinni.zip)** (macOS 15 va undan yangi, Apple Silicon va Intel). Zipʼni oching va `Chinni.app` ni Applications papkasiga olib oʻting. Yangi versiya chiqsa, ilova oʻzi xabar beradi.
+<a href="https://albatrospromotions.github.io/chinni/#nima">
+  <picture>
+    <source media="(max-width: 767px)" srcset="docs/img/worktree-telefon.webp">
+    <img src="docs/img/worktree.webp" width="100%" alt="Claude qoldirgan iş nusxalari. Iş tugaydi, worktree diskda qoladi. Çinni içida saqlanmagan yoki yuborilmagan iş bor-yöqligini tekşiradi, faqat bexatarini belgilaydi. Xohlasangiz, yana yiğilganda xabar beradi.">
+  </picture>
+</a>
 
-[![Bosh oyna](docs/img/bosh.jpg)](https://albatrospromotions.github.io/chinni/)
+<a href="https://albatrospromotions.github.io/chinni/#nima">
+  <picture>
+    <source media="(max-width: 767px)" srcset="docs/img/tozalash-telefon.webp">
+    <img src="docs/img/tozalash.webp" width="100%" alt="Keraksiz fayllar: ilovalar özi qayta yaratadigan keş va jurnallar, oçiq turgan ilovalarnikiga tegilmaydi. Katta fayllar: 100 MB dan kattalari, uzoq vaqt oçilmaganlari alohida körinadi.">
+  </picture>
+</a>
 
-- **Claude worktreeʼlari**: saqlanmagan yoki serverga yuborilmagan ishi borlari alohida koʻrsatiladi va oldindan belgilanmaydi.
-- **Dasturchi axlati**: Xcode, simulyatorlar, npm, Gradle, Docker va boshqa vositalar qoldigʻi. Ichida maʼlumot boʻlishi mumkin boʻlgani oldindan belgilanmaydi.
-- **Keraksiz fayllar**: ilovalar keshi va jurnallar.
-- **Katta fayllar**: 100 MB dan kattalari, uzoq ochilmaganlari alohida.
-- **Ilovalar**: qoldiqlari bilan birga oʻchirish.
-- **Disk xaritasi**: papkalar laganga boʻlak boʻlib chiziladi, bosib ichiga kirasiz.
-- **Ogohlantirish**: worktreeʼlar yigʻilib, disk toʻla boshlasa xabar beradi. Oʻzingiz yoqasiz, oʻzi hech narsa oʻchirmaydi.
-- **Aqlli qidiruv**: "1 GB dan katta eski videolar" yoki "bir oydan beri ochilmagan worktreeʼlar" deb yozish kifoya. Fayl nomlari Macʼdan tashqariga chiqmaydi.
+<a href="https://albatrospromotions.github.io/chinni/#nima">
+  <picture>
+    <source media="(max-width: 767px)" srcset="docs/img/ilovalar-telefon.webp">
+    <img src="docs/img/ilovalar.webp" width="100%" alt="Ilovani izi bilan öçiriş: keşi, sozlamalari va boşqa qoldiqlarini ham topib, ilova bilan birga oladi. Oddiy gap bilan qidiriş: “1 GB dan katta eski videolar” deb yozasiz, Çinni özi tuşunadi.">
+  </picture>
+</a>
 
-Hammasi avval Savatga koʻchadi. Butunlay oʻchirish uchun alohida tasdiq soʻraladi.
+### Heç narsa özi öçmaydi
 
-![Supurish](docs/img/supurish.jpg)
+- **Şubhalisi belgilanmaydi.** Içida saqlanmagan iş yoki noyob fayl bölsa, yonida sababi yoziladi. Tanlov sizga qoladi.
+- **Hammasi avval Savatga köçadi.** Kerak bölib qolsa, Savatdan joyiga qaytarasiz.
+- **Butunlay öçiriş alohida söraladi.** Şunda ham faqat Çinni köçirgan narsalar öçadi.
+- **Fayl nomlari Macʼdan taşqariga çiqmaydi.** Qidiruvga yozganingiz ham.
 
-## Yigʻish
+<a href="https://albatrospromotions.github.io/chinni/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/oyna-tun.webp">
+    <img src="docs/img/oyna.webp" width="100%" alt="Çinni oynasi: tozalaş tugagan, lagan yaltirab turibdi. Joyni hozir böşatiş yoki narsalarni Savatda qoldiriş mumkin.">
+  </picture>
+</a>
 
-macOS 15+ kerak. Xcode 27.3 da yigʻilgan va sinalgan.
+### Örnatiş
+
+1. [Chinni.zip](https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Chinni.zip) ni yuklab olib, oçing.
+2. `Chinni.app` ni Applications papkasiga olib öting.
+3. Oçib, “Tekşiriş” tugmasini bosing.
+
+Yangi versiya çiqsa, ilova özi aytadi. Intel protsessorli Macʼda hali sinab körilmagan.
+
+<details>
+<summary>Kodidan yiğiş</summary>
+
+macOS 15 yoki undan yangisi kerak. Xcode 27.3 da yiğilgan va sinalgan.
 
 ```bash
 scripts/build-app.sh
 ```
 
-Tayyor ilova `dist/Chinni.app` da paydo boʻladi. Testlar: `swift test`.
+Tayyor ilova `dist/Chinni.app` da paydo böladi. Testlar: `swift test`.
+
+Şu sahifadagi rasmlar `docs/readme/make.mjs` bilan yiğiladi.
+
+</details>
