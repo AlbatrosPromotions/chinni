@@ -127,7 +127,7 @@ These sections appear only on Macs that need them.
 2. Move `Chinni.app` to the Applications folder.
 3. Open it and press “First check”.
 
-The app tells you when a new version is out. Only for Macs with an M1 chip or newer.
+The app tells you when a new version is out. Not yet tried on a Mac with an Intel processor.
 
 <details>
 <summary>Build from source</summary>
