@@ -730,9 +730,17 @@ Oçib, “Birinçi tekşiruv” tugmasini bosing.
 Откройте и нажмите «Первая проверка».
 Open it and press “First check”.
 
-Apple tekşiruvidan ötgan. Özbekça, rusça va inglizça işlaydi. Yangi versiya çiqsa, ilova özi aytadi. Intel protsessorli Macʼda işlamaydi.
-Прошло проверку Apple. Работает на узбекском, русском и английском. О новой версии сообщит само приложение. На Mac с процессором Intel не работает.
-Notarized by Apple. Speaks Uzbek, Russian and English. The app tells you when a new version is out. It does not run on Macs with an Intel processor.
+Apple tekşiruvidan ötgan. Özbekça, rusça va inglizça işlaydi. Yangi versiya çiqsa, ilova özi aytadi. Intel protsessorli Mac uçun
+Прошло проверку Apple. Работает на узбекском, русском и английском. О новой версии сообщит само приложение. Для Mac с процессором Intel есть
+Notarized by Apple. Speaks Uzbek, Russian and English. The app tells you when a new version is out. For Macs with an Intel processor there is
+
+0.8.2 versiyasi
+версия 0.8.2
+version 0.8.2
+
+bor, u endi yangilanmaydi.
+без новых обновлений.
+without further updates.
 
 Kodi GitHubʼda oçiq
 Код открыт на GitHub
