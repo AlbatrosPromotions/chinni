@@ -130,7 +130,7 @@ public struct DeveloperScanner: Sendable {
             meter.note(path: url.path)
             let measure = try TreeWalker.measure(url)
             guard measure.size >= 1_000_000 else { return nil }
-            let warning: Phrase? = !running.isDisjoint(with: place.owners) ? "Dastur hozir oçiq, avval yoping" : open.touch(url) ? "Hozir işlatilmoqda, işi tugagaç tozalang" : nil
+            let warning: Phrase? = !running.isDisjoint(with: place.owners) ? "Ilova hozir oçiq, avval yoping" : open.touch(url) ? "Hozir işlatilmoqda, işi tugagaç tozalang" : nil
             let verdict = warning == nil ? place.verdict : .review
             meter.note(path: url.path, bytes: measure.size, items: 1)
             return CleanItem(url: url, kind: .developer, name: Self.name(url, place), group: place.group,
