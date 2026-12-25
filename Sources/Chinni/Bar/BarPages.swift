@@ -28,6 +28,9 @@ struct BarPage: View {
                     .animation(.snappy(duration: 0.28), value: model.word)
                 }
                 .scrollBounceBehavior(.basedOnSize)
+                // The bar of a mouse would push everything to the left. What goes on below fades out instead.
+                .scrollIndicators(.never)
+                .overlay(alignment: .bottom) { LinearGradient(colors: [room.opacity(0), room], startPoint: .top, endPoint: .bottom).frame(height: 24).allowsHitTesting(false) }
                 .onPreferenceChange(Reach.self) { ids in MainActor.assumeIsolated { model.rows = ids } }
                 .onChange(of: model.cursor) { _, id in
                     if let id, model.rows.contains(id) { withAnimation(.easeOut(duration: 0.2)) { reader.scrollTo(id) } }
@@ -39,7 +42,7 @@ struct BarPage: View {
     }
 
     /// The plate steps back while there is something to read.
-    private var room: some View {
+    private var room: Color {
         scheme == .dark ? Color(red: 0.080, green: 0.086, blue: 0.100) : Color(red: 0.958, green: 0.961, blue: 0.967)
     }
 
@@ -116,9 +119,11 @@ private struct ProgramList: View {
     let value: (Program) -> String
     @Environment(BarModel.self) private var model
     var body: some View {
+        // Tools and apps have different words, and services none.
+        let words = Set(programs.flatMap { deeds($0).map(\.label) }).sorted()
         VStack(spacing: 2) {
             ForEach(programs) { p in
-                RunRow(id: "program-\(p.id.pid)", name: BarText.name(p), detail: p.project, value: value(p), deeds: deeds(p)) { ProgramIcon(program: p) }
+                RunRow(id: "program-\(p.id.pid)", name: BarText.name(p), detail: p.project, value: value(p), deeds: deeds(p), others: words) { ProgramIcon(program: p) }
             }
         }
         .animation(.snappy(duration: 0.35), value: programs.map(\.id))
@@ -126,7 +131,7 @@ private struct ProgramList: View {
     /// Tools may hold unfinished work, so they are stopped by project; system services are not ours to end.
     private func deeds(_ p: Program) -> [Deed] {
         if p.isSystem { return [] }
-        if p.tool != nil { return model.vitals?.benches.isEmpty == false ? [Deed(tr("Loyihalarda köriş")) { model.go(.work) }] : [] }
+        if p.tool != nil { return model.vitals?.benches.isEmpty == false ? [Deed(tr("Köriş")) { model.go(.work) }] : [] }
         return p.bundle.isEmpty ? [] : [Deed(tr("Yopiş")) { model.ask(quit: p) }]
     }
 }
@@ -151,13 +156,22 @@ private struct DiskPage: View {
     @Environment(BarModel.self) private var model
     var body: some View {
         if let d = model.disk {
-            let p = Format.parts(d.free), days = Array(model.history.days.suffix(30)), today = DiskHistory.day()
+            let p = Format.parts(d.free)
             Lead(number: p.number, unit: p.unit, note: tr("böş, jami \(Format.size(d.total))"))
             Meter(share: model.used, isWarning: d.isTight, height: 6)
             HStack(spacing: 8) {
                 SmallButton(title: tr("Joy böşatiş"), isStrong: true) { BarControl.openMain("check") }
                 SmallButton(title: tr("Disk xaritasi")) { BarControl.openMain("map") }
             }
+            Caption(tr("Disk qançalik işlayapti"))
+            LookBack(measure: .disk)
+        }
+        if let past = model.past { Then(moment: past, measure: .disk) } else { present }
+    }
+
+    @ViewBuilder private var present: some View {
+        if let d = model.disk {
+            let days = Array(model.history.days.suffix(30)), today = DiskHistory.day()
             Caption(tr("Qaçon töladi"))
             Plain(BarText.story(model.forecast))
             if days.count > 2, let first = days.first, let low = days.map(\.free).min(), let high = days.map(\.free).max() {
@@ -170,16 +184,16 @@ private struct DiskPage: View {
             Caption(tr("Oxirgi haftada kim qöşdi"))
             VStack(spacing: 2) {
                 ForEach(model.growers.prefix(3)) { g in
-                    RunRow(id: "grower-\(g.owner.word)", name: HistoryText.name(g.owner), value: HistoryText.added(g.net), deeds: [Deed(tr("Disk tarixi")) { BarControl.openMain("history") }]) { Tag(symbol: symbol(g.owner)) }
+                    RunRow(id: "grower-\(g.owner.word)", name: HistoryText.name(g.owner), value: HistoryText.added(g.net), open: { BarControl.openMain("history") }, leads: true) { Tag(symbol: symbol(g.owner)) }
                 }
             }
         }
         Caption(tr("Nima joy olyapti"))
         VStack(spacing: 2) {
             if model.store.pile > 0 {
-                RunRow(id: "pile", name: tr("Keraksiz loyiha nusxalari"), value: Format.size(model.store.pile), deeds: [Deed(tr("Tozalaş")) { BarControl.openMain("check") }]) { Tag(symbol: "arrow.triangle.branch") }
+                RunRow(id: "pile", name: tr("Keraksiz loyiha nusxalari"), value: Format.size(model.store.pile), open: { BarControl.openMain("check") }, leads: true) { Tag(symbol: "arrow.triangle.branch") }
             }
-            RunRow(id: "trash", name: tr("Savat"), value: model.trash.map(Format.size) ?? tr("Körişga ruxsat yöq"), deeds: [Deed(tr("Savatni oçiş")) { BarControl.openTrash() }]) { Tag(symbol: "trash") }
+            RunRow(id: "trash", name: tr("Savat"), value: model.trash.map(Format.size) ?? tr("Körişga ruxsat yöq"), open: { BarControl.openTrash() }, leads: true) { Tag(symbol: "trash") }
         }
         if let h = model.slow?.drive {
             Caption(tr("SSD holati"))
@@ -217,20 +231,26 @@ private struct Tag: View {
 }
 
 private struct MemoryPage: View {
+    @Environment(BarModel.self) private var model
     let v: Vitals
     var body: some View {
-        let m = v.memory, p = Format.memoryParts(m.used)
-        Lead(number: p.number, unit: p.unit, note: tr("band, jami \(Format.memory(m.total)). \(BarText.pressure(m.pressure))."))
-        Relief(step: Diagnosis.relief(v.signs))
-        Shares(parts: [
-            .init(id: tr("Ilovalar"), bytes: m.apps),
-            .init(id: tr("macOS özi"), bytes: m.wired),
-            .init(id: tr("Siqib saqlangani"), bytes: m.compressed),
-            .init(id: tr("Kerak bölsa böşaydigani"), bytes: m.cached),
-        ], total: m.total)
-        Facts { Fact(name: tr("Siğmay, diskka ötgani"), value: Format.memory(m.swap), isWarning: m.swap > m.total / 2) }
-        Caption(tr("Eng köp olganlar"))
-        ProgramList(programs: Array(v.programs.prefix(8))) { Format.memory($0.memory) }
+        let m = v.memory, p = Format.memoryParts(model.pin?.memory ?? m.used)
+        Lead(number: p.number, unit: p.unit, note: model.pin.map(BarText.held) ?? tr("band, jami \(Format.memory(m.total)). \(BarText.pressure(m.pressure))."))
+        LookBack(measure: .memory)
+        if let past = model.past {
+            Then(moment: past, measure: .memory)
+        } else {
+            Relief(step: Diagnosis.relief(v.signs))
+            Shares(parts: [
+                .init(id: tr("Ilovalar"), bytes: m.apps),
+                .init(id: tr("macOS özi"), bytes: m.wired),
+                .init(id: tr("Siqib saqlangani"), bytes: m.compressed),
+                .init(id: tr("Kerak bölsa böşaydigani"), bytes: m.cached),
+            ], total: m.total)
+            Facts { Fact(name: tr("Siğmay, diskka ötgani"), value: Format.memory(m.swap), isWarning: m.swap > m.total / 2) }
+            Caption(tr("Eng köp olganlar"))
+            ProgramList(programs: Array(v.programs.prefix(8))) { Format.memory($0.memory) }
+        }
     }
 }
 
@@ -238,19 +258,21 @@ private struct ProcessorPage: View {
     @Environment(BarModel.self) private var model
     let v: Vitals
     var body: some View {
-        Lead(number: "\(Int((v.load.total * 100).rounded()))", unit: "%", note: heat)
-        if model.moments.count > 1 {
-            Told(values: model.moments.map(\.load), from: BarText.when(model.moments[0]), to: tr("hozir")) { BarText.moment(model.moments[$0]) }
+        Lead(number: "\(Int(((model.pin?.load ?? v.load.total) * 100).rounded()))", unit: "%", note: model.pin.map(BarText.held) ?? heat)
+        LookBack(measure: .processor)
+        if let past = model.past {
+            Then(moment: past, measure: .processor)
+        } else {
+            CoreBars(cores: v.load.cores)
+            Facts {
+                if let t = v.sensors.chip { Fact(name: tr("Çip harorati"), value: BarText.degrees(t), isWarning: v.thermal.rawValue >= ProcessInfo.ThermalState.serious.rawValue) }
+                if !v.sensors.fans.isEmpty { Fact(name: tr("Ventilyator"), value: fans) }
+                if let w = v.sensors.watts { Fact(name: tr("Mac yeyayotgan quvvat"), value: BarText.watts(w)) }
+                if let b = v.booted { Fact(name: tr("Öçmay işlagani"), value: BarText.span(-b.timeIntervalSinceNow)) }
+            }
+            Caption(tr("Eng köp işlatayotganlar"))
+            ProgramList(programs: Array(v.programs.filter { $0.cpu >= 0.005 }.sorted { $0.cpu > $1.cpu }.prefix(8))) { BarText.percent($0.cpu / Double(max(1, v.load.cores.count))) }
         }
-        CoreBars(cores: v.load.cores)
-        Facts {
-            if let t = v.sensors.chip { Fact(name: tr("Çip harorati"), value: BarText.degrees(t), isWarning: v.thermal.rawValue >= ProcessInfo.ThermalState.serious.rawValue) }
-            if !v.sensors.fans.isEmpty { Fact(name: tr("Ventilyator"), value: fans) }
-            if let w = v.sensors.watts { Fact(name: tr("Mac yeyayotgan quvvat"), value: BarText.watts(w)) }
-            if let b = v.booted { Fact(name: tr("Öçmay işlagani"), value: BarText.span(-b.timeIntervalSinceNow)) }
-        }
-        Caption(tr("Eng köp işlatayotganlar"))
-        ProgramList(programs: Array(v.programs.filter { $0.cpu >= 0.005 }.sorted { $0.cpu > $1.cpu }.prefix(8))) { BarText.percent($0.cpu / Double(max(1, v.load.cores.count))) }
     }
     private var heat: String {
         switch v.thermal {
@@ -295,22 +317,28 @@ private struct BatteryPage: View {
         if let b = v.battery {
             Lead(number: "\(b.charge)", unit: "%", note: BarText.battery(b))
             Meter(share: Double(b.charge) / 100, isWarning: b.charge <= 15 && !b.isPluggedIn, height: 6)
-            SmallButton(title: tr("Quvvatni tejaş sozlamasi")) { BarControl.openSettings(.battery) }
-            Facts {
-                if let h = model.slow?.health {
-                    if let c = h.capacity { Fact(name: tr("Siğimi, yangisiga nisbatan"), value: "\(c)%", isWarning: h.needsService) }
-                    if h.needsService { Fact(name: tr("macOS maslahati"), value: tr("Almaştiriş kerak"), isWarning: true) }
-                }
-                if let c = b.cycles { Fact(name: tr("Zaryad sikllari"), value: "\(c)") }
-                if let t = v.sensors.battery { Fact(name: tr("Harorati"), value: BarText.degrees(t), isWarning: t >= 45) }
-                if let w = b.watts { Fact(name: w > 0 ? tr("Kirayotgan quvvat") : tr("Sarflanayotgan quvvat"), value: BarText.watts(w)) }
-                if let a = b.adapterWatts { Fact(name: tr("Zaryadlagiç"), value: BarText.watts(Double(a))) }
+            Caption(tr("Mac yeyayotgan quvvat"))
+            LookBack(measure: .power)
+            if let past = model.past { Then(moment: past, measure: .power) } else { present(b) }
+        }
+    }
+
+    @ViewBuilder private func present(_ b: BatteryState) -> some View {
+        SmallButton(title: tr("Quvvatni tejaş sozlamasi")) { BarControl.openSettings(.battery) }
+        Facts {
+            if let h = model.slow?.health {
+                if let c = h.capacity { Fact(name: tr("Siğimi, yangisiga nisbatan"), value: "\(c)%", isWarning: h.needsService) }
+                if h.needsService { Fact(name: tr("macOS maslahati"), value: tr("Almaştiriş kerak"), isWarning: true) }
             }
-            let hungry = v.programs.filter { $0.power > 0.05 }.sorted { $0.power > $1.power }.prefix(6)
-            if !hungry.isEmpty {
-                Caption(tr("Quvvatni köp yeyayotganlar"))
-                ProgramList(programs: Array(hungry)) { BarText.watts($0.power) }
-            }
+            if let c = b.cycles { Fact(name: tr("Zaryad sikllari"), value: "\(c)") }
+            if let t = v.sensors.battery { Fact(name: tr("Harorati"), value: BarText.degrees(t), isWarning: t >= 45) }
+            if let w = b.watts { Fact(name: w > 0 ? tr("Kirayotgan quvvat") : tr("Sarflanayotgan quvvat"), value: BarText.watts(w)) }
+            if let a = b.adapterWatts { Fact(name: tr("Zaryadlagiç"), value: BarText.watts(Double(a))) }
+        }
+        let hungry = v.programs.filter { $0.power > 0.05 }.sorted { $0.power > $1.power }.prefix(6)
+        if !hungry.isEmpty {
+            Caption(tr("Quvvatni köp yeyayotganlar"))
+            ProgramList(programs: Array(hungry)) { BarText.watts($0.power) }
         }
     }
 }
@@ -319,13 +347,13 @@ private struct NetworkPage: View {
     @Environment(BarModel.self) private var model
     let v: Vitals
     var body: some View {
-        let n = v.network, p = BarText.speedParts(n.down), downs = model.downs
-        Lead(number: p.number, unit: p.unit, note: tr("yuklab olinyapti, \(BarText.speed(n.up)) yuborilyapti"))
-        if downs.count > 1 {
-            Told(values: downs, ceiling: nil, room: 90, height: 54, from: BarText.secondsAgo((downs.count - 1) * 2), to: tr("hozir")) {
-                "\(BarText.secondsAgo((downs.count - 1 - $0) * 2)): \(BarText.speed(downs[$0]))"
-            }
-        }
+        let n = v.network, p = BarText.speedParts(model.pin?.network ?? n.down)
+        Lead(number: p.number, unit: p.unit, note: model.pin.map(BarText.held) ?? tr("yuklab olinyapti, \(BarText.speed(n.up)) yuborilyapti"))
+        LookBack(measure: .network)
+        if let past = model.past { Then(moment: past, measure: .network) } else { present(n) }
+    }
+
+    @ViewBuilder private func present(_ n: NetworkState) -> some View {
         SpeedCard()
         if n.link == .wifi {
             Text(BarText.protection(n)).lineSpacing(2)

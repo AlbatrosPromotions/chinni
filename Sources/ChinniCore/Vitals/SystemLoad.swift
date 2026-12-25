@@ -54,6 +54,9 @@ enum Kernel {
         return m
     }
 
+    /// macOS has run out of memory and says so.
+    static var isShort: Bool { number("kern.memorystatus_vm_pressure_level", Int32.self) == 4 }
+
     /// Room the files of moved-out memory take on the disk, used or not.
     static func swapFiles() -> Int64 {
         var swap = xsw_usage(), size = MemoryLayout<xsw_usage>.size

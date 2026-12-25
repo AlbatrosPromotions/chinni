@@ -1,13 +1,35 @@
 #if DEBUG
 import AppKit
 import ChinniCore
+import Darwin
 import SwiftUI
+
+/// Where the recording's own pointer is. Behind other windows SwiftUI takes no notice of a pointer, so what can be pointed at asks here as well.
+@MainActor @Observable final class BarHand {
+    static let shared = BarHand()
+    fileprivate(set) var at: CGPoint?
+}
+struct PointedByHand: ViewModifier {
+    let move: (CGPoint?) -> Void
+    func body(content: Content) -> some View {
+        content.background {
+            if BarDebug.isPosing {
+                GeometryReader { geo in
+                    Color.clear.onChange(of: BarHand.shared.at) { _, p in
+                        let f = geo.frame(in: .global)
+                        move(p.flatMap { f.contains($0) ? CGPoint(x: $0.x - f.minX, y: $0.y - f.minY) : nil })
+                    }
+                }
+            }
+        }
+    }
+}
 
 enum BarDebug {
     // MARK: Pictures
 
     /// `--bar CHINNI_BAR=home|disk|…` shows only the panel, behind other windows and without a menu bar item.
-    /// `CHINNI_BAR_DEMO=calm|busy|full` fills it with a made-up Mac instead of this one.
+    /// `CHINNI_BAR_DEMO=calm|login|busy|full|filling|frozen` fills it with a made-up Mac instead of this one.
     static var isPosing: Bool { ProcessInfo.processInfo.environment["CHINNI_BAR"] != nil }
 
     @MainActor private static var stage: NSWindow?
@@ -19,6 +41,7 @@ enum BarDebug {
         panel.setFrameOrigin(NSPoint(x: 200, y: 200))
         // The real pointer may be resting there and would light up a row in the picture.
         panel.ignoresMouseEvents = env["CHINNI_BAR_PLAY"] == nil
+        panel.pretended = NSPoint(x: -100, y: -100)
         panel.orderBack(nil)
         stage = panel
         if let demo = env["CHINNI_BAR_DEMO"] { model.pretend(demo); BarArt.shared.refresh() } else { model.open(); model.rest() }
@@ -51,6 +74,7 @@ enum BarDebug {
                 case "wait": try? await Task.sleep(for: .seconds(Double(w[1]) ?? 1))
                 case "login": app.model.setLogin(w[1] == "on")
                 case "remove": BarControl.remove()
+                case "tape": try? app.model.seconds(3600).map { "\($0.at.timeIntervalSince1970) \($0.span) \(Int($0.load * 100)) \($0.isFrozen)" }.joined(separator: "\n").write(toFile: String(w[1]), atomically: true, encoding: .utf8)
                 case "esc":
                     guard let p = app.panel, let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: p.windowNumber, context: nil, characters: "\u{1B}", charactersIgnoringModifiers: "\u{1B}", isARepeat: false, keyCode: 53) else { break }
                     NSApp.sendEvent(e)
@@ -81,6 +105,7 @@ enum BarDebug {
             // The hosting view counts from the top.
             arrow.setFrameOrigin(NSPoint(x: at.x - spot.x, y: at.y - spot.y))
             panel.pretended = NSPoint(x: at.x, y: BarFrame.size.height - at.y)
+            BarHand.shared.at = at
         }
         private func send(_ type: NSEvent.EventType) {
             let place = NSPoint(x: at.x, y: BarFrame.size.height - at.y)
@@ -150,6 +175,39 @@ enum BarDebug {
 
     // MARK: Figures
 
+    /// `--record <seconds>` lets the recorder run and prints what it wrote down, then what that cost.
+    static func record(_ seconds: Int) async {
+        func usage() -> rusage_info_v6 {
+            var r = rusage_info_v6()
+            _ = withUnsafeMutablePointer(to: &r) { $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(getpid(), RUSAGE_INFO_V6, $0) } }
+            return r
+        }
+        func say(_ s: String) { FileHandle.standardOutput.write(Data((s + "\n").utf8)) }
+        let r = Recorder()
+        r.start()
+        // Getting to know everybody costs a little once and is not part of the daily bill.
+        try? await Task.sleep(for: .seconds(4))
+        let a = usage(), from = Date.now
+        var shown = 0
+        let isQuiet = ProcessInfo.processInfo.environment["CHINNI_QUIET"] != nil
+        for i in 1...max(1, seconds / 10) {
+            try? await Task.sleep(for: .seconds(10))
+            if isQuiet { continue }
+            for s in r.series(last: 10) {
+                guard let m = r.moment(at: s.at.addingTimeInterval(-0.2)) else { continue }
+                func top(_ w: (Program) -> Double, _ f: (Program) -> String) -> String { m.busiest(by: w).prefix(3).map { "\($0.name)\($0.inside.isEmpty ? "" : "(" + $0.inside.joined(separator: ",") + ")") \(f($0))" }.joined(separator: ", ") }
+                say("\(s.at.formatted(.dateTime.hour().minute().second())) \(s.isFrozen ? "FROZEN \(s.span) " : "")load \(Int(s.load * 100)) mem \(Format.size(s.memory)) swap \(Int(s.swapped / 1e6)) disk \(Int(s.disk / 1e6)) net \(Int(s.network / 1e3))K \(s.watts.map { Int($0) } ?? -1) W \(m.strain) | \(top({ $0.cpu }) { String(format: "%.2f", $0.cpu) }) | \(top({ $0.disk }) { "\(Int($0.disk / 1e6))" }) | \(top({ $0.network }) { "\(Int($0.network / 1e3))K" }) | \(top({ Double($0.memory) }) { Format.size($0.memory) + ($0.grown > 0 ? "+\($0.grown / 1_000_000)" : "") })")
+                shown += 1
+            }
+            _ = i
+        }
+        let b = usage(), all = r.series(last: -from.timeIntervalSinceNow)
+        var t = mach_timebase_info(); mach_timebase_info(&t)
+        let k = Double(t.numer) / Double(t.denom) / 1e6, spent = Double(b.ri_user_time + b.ri_system_time - a.ri_user_time - a.ri_system_time) * k
+        say("cost: \(all.count) seconds, processor \(spent / Double(all.count)) ms a second, \(Double(b.ri_energy_nj - a.ri_energy_nj) / 1e6 / Double(all.count)) mJ a second, wakes \(Double(b.ri_interrupt_wkups - a.ri_interrupt_wkups) / Double(all.count)), memory \(b.ri_phys_footprint / 1000) KB (before \(a.ri_phys_footprint / 1000))")
+        for f in r.freezes(last: 3600) { say("freeze \(f.began) \(f.length) \(f.moment.strain) \(f.moment.culprit?.name ?? "-")") }
+    }
+
     /// `--vitals` prints what the menu bar would know, and what knowing it costs.
     static func print() async {
         func say(_ s: String) { Swift.print(s) }
@@ -184,7 +242,7 @@ enum BarDebug {
 extension BarModel {
     /// A Mac that does not exist, for pictures that may be shown to others.
     func pretend(_ mood: String) {
-        asksAboutLogin = false
+        asksAboutLogin = mood == "login"
         let busy = mood == "busy", gb: Int64 = 1_000_000_000, v = BarDebug.vitals(mood)
         var slow = Slow()
         slow.health = BatteryHealth(capacity: 91, needsService: false)
@@ -198,17 +256,48 @@ extension BarModel {
             return DiskHistory.Day(day: today - 23 + i, free: free + before + wobble)
         }
         let growers = [(DiskOwner.program("Xcode"), 14.2), (.worktrees, 6.1), (.place("~/Movies"), 4.4), (.program("Docker"), 2.3)].map { DiskSum(owner: $0, added: Int64($1 * 1e9), removed: 0, peak: today - 3, place: nil) }
-        let base = busy ? 0.62 : 0.10
-        let wave = (0..<180).map { (i: Int) -> Moment in
-            let x = Double(i), slowly = 0.14 * sin(x / 9), quickly = 0.08 * sin(x / 2.3), late = busy && i > 120 ? 0.2 : 0
-            let who = v.programs[i > 120 ? 0 : i > 70 ? 3 : 1]
-            return Moment(at: Date(timeIntervalSinceNow: Double(i - 179) * 20), load: min(1, max(0.02, base + slowly + quickly + late)), busiest: who)
+        let seconds = BarDebug.hour(busy: busy, frozen: mood == "frozen")
+        pose(v, slow: slow, history: DiskHistory(days), trash: 12 * gb, seconds: seconds, moment: { BarDebug.moment($0, of: v) }, growers: growers)
+    }
+}
+
+extension BarDebug {
+    /// An hour that never was. `frozen` has the Mac stand still twenty seconds ago.
+    static func hour(busy: Bool, frozen: Bool) -> [Second] {
+        (0..<3600).compactMap { i -> Second? in
+            let ago = Double(3599 - i), x = Double(i)
+            var s = Second()
+            s.at = Date(timeIntervalSinceNow: -ago)
+            let rough = 0.030 * sin(x * 1.7) + 0.022 * sin(x * 0.61) + 0.015 * sin(x * 2.9), slow = 0.05 * sin(x / 47) + 0.04 * sin(x / 171)
+            func hill(_ at: Double, _ wide: Double, _ high: Double) -> Double { high * exp(-pow((ago - at) / wide, 2)) }
+            s.load = 0.13 + slow + rough + hill(168, 9, 0.44) + hill(905, 40, 0.5) + hill(2350, 70, 0.35) + (busy ? 0.55 : 0)
+            var memory = (busy ? 14.6e9 : 8.4e9) + 2.4e8 * sin(x / 80) + 1.6e9 * max(0, min(1, (900 - ago) / 300))
+            s.read = max(0, 4e6 + 3e6 * sin(x / 3.1)) + hill(168, 7, 2.4e8); s.written = max(0, 2e6 * sin(x / 5.3)) + hill(420, 12, 1.2e8)
+            s.down = max(0, 1.6e6 + 1.3e6 * sin(x / 6) + 8e5 * sin(x / 1.9)) + hill(95, 12, 2.1e7); s.up = 1.4e5
+            if frozen {
+                // The look that should have come in between never did.
+                if ago > 20, ago < 23 { return nil }
+                if ago >= 20, ago < 34 { s.load = 0.97 - 0.02 * abs(sin(x)); memory += 2.6e9; s.read += 3.1e8 }
+                if ago < 20 { memory += 2.4e9 * exp(-(20 - ago) / 9); s.load += 0.5 * exp(-(20 - ago) / 3) }
+                if ago == 20 { s.isFrozen = true; s.span = 3; s.swapped = 0 }
+            }
+            s.tools = max(0.02, 0.05 + rough / 3 + hill(168, 11, 0.3) + hill(52, 8, 0.16) + (busy ? 0.4 : 0) + (frozen && ago >= 20 && ago < 34 ? 0.62 : 0))
+            s.load = min(1, max(0.02, s.load, s.tools)); s.memory = Int64(memory); s.watts = 5 + 34 * s.load
+            return s
         }
-        let flow = (0..<90).map { (i: Int) -> Double in
-            let x = Double(i), slowly = 1.7e6 * sin(x / 6), quickly = 9e5 * sin(x / 1.9)
-            return max(0, 2e6 + slowly + quickly)
+    }
+    static func moment(_ s: Second, of v: Vitals) -> Moment {
+        func program(_ pid: pid_t, _ name: String, _ bundle: String, _ cpu: Double, _ memory: Double, disk: Double = 0, net: Double = 0, inside: [String] = [], grown: Double = 0, tool: Tool? = nil, isSystem: Bool = false) -> Program {
+            var p = Program(id: .init(pid: pid, start: 1), name: name, bundle: bundle, cpu: cpu * s.load * 10, memory: Int64(memory * 1e9), isSystem: isSystem, tool: tool)
+            p.disk = s.disk * disk; p.network = s.network * net; p.inside = inside; p.grown = Int64(grown * 1e9)
+            return p
         }
-        pose(v, slow: slow, history: DiskHistory(days), trash: 12 * gb, moments: wave, downs: flow, growers: growers)
+        let hard = s.load > 0.5
+        let all = [program(14, "Xcode", "/Applications/Xcode.app", hard ? 0.71 : 0.12, hard ? 4.0 : 1.4, disk: 0.78, inside: hard ? ["swift"] : [], grown: hard ? 2.6 : 0),
+                   program(12, "Safari", "/Applications/Safari.app", hard ? 0.09 : 0.34, 2.6, disk: 0.05, net: 0.86), program(16, "WindowServer", "", hard ? 0.06 : 0.18, 0.4, isSystem: true),
+                   program(11, "claude", "", 0.05, 1.9, disk: 0.04, net: 0.10, tool: .claude), program(1, "kernel_task", "", 0.05, 0.6, disk: 0.09, isSystem: true),
+                   program(15, "Music", "/System/Applications/Music.app", 0.02, 0.4, net: 0.04), program(99, "Preview", "/System/Applications/Preview.app", 0.01, 0.3)]
+        return Moment(second: s, strain: s.load > 0.85 ? .processor : .none, programs: all)
     }
 }
 

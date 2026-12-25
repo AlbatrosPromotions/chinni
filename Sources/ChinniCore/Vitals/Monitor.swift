@@ -38,8 +38,6 @@ public struct Glance: Sendable {
     public var chip: Double?
     public var memory = MemoryState()
     public var disk: DiskSpace?
-    /// Whoever used the processor most since the last glance, among this person's programs.
-    public var busiest: Program?
     public init() {}
 }
 
@@ -50,7 +48,6 @@ public final class Monitor: @unchecked Sendable {
     private lazy var sensors = Sensors()
     private var meter = ProcessorMeter(), idle = ProcessorMeter()
     private var last: (at: TimeInterval, all: [Running.ID: Running])?
-    private var glanced: (at: TimeInterval, cpu: [Running.ID: Double])?
     private var othersAt: (now: TimeInterval, before: TimeInterval)?
     private var othersBefore: [Running.ID: Double] = [:], othersRate: [Running.ID: Double] = [:]
     /// Smoothed over about ten seconds.
@@ -70,14 +67,6 @@ public final class Monitor: @unchecked Sendable {
             g.chip = withChip ? sensors.read().chip : nil
             g.memory = Kernel.memory()
             g.disk = DiskSpace.current(at: home)
-            // A few milliseconds, so that a peak in the chart can later say who caused it.
-            let now = ProcessInfo.processInfo.systemUptime, mine = table.read(withOthers: false).filter(\.isMine)
-            if let before = glanced, now - before.at > 1 {
-                var rate: [Running.ID: Double] = [:]
-                for p in mine { if let old = before.cpu[p.id] { rate[p.id] = max(0, p.cpuTime - old) / (now - before.at) } }
-                g.busiest = Program.gather(mine, rate: rate, power: [:], roles: workshop.roles(mine)).max { $0.cpu < $1.cpu }.flatMap { $0.cpu > 0.1 ? $0 : nil }
-            }
-            glanced = (now, Dictionary(mine.map { ($0.id, $0.cpuTime) }, uniquingKeysWith: { $1 }))
             return g
         }
     }

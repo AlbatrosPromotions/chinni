@@ -73,27 +73,38 @@ final class NetworkMeter {
 
     private struct Count { var received: UInt64 = 0, sent: UInt64 = 0, up = false }
 
+    /// Real links, not tunnels inside them.
+    static func links() -> Set<String> { Set((SCNetworkInterfaceCopyAll() as? [SCNetworkInterface] ?? []).compactMap { SCNetworkInterfaceGetBSDName($0) as String? }) }
+
     /// 64-bit counters; the ones from `getifaddrs` start over every 4 GB.
-    private static func counters() -> [String: Count] {
+    private static func each(_ body: (if_msghdr2) -> Void) {
         var mib: [Int32] = [CTL_NET, PF_ROUTE, 0, 0, NET_RT_IFLIST2, 0], size = 0
-        guard sysctl(&mib, 6, nil, &size, nil, 0) == 0 else { return [:] }
-        var raw = [UInt8](repeating: 0, count: size)
-        guard sysctl(&mib, 6, &raw, &size, nil, 0) == 0 else { return [:] }
-        var out: [String: Count] = [:], i = 0
+        guard sysctl(&mib, 6, nil, &size, nil, 0) == 0 else { return }
+        var raw = [UInt8](repeating: 0, count: size), i = 0
+        guard sysctl(&mib, 6, &raw, &size, nil, 0) == 0 else { return }
         raw.withUnsafeBytes { b in
             while i + MemoryLayout<if_msghdr>.size <= size {
                 let head = b.loadUnaligned(fromByteOffset: i, as: if_msghdr.self)
                 guard head.ifm_msglen > 0 else { break }
-                if Int32(head.ifm_type) == RTM_IFINFO2, i + MemoryLayout<if_msghdr2>.size <= size {
-                    let m = b.loadUnaligned(fromByteOffset: i, as: if_msghdr2.self)
-                    var name = [CChar](repeating: 0, count: Int(IF_NAMESIZE))
-                    if if_indextoname(UInt32(m.ifm_index), &name) != nil {
-                        out[ProcessTable.string(name)] = Count(received: m.ifm_data.ifi_ibytes, sent: m.ifm_data.ifi_obytes, up: m.ifm_flags & IFF_RUNNING != 0)
-                    }
-                }
+                if Int32(head.ifm_type) == RTM_IFINFO2, i + MemoryLayout<if_msghdr2>.size <= size { body(b.loadUnaligned(fromByteOffset: i, as: if_msghdr2.self)) }
                 i += Int(head.ifm_msglen)
             }
         }
+    }
+    private static func counters() -> [String: Count] {
+        var out: [String: Count] = [:]
+        each { m in
+            var name = [CChar](repeating: 0, count: Int(IF_NAMESIZE))
+            if if_indextoname(UInt32(m.ifm_index), &name) != nil {
+                out[ProcessTable.string(name)] = Count(received: m.ifm_data.ifi_ibytes, sent: m.ifm_data.ifi_obytes, up: m.ifm_flags & IFF_RUNNING != 0)
+            }
+        }
+        return out
+    }
+    /// Turning a number into a name costs more than all the counting, so whoever asks often asks by number.
+    static func passed(through links: Set<UInt32>) -> (down: Double, up: Double) {
+        var out = (down: 0.0, up: 0.0)
+        each { m in if links.contains(UInt32(m.ifm_index)) { out.down += Double(m.ifm_data.ifi_ibytes); out.up += Double(m.ifm_data.ifi_obytes) } }
         return out
     }
 
