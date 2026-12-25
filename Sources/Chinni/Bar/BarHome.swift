@@ -76,18 +76,18 @@ struct BarHome: View {
         let v = model.vitals
         switch l {
         case .awake:
-            BarRow(line: l, symbol: "moon.zzz", value: BarText.awake(model),
+            BarRow(line: l, symbol: BarText.symbol(l), value: BarText.awake(model),
                    deed: model.awakeUntil == nil ? Deed(tr("1 soat uxlatma")) { model.stayAwake(1) } : Deed(tr("Endi uxlasin")) { model.letSleep() }) { model.go(.awake, from: "line-awake") }
         case .ports:
             let idle = model.forgotten
-            BarRow(line: l, symbol: "point.3.connected.trianglepath.dotted", value: BarText.ports(v, idle: idle.count), isWarning: !idle.isEmpty,
+            BarRow(line: l, symbol: BarText.symbol(l), value: BarText.ports(v, idle: idle.count), isWarning: !idle.isEmpty,
                    deed: idle.isEmpty ? nil : Deed(tr("Töxtatiş")) { model.ask(stop: idle, id: "forgotten") }) { model.go(.work, from: "line-ports") }
         case .gadgets:
             let disk = model.slow?.gadgets.first { $0.volume != nil }
-            BarRow(line: l, symbol: "headphones", value: BarText.gadgets(model.slow?.gadgets),
+            BarRow(line: l, symbol: BarText.symbol(l), value: BarText.gadgets(model.slow?.gadgets),
                    deed: disk.map { d in Deed(tr("Diskni uziş")) { model.eject(d) } }) { model.go(.gadgets, from: "line-gadgets") }
         case .trash:
-            BarRow(line: l, symbol: "trash", value: model.trash.map { $0 > 0 ? Format.size($0) : tr("Böş") } ?? BarText.none, deed: nil) { BarControl.openTrash() }
+            BarRow(line: l, symbol: BarText.symbol(l), value: model.trash.map { $0 > 0 ? Format.size($0) : tr("Böş") } ?? BarText.none, deed: nil) { BarControl.openTrash() }
         }
     }
 

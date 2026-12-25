@@ -6,6 +6,9 @@ struct RootView: View {
     @Environment(Updates.self) private var updates
     @Environment(Watch.self) private var watch
     @State private var pointer: CGPoint?
+    #if DEBUG
+    @Environment(\.openSettings) private var openSettings
+    #endif
 
     var body: some View {
         @Bindable var updates = updates
@@ -14,20 +17,7 @@ struct RootView: View {
             ZStack(alignment: .topLeading) {
                 PlateView(target: model.plate(for: geo.size), pointer: pointer)
                     .accessibilityHidden(true)
-                PlateDoor(place: model.plate(for: geo.size), size: geo.size, pointer: pointer)
-                    .id(model.language)
-                // From the top, so that a sidebar too long for the window can never push the button of a section out of it.
-                HStack(alignment: .top, spacing: 0) {
-                    Sidebar(height: geo.size.height)
-                        .id(model.language)
-                        .frame(width: Metrics.sidebar)
-                    SectionScreen(model: model[model.current])
-                        .id([model.current.rawValue, model.language.rawValue])
-                        .transition(.asymmetric(
-                            insertion: .opacity.combined(with: .offset(y: 14)).animation(.easeOut(duration: 0.45).delay(0.16)),
-                            removal: .opacity.animation(.easeIn(duration: 0.12))))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
+                if model.isWelcome { WelcomeView().id(model.language).transition(.opacity) } else { rooms(geo.size) }
             }
             .onContinuousHover { phase in
                 if case .active(let p) = phase {
@@ -43,6 +33,31 @@ struct RootView: View {
             model.refresh()
             watch.refresh()
         }
+        #if DEBUG
+        .task {
+            guard ProcessInfo.processInfo.environment["CHINNI_SETTINGS"] != nil else { return }
+            try? await Task.sleep(for: .seconds(1))
+            openSettings()
+        }
+        #endif
+    }
+
+    @ViewBuilder private func rooms(_ size: CGSize) -> some View {
+        PlateDoor(place: model.plate(for: size), size: size, pointer: pointer)
+            .id(model.language)
+        // From the top, so that a sidebar too long for the window can never push the button of a section out of it.
+        HStack(alignment: .top, spacing: 0) {
+            Sidebar(height: size.height)
+                .id(model.language)
+                .frame(width: Metrics.sidebar)
+            SectionScreen(model: model[model.current])
+                .id([model.current.rawValue, model.language.rawValue])
+                .transition(.asymmetric(
+                    insertion: .opacity.combined(with: .offset(y: 14)).animation(.easeOut(duration: 0.45).delay(0.16)),
+                    removal: .opacity.animation(.easeIn(duration: 0.12))))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .transition(.opacity)
     }
 }
 
@@ -61,6 +76,7 @@ struct Sidebar: View {
                 Spacer(minLength: 0)
                 if FeedbackModel.address != nil { FeedbackButton() }
                 LanguageMenu()
+                SettingsButton()
             }
             .padding(.leading, 12)
             .padding(.trailing, 6)

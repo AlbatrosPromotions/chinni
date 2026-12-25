@@ -276,6 +276,9 @@ extension Watch {
         return tr("Kuniga örtaça \(Format.size(perDay)) qöşilyapti. Oxirgi haftada eng köpi: \(HistoryText.name(who.owner)), \(Format.size(who.net)).")
     }
 
+    /// What such a notice looks like, for the picture in the settings.
+    static func example(_ topic: Topic) -> String { topic == .filling ? title(filling: 12) : tr("Loyiha nusxalari \(Format.size(18_000_000_000)) joy egallab turibdi") }
+
     nonisolated static func title(_ pile: PileWatch.Pile) -> String { tr("Loyiha nusxalari \(Format.size(pile.bytes)) joy egallab turibdi") }
     nonisolated static func text(_ pile: PileWatch.Pile, disk: DiskSpace) -> String {
         let left = tr("Diskda \(Format.size(disk.free)) böş joy qoldi.")

@@ -26,7 +26,6 @@ struct ChinniApp: App {
     @State private var model = AppModel()
     @State private var updates = Updates()
     @State private var watch = Watch()
-    @AppStorage("bar.wanted") private var bar = true
 
     init() {
         TreeWalker.forbidCloudDownloads()
@@ -79,23 +78,33 @@ struct ChinniApp: App {
             }
             // macOS would put a help book here that the app does not have.
             CommandGroup(replacing: .help) {
+                Button(model.say("Çinni bilan tanişiş")) { model.showWelcome() }.disabled(model.working > 0 || model.isWelcome)
                 if FeedbackModel.address != nil {
                     Button(model.say("Fikr bildiriş…")) { model.showFeedback() }.disabled(updates.isShown || model.feedback.isShown)
                 }
             }
+            CommandGroup(replacing: .appSettings) {
+                SettingsLink { Text(model.say("Sozlamalar…")) }.keyboardShortcut(",")
+            }
+            // ⌘1 to ⌘9, in the order of the sidebar.
+            CommandMenu(model.say("Bölimlar")) {
+                ForEach(Array(model.rows.enumerated()), id: \.element) { i, row in
+                    let _ = model.language // the titles follow it
+                    Button(row.rowTitle) { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.open(row: row) } }
+                        .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")))
+                }
+            }
             CommandGroup(before: .toolbar) {
+                Button(model.say("Qayta tekşiriş")) { model.rescan() }.keyboardShortcut("r").disabled(!model.canRescan)
                 Button(model.say("Laganim")) { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.showPlate() } }.keyboardShortcut("l")
                 Toggle(model.say("Dasturçilar uçun bölimlar"), isOn: Binding(get: { model.showsDeveloper }, set: { on in withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.showDeveloper(on) } }))
             }
             CommandGroup(after: .appInfo) {
-                Picker(model.say("Til"), selection: Binding(get: { model.language }, set: { model.speak($0) })) {
-                    ForEach(Language.allCases) { Text($0.name).tag($0) }
-                }
-                Toggle(model.say("Menyu qatorida tursin"), isOn: Binding(get: { bar }, set: { bar = $0; BarControl.set($0) }))
-                Toggle(model.say("Disk tölişidan oldin ogohlantirsin"), isOn: Binding(get: { watch.warns }, set: { watch.set($0, .filling) }))
-                Toggle(model.say("Loyiha nusxalari yiğilsa, ogohlantirsin"), isOn: Binding(get: { watch.isOn }, set: { watch.set($0) }))
                 Button(model.say("Yangi versiyani tekşiriş…")) { updates.check() }.disabled(!updates.canCheck || model.working > 0)
             }
+        }
+        Settings {
+            SettingsView().environment(model).environment(updates).environment(watch)
         }
     }
 }

@@ -1,6 +1,7 @@
 import AppKit
 import ChinniCore
 import Observation
+import SwiftUI
 
 enum Section: String, CaseIterable, Identifiable {
     case search, assistant, home, agents, developer, junk, large, copies, apps, freezer, map, history
@@ -21,6 +22,17 @@ enum Section: String, CaseIterable, Identifiable {
     /// The screens of its row, one or two.
     var pair: [Section] { Self.allCases.filter { $0.row == row } }
     var rowTitle: String { self == .map ? tr("Disk") : title }
+    /// Where to look for more room when this one had nothing.
+    var next: Section? {
+        switch self {
+        case .junk, .agents: .large
+        case .large: .copies
+        case .copies: .apps
+        case .developer: .freezer
+        case .home, .apps, .freezer: .map
+        case .search, .assistant, .map, .history: nil
+        }
+    }
 
     var title: String {
         switch self {
@@ -151,6 +163,15 @@ final class SectionModel: Identifiable {
     var family: AgentFamily?
     struct Share: Identifiable, Equatable { var id: AgentFamily, size: Int64 }
     private(set) var families: [Share] = []
+    /// Apps whose leftovers are shown, and copied files shown with all their places.
+    private(set) var unfolded: Set<String> = []
+    func unfold(_ id: String, _ on: Bool) {
+        withAnimation(.snappy(duration: 0.28)) { if on { unfolded.insert(id) } else { unfolded.remove(id) } }
+    }
+    /// The row the arrow keys are at.
+    func press(_ id: String) {
+        if let app = apps.first(where: { $0.id == id }) { toggle(app) } else if let item = items.first(where: { $0.id == id }) { toggle(item) }
+    }
     var visible: [RowGroup] { family.map { f in groups.filter { $0.items.first.map(AgentFamily.of) == f } } ?? groups }
     /// What is ticked of one kind.
     func ticked(_ family: AgentFamily?) -> Int64 {
@@ -257,7 +278,21 @@ final class AppModel {
     let workspace: Workspace
     @ObservationIgnored let git = Git.locate()
     let sections: [Section: SectionModel]
-    var current: Section = .home { didSet { seen[current.row] = current } }
+    var current: Section = .home {
+        didSet {
+            seen[current.row] = current
+            // A notification, an address or a menu leads somewhere: the greeting gives way.
+            if isWelcome { leaveWelcome() }
+        }
+    }
+    /// The page for a new person covers everything until it is answered.
+    private(set) var isWelcome = UserDefaults.standard.bool(forKey: WelcomeView.due)
+    func showWelcome() { current = .home; isPlateOpen = false; withAnimation(.easeInOut(duration: 0.4)) { isWelcome = true } }
+    func leaveWelcome(looking: Bool = false) {
+        UserDefaults.standard.removeObject(forKey: WelcomeView.due)
+        withAnimation(.easeInOut(duration: 0.5)) { isWelcome = false }
+        if looking, [.intro, .results].contains(self[.home].phase) { scan(.home) }
+    }
     var disk: DiskSpace?
     private(set) var fullAccess = true
     /// macOS refuses. Not the same as not having it: where nothing can be known, nobody is asked for anything.
@@ -593,6 +628,13 @@ final class AppModel {
         isPlateOpen = true
     }
 
+    /// ⌘R.
+    var canRescan: Bool { !isWelcome && ![.search, .assistant].contains(current) && [.intro, .results].contains(self[current].phase) }
+    func rescan() {
+        guard canRescan else { return }
+        if current == .history, self[.history].phase == .results { refreshHistory(always: true) } else { scan(current) }
+    }
+
     func cancel(_ section: Section) {
         let model = self[section]
         model.task?.cancel()
@@ -672,6 +714,15 @@ final class AppModel {
         }
     }
 
+    /// Read, and nothing is there.
+    func isBare(_ section: Section) -> Bool {
+        switch section {
+        case .home: parts.allSatisfy { self[$0].items.isEmpty }
+        case .junk, .large, .copies, .apps, .agents, .developer: self[section].items.isEmpty
+        case .search, .assistant, .freezer, .map, .history: false
+        }
+    }
+
     func finish(_ section: Section) {
         let model = self[section]
         model.outcome = Outcome()
@@ -700,7 +751,9 @@ final class AppModel {
         let m = self[current]
         // Search keeps its plate where the sentence put it, reading or not.
         let isOpen = current == .home && isPlateOpen
-        let place: Phase = isOpen ? .intro : m.phase != .scanning ? m.phase : current == .search ? (search.isBlank ? .intro : .results) : current == .assistant ? .intro : .scanning
+        // Good news is said under the plate, as after a clean-up.
+        let isBare = m.phase == .results && isBare(current)
+        let place: Phase = isOpen ? .intro : isBare ? .done : m.phase != .scanning ? m.phase : current == .search ? (search.isBlank ? .intro : .results) : current == .assistant ? .intro : .scanning
         var t = PlateTarget()
         t.style = current.style
         t.gleam = gleam
@@ -722,6 +775,7 @@ final class AppModel {
         }
         // So small, more dust than this is only dirt.
         if place == .results { t.dust = min(t.dust, 0.14) }
+        if isBare, m.notice == nil { t.dust = 0 }
         if current == .assistant { aimAssistant(&t, m) }
         if current == .freezer { aimFreezer(&t, m) }
         if current == .map {
@@ -732,6 +786,11 @@ final class AppModel {
         let side = Metrics.sidebar, w = max(1, size.width), h = max(1, size.height)
         let space = w - side
         func at(_ x: CGFloat, _ y: CGFloat) { t.center = CGPoint(x: x / w, y: y / h) }
+        if isWelcome {
+            t.radius = min(h * 0.42, w * 0.235)
+            at(w * 0.745, h * 0.5)
+            return t
+        }
         switch place {
         case .intro where isOpen:
             t.radius = min(h * 0.40, space * 0.275)

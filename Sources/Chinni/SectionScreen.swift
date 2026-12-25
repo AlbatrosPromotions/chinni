@@ -41,15 +41,26 @@ struct SectionScreen: View {
 private struct PairSwitch: View {
     let section: Section
     @Environment(AppModel.self) private var app
+    var body: some View {
+        Capsules(items: section.pair, chosen: section, title: \.title) { one in withAnimation(.spring(duration: 0.4, bounce: 0.12)) { app.current = one } }
+    }
+}
+
+/// A few choices side by side, one of them on.
+struct Capsules<Item: Hashable>: View {
+    let items: [Item]
+    let chosen: Item
+    let title: (Item) -> String
+    let choose: (Item) -> Void
     @Environment(\.colorScheme) private var scheme
-    @State private var pointed: Section?
+    @State private var pointed: Item?
 
     var body: some View {
         HStack(spacing: 2) {
-            ForEach(section.pair) { one in
-                let isOn = one == section
-                Button { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { app.current = one } } label: {
-                    Text(one.title)
+            ForEach(items, id: \.self) { one in
+                let isOn = one == chosen
+                Button { choose(one) } label: {
+                    Text(title(one))
                         .font(.ui(.note, isOn ? .semibold : .medium))
                         .foregroundStyle(isOn || pointed == one ? AnyShapeStyle(.primary) : AnyShapeStyle(.soft))
                         .padding(.horizontal, 14)
@@ -208,11 +219,10 @@ struct DoneView: View {
                 }
                 HStack(spacing: 12) {
                     if !o.erased, !o.trashed.isEmpty {
-                        Button(tr("Joyni hozir böşatiş")) { asking = true }.buttonStyle(GlazeButtonStyle())
-                        Button(tr("Savatda qoldiriş")) { app.finish(model.section) }.buttonStyle(QuietButtonStyle())
-                    } else {
-                        Button(tr("Tayyor")) { app.finish(model.section) }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
+                        // What cannot be brought back never wears the colour of the usual next step.
+                        Button(tr("Savatdan ham öçiriş…")) { asking = true }.buttonStyle(QuietButtonStyle())
                     }
+                    Button(tr("Tayyor")) { app.finish(model.section) }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
                 }
                 .padding(.top, 24)
                 if !o.removed.isEmpty, app.own.isFirst {

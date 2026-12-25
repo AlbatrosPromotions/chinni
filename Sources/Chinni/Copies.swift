@@ -54,6 +54,7 @@ struct CopiesList: View {
             .padding(.bottom, 8)
         }
         .quickLookPreview($shown)
+        .modifier(KeyWalk(rows: { model.groups.flatMap(\.sets).flatMap { s in CopyRow.lines(s, isOpen: model.unfolded.contains(s.id)).map { KeyRow($0.id, in: s.id) } } }, press: model.press))
     }
 }
 
@@ -61,13 +62,13 @@ private struct CopyRow: View {
     let model: SectionModel
     let set: CopySet
     @Binding var shown: URL?
-    @State private var open = false
 
     /// More than this would push the next picture off the screen.
     private static let few = 4
+    static func lines(_ set: CopySet, isOpen: Bool) -> [CleanItem] { isOpen || set.extras.count <= few ? set.extras : Array(set.extras.prefix(few - 1)) }
 
     var body: some View {
-        let lines = open || set.extras.count <= Self.few ? set.extras : Array(set.extras.prefix(Self.few - 1))
+        let lines = Self.lines(set, isOpen: model.unfolded.contains(set.id))
         HStack(alignment: .top, spacing: 16) {
             Button { shown = set.kept.url } label: { Pile(url: set.kept.url) }
                 .buttonStyle(.plain)
@@ -85,7 +86,7 @@ private struct CopyRow: View {
                 CopyLine(model: model, set: set, item: set.kept)
                 ForEach(lines) { CopyLine(model: model, set: set, item: $0) }
                 if lines.count < set.extras.count {
-                    Button(tr("Yana \(set.extras.count - lines.count) tasini körsatiş")) { withAnimation(.snappy(duration: 0.28)) { open = true } }
+                    Button(tr("Yana \(set.extras.count - lines.count) tasini körsatiş")) { model.unfold(set.id, true) }
                         .buttonStyle(.words).font(.ui(.note))
                         .padding(.leading, 28).frame(height: 28)
                 }
@@ -125,6 +126,7 @@ private struct CopyLine: View {
                 .font(.ui(.note, stays ? .medium : .regular)).foregroundStyle(.soft).fixedSize()
         }
         .frame(height: 28)
+        .overlay { Color.clear.modifier(KeyMark(id: item.id, radius: 7)).padding(.horizontal, -6) }
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
         .onTapGesture { model.toggle(item) }
