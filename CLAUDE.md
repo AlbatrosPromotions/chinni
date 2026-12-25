@@ -25,6 +25,7 @@ Tanishlarga tekin tarqatiladi. Nomi "chinnidek toza" iborasidan; har boʻlimning
 - `Sources/Chinni/Fonts.swift`: yozuv oʻlchamlari va kulranglar. Matnga `.font(.ui(.body))`, sarlavha va katta raqamga `.display(.large)` (`.font` ichida emas), kulrang matnga `.soft` (`.secondary` emas), bosiladigan soʻzga `.buttonStyle(.words)`; `.system` faqat SF Symbol uchun
 - `Sources/ChinniCore/Language.swift`, `Translations.swift`: tillar. `Sources/Chinni/LanguageChoice.swift`: qaysi tilda ochilishi
 - `Sources/ChinniCore/Naqsh.swift`, `PlateLife.swift`, `Sources/Chinni/Plate`: har Macʼning oʻz lagani (naqsh, gullash va chang, chizish, sahifasi, ulashish). Naqsh tanlovlari tartibini oʻzgartirma
+- `Sources/Chinni/Welcome.swift`, `SettingsView.swift`, `KeyWalk.swift`: birinchi ochilish, sozlamalar oynasi, klaviatura bilan yurish
 - `Sources/ChinniCore/SmartSearch.swift`: gapni tushunish va qidirish. `Sources/Chinni/Search.swift`: qidiruv oynasi
 - `Sources/ChinniCore/DiskMap.swift`, `Sources/Chinni/Map*.swift`: disk xaritasi (oʻlchash, boʻlaklarni chizish, oyna)
 - `Sources/ChinniCore/History`, `Sources/Chinni/History`: disk tarixi (kim, qaysi kuni, qancha joy olgani; bashorat; tasma)

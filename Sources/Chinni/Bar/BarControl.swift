@@ -86,6 +86,40 @@ import ServiceManagement
         }
     }
 
+    /// The switch in the settings of the main app; the one in the panel goes through `--bar-login`.
+    static func setLoginHere(_ on: Bool) async -> Bool {
+        let store = BarStore()
+        store.askedAboutLogin = true
+        store.startsAtLogin = on
+        guard isBundled else { return true }
+        defer { tellChanged() }
+        do {
+            await quit(running)
+            if on {
+                try service.register()
+                store.place = mainApp.path
+                guard service.status == .enabled else { throw CocoaError(.featureUnsupported) }
+                // Registering also starts it, as in `show`.
+                for _ in 0..<50 where running.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
+                show()
+            } else {
+                try await service.unregister()
+                store.place = nil
+                show()
+            }
+            return true
+        } catch {
+            NSLog("Chinni at login: \(error), status \(service.status.rawValue)")
+            store.startsAtLogin = !on
+            show()
+            return false
+        }
+    }
+
+    /// The menu bar keeps its own copy of the settings while it runs.
+    nonisolated static var changed: Notification.Name { .init(mainID + suffix + ".changed") }
+    static func tellChanged() { DistributedNotificationCenter.default().postNotificationName(changed, object: nil, deliverImmediately: true) }
+
     /// `--bar-login on|off`, run by the menu bar in the main app's name: macOS lets only the main app register its helpers.
     nonisolated static func answerIfAsked() {
         let a = CommandLine.arguments

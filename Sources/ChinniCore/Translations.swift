@@ -137,7 +137,7 @@ Could not erase %1 {1:item|items} from the Trash. Empty the Trash in Finder or g
 
 Loyiha nusxalari yiğilsa, ogohlantirsin
 Предупреждать, если накопятся копии проектов
-Warn Me When Project Copies Pile Up
+Warn me when project copies pile up
 
 Yangi versiyani tekşiriş…
 Проверить обновления…
@@ -418,14 +418,6 @@ Clean as china
 %@ Savatga köçirildi. Joy Savatdan öçirilgaç böşaydi.
 %1 теперь в Корзине. Место освободится, когда вы удалите это из неё.
 %1 moved to the Trash. The space is freed once it is erased from there.
-
-Joyni hozir böşatiş
-Освободить сейчас
-Free the space now
-
-Savatda qoldiriş
-Оставить в Корзине
-Keep in the Trash
 
 Tayyor
 Готово
@@ -1249,7 +1241,7 @@ Code editors
 
 Menyu qatorida tursin
 Показывать в строке меню
-Show in Menu Bar
+Show in the menu bar
 
 %@ joy böşadi
 Освободилось %1
@@ -1865,7 +1857,7 @@ For developers
 
 Dasturçilar uçun bölimlar
 Разделы для разработчиков
-Sections for Developers
+Sections for developers
 
 Vaqtinça fayl
 Временный файл
@@ -2206,10 +2198,6 @@ Open at login
 Menyu qatoridan olib taşlaş
 Убрать из строки меню
 Remove from the menu bar
-
-Keyin Çinni menyusidan qaytarsa böladi.
-Вернуть можно в меню Çinni.
-You can bring it back from the Çinni menu.
 
 Yuqoriga
 Выше
@@ -3738,5 +3726,149 @@ Continue in Telegram
 Yuborilmoqda
 Отправляется
 Sending
+
+Macʼingiz\nçinnidek toza bölsin
+Пусть Mac сияет,\nкак фарфор
+A Mac as clean\nas porcelain
+
+Joy olgan narsani topadi
+Находит, что занимает место
+Finds what takes up room
+
+Vaqtinça fayllar, katta videolar, bir xil fayllar, öçirilgan ilovalar qoldiği.
+Временные файлы, большие видео, одинаковые файлы, остатки удалённых программ.
+Temporary files, big videos, identical files, leftovers of deleted apps.
+
+Avval sizdan söraydi
+Сначала спрашивает вас
+Asks you first
+
+Siz tasdiqlamagunça heç narsa öçmaydi. Fayllar avval Savatga köçadi.
+Без вашего согласия ничего не удаляется. Файлы сначала попадают в Корзину.
+Nothing goes until you confirm. Files move to the Trash first.
+
+Fayllaringiz Macʼda qoladi
+Файлы остаются на Mac
+Your files stay on your Mac
+
+Tekşiruv şu Macʼning özida bajariladi, fayllar heç qayerga yuborilmaydi.
+Проверка идёт на самом Mac, файлы никуда не отправляются.
+Everything is checked on this Mac, and no file is sent anywhere.
+
+Birinçi tekşiruv
+Первая проверка
+First check
+
+Bitta ruxsat kerak bölişi mumkin
+Может понадобиться одно разрешение
+One permission may be needed
+
+Töliq disk ruxsati berilsa, macOS har papka uçun alohida söramaydi. Bermasangiz ham işlayveradi.
+С полным доступом к диску macOS не спросит о каждой папке. Без него тоже всё работает.
+With full disk access macOS won’t ask about each folder. It works without it too.
+
+Ruxsat beriş
+Дать доступ
+Allow access
+
+Ruxsat berildi
+Доступ получен
+Access granted
+
+Endi macOS papkalar haqida söramaydi.
+Теперь macOS не будет спрашивать о папках.
+macOS won’t ask about folders any more.
+
+Yana joy kerak bölsa, keyingi qaraydigan joy şu:
+Если нужно ещё место, загляните сюда:
+If you need more room, look here next:
+
+öz-özidan tozalanadigan narsa qolmadi
+безопасно удалять больше нечего
+nothing left that is safe to clean
+
+Savatdan ham öçiriş…
+Удалить и из Корзины…
+Delete from the Trash too…
+
+Mana bunday yozib köring:
+Попробуйте написать так:
+Try writing it like this:
+
+Sozlamalar…
+Настройки…
+Settings…
+
+Bölimlar
+Разделы
+Sections
+
+Çinni bilan tanişiş
+Знакомство с Çinni
+Welcome to Çinni
+
+AI agentlar, Dasturçi axlati va Muzlatgiç. Dastur yozmasangiz, kerak emas.
+ИИ-агенты, Разработка и Морозилка. Если вы не пишете программы, они не нужны.
+AI agents, Developer junk and Freezer. You don’t need them unless you write code.
+
+Ekran tepasidagi kiçik lagan: disk, xotira, protsessor va batareya holati.
+Маленькое блюдо вверху экрана: диск, память, процессор и батарея.
+A small plate at the top of the screen: disk, memory, processor and battery.
+
+Menyu qatori
+Строка меню
+Menu bar
+
+Kataklarni tanlaş va joyini almaştiriş panelning öz sozlamalarida.
+Выбрать и переставить плитки можно в настройках самой панели.
+Choose and rearrange the tiles in the panel’s own settings.
+
+Disk tarixini yozib borsin
+Вести историю диска
+Keep a history of the disk
+
+Berilgan
+Есть
+Granted
+
+Töliq disk ruxsati
+Полный доступ к диску
+Full disk access
+
+Berilsa, macOS har papka uçun alohida söramaydi. Bermasangiz ham işlayveradi.
+С ним macOS не спросит о каждой папке. Без него тоже всё работает.
+With it macOS won’t ask about each folder. It works without it too.
+
+Ruxsat
+Доступ
+Access
+
+Kalitni öçiriş…
+Удалить ключ…
+Delete the key…
+
+Kalit şu Macʼning Keychainʼida
+Ключ хранится в Связке ключей этого Mac
+The key is in this Mac’s Keychain
+
+Kalit ulanmagan
+Ключ не подключён
+No key connected
+
+Yana bitta kalit
+Ещё один ключ
+One more key
+
+Yordamçi öz Claude, OpenAI yoki Gemini kalitingiz bilan işlaydi. Kalitsiz ham Çinni töliq işlaydi.
+Помощник работает с вашим ключом Claude, OpenAI или Gemini. Без ключа Çinni тоже работает полностью.
+The assistant works with your own Claude, OpenAI or Gemini key. Çinni works fully without one.
+
+Keyin Çinni sozlamalaridan qaytarsa böladi.
+Вернуть можно в настройках Çinni.
+You can bring it back in the Çinni settings.
+
+Macʼingiz çinnidek toza
+Ваш Mac чист, как фарфор
+Your Mac is as clean as porcelain
 """#
 }

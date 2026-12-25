@@ -113,7 +113,7 @@ import SwiftUI
     /// `CHINNI_WALK=agents:scan` stops after that phase. Removal is allowed only inside a sandbox.
     static func drive(_ model: AppModel) async {
         let env = ProcessInfo.processInfo.environment
-        guard let walk = env["CHINNI_WALK"]?.split(separator: ":"), let section = walk.first.flatMap({ Section(rawValue: String($0)) }) else { return }
+        guard let walk = env["CHINNI_WALK"]?.split(separator: ":"), let section = walk.first.flatMap({ $0 == "welcome" ? .home : Section(rawValue: String($0)) }) else { return }
         if let look = env["CHINNI_LOOK"] { NSApp.appearance = NSAppearance(named: look == "dark" ? .darkAqua : .aqua) }
         PlateRenderer.drawsWhenCovered = true
         // Stays behind the person's own windows while pictures are taken.
@@ -125,6 +125,8 @@ import SwiftUI
         let step = walk.count > 1 ? walk[1] : "intro"
         try? await Task.sleep(for: .seconds(0.5))
         model.current = section
+        if let keys = env["CHINNI_KEYS"] { Task { await press(keys) } }
+        if walk.first == "welcome" { model.showWelcome(); return }
         if section == .search {
             await driveSearch(model, step: String(step), sentence: env["CHINNI_QUERY"] ?? "")
             return
@@ -171,6 +173,22 @@ import SwiftUI
         if step == "clean", section == .large || section == .apps { model[section].selection = Set(model[section].items.filter { $0.verdict != .blocked }.map(\.id)) }
         try? await Task.sleep(for: .seconds(1))
         model.clean(section)
+    }
+
+    /// `CHINNI_KEYS=down,down,space` presses keys in the window once the walk had time to end.
+    private static func press(_ keys: String) async {
+        let codes: [String: (UInt16, Int)] = ["down": (125, NSDownArrowFunctionKey), "up": (126, NSUpArrowFunctionKey), "right": (124, NSRightArrowFunctionKey), "left": (123, NSLeftArrowFunctionKey), "space": (49, 32), "return": (36, 13)]
+        try? await Task.sleep(for: .seconds(4))
+        guard let window = NSApp.windows.first(where: { $0.canBecomeMain }) else { return }
+        for word in keys.split(separator: ",") {
+            guard let (code, letter) = codes[String(word)], let text = UnicodeScalar(letter).map(String.init) else { continue }
+            for type in [NSEvent.EventType.keyDown, .keyUp] {
+                let arrow = code > 100
+                if let event = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: arrow ? [.function, .numericPad] : [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                                context: nil, characters: text, charactersIgnoringModifiers: text, isARepeat: false, keyCode: code) { window.sendEvent(event) }
+            }
+            try? await Task.sleep(for: .milliseconds(120))
+        }
     }
 
     /// `CHINNI_FEEDBACK=open|typed|bare|long|send` with `CHINNI_FEEDBACK_URL` and `bot/pretend.mjs`, after `CHINNI_WALK` has brought a section up. `CHINNI_SAYS` is the text.

@@ -12,6 +12,11 @@
 - "Keraksiz fayllar"da `com.tinyspeck.slackmacgap` oʻrniga Slack: har ilova oʻz nomi va belgisi bilan.
 - Kundalik boʻlimlarda texnik soʻzlar oddiyiga almashdi: kesh "vaqtincha fayllar", jurnal "eski ish yozuvlari", worktree "loyiha nusxasi". Qidiruv eski soʻzlarni ham, yangilarini ham tushunadi.
 - Menyu qatoridagi panel tinchroq: hammasi joyida boʻlsa katakda faqat nom, son va chiziq. Muammo boʻlsa, u ikki soʻzda yoziladi va yechim tugmasi darhol koʻrinadi. Uxlatish va sozlamalar belgisi yoniga yozuv qoʻshildi. Loyihalar va portlar faqat dasturchi vositalari bor Macʼda chiqadi.
+- Birinchi ochilishda bitta sahifa Çinni nima qilishi va nima qilmasligini aytadi: avval soʻraydi, fayllar Savatga koʻchadi, hech narsa Macʼdan chiqmaydi. Til ham, ruxsat ham shu yerda. Keyin Yordam menyusidan ochsa boʻladi.
+- Sozlamalar oynasi (⌘, yoki ilova nomi yonidagi belgi): til, menyu qatori, ogohlantirishlar, ruxsat, yordamchi kaliti va yangilanish bir joyda.
+- Klaviatura: ↑↓ roʻyxatda yuradi, probel belgilaydi, → ilova qoldiqlarini ochadi, ⌘⏎ tozalaydi, ⌘1–⌘9 boʻlimlar, ⌘R qayta tekshirish.
+- Boʻsh sahifalar keyingi qadamni aytadi: qaysi boʻlimda yana joy topilishi mumkin yoki qanday qidirib koʻrish kerak.
+- Tozalangandan keyin asosiy tugma "Tayyor". Savatdan ham oʻchirish yonida oddiy tugma boʻlib turadi va avvalgidek alohida tasdiq soʻraydi.
 - Yangilanish oynasi: necha MB dan qanchasi yuklangani, foizi, tezligi va qolgan vaqti koʻrinadi. Ostida uch bosqich: yuklash, faylni tekshirish, oʻrnatish. Internet jim qolsa yoki tozalash tugashi kutilsa, oyna buni aytadi. Yuklanadigan hajm rozilikdan oldin ham yozilgan.
 
 ## 0.7.1 (2026-12-25)

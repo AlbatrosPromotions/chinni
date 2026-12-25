@@ -51,11 +51,13 @@ struct ResultsView: View {
     }
 
     var body: some View {
+        if app.isBare(model.section) { EmptyResult(section: model.section, notice: model.notice) } else { list }
+    }
+
+    private var list: some View {
         VStack(spacing: 0) {
             ResultsHeader(bytes: model.found, caption: caption, hasBell: model.section == .agents) { app.scan(model.section) }
-            if model.items.isEmpty {
-                EmptyResult(notice: model.notice)
-            } else if model.section == .copies {
+            if model.section == .copies {
                 CopiesList(model: model).modifier(Panel())
                 CleanBar(count: model.selection.count, bytes: model.selectedSize, direct: 0) { asking = true }
             } else {
@@ -74,6 +76,7 @@ struct ResultsView: View {
                     }
                     .padding(.bottom, 8)
                 }
+                .modifier(KeyWalk(rows: { model.section == .apps ? KeyRow.of(model.apps, in: model) : KeyRow.of(model.visible) }, press: model.press, fold: model.unfold))
                 // Another kind starts at the top of its own list.
                 .id(model.family)
                 .transition(.opacity.combined(with: .offset(y: 8)))
@@ -88,14 +91,36 @@ struct ResultsView: View {
     }
 }
 
+/// Nothing to clean here is good news, but whoever still needs room is told where to look next.
 struct EmptyResult: View {
+    let section: Section
     let notice: Phrase?
+    @Environment(AppModel.self) private var app
     var body: some View {
-        VStack(spacing: 8) {
-            Text(notice == nil ? tr("Bu yer allaqaçon toza") : tr("Tekşirib bölmadi")).display(.large)
-            if let notice { Text(notice.text).font(.ui(.body)).foregroundStyle(.soft) }
+        GeometryReader { geo in
+            VStack(spacing: 10) {
+                Text(notice != nil ? tr("Tekşirib bölmadi") : section == .home ? tr("Macʼingiz çinnidek toza") : tr("Bu yer allaqaçon toza")).display(.huge)
+                if let notice { Text(notice.text).font(.ui(.strong)).foregroundStyle(.soft).multilineTextAlignment(.center) } else { NextPlace(after: section) }
+                Button(tr("Qayta tekşiriş")) { app.scan(section) }.buttonStyle(.words).font(.ui(.body)).padding(.top, 8)
+            }
+            .frame(maxWidth: 540)
+            .frame(maxWidth: .infinity)
+            .padding(.top, geo.size.height * 0.645)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// The section that most often helps when this one had nothing.
+struct NextPlace: View {
+    let after: Section
+    @Environment(AppModel.self) private var app
+    var body: some View {
+        if let next = after.next {
+            Text(tr("Yana joy kerak bölsa, keyingi qaraydigan joy şu:")).font(.ui(.strong)).foregroundStyle(.soft)
+            Button { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { app.current = next } } label: { Label(next.title, systemImage: next.symbol) }
+                .buttonStyle(QuietButtonStyle())
+                .padding(.top, 10)
+        }
     }
 }
 
@@ -115,7 +140,8 @@ struct CleanBar: View {
                     .opacity(count == 0 ? 0 : 1)
             }
             Spacer()
-            Button(tr("Tozalaş"), action: action).buttonStyle(GlazeButtonStyle()).disabled(count == 0)
+            // With ⌘: Return alone, pressed twice, would go through the question as well.
+            Button(tr("Tozalaş"), action: action).buttonStyle(GlazeButtonStyle()).keyboardShortcut(.return, modifiers: .command).disabled(count == 0)
         }
         .animation(.snappy(duration: 0.25), value: bytes)
         .padding(.horizontal, 6)
@@ -237,9 +263,12 @@ struct Tick: View {
 
 struct RowBackground: ViewModifier {
     let hovering: Bool
+    /// For the arrow keys.
+    var id = ""
     func body(content: Content) -> some View {
         content
             .background(.primary.opacity(hovering ? 0.045 : 0), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .modifier(KeyMark(id: id))
             .padding(.horizontal, 8)
     }
 }
@@ -286,7 +315,7 @@ struct ItemRow: View {
         .padding(.trailing, 12)
         .frame(height: nested ? 48 : 56)
         .contentShape(Rectangle())
-        .modifier(RowBackground(hovering: hovering))
+        .modifier(RowBackground(hovering: hovering, id: item.id))
         .onHover { hovering = $0 }
         .onTapGesture { model.toggle(item) }
         .accessibilityElement(children: .combine)
@@ -379,10 +408,9 @@ struct AppRow: View {
     let model: SectionModel
     let app: InstalledApp
     @State private var hovering = false
-    @State private var open = false
 
     var body: some View {
-        let on = model.selection.contains(app.app.id)
+        let on = model.selection.contains(app.app.id), open = model.unfolded.contains(app.id)
         VStack(spacing: 0) {
             HStack(spacing: 13) {
                 Tick(isOn: on, enabled: app.app.verdict != .blocked)
@@ -394,7 +422,7 @@ struct AppRow: View {
                 }
                 Spacer(minLength: 12)
                 if !app.leftovers.isEmpty {
-                    Button { withAnimation(.snappy(duration: 0.28)) { open.toggle() } } label: {
+                    Button { model.unfold(app.id, !open) } label: {
                         Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
                             .rotationEffect(.degrees(open ? 90 : 0)).frame(width: 28, height: 28).contentShape(Rectangle())
                     }
@@ -405,7 +433,7 @@ struct AppRow: View {
             .padding(.horizontal, 12)
             .frame(height: 60)
             .contentShape(Rectangle())
-            .modifier(RowBackground(hovering: hovering))
+            .modifier(RowBackground(hovering: hovering, id: app.id))
             .onHover { hovering = $0 }
             .onTapGesture { model.toggle(app) }
             .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
@@ -418,8 +446,10 @@ struct AppRow: View {
                         Spacer()
                         Text(Format.size(item.size)).font(.ui(.note, digits: true)).foregroundStyle(.soft)
                     }
-                    .padding(.leading, 66).padding(.trailing, 20)
+                    .padding(.leading, 58).padding(.trailing, 12)
                     .frame(height: 38)
+                    .modifier(KeyMark(id: item.id))
+                    .padding(.horizontal, 8)
                     .contentShape(Rectangle())
                     .onTapGesture { model.toggle(item) }
                 }
@@ -436,9 +466,13 @@ struct HomeResults: View {
     @State private var asking = false
 
     var body: some View {
+        if app.isBare(.home) { EmptyResult(section: .home, notice: nil) } else { list }
+    }
+
+    private var list: some View {
         let safe = app.safeParts, ready = safe.reduce(0) { $0 + app[$1].selectedSize }
-        VStack(spacing: 0) {
-            ResultsHeader(bytes: ready, caption: tr("şunça joyni hozir bexatar böşatiş mumkin")) { app.scan(.home) }
+        return VStack(spacing: 0) {
+            ResultsHeader(bytes: ready, caption: ready == 0 ? tr("öz-özidan tozalanadigan narsa qolmadi") : tr("şunça joyni hozir bexatar böşatiş mumkin")) { app.scan(.home) }
             VStack(spacing: 0) {
                 // These add up to the number above.
                 rows(safe, isChosen: true)
@@ -450,6 +484,7 @@ struct HomeResults: View {
                 rows(app.parts.filter { !safe.contains($0) }, isChosen: false)
             }
             .modifier(Panel())
+            .modifier(KeyWalk(rows: { (safe + app.parts.filter { !safe.contains($0) }).map { KeyRow($0.rawValue) } }, press: { id in Section(rawValue: id).map(open) }))
             Spacer(minLength: 0)
             CleanBar(count: safe.reduce(0) { $0 + app[$1].selection.count }, bytes: ready,
                      direct: safe.reduce(0) { $0 + app[$1].selected.count(where: \.skipsTrash) }) { asking = true }
@@ -460,11 +495,11 @@ struct HomeResults: View {
         .confirmClean(isPresented: $asking, section: .home)
     }
 
+    private func open(_ part: Section) { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { app.current = part } }
+
     private func rows(_ parts: [Section], isChosen: Bool) -> some View {
         ForEach(parts) { part in
-            HomeRow(model: app[part], isChosen: isChosen) {
-                withAnimation(.spring(duration: 0.4, bounce: 0.12)) { app.current = part }
-            }
+            HomeRow(model: app[part], isChosen: isChosen) { open(part) }
             if part != parts.last { Divider().padding(.horizontal, 24) }
         }
     }
@@ -509,6 +544,7 @@ struct HomeRow: View {
             .padding(.horizontal, 24)
             .frame(minHeight: 64, maxHeight: 104)
             .background { Rectangle().fill(.primary.opacity(hovering ? 0.035 : 0)) }
+            .overlay { Color.clear.modifier(KeyMark(id: model.section.rawValue)).padding(.horizontal, 8).padding(.vertical, 4) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

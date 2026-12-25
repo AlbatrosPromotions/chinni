@@ -55,6 +55,9 @@ final class BarApp: NSObject, NSApplicationDelegate {
         model.changed = { [weak self] in self?.draw() }
         draw()
         model.rest()
+        DistributedNotificationCenter.default().addObserver(forName: BarControl.changed, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.model.readSettings(); self?.draw() }
+        }
         #if DEBUG
         BarDebug.tryOut(self, item)
         #endif

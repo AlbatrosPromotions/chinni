@@ -27,6 +27,7 @@ struct FreezerView: View {
                         .padding(.bottom, 8)
                     }
                     .modifier(Panel())
+                    .modifier(KeyWalk(rows: { f.groups.flatMap(\.items).filter { $0.blocked == nil }.map { KeyRow($0.id) } }, press: { id in projects.first { $0.id == id }.map(f.toggle) }))
                     FreezeBar(picked: f.picked, isFree: !f.isBusy) { asking = true }
                 }
             } else { invitation(m) }
@@ -56,6 +57,7 @@ struct FreezerView: View {
         VStack(spacing: 8) {
             Text(tr("Muzlatadigan loyiha yöq")).display(.large)
             Text(tr("Git yoki loyiha fayli bor, 5 MB dan katta papkalar qidirildi.")).font(.ui(.body)).foregroundStyle(.soft)
+            NextPlace(after: .freezer)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -170,7 +172,7 @@ private struct ProjectRow: View {
         .padding(.horizontal, 12)
         .frame(height: 56)
         .contentShape(Rectangle())
-        .modifier(RowBackground(hovering: hovering))
+        .modifier(RowBackground(hovering: hovering, id: item.id))
         .onHover { hovering = $0 }
         .onTapGesture { app.freezer.toggle(item) }
         .accessibilityElement(children: .combine)
@@ -196,7 +198,7 @@ private struct FreezeBar: View {
                     .opacity(picked.isEmpty ? 0 : 1)
             }
             Spacer()
-            Button(tr("Muzlatiş"), action: action).buttonStyle(GlazeButtonStyle()).disabled(picked.isEmpty || isTight || !isFree)
+            Button(tr("Muzlatiş"), action: action).buttonStyle(GlazeButtonStyle()).keyboardShortcut(.return, modifiers: .command).disabled(picked.isEmpty || isTight || !isFree)
         }
         .animation(.snappy(duration: 0.25), value: gain)
         .padding(.horizontal, 6)
@@ -308,11 +310,9 @@ struct FrozenView: View {
                 }
                 HStack(spacing: 12) {
                     if !waiting.isEmpty {
-                        Button(isBusy ? tr("Muz yana bir tekşirilmoqda") : tr("Joyni hozir böşatiş")) { asking = true }.buttonStyle(GlazeButtonStyle()).disabled(isBusy)
-                        Button(tr("Savatda qoldiriş")) { app.finish(.freezer) }.buttonStyle(QuietButtonStyle()).disabled(isBusy)
-                    } else {
-                        Button(tr("Tayyor")) { app.finish(.freezer) }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
+                        Button(isBusy ? tr("Muz yana bir tekşirilmoqda") : tr("Savatdan ham öçiriş…")) { asking = true }.buttonStyle(QuietButtonStyle()).disabled(isBusy)
                     }
+                    Button(tr("Tayyor")) { app.finish(.freezer) }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction).disabled(isBusy)
                 }
                 .padding(.top, 24)
                 if !o.failures.isEmpty { FailureList(failures: o.failures).padding(.top, 18) }

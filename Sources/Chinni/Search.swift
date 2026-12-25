@@ -15,6 +15,8 @@ final class SearchModel {
     var text = ""
     /// Goes up each time ⌘F asks for the keyboard.
     var focus = 0
+    /// Goes up when ↓ in the sentence hands the keys over to the list.
+    var walk = 0
     private(set) var parts: [SmartQuery.Part] = []
     private(set) var groups: [Group] = []
     private(set) var count = 0
@@ -202,6 +204,11 @@ private struct SearchField: View {
                     .autocorrectionDisabled()
                     .onSubmit { app.readForSearch() }
                     .onExitCommand { app.ask("") }
+                    .onKeyPress(.downArrow) {
+                        guard !search.groups.isEmpty else { return .ignored }
+                        search.walk += 1
+                        return .handled
+                    }
                 if !search.isBlank {
                     Button { app.ask(""); focused.wrappedValue = true } label: {
                         Image(systemName: "xmark").font(.system(size: 12, weight: .semibold)).frame(width: 28, height: 28).contentShape(Rectangle())
@@ -232,7 +239,7 @@ private struct SearchHints: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 18)
             ForEach(Self.examples.filter { app.showsDeveloper || $0 != Self.forDevelopers }, id: \.self) { example in
-                Example(text: example.text) { app.ask(example.text); focus() }
+                SearchExample(text: example.text) { app.ask(example.text); focus() }
             }
             Text(tr("Yozganingiz va fayl nomlari şu Macʼdan taşqariga çiqmaydi."))
                 .font(.ui(.note)).foregroundStyle(.soft)
@@ -241,23 +248,24 @@ private struct SearchHints: View {
         }
     }
 
-    private struct Example: View {
-        let text: String
-        let action: () -> Void
-        @State private var hovering = false
-        var body: some View {
-            Button(action: action) {
-                HStack(spacing: 8) {
-                    Text(text).font(.ui(.body, .medium)).lineLimit(1)
-                    Image(systemName: "arrow.right").font(.system(size: 10, weight: .semibold))
-                        .opacity(hovering ? 1 : 0).offset(x: hovering ? 0 : -5)
-                }
-                .frame(height: 32)
+}
+
+private struct SearchExample: View {
+    let text: String
+    let action: () -> Void
+    @State private var hovering = false
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Text(text).font(.ui(.body, .medium)).lineLimit(1)
+                Image(systemName: "arrow.right").font(.system(size: 10, weight: .semibold))
+                    .opacity(hovering ? 1 : 0).offset(x: hovering ? 0 : -5)
             }
-            .buttonStyle(.words)
-            .onHover { hovering = $0 }
-            .animation(.easeOut(duration: 0.15), value: hovering)
+            .frame(height: 32)
         }
+        .buttonStyle(.words)
+        .onHover { hovering = $0 }
+        .animation(.easeOut(duration: 0.15), value: hovering)
     }
 }
 
@@ -265,6 +273,10 @@ private struct SearchResults: View {
     let model: SectionModel
     let clean: () -> Void
     @Environment(AppModel.self) private var app
+
+    private func rows(_ search: SearchModel) -> [KeyRow] {
+        search.groups.flatMap(\.hits).flatMap { hit in hit.app.map { KeyRow.of($0, in: model) } ?? (hit.item.verdict == .blocked ? [] : [KeyRow(hit.id)]) }
+    }
 
     var body: some View {
         let search = app.search
@@ -294,6 +306,7 @@ private struct SearchResults: View {
                     .padding(.bottom, 8)
                 }
                 .modifier(Panel())
+                .modifier(KeyWalk(rows: { rows(search) }, press: model.press, fold: model.unfold, leave: { search.focus += 1 }, enter: search.walk))
                 CleanBar(count: model.selection.count, bytes: model.selectedSize, direct: model.selected.count(where: \.skipsTrash), action: clean)
                     .disabled(model.phase != .results)
             }
@@ -379,7 +392,11 @@ private struct NothingFound: View {
             } else {
                 Text(tr("Bunday narsa topilmadi")).display(.large)
                 Text(tr("Fayllar faqat nomi, turi, hajmi va vaqti böyiça qidiriladi, içidagi matn qaralmaydi."))
-                    .font(.ui(.body)).foregroundStyle(.soft).multilineTextAlignment(.center)
+                    .font(.ui(.body)).foregroundStyle(.soft).multilineTextAlignment(.center).frame(maxWidth: 360)
+                Text(tr("Mana bunday yozib köring:")).font(.ui(.body, .medium)).padding(.top, 16)
+                ForEach(["eng katta 10 ta fayl", "1 GB dan katta eski videolar", "nimani öçirsam böladi"] as [Phrase], id: \.self) { e in
+                    SearchExample(text: e.text) { app.ask(e.text); app.search.focus += 1 }
+                }
             }
             if let notice { Text(notice.text).font(.ui(.note)).padding(.top, 8) }
         }

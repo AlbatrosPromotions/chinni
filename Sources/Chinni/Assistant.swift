@@ -256,6 +256,18 @@ private struct AskView: View {
     }
 }
 
+/// Asked before a key leaves the Keychain.
+struct PartingKey: ViewModifier {
+    @Binding var provider: AIProvider?
+    @Environment(AppModel.self) private var app
+    func body(content: Content) -> some View {
+        content.confirmationDialog(tr("\(provider?.name ?? "") kaliti Keychainʼdan öçirilsinmi?"), isPresented: Binding(get: { provider != nil }, set: { if !$0 { provider = nil } })) {
+            Button(tr("Kalitni öçiriş"), role: .destructive) { if let p = provider { app.assistant.forget(p) } }
+            Button(tr("Bekor qiliş"), role: .cancel) {}
+        } message: { Text(tr("Kalit \(provider?.company ?? "") hisobida qoladi. Uni butunlay bekor qiliş uçun hisob sahifasida öçiring.")) }
+    }
+}
+
 /// Which AI, and what it costs. Everything about the connection is behind it.
 private struct ModelLine: View {
     /// The price of this very question, once it is known what goes with it.
@@ -292,10 +304,7 @@ private struct ModelLine: View {
             .onHover { hovering = $0 }
             Text(cost).font(.ui(.note, digits: true)).foregroundStyle(.soft).lineLimit(1)
         }
-        .confirmationDialog(tr("\(parting?.name ?? "") kaliti Keychainʼdan öçirilsinmi?"), isPresented: Binding(get: { parting != nil }, set: { if !$0 { parting = nil } })) {
-            Button(tr("Kalitni öçiriş"), role: .destructive) { if let p = parting { a.forget(p) } }
-            Button(tr("Bekor qiliş"), role: .cancel) {}
-        } message: { Text(tr("Kalit \(parting?.company ?? "") hisobida qoladi. Uni butunlay bekor qiliş uçun hisob sahifasida öçiring.")) }
+        .modifier(PartingKey(provider: $parting))
     }
 
     private var cost: String {

@@ -547,7 +547,7 @@ private struct SettingsPage: View {
         Hairline()
         VStack(alignment: .leading, spacing: 9) {
             SmallButton(title: tr("Menyu qatoridan olib taşlaş")) { BarControl.remove() }
-            Text(tr("Keyin Çinni menyusidan qaytarsa böladi.")).font(.ui(.note)).foregroundStyle(.soft)
+            Text(tr("Keyin Çinni sozlamalaridan qaytarsa böladi.")).font(.ui(.note)).foregroundStyle(.soft)
         }
     }
 }

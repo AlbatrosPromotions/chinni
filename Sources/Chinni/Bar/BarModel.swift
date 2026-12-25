@@ -92,6 +92,15 @@ final class BarModel {
         lookForDeveloper()
     }
 
+    /// The settings window of the main app changed something.
+    func readSettings() {
+        LanguageChoice.apply()
+        if beside != store.beside { beside = store.beside }
+        startsAtLogin = store.startsAtLogin
+        asksAboutLogin = !store.askedAboutLogin
+        lookForDeveloper()
+    }
+
     /// The person's order, with anything new at the end.
     private static func arrange<T: RawRepresentable & Equatable>(_ all: [T], by names: [String]) -> [T] where T.RawValue == String {
         let known = names.compactMap { n in all.first { $0.rawValue == n } }
