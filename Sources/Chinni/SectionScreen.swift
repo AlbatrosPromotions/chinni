@@ -107,11 +107,25 @@ struct IntroView: View {
                 if let notice = model.notice {
                     Text(notice.text).font(.ui(.body, .medium)).padding(.top, 12)
                 }
-                Button(tr("Tekşiriş")) { app.scan(model.section) }
-                    .buttonStyle(GlazeButtonStyle())
-                    .keyboardShortcut(.defaultAction)
-                    .padding(.top, 28)
-                if model.section == .home { TrashWaiting(isNarrow: true).padding(.top, 26) }
+                if app.isLooking(model.section) {
+                    // "Umumiy" or search is at it: a second button would only start the same work again.
+                    LookingNow().frame(height: 40).padding(.top, 28)
+                } else {
+                    Button(tr("Tekşiriş")) { app.scan(model.section) }
+                        .buttonStyle(GlazeButtonStyle())
+                        .keyboardShortcut(.defaultAction)
+                        .padding(.top, 28)
+                }
+                if model.section == .home {
+                    if let at = app.lookedAt(.home) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Button(tr("Oxirgi natijani köriş")) { app.showLastLook() }.buttonStyle(.words).font(.ui(.body, .medium))
+                            Text(Format.looked(at)).font(.ui(.note)).foregroundStyle(.soft)
+                        }
+                        .padding(.top, 24)
+                    }
+                    TrashWaiting(isNarrow: true).padding(.top, 20)
+                }
                 if model.section == .agents { WatchSwitch().padding(.top, 34) }
             }
             .frame(width: max(250, geo.size.width * 0.37), alignment: .leading)

@@ -54,8 +54,8 @@ public enum Language: String, CaseIterable, Sendable, Identifiable {
 
 /// A sentence that is put into words only when shown, so switching the language changes lists that were made earlier.
 /// Written as an Uzbek literal: `let p: Phrase = "\(n) ta fayl"`. Names of files and folders go through `.plain`.
-public struct Phrase: Sendable, Hashable, ExpressibleByStringInterpolation {
-    enum Piece: Sendable, Hashable { case text(String), number(Double), phrase(Phrase) }
+public struct Phrase: Sendable, Hashable, Codable, ExpressibleByStringInterpolation {
+    enum Piece: Sendable, Hashable, Codable { case text(String), number(Double), phrase(Phrase) }
 
     /// The Uzbek text with `%@` in place of each value; the key in the translations.
     let key: String

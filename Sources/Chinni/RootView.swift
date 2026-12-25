@@ -87,7 +87,7 @@ struct Sidebar: View {
                         .padding(.leading, 12).padding(.top, 16).padding(.bottom, 4)
                         .accessibilityAddTraits(.isHeader)
                 }
-                SidebarRow(section: section, isCurrent: model.current.row == section, size: size(of: section), height: row, marker: marker) {
+                SidebarRow(section: section, isCurrent: model.current.row == section, size: size(of: section), isBusy: isBusy(section), height: row, marker: marker) {
                     withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.open(row: section) }
                 }
             }
@@ -112,6 +112,11 @@ struct Sidebar: View {
     private var row: CGFloat {
         let hasNote = updates.isWaiting || model.asksForAccess && !noteIsHidden
         return min(34, max(26, ((height - (hasNote ? 324 : 208)) / CGFloat(model.rows.count)).rounded(.down) - 2))
+    }
+
+    /// Something goes on in one of its screens, so nobody has to go there to find out.
+    private func isBusy(_ row: Section) -> Bool {
+        row.pair.contains { model.isLooking($0) || model[$0].phase == .cleaning || model[$0].meter != nil }
     }
 
     private func size(of section: Section) -> Int64? {
@@ -156,6 +161,7 @@ struct SidebarRow: View {
     let section: Section
     let isCurrent: Bool
     let size: Int64?
+    let isBusy: Bool
     let height: CGFloat
     let marker: Namespace.ID
     let action: () -> Void
@@ -174,10 +180,12 @@ struct SidebarRow: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.88)
                 Spacer(minLength: 4)
-                if section == .search {
+                if isBusy {
+                    ProgressView().controlSize(.mini).transition(.opacity).accessibilityLabel(tr("Iş davom etyapti"))
+                } else if section == .search {
                     Text("⌘F").font(.ui(.small)).foregroundStyle(.faint).accessibilityHidden(true)
                 }
-                if let size {
+                if let size, !isBusy {
                     Text(Format.size(size))
                         .font(.ui(.small, digits: true))
                         .foregroundStyle(.soft)

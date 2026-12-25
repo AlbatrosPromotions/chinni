@@ -4,7 +4,7 @@ import Foundation
 import UniformTypeIdentifiers
 
 /// One of several files with exactly the same contents.
-public struct Twin: Sendable, Equatable {
+public struct Twin: Sendable, Equatable, Codable {
     /// The same for all files of one set.
     public let set: String
     /// Where the rest of the set was found. One of them has to be there when this file goes.

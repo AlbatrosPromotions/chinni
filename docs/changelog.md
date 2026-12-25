@@ -1,6 +1,11 @@
 # Tarix
 
 ## Keyingi versiya
+- Tekshiruvni toʻxtatsangiz yoki boʻlimni tozalab tugatsangiz, boshlangʻich sahifaga qaytarmaydi: oldingi natijalar joyida qoladi, "Umumiy" qaysi boʻlim hali koʻrilmaganini aytadi.
+- Tekshiruv ketayotgani yon menyuda aylanma belgi bilan koʻrinadi, boʻlimning oʻzida "Tekshirilmoqda" turadi. "Umumiy" tekshirayotganda tayyor boʻlgan boʻlim darhol ochiladi, eng sekinini kutmaydi.
+- Ilovani yopib ochsangiz, oxirgi natijalar joyida turadi (uch kungacha) va qachon tekshirilgani yoziladi. "Umumiy" lagan bilan ochiladi, "Oxirgi natijani koʻrish" shu yerda.
+- Paneldagi "Joy boʻshatish" bugungi tayyor natijani ochadi, tekshiruvni boshidan boshlamaydi.
+- Ikki yilga yaqin sana "24 oy oldin" emas, "2 yil oldin" deb yoziladi.
 - Tozalanganlar Savatda turgan boʻlsa, "Umumiy" buni aytib turadi ("542 MB Savatda turibdi, joyi hali boʻshamagan") va shu yerdan oʻchirsa boʻladi. Ilovani yopib ochganda ham esda qoladi. Faqat Çinni koʻchirgan narsalar oʻchadi, Savatdagi boshqa fayllarga tegilmaydi.
 - "Umumiy"dagi "Tozalash" endi "Katta fayllar" va "Ilovalar"da oʻzingiz belgilaganlarni ham oladi va nechtaligini yozadi. Oldin ular indamay qolib ketardi.
 - Koʻchmay qolgan narsalar: umumiy sababi, toʻliq roʻyxati va "Qayta urinish". Qayta urinish natijasi oldingisiga qoʻshiladi, "Qaytarish" ikkalasini ham qaytaradi.

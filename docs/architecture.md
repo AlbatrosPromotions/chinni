@@ -238,6 +238,12 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Muzlatgich loyihalari bu roʻyxatga kirmaydi: ularni oʻchirishdan oldin muzlatilgan nusxa oʻqib chiqiladi, bu muzlatgichning ishi.
 - Bir papka ikki marta tozalangan boʻlsa, bitta qator boʻladi (`merged`).
 
+## Oxirgi natijalar (`Sources/ChinniCore/LastLook.swift`, `AppModel.openLooks`)
+- Har boʻlim oʻqilganda, tozalanganda va qaytarilganda roʻyxati `Application Support/<id>/looks/<boʻlim>` ga yoziladi (faqat shu Macda). Ochilganda uch kundan eski yoki boshqa versiyaniki olinmaydi (matnlar versiyaga bogʻliq).
+- Odamning oʻz fayli (katta fayl, bir xil fayl) faqat oʻsha faylning oʻzi boʻlsa qaytadi: almashtirilgan yoki yozilgan boʻlsa roʻyxatdan tushadi. Qolganini oʻchirish paytida `Remover` baribir qayta tekshiradi.
+- `readAt` = roʻyxat bor, `read` = shu ishga tushishda oʻqilgan. Qidiruv va yordamchi `read` ga qaraydi, shuning uchun eski roʻyxatga ishonmay oʻzi oʻqib chiqadi.
+- `filling`: qaysi boʻlimni hozir kim oʻqiyapti. Bir boʻlim ikki marta baravar oʻqilmaydi: ikkinchisi birinchisini kutadi.
+
 ## Belgilar (`Sources/ChinniCore/Ticks.swift`)
 - Tekshiruv natijasi `renew` orqali koʻrsatiladi, `show` orqali emas: `show` hammasini boshidan belgilaydi. Qoʻlda belgilangan narsaning xulosasi yomonlashgan yoki izohi oʻzgargan boʻlsa, belgi olinadi (`Remover` dagi qoida bilan bir xil).
 
