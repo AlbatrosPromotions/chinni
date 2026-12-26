@@ -180,7 +180,7 @@ private struct General: View {
                     if app.fullAccess { Given(text: tr("Berilgan")) } else { Button(tr("Ruxsat beriş")) { AccessNote.openSettings() } }
                 }
             }
-            Row(symbol: "arrow.down.circle", title: "Çinni \(Updates.current)", help: tr("Yangi versiyani tekşiriş…")) {
+            Row(symbol: "arrow.down.circle", title: "Cubeam \(Updates.current)", help: tr("Yangi versiyani tekşiriş…")) {
                 Button(tr("Yangilaniş bormi?")) {
                     openWindow(id: "main")
                     updates.check()
@@ -344,7 +344,7 @@ private struct Notices: View {
                       help: tr("Ikki hafta qolganda bitta xabar keladi: neça kun qolgani va kim eng köp joy olayotgani. Haftasiga köpi bilan bir marta."))
             if app.showsDeveloper {
                 SwitchRow(symbol: Section.agents.symbol, title: tr("Loyiha nusxalari yiğilsa"), isOn: Binding(get: { watch.isOn }, set: { watch.set($0) }),
-                          help: tr("Çinni yopiq bölsa ham kuniga bir marta qaraydi. Disk töla boşlasa, haftasiga köpi bilan bitta xabar keladi. Özi heç narsa öçirmaydi."))
+                          help: tr("Cubeam yopiq bölsa ham kuniga bir marta qaraydi. Disk töla boşlasa, haftasiga köpi bilan bitta xabar keladi. Özi heç narsa öçirmaydi."))
             }
             if let trouble = watch.trouble {
                 HStack(spacing: 12) {
@@ -362,7 +362,7 @@ private struct Notices: View {
             Image(nsImage: BarGlyph.image()).resizable().frame(width: 22, height: 22).foregroundStyle(.white)
                 .frame(width: 34, height: 34).background(Palette.glaze.gradient, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
             VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: "Çinni").font(.ui(.small)).foregroundStyle(.black.opacity(0.6))
+                Text(verbatim: "Cubeam").font(.ui(.small)).foregroundStyle(.black.opacity(0.6))
                 Text(Watch.example(topic)).font(.ui(.note, .semibold)).foregroundStyle(.black).minimumScaleFactor(0.85)
             }
             .lineLimit(1)
@@ -408,7 +408,7 @@ private struct Keys: View {
         Card {
             ForEach(AIProvider.allCases) { p in
                 let isOn = app.assistant.connected.contains(p)
-                Row(symbol: isOn ? "key.fill" : "key", title: p.name, isOn: isOn, help: tr("Yordamçi öz Claude, OpenAI yoki Gemini kalitingiz bilan işlaydi. Kalitsiz ham Çinni töliq işlaydi.")) {
+                Row(symbol: isOn ? "key.fill" : "key", title: p.name, isOn: isOn, help: tr("Yordamçi öz Claude, OpenAI yoki Gemini kalitingiz bilan işlaydi. Kalitsiz ham Cubeam töliq işlaydi.")) {
                     if isOn {
                         Given(text: tr("Ulangan"))
                         Button { parting = p } label: { Image(systemName: "trash") }.help(tr("Kalitni öçiriş…")).accessibilityLabel(tr("Kalitni öçiriş…"))

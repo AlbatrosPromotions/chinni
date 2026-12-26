@@ -1,10 +1,10 @@
 import ChinniCore
 import SwiftUI
 
-/// The first thing a new person sees: what Çinni does, what it never does, and one button. Shown until it is answered once.
+/// The first thing a new person sees: what Cubeam does, what it never does, and one button. Shown until it is answered once.
 struct WelcomeView: View {
     /// Set by `LanguageChoice` where the app has never been opened before.
-    static let due = "welcome.due"
+    nonisolated static let due = "welcome.due"
     @Environment(AppModel.self) private var app
     @AppStorage(AccessNote.asked) private var hasAsked = false
 
@@ -13,7 +13,7 @@ struct WelcomeView: View {
             VStack(alignment: .leading, spacing: 0) {
                 LanguagePicker()
                 Spacer(minLength: 16)
-                Headline(text: tr("Macʼingiz\nçinnidek toza bölsin"), size: min(46, geo.size.width * 0.041))
+                Headline(text: tr("Macʼingizda ortiqça\nnarsa qolmasin"), size: min(46, geo.size.width * 0.041))
                 VStack(alignment: .leading, spacing: 20) {
                     promise("magnifyingglass", tr("Joy olgan narsani topadi"), tr("Katta video, bir xil fayl, eski qoldiq"))
                     promise("hand.raised", tr("Avval sizdan söraydi"), tr("Fayllar oldin Savatga köçadi"))
@@ -22,8 +22,8 @@ struct WelcomeView: View {
                 }
                 .padding(.top, 28)
                 HStack(spacing: 12) {
-                    Button(tr("Birinçi tekşiruv")) { app.leaveWelcome(looking: true) }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
-                    Button(tr("Keyinroq")) { app.leaveWelcome() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
+                    Button(tr("Birinçi tekşiruv")) { app.leaveWelcome(looking: true) }.buttonStyle(CubeButtonStyle()).keyboardShortcut(.defaultAction)
+                    Button(tr("Keyinroq")) { app.leaveWelcome() }.buttonStyle(CubeSideStyle()).keyboardShortcut(.cancelAction)
                 }
                 .padding(.top, 32)
                 Spacer(minLength: 16)
@@ -34,6 +34,8 @@ struct WelcomeView: View {
             .padding(.bottom, 40)
             .frame(maxHeight: .infinity, alignment: .leading)
         }
+        .foregroundStyle(CubeInk.strong)
+        .environment(\.isByTheCube, true)
         // Whoever comes back from the settings sees the tick, where macOS allows that without a restart.
         .task(id: hasAsked) {
             while hasAsked, !Task.isCancelled {
@@ -48,7 +50,7 @@ struct WelcomeView: View {
         if app.asksForAccess {
             HStack(spacing: 12) {
                 promise("key", tr("Töliq disk ruxsati"), tr("macOS kamroq söraydi"), isOn: false)
-                Button(tr("Ruxsat beriş")) { AccessNote.openSettings() }.buttonStyle(QuietButtonStyle())
+                Button(tr("Ruxsat beriş")) { AccessNote.openSettings() }.buttonStyle(CubeSideStyle())
             }
             .help(tr("Berilsa, macOS har papka uçun alohida söramaydi. Bermasangiz ham işlayveradi."))
         } else if app.fullAccess, hasAsked {

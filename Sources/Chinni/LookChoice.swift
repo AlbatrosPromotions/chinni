@@ -2,7 +2,7 @@ import AppKit
 import ChinniCore
 import SwiftUI
 
-/// Light or dark for the whole of Çinni. It goes along with the Mac until the person chooses otherwise.
+/// Light or dark for the whole of Cubeam. It goes along with the Mac until the person chooses otherwise.
 enum LookChoice: String, CaseIterable {
     case mac, light, dark
     private static let key = "look"
@@ -32,7 +32,7 @@ enum LookChoice: String, CaseIterable {
     }
 }
 
-/// The choice as three small Çinni windows, each in the look it stands for.
+/// The choice as three small Cubeam windows, each in the look it stands for.
 struct LookPicker: View {
     let chosen: LookChoice
     let choose: (LookChoice) -> Void

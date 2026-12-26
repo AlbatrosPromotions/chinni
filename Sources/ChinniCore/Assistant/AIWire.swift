@@ -3,7 +3,7 @@ import Foundation
 /// One question on its way out. Every provider gets the same words; only the envelope differs.
 public struct AIAsk: Sendable, Equatable {
     public var model: String
-    /// How to behave. Written by Çinni, holds nothing about this Mac.
+    /// How to behave. Written by Cubeam, holds nothing about this Mac.
     public var rules: String
     /// The only thing about this Mac that leaves it.
     public var message: String

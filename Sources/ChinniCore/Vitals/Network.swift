@@ -209,7 +209,7 @@ public struct Gadget: Sendable, Equatable, Identifiable {
 }
 
 /// The list behind macOS's own battery widget. It knows the level of mice and keyboards of other makers, which
-/// `system_profiler` leaves out, and needs no permission: macOS asks the device, Çinni only reads the answer.
+/// `system_profiler` leaves out, and needs no permission: macOS asks the device, Cubeam only reads the answer.
 struct GadgetCharge: Equatable {
     var name: String
     var model: String?

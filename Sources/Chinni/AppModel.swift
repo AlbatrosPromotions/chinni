@@ -65,52 +65,29 @@ enum Section: String, CaseIterable, Identifiable {
         case .history: "calendar"
         }
     }
+    /// What the opening page of a section says. Those of the cube have none.
     var headline: String {
         switch self {
         case .search: tr("Nimani qidiramiz?")
         case .assistant: tr("Nima qilamiz?")
-        case .home: tr("Çangni artamiz,\nçinni qoladi")
-        case .agents: tr("AI agentlar\nqoldirgan izlar")
-        case .developer: tr("Dasturlaşdan\nqolgan çiqindi")
-        case .junk: tr("Yiğilib qolgan\nvaqtinça fayllar")
-        case .large: tr("Joyni yeb yotgan\nkatta fayllar")
-        case .copies: tr("Ikki marta\nsaqlangan fayllar")
-        case .apps: tr("Ilovani izi bilan\nöçiriş")
-        case .freezer: tr("Eski loyihalar\nmuzda kutadi")
-        case .map: tr("Diskda nima\nqança joy oladi")
         case .history: tr("Disk nega\ntölib qoldi?")
+        default: ""
         }
     }
     var intro: String {
         switch self {
         case .search: tr("Oddiy gap bilan yozing: nima, qança katta, qaçondan beri kerak emas.")
-        case .assistant: tr("Muammoni öz sözingiz bilan ayting. Yordamçi Çinni bilganlariga qarab reja tuzadi, tanlaş va tasdiqlaş sizda qoladi.")
-        case .home: tr("Keraksiz va katta fayllarni, ilovalar qoldiğini bir yöla körib çiqadi. Siz tasdiqlamagunça heç narsa öçmaydi.")
-        case .agents: tr("Claude Code, Cursor, Codex va boşqalardan qolgan loyiha nusxalari (worktree), keş, eski suhbat va modellar. Saqlanmagan işingiz bor-yöqligi tekşiriladi, faqat bexatarlari belgilanadi.")
-        case .developer: tr("Xcode, simulyator, Docker va npm qoldiqlari. Faqat qayta yiğiladigan yoki yuklanadiganlari belgilanadi.")
-        case .junk: tr("Ilovalar özi qayta yaratadigan fayllar. Oçiq turgan ilovalarnikiga tegilmaydi.")
-        case .large: tr("100 MB dan katta fayllar, uzoq vaqt oçilmaganlari alohida. Qaysi biri kerakligini özingiz hal qilasiz.")
-        case .copies: tr("Nomi har xil bölsa ham, içi aynan bir xil fayllar topiladi. Bittasi har doim joyida qoladi. Fotolar ilovasi va loyihalar içiga tegilmaydi.")
-        case .apps: tr("Ilova bilan birga undan qolgan vaqtinça fayl va sozlamalarni ham topadi.")
-        case .freezer: tr("Uzoq tegilmagan loyihalar siqilib, bitta faylga joylanadi. Git tarixi va saqlanmagan işlar aynan qoladi, kerak bölganda loyiha bir bosişda joyiga qaytadi.")
-        case .map: tr("Har bir papka lagandagi bir bölak: qança katta bölsa, şunça köp joy olgan. Bosib içiga kirasiz, heç narsa öçmaydi.")
-        case .history: tr("Oxirgi 30 kun fayllar diskka tuşgan sanadan tiklanadi, keyin Çinni har kunni özi yozib boradi: kim, qaysi kuni, qança joy oldi. Heç narsa öçmaydi.")
+        case .assistant: tr("Muammoni öz sözingiz bilan ayting. Yordamçi Cubeam bilganlariga qarab reja tuzadi, tanlaş va tasdiqlaş sizda qoladi.")
+        case .history: tr("Oxirgi 30 kun fayllar diskka tuşgan sanadan tiklanadi, keyin Cubeam har kunni özi yozib boradi: kim, qaysi kuni, qança joy oldi. Heç narsa öçmaydi.")
+        default: ""
         }
     }
-    @MainActor var style: PlateStyle {
+    /// The plate behind the pages that are not in the cube yet.
+    var style: PlateStyle {
         switch self {
-        case .search: .search
         case .assistant: .assistant
-        case .home: OwnPlate.shared.style
-        case .agents: .worktrees
-        case .developer: .developer
-        case .junk: .junk
-        case .large: .large
-        case .copies: .copies
-        case .apps: .apps
-        case .freezer: .freezer
-        case .map: .map
         case .history: .history
+        default: .search
         }
     }
 }
@@ -508,7 +485,7 @@ final class AppModel {
     }
     /// The page for a new person covers everything until it is answered.
     private(set) var isWelcome = UserDefaults.standard.bool(forKey: WelcomeView.due)
-    func showWelcome() { current = .home; isPlateOpen = false; withAnimation(.easeInOut(duration: 0.4)) { isWelcome = true } }
+    func showWelcome() { current = .home; withAnimation(.easeInOut(duration: 0.4)) { isWelcome = true } }
     func leaveWelcome(looking: Bool = false) {
         UserDefaults.standard.removeObject(forKey: WelcomeView.due)
         withAnimation(.easeInOut(duration: 0.5)) { isWelcome = false }
@@ -521,14 +498,8 @@ final class AppModel {
     var gleam = 0
     /// The big button of the list on screen.
     var cleaning: CleanCommand?
-    /// The plate of this Mac.
-    let own = OwnPlate.shared
-    /// "Umumiy" shows the plate itself instead of the list, and which part of it the pointer is at.
-    var isPlateOpen = false
-    var plateRing: PlateRing?
-    var isSharingPlate = false
-    /// "Umumiy" is the cube, except while a new person is greeted or the plate of this Mac is looked at.
-    var isAtCube: Bool { current == .home && !isPlateOpen && !isWelcome }
+    /// "Umumiy" is the cube, except while a new person is greeted.
+    var isAtCube: Bool { current == .home && !isWelcome }
     /// One of its pieces is open.
     var isInside: Bool { !isWelcome && current != .history && CubePart(current) != nil }
     let inside = InsideModel()
@@ -644,8 +615,6 @@ final class AppModel {
 
     /// A click in the sidebar.
     func open(row: Section) {
-        // A second click on "Umumiy" leads back from the plate.
-        if row == .home { isPlateOpen = false }
         current = row
         self[current].look(at: nil)
     }
@@ -668,7 +637,7 @@ final class AppModel {
     func refresh() {
         disk = DiskSpace.current(at: workspace.home)
         lookForDeveloper()
-        if let disk { own.look(at: disk); history.look(at: BarStore().history, total: disk.total) }
+        if let disk { history.look(at: BarStore().history, total: disk.total) }
         lookIntoFreezer()
         lookAtAccess()
         lookIntoTrash()
@@ -759,7 +728,6 @@ final class AppModel {
         // Somebody is reading it already, and the list comes up here as well.
         if let now = filling[section], now.by != section { return }
         model.task?.cancel()
-        if section == .home { isPlateOpen = false }
         model.notice = nil
         letGo(of: model)
         model.sweep = 0
@@ -993,7 +961,6 @@ final class AppModel {
     /// `chinni://check`, sent by the menu bar. Anyone can send such an address, so it only ever looks and never removes.
     func follow(_ url: URL) {
         guard url.scheme == BarControl.scheme else { return }
-        if url.host() == "plate" { showPlate(); return }
         if url.host() == "history" { showHistory(); return }
         if url.host() == "trash" { showWaiting(); return }
         let section: Section? = switch url.host() { case "check": .home; case "map": .map; default: nil }
@@ -1002,7 +969,6 @@ final class AppModel {
         guard [.intro, .results].contains(self[section].phase) else { return }
         // A list of today is what was asked for. It says itself when it was read.
         if section == .home, unlooked.isEmpty, let at = lookedAt(.home), -at.timeIntervalSinceNow < 24 * 3600 {
-            isPlateOpen = false
             showLastLook()
         } else if section == .map, self[.map].phase == .results, !map.isEmpty, !map.isStale { return } else { scan(section) }
     }
@@ -1018,16 +984,7 @@ final class AppModel {
     /// From the menu bar: the question about what lies in the Trash, on the page that has it.
     func showWaiting() {
         current = .home
-        isPlateOpen = false
         asksWaiting = !waiting.isEmpty && [.intro, .results].contains(self[.home].phase)
-    }
-
-    /// Only when nothing is under way in "Umumiy".
-    func showPlate() {
-        guard [.intro, .results, .done].contains(self[.home].phase) else { current = .home; return }
-        if self[.home].phase == .done { finish(.home) }
-        current = .home
-        isPlateOpen = true
     }
 
     /// ⌘R.
@@ -1125,7 +1082,7 @@ final class AppModel {
             }
             try? await Task.sleep(for: .milliseconds(650))
             // The same file can be listed in several sections.
-            var before = (again ? befores[section] : nil) ?? Before(gone: [], plate: own.life, search: search.remembered, ticks: self[.search].selection)
+            var before = (again ? befores[section] : nil) ?? Before(gone: [], search: search.remembered, ticks: self[.search].selection)
             before.gone.formUnion(gone)
             for (section, list) in sections where section != .search && !list.items.isEmpty {
                 let was = list.copy
@@ -1138,11 +1095,7 @@ final class AppModel {
             self[.search].selection.subtract(gone)
             search.forget(gone)
             refreshSearch()
-            if !outcome.removed.isEmpty {
-                map.isStale = true
-                if let disk = DiskSpace.current(at: workspace.home) { own.wipe(disk) }
-                before.plateAfter = own.life
-            }
+            if !outcome.removed.isEmpty { map.isStale = true }
             befores[section] = before
             outcome.left += items.count - gone.count - (outcome.failures.count - known)
             model.outcome = outcome
@@ -1159,8 +1112,6 @@ final class AppModel {
         /// And what the clean-up left, to tell a list that was read anew meanwhile.
         var lists: [Section: (was: SectionModel.Copy, left: Set<String>)] = [:]
         var gone: Set<String>
-        let plate: PlateLife
-        var plateAfter: PlateLife?
         let search: SearchModel.Remembered?, ticks: Set<String>
     }
 
@@ -1194,8 +1145,6 @@ final class AppModel {
                 }
                 if let was = before.search { search.remember(was, without: lost) }
                 self[.search].selection = before.ticks.subtracting(lost)
-                // The plate was wiped for nothing.
-                if own.life == before.plateAfter { own.takeBack(before.plate) }
             }
             refreshSearch()
             map.isStale = true
@@ -1276,7 +1225,7 @@ final class AppModel {
                 gleam += 1
             } else {
                 model.notice = Self.access() == .missing
-                    ? "\(failed.count) tasini Savatdan öçirib bölmadi. Savatni Finderʼda böşating yoki Çinniga töliq disk ruxsatini bering."
+                    ? "\(failed.count) tasini Savatdan öçirib bölmadi. Savatni Finderʼda böşating yoki Cubeamʼga töliq disk ruxsatini bering."
                     : "\(failed.count) tasini Savatdan öçirib bölmadi. Birozdan keyin qayta urinib köring yoki Savatni Finderʼda böşating."
             }
         }
@@ -1317,10 +1266,9 @@ final class AppModel {
     func plate(for size: CGSize) -> PlateTarget {
         let m = self[current]
         // Search keeps its plate where the sentence put it, reading or not.
-        let isOpen = current == .home && isPlateOpen
         // Good news is said under the plate, as after a clean-up.
         let isBare = m.phase == .results && isBare(current)
-        let place: Phase = isOpen ? .intro : isBare ? .done : m.phase != .scanning ? m.phase : current == .search ? (search.isBlank ? .intro : .results) : current == .assistant ? .intro : .scanning
+        let place: Phase = isBare ? .done : m.phase != .scanning ? m.phase : current == .search ? (search.isBlank ? .intro : .results) : current == .assistant ? .intro : .scanning
         var t = PlateTarget()
         t.style = current.style
         t.gleam = gleam
@@ -1330,16 +1278,6 @@ final class AppModel {
         t.dust = place == .intro ? 0.20 : 0.28
         // Lighter here, or the inscription could not be read.
         if current == .search { t.dust = place == .intro ? 0.18 : 0.26 }
-        if current == .home {
-            // The plate of this Mac tells the truth: its dust is the disk's. What a scan finds shows on it too.
-            // The thickest still lets the ornament through.
-            let found = safeParts.reduce(0) { $0 + self[$1].selectedSize }
-            t.dust = own.life.dust * 0.5
-            if place == .scanning { t.dust = max(t.dust, 0.30) }
-            if [.results, .cleaning, .done].contains(place), found > 0 || place != .results { t.dust = max(t.dust, 0.26 + 0.20 * min(1, Double(found) / 10e9)) }
-            t.bloom = own.life.bloom
-            if isOpen { t.focus = own.life.isWiped ? plateRing?.span : nil }
-        }
         // So small, more dust than this is only dirt.
         if place == .results { t.dust = min(t.dust, 0.14) }
         if isBare, m.notice == nil { t.dust = 0 }
@@ -1352,15 +1290,7 @@ final class AppModel {
         let side = Metrics.sidebar, w = max(1, size.width), h = max(1, size.height)
         let space = w - side
         func at(_ x: CGFloat, _ y: CGFloat) { t.center = CGPoint(x: x / w, y: y / h) }
-        if isWelcome {
-            t.radius = min(h * 0.42, w * 0.235)
-            at(w * 0.745, h * 0.5)
-            return t
-        }
         switch place {
-        case .intro where isOpen:
-            t.radius = min(h * 0.40, space * 0.275)
-            at(side + space * 0.695, h * 0.5)
         case .intro:
             t.radius = min(h * 0.36, space * 0.255)
             at(side + space * 0.70, h * 0.5)

@@ -22,7 +22,7 @@ final class CubeTouch {
     func forget() { (overCube, overName, key) = (nil, nil, nil) }
 }
 
-/// The one room of the cube. It is the same cube on "Umumiy" and on the page of each of its pieces, and only the words around it change.
+/// The one room of the cube. It is the same cube beside the greeting, on "Umumiy" and on the page of each of its pieces, and only the words around it change.
 struct CubeRoom: View {
     @Environment(AppModel.self) private var app
     @State private var hand = CubeHand()
@@ -40,7 +40,9 @@ struct CubeRoom: View {
                         .onContinuousHover { phase in
                             if case .active(let p) = phase { touch.point(hand.point(at: p).flatMap(known)) } else { touch.point(hand.point(at: nil)) }
                         }
-                    if let part {
+                    if app.isWelcome {
+                        WelcomeView().id(app.language).transition(.words)
+                    } else if let part {
                         InsideView(part: part, open: app.inside.list, touch: touch, at: at).id("\(part)\(app.language)").transition(.words)
                     } else {
                         CubeHome(touch: touch, at: at).id(app.language).transition(.words)

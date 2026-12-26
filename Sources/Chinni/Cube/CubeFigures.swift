@@ -68,7 +68,7 @@ extension AppModel {
     }
     /// Found but not ticked, apart from large files and apps, which nobody calls junk.
     var undecidedSize: Int64 { safeParts.reduce(0) { isTold($1) ? $0 + max(0, self[$1].found - self[$1].selectedSize) : $0 } }
-    /// In the Trash because of Çinni, and still taking its room there.
+    /// In the Trash because of Cubeam, and still taking its room there.
     var trashSize: Int64 {
         waitingSize + sections.values.reduce(0) { sum, m in
             guard m.phase == .done, m.section != .freezer else { return sum }
@@ -79,6 +79,7 @@ extension AppModel {
 
     /// The figures of this Mac, as the cube shows them.
     var cube: CubeFacts {
+        if isWelcome { return .greeting }
         var f = CubeFacts()
         let stage = cubeStage, gb = { (b: Int64) in Float(Double(b) / 1e9) }
         f.isChecked = stage != .start && stage != .scanning
@@ -167,7 +168,7 @@ extension AppModel {
         case .disk:
             if let word = history.forecast.warning { return word }
             return disk.map { tr("Disk hajmi \(Format.size($0.total))") } ?? ""
-        case .ice, .back: return s.intro.components(separatedBy: ". ").first ?? ""
+        case .ice, .back: return tr("Uzoq tegilmagan loyihalar siqilib, bitta faylga joylanadi")
         default: break
         }
         guard isTold(s) else { return isLooking(s) ? tr("Tekşirilmoqda") : tr("Hali tekşirilmagan") }

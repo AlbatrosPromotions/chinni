@@ -45,7 +45,7 @@ import ChinniCore
     private func ask() -> NSApplication.ModalResponse {
         let alert = NSAlert()
         alert.messageText = tr("Iş hali tugamadi")
-        alert.informativeText = tr("Çinni işni orqada tugatib, keyin özi yopiladi. Töxtatsangiz, hozirgi narsadan keyin yopiladi, qolganlariga tegilmaydi.")
+        alert.informativeText = tr("Cubeam işni orqada tugatib, keyin özi yopiladi. Töxtatsangiz, hozirgi narsadan keyin yopiladi, qolganlariga tegilmaydi.")
         alert.addButton(withTitle: tr("Tugatib çiqiş"))
         alert.addButton(withTitle: tr("Töxtatib çiqiş"))
         alert.addButton(withTitle: tr("Bekor qiliş")).keyEquivalent = "\u{1b}"

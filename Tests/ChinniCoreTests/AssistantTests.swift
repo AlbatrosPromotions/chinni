@@ -354,7 +354,7 @@ private func item(_ path: String, _ kind: CleanItem.Kind = .junk, group: Phrase 
         func program(_ pid: pid_t, _ name: String, _ bundle: String, isSystem: Bool = false, tool: Tool? = nil) -> Program {
             Program(id: .init(pid: pid, start: 1), name: name, bundle: bundle, cpu: 1, memory: Int64(pid) * 100_000_000, isSystem: isSystem, tool: tool)
         }
-        v.programs = [program(20, "Safari", "/Applications/Safari.app"), program(19, "claude", "", tool: .claude), program(18, "WindowServer", "", isSystem: true), program(17, "Chinni", "/Applications/Chinni.app")]
+        v.programs = [program(20, "Safari", "/Applications/Safari.app"), program(19, "claude", "", tool: .claude), program(18, "WindowServer", "", isSystem: true), program(17, "Cubeam", "/Applications/Cubeam.app"), program(16, "Cubeam", "/Applications/Chinni.app")]
         let old = Listener(port: 5173, process: .init(pid: 5, start: 1), tool: .vite, name: "vite", project: "eski", started: now.addingTimeInterval(-9 * 86_400), memory: 250_000_000, isUsed: false, isLocal: true)
         var base = old
         base.tool = .database
@@ -366,6 +366,20 @@ private func item(_ path: String, _ kind: CleanItem.Kind = .junk, group: Phrase 
         #expect(can.map { $0.label.text(in: .en) } == ["Safari"])
         #expect(f.rows.filter { if case .server = $0.target { true } else { false } }.count == 1)
         #expect(f.row("load")?.text.contains(#""memory_gb":16"#) == true)
+    }
+
+    /// An update leaves the file its old name, and anybody may give it another.
+    @Test func knowsItselfUnderAnyName() throws {
+        let s = try Sandbox()
+        func program(_ name: String, id: String?) throws -> Program {
+            let app = s.root.appending(path: "Applications/\(name).app")
+            try s.fm.createDirectory(at: app.appending(path: "Contents"), withIntermediateDirectories: true)
+            if let id { try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": id], format: .xml, options: 0).write(to: app.appending(path: "Contents/Info.plist")) }
+            return Program(id: .init(pid: 40, start: 1), name: name, bundle: app.path, memory: 1)
+        }
+        #expect(try !program("Cubeam", id: nil).canBeAskedToQuit && !program("Chinni", id: nil).canBeAskedToQuit)
+        #expect(try !program("Tozalagich", id: "uz.chinni.app").canBeAskedToQuit)
+        #expect(try program("Safari", id: "com.apple.Safari").canBeAskedToQuit)
     }
 
     @Test func scope() {

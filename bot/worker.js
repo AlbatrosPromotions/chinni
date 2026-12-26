@@ -95,7 +95,7 @@ async function answer(m, env) {
   const to = m.reply_to_message;
   if (!to) { await tell("Kimga javob berişni bilişim uçun uning xabariga javob qilib yozing."); return true; }
   const person = to.from?.is_bot && PERSON.exec((to.text ?? to.caption ?? "").split("\n")[0])?.[1];
-  if (!person) { await tell("Bu xabarni yozgan odam Telegramda körinmagan. U Çinnida «Telegramda davom etiş» tugmasini bossa, şu yerda çiqadi va javob bera olasiz."); return true; }
+  if (!person) { await tell("Bu xabarni yozgan odam Telegramda körinmagan. U Cubeamʼda «Telegramda davom etiş» tugmasini bossa, şu yerda çiqadi va javob bera olasiz."); return true; }
   const sent = await call(env, "copyMessage", { chat_id: person, from_chat_id: m.chat.id, message_id: m.message_id });
   if (lost(sent)) return false;
   if (sent.ok) await thumb(m, env); else await tell(sent.error_code === 403 ? "Yetib bormadi: bu odam botni töxtatib qöygan." : "Yetib bormadi. Boşqa körinişda yuborib köring.");
@@ -106,17 +106,17 @@ async function answer(m, env) {
 
 const WORDS = {
   uz: {
-    hello: "Assalomu alaykum! Çinni haqida fikringiz, savolingiz yoki ekran rasmi bölsa, şu yerga yuboring.",
+    hello: "Assalomu alaykum! Cubeam haqida fikringiz, savolingiz yoki ekran rasmi bölsa, şu yerga yuboring.",
     linked: "Assalomu alaykum! Fikringiz yetib bordi. Javob şu yerga keladi. Qöşimça gapingiz yoki ekran rasmi bölsa, yuboravering.",
     failed: "Bu xabarni yetkazib bölmadi. Matn yoki rasm qilib yuborib köring.",
   },
   ru: {
-    hello: "Здравствуйте! Если есть мысли или вопросы о Çinni либо снимок экрана, отправьте их сюда.",
+    hello: "Здравствуйте! Если есть мысли или вопросы о Cubeam либо снимок экрана, отправьте их сюда.",
     linked: "Здравствуйте! Ваш отзыв дошёл. Ответ придёт сюда. Если хотите что-то добавить или показать снимок экрана, отправляйте.",
     failed: "Не получилось передать это сообщение. Попробуйте отправить текстом или картинкой.",
   },
   en: {
-    hello: "Hello! If you have thoughts or questions about Çinni, or a screenshot, send them here.",
+    hello: "Hello! If you have thoughts or questions about Cubeam, or a screenshot, send them here.",
     linked: "Hello! Your feedback has arrived. The answer will come here. If you want to add something or show a screenshot, go ahead.",
     failed: "This message could not be passed on. Try sending it as text or a picture.",
   },

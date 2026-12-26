@@ -168,7 +168,7 @@ vertex Page pageVertex(uint v [[vertex_id]]) { float2 p = float2(v == 1 ? 3 : -1
 static float3 linear(float3 c) { return select(pow((c + 0.055) / 1.055, 2.4), c / 12.92, c <= 0.04045); }
 static float3 coded(float3 c) { return select(1.055 * pow(c, 1 / 2.4) - 0.055, c * 12.92, c <= 0.0031308); }
 static float3 room(constant Scene& s, float2 at) {
-    float2 u = at / s.window.xy; float3 c = mix(s.skyTop.rgb, s.skyLow.rgb, u.y); float d = length((u - float2(0.5, 0.485)) * float2(512, 340)) / 250;
+    float2 u = at / s.window.xy; float3 c = mix(s.skyTop.rgb, s.skyLow.rgb, u.y); float d = length((u - float2(0.5 + s.window.w, 0.485)) * float2(512, 340)) / 250;
     return linear(mix(c, s.skyGlow.rgb, s.skyGlow.w * saturate(1 - d)));
 }
 constexpr sampler smooth_(filter::linear, address::clamp_to_edge);

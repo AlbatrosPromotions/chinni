@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key><string>@ID@.menu</string>
-    <key>CFBundleName</key><string>Çinni</string>
+    <key>CFBundleName</key><string>Cubeam</string>
     <key>CFBundleExecutable</key><string>ChinniMenu</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>@VERSION@</string>

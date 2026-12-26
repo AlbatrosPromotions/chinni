@@ -78,7 +78,7 @@ private struct ConnectView: View {
         @Bindable var a = app.assistant
         VStack(alignment: .leading, spacing: 0) {
             Headline(text: tr("Yordamçingizni\nulang"), size: min(42, width * 0.046))
-            Text(tr("Kalitsiz ham Çinni töliq işlaydi")).font(.ui(.strong)).foregroundStyle(.soft).padding(.top, 10)
+            Text(tr("Kalitsiz ham Cubeam töliq işlaydi")).font(.ui(.strong)).foregroundStyle(.soft).padding(.top, 10)
             HStack(alignment: .firstTextBaseline) {
                 Step(number: 1, title: tr("Kalit oling"), isDone: a.pastedOwner != nil)
                 Spacer(minLength: 8)
@@ -369,7 +369,7 @@ private struct AnswerComing: View {
         let a = app.assistant, d = a.draft
         VStack(alignment: .leading, spacing: 0) {
             if a.stage == .gather {
-                status(model.phase == .scanning ? tr("Çinni avval Macʼni körib çiqyapti") : tr("Mac holati ölçanyapti"))
+                status(model.phase == .scanning ? tr("Cubeam avval Macʼni körib çiqyapti") : tr("Mac holati ölçanyapti"))
                 if model.phase == .scanning {
                     BigSize(bytes: model.progress.bytesFound, size: 40, counting: true).padding(.top, 10)
                 }

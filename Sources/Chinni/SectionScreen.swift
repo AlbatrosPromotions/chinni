@@ -10,8 +10,6 @@ struct SectionScreen: View {
             // One view for the whole search, so the field keeps the keyboard while things move around it.
             if model.section == .search, [.intro, .scanning, .results].contains(model.phase) {
                 SearchView(model: model).transition(.phase)
-            } else if model.section == .home, app.isPlateOpen {
-                OwnPlateView().transition(.phase)
             } else if model.section == .assistant, [.intro, .scanning, .results].contains(model.phase) {
                 AssistantView(model: model).transition(.phase)
             } else {
@@ -28,7 +26,6 @@ struct SectionScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .top) { if model.section.pair.count > 1 { PairSwitch(section: model.section).padding(.top, 12) } }
         .animation(.easeInOut(duration: 0.4), value: model.phase)
-        .animation(.easeInOut(duration: 0.4), value: app.isPlateOpen)
     }
 }
 
@@ -227,13 +224,13 @@ struct DoneView: View {
             Button(tr("Butunlay öçiriş"), role: .destructive) { app.eraseTrashed(model.section) }
             Button(tr("Bekor qiliş"), role: .cancel) {}
         } message: {
-            Text(tr("Çinni hozir Savatga köçirgan \(o.trashed.count) ta narsa qaytarib bölmaydigan qilib öçiriladi. Savatdagi boşqa fayllaringizga tegilmaydi."))
+            Text(tr("Cubeam hozir Savatga köçirgan \(o.trashed.count) ta narsa qaytarib bölmaydigan qilib öçiriladi. Savatdagi boşqa fayllaringizga tegilmaydi."))
         }
     }
 
     private func result(_ o: Outcome) -> some View {
             VStack(spacing: 0) {
-                Text(o.isOld && !o.erased ? tr("Savatda hali narsa bor") : o.wasStopped && !o.erased ? tr("Töxtatildi") : o.removed.isEmpty ? tr("Heç narsa köçirilmadi") : removedApps(o) ?? tr("Çinnidek toza")).display(.huge).lineLimit(1).minimumScaleFactor(0.7)
+                Text(o.isOld && !o.erased ? tr("Savatda hali narsa bor") : o.wasStopped && !o.erased ? tr("Töxtatildi") : o.removed.isEmpty ? tr("Heç narsa köçirilmadi") : removedApps(o) ?? tr("Top-toza")).display(.huge).lineLimit(1).minimumScaleFactor(0.7)
                 if !o.removed.isEmpty {
                     Text(summary(o))
                         .font(.ui(.strong))
@@ -259,8 +256,6 @@ struct DoneView: View {
                 // What went wrong comes before any news.
                 if !o.failures.isEmpty {
                     FailureList(failures: o.failures) { app.retry(model.section) }.padding(.top, 20)
-                } else if !o.removed.isEmpty, !o.isOld, app.own.isFirst {
-                    PlateNews().padding(.top, 20)
                 } else if o.removed.contains(where: { if case .worktree = $0.item.kind { true } else { false } }) {
                     WatchOffer().padding(.top, 20)
                 }

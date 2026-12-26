@@ -115,7 +115,7 @@ public struct ProjectScanner: Sendable {
             }
         }
         for n in (try? FileManager.default.contentsOfDirectory(atPath: workspace.home.path)) ?? []
-        where !n.hasPrefix(".") && !Self.closed.contains(n) && n != workspace.freezer.lastPathComponent { try look(workspace.home.appending(path: n), 0) }
+        where !n.hasPrefix(".") && !Self.closed.contains(n) && !Workspace.freezerNames.contains(n) { try look(workspace.home.appending(path: n), 0) }
         return out.sorted { $0.path < $1.path }
     }
 

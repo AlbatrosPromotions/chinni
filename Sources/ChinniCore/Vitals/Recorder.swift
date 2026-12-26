@@ -93,7 +93,7 @@ public final class Recorder: @unchecked Sendable {
 
     private func run() {
         // macOS slows down programs that show no window, and a slowed clock would look like a frozen Mac.
-        let claim = ProcessInfo.processInfo.beginActivity(options: [.userInitiatedAllowingIdleSystemSleep, .latencyCritical], reason: "Çinni")
+        let claim = ProcessInfo.processInfo.beginActivity(options: [.userInitiatedAllowingIdleSystemSleep, .latencyCritical], reason: "Cubeam")
         defer { ProcessInfo.processInfo.endActivity(claim) }
         var next = Clock.awake
         while true {

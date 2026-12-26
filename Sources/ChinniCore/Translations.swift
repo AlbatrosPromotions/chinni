@@ -63,77 +63,17 @@ Nimani qidiramiz?
 Что ищем?
 What shall we find?
 
-Çangni artamiz,\nçinni qoladi
-Пыль сметём,\nфарфор цел
-The dust goes,\nthe china stays
-
-AI agentlar\nqoldirgan izlar
-Что остаётся\nот ИИ-агентов
-What AI agents\nleave behind
-
-Dasturlaşdan\nqolgan çiqindi
-Что осталось\nот разработки
-What coding\nleaves behind
-
-Yiğilib qolgan\nvaqtinça fayllar
-Накопившиеся\nвременные файлы
-Piled-up\ntemporary files
-
-Joyni yeb yotgan\nkatta fayllar
-Большие файлы,\nсъевшие место
-Large files\neating up space
-
-Ikki marta\nsaqlangan fayllar
-Одно и то же,\nно дважды
-Files saved\nmore than once
-
-Ilovani izi bilan\nöçiriş
-Удаление\nбез остатков
-Remove an app\nand its traces
-
-Diskda nima\nqança joy oladi
-Чем занят\nваш диск
-What fills\nyour disk
-
 Oddiy gap bilan yozing: nima, qança katta, qaçondan beri kerak emas.
 Напишите обычными словами: что искать, какого размера, как давно не нужно.
 Write it in plain words: what, how big, how long since you needed it.
-
-Keraksiz va katta fayllarni, ilovalar qoldiğini bir yöla körib çiqadi. Siz tasdiqlamagunça heç narsa öçmaydi.
-Разом проверит ненужные и большие файлы и остатки приложений. Без вашего согласия ничего не удалится.
-Looks through junk, large files and what apps left behind in one go. Nothing is removed until you agree.
-
-Claude Code, Cursor, Codex va boşqalardan qolgan loyiha nusxalari (worktree), keş, eski suhbat va modellar. Saqlanmagan işingiz bor-yöqligi tekşiriladi, faqat bexatarlari belgilanadi.
-Копии проектов (worktree), кэш, старые чаты и модели от Claude Code, Cursor, Codex и других. Проверяем, нет ли там несохранённой работы, и отмечаем только безопасное.
-Project copies (worktrees), caches, old chats and models from Claude Code, Cursor, Codex and others. Checked for unsaved work, and only what is safe gets ticked.
-
-Xcode, simulyator, Docker va npm qoldiqlari. Faqat qayta yiğiladigan yoki yuklanadiganlari belgilanadi.
-Остатки Xcode, симулятора, Docker и npm. Отмечает только то, что соберётся или скачается заново.
-Leftovers from Xcode, simulators, Docker and npm. Only what can be rebuilt or downloaded again gets selected.
-
-Ilovalar özi qayta yaratadigan fayllar. Oçiq turgan ilovalarnikiga tegilmaydi.
-Файлы, которые приложения создадут заново. Файлы открытых приложений не трогает.
-Files that apps create again on their own. Files of open apps are left alone.
-
-100 MB dan katta fayllar, uzoq vaqt oçilmaganlari alohida. Qaysi biri kerakligini özingiz hal qilasiz.
-Файлы больше 100 МБ, давно не открытые отдельно. Что из них нужно, решаете вы.
-Files over 100 MB, with the long unopened ones apart. You decide which to keep.
-
-Nomi har xil bölsa ham, içi aynan bir xil fayllar topiladi. Bittasi har doim joyida qoladi. Fotolar ilovasi va loyihalar içiga tegilmaydi.
-Находит файлы с одинаковым содержимым, даже если имена разные. Один всегда остаётся на месте. Приложение «Фото» и папки проектов не затрагиваются.
-Finds files with the same contents even under different names. One copy always stays. The Photos app and project folders are left alone.
-
-Ilova bilan birga undan qolgan vaqtinça fayl va sozlamalarni ham topadi.
-Вместе с приложением найдёт его временные файлы и настройки.
-Finds an app together with the temporary files and settings it leaves behind.
 
 Bu Macʼda git örnatilmagan, şuning uçun loyiha nusxalari (worktree) tekşirilmadi.
 На этом Mac не установлен git, поэтому копии проектов (worktree) не проверялись.
 Git is not installed on this Mac, so project copies (worktrees) were not checked.
 
-%@ tasini Savatdan öçirib bölmadi. Savatni Finderʼda böşating yoki Çinniga töliq disk ruxsatini bering.
-Не удалось удалить из Корзины: %1. Очистите Корзину в Finder или дайте Çinni полный доступ к диску.
-Could not erase %1 {1:item|items} from the Trash. Empty the Trash in Finder or give Çinni full disk access.
+%@ tasini Savatdan öçirib bölmadi. Savatni Finderʼda böşating yoki Cubeamʼga töliq disk ruxsatini bering.
+Не удалось удалить из Корзины: %1. Очистите Корзину в Finder или дайте Cubeam полный доступ к диску.
+Could not erase %1 {1:item|items} from the Trash. Empty the Trash in Finder or give Cubeam full disk access.
 
 %@ tasini Savatdan öçirib bölmadi. Birozdan keyin qayta urinib köring yoki Savatni Finderʼda böşating.
 Не удалось удалить из Корзины: %1. Попробуйте ещё раз чуть позже или очистите Корзину в Finder.
@@ -271,9 +211,9 @@ Nima qilay?
 Что делать?
 What to do?
 
-Çinnini yopib, qayta oçing
-Закройте Çinni и откройте снова
-Quit Çinni and open it again
+Cubeamʼni yopib, qayta oçing
+Закройте Cubeam и откройте снова
+Quit Cubeam and open it again
 
 Bölmasa, röyxatda − bilan olib, + bilan qayta qöşing
 Не помогло? Удалите её из списка кнопкой − и добавьте снова кнопкой +
@@ -391,9 +331,9 @@ Heç narsa köçirilmadi
 Ничего не перемещено
 Nothing was moved
 
-Çinnidek toza
-Чисто, как фарфор
-Clean as china
+Top-toza
+Идеально чисто
+Spotless
 
 %@ butunlay öçirildi.
 %1 удалено навсегда.
@@ -415,9 +355,9 @@ Butunlay öçiriş
 Удалить навсегда
 Erase for good
 
-Çinni hozir Savatga köçirgan %@ ta narsa qaytarib bölmaydigan qilib öçiriladi. Savatdagi boşqa fayllaringizga tegilmaydi.
-{1:Будет удалён|Будут удалены|Будут удалены} %1 {1:объект, который|объекта, которые|объектов, которые} Çinni только что переместила в Корзину. Вернуть их нельзя. Остальное в Корзине останется.
-The %1 {1:item|items} Çinni just moved to the Trash will be erased and cannot be brought back. Everything else in your Trash stays.
+Cubeam hozir Savatga köçirgan %@ ta narsa qaytarib bölmaydigan qilib öçiriladi. Savatdagi boşqa fayllaringizga tegilmaydi.
+{1:Будет удалён|Будут удалены|Будут удалены} %1 {1:объект, который|объекта, которые|объектов, которые} Cubeam только что переместил в Корзину. Вернуть их нельзя. Остальное в Корзине останется.
+The %1 {1:item|items} Cubeam just moved to the Trash will be erased and cannot be brought back. Everything else in your Trash stays.
 
 %@ tasi joyida qoldi
 Осталось на месте: %1
@@ -427,9 +367,9 @@ Yangilab bölmadi. Hozirgi versiya joyida turibdi.
 Обновить не удалось. Текущая версия осталась на месте.
 The update did not work. Your current version is still in place.
 
-Çinni özi turgan joyda yangilana olmaydi. Uni Applications papkasiga köçirib, qayta oçing.
-Отсюда Çinni не может обновиться. Переместите её в папку Applications и откройте снова.
-Çinni cannot update from where it is. Move it to the Applications folder and open it again.
+Cubeam özi turgan joyda yangilana olmaydi. Uni Applications papkasiga köçirib, qayta oçing.
+Отсюда Cubeam не может обновиться. Переместите его в папку Applications и откройте снова.
+Cubeam cannot update from where it is. Move it to the Applications folder and open it again.
 
 Internetga ulanib bölmadi. Keyinroq yana urinib köring.
 Нет связи с интернетом. Попробуйте позже.
@@ -439,9 +379,9 @@ Yuklangan faylning imzosi tasdiqlanmadi, şuning uçun u örnatilmadi. Hozirgi v
 Подпись загруженного файла не подтвердилась, поэтому он не установлен. Текущая версия осталась на месте.
 The signature of the download could not be confirmed, so it was not installed. Your current version is still in place.
 
-Çinni %@ çiqdi
-Вышла Çinni %1
-Çinni %1 is out
+Cubeam %@ çiqdi
+Вышел Cubeam %1
+Cubeam %1 is out
 
 Nima yangiligini körib, xohlasangiz yangilang
 Посмотрите, что нового, и обновите, если хотите
@@ -595,21 +535,21 @@ Sozlamani oçiş
 Открыть настройки
 Open settings
 
-macOS sozlamalarida Çinni xabarlariga ruxsat berilmagan.
-В настройках macOS уведомления от Çinni запрещены.
-Notifications from Çinni are off in macOS settings.
+macOS sozlamalarida Cubeam xabarlariga ruxsat berilmagan.
+В настройках macOS уведомления от Cubeam запрещены.
+Notifications from Cubeam are off in macOS settings.
 
-macOS sozlamalarida Çinniga fonda işlaş taqiqlangan.
-В настройках macOS для Çinni запрещена работа в фоне.
-macOS settings do not allow Çinni to run in the background.
+macOS sozlamalarida Cubeamʼga fonda işlaş taqiqlangan.
+В настройках macOS для Cubeam запрещена работа в фоне.
+macOS settings do not allow Cubeam to run in the background.
 
-Avval Çinnini Applications papkasiga köçirib, qayta oçing.
-Сначала переместите Çinni в папку Applications и откройте снова.
-First move Çinni to the Applications folder and open it again.
+Avval Cubeamʼni Applications papkasiga köçirib, qayta oçing.
+Сначала переместите Cubeam в папку Applications и откройте снова.
+First move Cubeam to the Applications folder and open it again.
 
-Çinni yopiq bölsa ham kuniga bir marta qaraydi. Disk töla boşlasa, haftasiga köpi bilan bitta xabar keladi. Özi heç narsa öçirmaydi.
-Смотрит раз в день, даже когда Çinni закрыта. Если диск заполняется, пришлёт не больше одного сообщения в неделю. Сама ничего не удаляет.
-Looks once a day, even when Çinni is closed. If the disk is filling up, you get one message a week at most. It never removes anything itself.
+Cubeam yopiq bölsa ham kuniga bir marta qaraydi. Disk töla boşlasa, haftasiga köpi bilan bitta xabar keladi. Özi heç narsa öçirmaydi.
+Смотрит раз в день, даже когда Cubeam закрыт. Если диск заполняется, пришлёт не больше одного сообщения в неделю. Сам ничего не удаляет.
+Looks once a day, even when Cubeam is closed. If the disk is filling up, you get one message a week at most. It never removes anything itself.
 
 Yaxşi. Yana yiğilib, disk töla boşlasa, aytaman.
 Хорошо. Скажу, если снова накопятся и диск начнёт заполняться.
@@ -898,10 +838,6 @@ In Music
 %@ tozalansinmi?
 Очистить %1?
 Clean %1?
-
-Har bir papka lagandagi bir bölak: qança katta bölsa, şunça köp joy olgan. Bosib içiga kirasiz, heç narsa öçmaydi.
-Каждая папка — часть тарелки: чем она больше, тем больше места занято. Нажмите, чтобы войти внутрь. Ничего не удаляется.
-Each folder is a piece of the plate: the bigger it is, the more space it takes. Click to go inside. Nothing is deleted.
 
 %@ ta, şundan %@ tasi Savatsiz öçadi
 %1 {1:объект|объекта|объектов}, минуя Корзину: %2
@@ -1719,10 +1655,6 @@ On
 Выключен
 Off
 
-ms
-мс
-ms
-
 Qayta ölçaş
 Измерить снова
 Measure again
@@ -1763,9 +1695,9 @@ Ha
 Да
 Yes
 
-Çinnini oçiş
-Открыть Çinni
-Open Çinni
+Cubeamʼni oçiş
+Открыть Cubeam
+Open Cubeam
 
 Uxlatiş
 Усыпить
@@ -1847,9 +1779,9 @@ Nima qilamiz?
 Что сделаем?
 What shall we do?
 
-Muammoni öz sözingiz bilan ayting. Yordamçi Çinni bilganlariga qarab reja tuzadi, tanlaş va tasdiqlaş sizda qoladi.
-Расскажите о проблеме своими словами. Помощник составит план по данным Çinni, а выбирать и подтверждать будете вы.
-Describe the problem in your own words. The assistant makes a plan from what Çinni knows; choosing and confirming stay with you.
+Muammoni öz sözingiz bilan ayting. Yordamçi Cubeam bilganlariga qarab reja tuzadi, tanlaş va tasdiqlaş sizda qoladi.
+Расскажите о проблеме своими словами. Помощник составит план по данным Cubeam, а выбирать и подтверждать будете вы.
+Describe the problem in your own words. The assistant makes a plan from what Cubeam knows; choosing and confirming stay with you.
 
 Videoga 50 GB joy kerak
 Нужно 50 ГБ для видео
@@ -1971,9 +1903,9 @@ Kalit %@ hisobida qoladi. Uni butunlay bekor qiliş uçun hisob sahifasida öçi
 Ключ останется в аккаунте %1. Чтобы отозвать его совсем, удалите его на странице аккаунта.
 The key stays in your %1 account. To revoke it for good, delete it on the account page.
 
-Çinni avval Macʼni körib çiqyapti
-Сначала Çinni осматривает Mac
-Çinni is looking over the Mac first
+Cubeam avval Macʼni körib çiqyapti
+Сначала Cubeam осматривает Mac
+Cubeam is looking over the Mac first
 
 Mac holati ölçanyapti
 Измеряю состояние Mac
@@ -2055,9 +1987,9 @@ Yana nima deysiz?
 Что ещё скажете?
 Anything else?
 
-Reja röyxatda yöq %@ ta narsani ham tilga oldi. Çinni ularni olib taşladi.
-В плане было %1 {1:пункт|пункта|пунктов}, которых нет в списке. Çinni их убрал.
-The plan named %1 {1:thing|things} that {1:was|were} not on the list. Çinni left {1:it|them} out.
+Reja röyxatda yöq %@ ta narsani ham tilga oldi. Cubeam ularni olib taşladi.
+В плане было %1 {1:пункт|пункта|пунктов}, которых нет в списке. Cubeam их убрал.
+The plan named %1 {1:thing|things} that {1:was|were} not on the list. Cubeam left {1:it|them} out.
 
 Bajarildi
 Сделано
@@ -2287,353 +2219,29 @@ Hammasi
 Всё
 All
 
-Laganim
-Моя тарелка
-My Plate
-
 %@ %@
 %1 %2
 %1 %2
-
-Rişton
-Риштанский
-Rishtan
-
-Ğijduvon
-Гиждуванский
-Gijduvan
-
-Xorazm
-Хорезмский
-Khorezm
-
-Şahrisabz
-Шахрисабзский
-Shahrisabz
-
-Rişton kulollari ranglarida: lojuvard, firuza va jigarrang.
-В цветах риштанских гончаров: кобальт, бирюза и коричневый.
-In the colours of Rishtan potters: cobalt, turquoise and brown.
-
-Ğijduvon kulollari ranglarida: töq jigarrang, yaşil va sariq.
-В цветах гиждуванских гончаров: тёмно-коричневый, зелёный и жёлтый.
-In the colours of Gijduvan potters: dark brown, green and yellow.
-
-Xorazm kulollari ranglarida: töq kök, havorang va firuza.
-В цветах хорезмских гончаров: синий, голубой и бирюза.
-In the colours of Khorezm potters: deep blue, light blue and turquoise.
-
-Şahrisabz kulollari ranglarida: qizil, sariq va kök.
-В цветах шахрисабзских гончаров: красный, жёлтый и синий.
-In the colours of Shahrisabz potters: red, yellow and blue.
-
-anori
-гранат
-pomegranate
-
-bodomi
-миндаль
-almond
-
-qalampiri
-перец
-pepper
-
-lolasi
-тюльпан
-tulip
-
-qöçqoragi
-бараний рог
-ram’s horn
-
-atirguli
-розан
-rose
-
-paxtasi
-хлопок
-cotton
-
-Anor
-Гранат
-Pomegranate
-
-Bodom
-Миндаль
-Almond
-
-Qalampir
-Перец
-Pepper
-
-Lola
-Тюльпан
-Tulip
-
-Qöçqorak
-Бараний рог
-Ram’s horn
-
-Atirgul
-Розан
-Rose
-
-Paxta
-Хлопок
-Cotton
-
-Tökinlik belgisi
-Знак изобилия
-A sign of plenty
-
-Uzoq umr va salomatlik
-Долгая жизнь и здоровье
-Long life and health
-
-Yomonlikdan asraydi
-Оберегает от зла
-Keeps evil away
-
-Poklik belgisi
-Знак чистоты
-A sign of purity
-
-Kuç va jasorat
-Сила и смелость
-Strength and courage
-
-Tinçlik va gözallik
-Мир и красота
-Peace and beauty
-
-Özbek çinnisining taniş guli
-Знакомый узор узбекской посуды
-The well-known flower of Uzbek china
-
-Islimi
-Ислими
-Islimi
-
-Ilon izi
-Змеиный след
-Snake trail
-
-Zanjira
-Цепочка
-Chain
-
-Tölqin
-Волна
-Wave
-
-Marjon
-Бусы
-Beads
-
-Panjara
-Панджара
-Lattice
-
-Uzluksiz ösadigan novda
-Побег, который растёт без конца
-A shoot that never stops growing
-
-Yomon közdan asraydi
-Оберегает от сглаза
-Guards against the evil eye
-
-Bir-biriga örilgan halqalar
-Сплетённые кольца
-Rings woven together
-
-Aylanib oqadigan suv
-Вода, бегущая по кругу
-Water running in a circle
-
-Ipga tizilgan munçoq
-Бусины на нити
-Beads on a thread
-
-Ganç derazalardagi töqima
-Плетение резных окон из ганча
-The weave of carved plaster windows
-
-Girih
-Гирих
-Girih
-
-Gulbarg
-Лепестки
-Petals
-
-Quyoş
-Солнце
-Sun
-
-Mehrob
-Михраб
-Mihrab
-
-Kosagul
-Цветок в чаше
-Bowl flower
-
-Yulduz
-Звезда
-Star
-
-Boşi ham, oxiri ham yöq tugun
-Узел без начала и конца
-A knot with no beginning and no end
-
-Bir-birini quçgan doiralar
-Круги, обнявшие друг друга
-Circles that embrace
-
-Ortadan taralgan nurlar
-Лучи из самой середины
-Rays from the centre
-
-Aylana turgan ravoqlar
-Арки, вставшие в круг
-Arches standing in a ring
-
-Qatma-qat oçilgan gul
-Цветок, раскрытый слой за слоем
-A flower open layer by layer
-
-Kökdagi eng yoruğ nuqta
-Самая яркая точка неба
-The brightest point in the sky
-
-Kurtak
-Росток
-Sprout
-
-Barg
-Лист
-Leaf
-
-Ğunça
-Бутон
-Bud
-
-Gul
-Цветок
-Flower
-
-Zarhal
-Позолота
-Gold
-
-Öz naqşingiz çang ostida
-Ваш узор под слоем пыли
-Your pattern is under the dust
-
-Öz naqşingiz\nçang ostida
-Ваш узор\nпод слоем пыли
-Your pattern is\nunder the dust
-
-Har bir Macʼning öz lagani bor: %@ milliondan ortiq naqşdan biri. Sizniki birinçi tozalaşdan keyin yuzaga çiqadi, disk toza turgani sari gullaydi.
-У каждого Mac своя тарелка: один узор из более чем %1 {1:миллиона|миллионов|миллионов}. Ваш появится после первой очистки и будет цвести, пока на диске чисто.
-Every Mac has a plate of its own: one pattern out of more than %1 million. Yours appears after the first cleanup and blooms while the disk stays clean.
-
-çang bosyapti
-покрывается пылью
-gathering dust
-
-%@ toza kun
-%1 {1:чистый день|чистых дня|чистых дней}
-%1 clean {1:day|days}
-
-kurtak çiqardi
-пошли ростки
-sprouting
-
-Disk tölgani sari laganni çang bosyapti, gullari yumildi. Tozalansa, yana oçiladi.
-Диск заполняется, тарелка покрывается пылью, цветы закрылись. После очистки они раскроются снова.
-The disk is filling up, so the plate gathers dust and its flowers have closed. Clean up and they open again.
-
-%@ toza kun yiğildi. Lagan töliq gulladi va zarhal bilan bezaldi.
-%1 {1:чистый день|чистых дня|чистых дней} за плечами. Тарелка расцвела целиком и украшена позолотой.
-%1 clean {1:day|days} so far. The plate is in full bloom and trimmed with gold.
-
-Kurtaklar çiqdi. Disk toza tursa, naqş kundan kunga ösadi.
-Появились первые ростки. Пока на диске чисто, узор растёт день за днём.
-The first sprouts are out. While the disk stays clean, the pattern grows day by day.
-
-%@ toza kun yiğildi. Yana %@ kundan keyin: %@.
-%1 {1:чистый день|чистых дня|чистых дней} за плечами. Ещё через %2 {2:день|дня|дней}: %3.
-%1 clean {1:day|days} so far. In %2 more {2:day|days}: %3.
-
-Laganingizning naqşi çiqdi: %@.
-Проявился узор вашей тарелки: %1.
-Your plate’s pattern has come through: %1.
 
 Köriş
 Посмотреть
 Take a look
 
-Ulaşiş
-Поделиться
-Share
-
-Qisqa video
-Короткое видео
-Short video
-
-Yuboriş…
-Отправить…
-Send…
-
-Saqlaş…
-Сохранить…
-Save…
-
-Olindi
-Скопировано
-Copied
-
-Video tayyorlanmoqda
-Видео готовится
-Making the video
-
-Video çiqmadi. Rasmni yuborib köring.
-Видео не получилось. Попробуйте отправить картинку.
-The video didn’t work out. Try sending the picture.
-
-Içida faqat lagan va uning nomi bor, Macʼingiz va fayllaringiz haqida heç narsa yöq.
-Внутри только тарелка и её название, ничего о вашем Mac и файлах.
-It holds only the plate and its name, nothing about your Mac or files.
-
-Macʼimning öz lagani
-Тарелка моего Mac
-My Mac’s own plate
-
-Macʼimning öz lagani. %@ toza kun.
-Тарелка моего Mac. %1 {1:чистый день|чистых дня|чистых дней}.
-My Mac’s own plate. %1 clean {1:day|days}.
-
 Muzlatgiç
 Морозилка
 Freezer
 
-Eski loyihalar\nmuzda kutadi
-Старые проекты\nждут во льду
-Old projects\nwait on ice
+Uzoq tegilmagan loyihalar siqilib, bitta faylga joylanadi
+Проекты, которых давно не касались, сжимаются в один файл
+Projects nobody has touched for a long time are pressed into a single file
 
-Uzoq tegilmagan loyihalar siqilib, bitta faylga joylanadi. Git tarixi va saqlanmagan işlar aynan qoladi, kerak bölganda loyiha bir bosişda joyiga qaytadi.
-Проекты, которых давно не касались, сжимаются в один файл. История git и незаконченная работа остаются как есть, а когда проект понадобится, он вернётся на место одним нажатием.
-Projects nobody has touched for a long time are pressed into a single file. Git history and unfinished work stay exactly as they are, and one click brings a project back to its place.
+Bu yerda Cubeam muzlatgan loyihalar turadi. Ularning asli diskda yöq, şuning uçun papkalarni öçirmang.
+Здесь лежат проекты, замороженные Cubeam. Оригиналов на диске нет, поэтому не удаляйте эти папки.
+These are projects frozen by Cubeam. The originals are no longer on the disk, so do not delete these folders.
 
-Bu yerda Çinni muzlatgan loyihalar turadi. Ularning asli diskda yöq, şuning uçun papkalarni öçirmang.
-Здесь лежат проекты, замороженные Çinni. Оригиналов на диске нет, поэтому не удаляйте эти папки.
-These are projects frozen by Çinni. The originals are no longer on the disk, so do not delete these folders.
-
-Qaytariş: Çinni → Muzlatgiç → Qaytariş. Çinni bölmasa, .aar faylni ikki marta bosing, macOS uni özi oçadi.
-Вернуть: Çinni → Морозилка → Вернуть. Без Çinni дважды щёлкните файл .aar, macOS откроет его сама.
-To get one back: Çinni → Freezer → Bring back. Without Çinni, double-click the .aar file and macOS opens it by itself.
+Qaytariş: Cubeam → Muzlatgiç → Qaytariş. Cubeam bölmasa, .aar faylni ikki marta bosing, macOS uni özi oçadi.
+Вернуть: Cubeam → Морозилка → Вернуть. Без Cubeam дважды щёлкните файл .aar, macOS откроет его сама.
+To get one back: Cubeam → Freezer → Bring back. Without Cubeam, double-click the .aar file and macOS opens it by itself.
 
 Yarim yildan beri tegilmagan
 Не тронуты больше полугода
@@ -2851,9 +2459,9 @@ Disk nega\ntölib qoldi?
 Почему диск\nзаполнился?
 Why did my\ndisk fill up?
 
-Oxirgi 30 kun fayllar diskka tuşgan sanadan tiklanadi, keyin Çinni har kunni özi yozib boradi: kim, qaysi kuni, qança joy oldi. Heç narsa öçmaydi.
-Последние 30 дней восстановятся по датам, когда файлы попали на диск. Дальше Çinni сам записывает каждый день: кто, когда и сколько места занял. Ничего не удаляется.
-The last 30 days are restored from the dates files reached the disk. After that Çinni writes down each day by itself: who took how much, and when. Nothing is deleted.
+Oxirgi 30 kun fayllar diskka tuşgan sanadan tiklanadi, keyin Cubeam har kunni özi yozib boradi: kim, qaysi kuni, qança joy oldi. Heç narsa öçmaydi.
+Последние 30 дней восстановятся по датам, когда файлы попали на диск. Дальше Cubeam сам записывает каждый день: кто, когда и сколько места занял. Ничего не удаляется.
+The last 30 days are restored from the dates files reached the disk. After that Cubeam writes down each day by itself: who took how much, and when. Nothing is deleted.
 
 Disk tölişidan oldin ogohlantirsin
 Предупредить, пока диск не заполнился
@@ -3131,9 +2739,9 @@ Rahmat! Javob oliş yoki ekran rasmini körsatiş uçun Telegramda davom eting. 
 Спасибо! Чтобы получить ответ или показать снимок экрана, продолжите в Telegram. Только тогда будет видно ваше имя.
 Thank you! To get an answer or show a screenshot, continue in Telegram. Your name is seen only then.
 
-Xato, taklif yoki savol: hammasini Çinni muallifi özi öqiydi.
-Ошибка, идея или вопрос: всё читает сам автор Çinni.
-A bug, an idea or a question: the author of Çinni reads them all.
+Xato, taklif yoki savol: hammasini Cubeam muallifi özi öqiydi.
+Ошибка, идея или вопрос: всё читает сам автор Cubeam.
+A bug, an idea or a question: the author of Cubeam reads them all.
 
 Xabar aynan şu körinişda ketadi. Ismingiz, fayl va papka nomlari qöşilmaydi.
 Уйдёт ровно то, что вы видите: без вашего имени и без имён файлов.
@@ -3159,9 +2767,9 @@ Yuborilmoqda
 Отправляется
 Sending
 
-Macʼingiz\nçinnidek toza bölsin
-Пусть Mac сияет,\nкак фарфор
-A Mac as clean\nas porcelain
+Macʼingizda ortiqça\nnarsa qolmasin
+Ничего лишнего\nна вашем Mac
+Nothing extra\non your Mac
 
 Joy olgan narsani topadi
 Находит, что занимает место
@@ -3367,9 +2975,9 @@ Bölimlar
 Разделы
 Sections
 
-Çinni bilan tanişiş
-Знакомство с Çinni
-Welcome to Çinni
+Cubeam bilan tanişiş
+Знакомство с Cubeam
+Welcome to Cubeam
 
 AI agentlar, Dasturçi axlati va Muzlatgiç. Dastur yozmasangiz, kerak emas.
 ИИ-агенты, Разработка и Морозилка. Если вы не пишете программы, они не нужны.
@@ -3411,9 +3019,9 @@ Kalitni öçiriş…
 Удалить ключ…
 Delete the key…
 
-Yordamçi öz Claude, OpenAI yoki Gemini kalitingiz bilan işlaydi. Kalitsiz ham Çinni töliq işlaydi.
-Помощник работает с вашим ключом Claude, OpenAI или Gemini. Без ключа Çinni тоже работает полностью.
-The assistant works with your own Claude, OpenAI or Gemini key. Çinni works fully without one.
+Yordamçi öz Claude, OpenAI yoki Gemini kalitingiz bilan işlaydi. Kalitsiz ham Cubeam töliq işlaydi.
+Помощник работает с вашим ключом Claude, OpenAI или Gemini. Без ключа Cubeam тоже работает полностью.
+The assistant works with your own Claude, OpenAI or Gemini key. Cubeam works fully without one.
 
 Yana joy kerakmi?
 Нужно ещё место?
@@ -3467,9 +3075,9 @@ Asosiy
 Основные
 General
 
-Kalitsiz ham Çinni töliq işlaydi
-Çinni полностью работает и без ключа
-Çinni works fully without a key too
+Kalitsiz ham Cubeam töliq işlaydi
+Cubeam полностью работает и без ключа
+Cubeam works fully without a key too
 
 Kalit oling
 Возьмите ключ
@@ -3671,13 +3279,13 @@ Oynani yonma-yonlikdan çiqariş
 Удалить окно с переднего плана
 Remove Window from Set
 
-Çinni haqida
-О приложении «Çinni»
-About Çinni
+Cubeam haqida
+О приложении «Cubeam»
+About Cubeam
 
-Çinnini yaşiriş
-Скрыть Çinni
-Hide Çinni
+Cubeamʼni yaşiriş
+Скрыть Cubeam
+Hide Cubeam
 
 Boşqalarini yaşiriş
 Скрыть остальные
@@ -3687,9 +3295,9 @@ Hammasini körsatiş
 Показать все
 Show All
 
-Çinnidan çiqiş
-Завершить Çinni
-Quit Çinni
+Cubeamʼdan çiqiş
+Завершить Cubeam
+Quit Cubeam
 
 Ortga qaytariş
 Отменить
@@ -3775,9 +3383,9 @@ Iş hali tugamadi
 Работа ещё не закончена
 Still working
 
-Çinni işni orqada tugatib, keyin özi yopiladi. Töxtatsangiz, hozirgi narsadan keyin yopiladi, qolganlariga tegilmaydi.
-Çinni закончит в фоне и закроется. Если остановить, она закроется после текущего объекта и не тронет остальные.
-Çinni can finish in the background and then quit. If you stop it, it quits after the current item and leaves the rest alone.
+Cubeam işni orqada tugatib, keyin özi yopiladi. Töxtatsangiz, hozirgi narsadan keyin yopiladi, qolganlariga tegilmaydi.
+Cubeam закончит в фоне и закроется. Если остановить, он закроется после текущего объекта и не тронет остальные.
+Cubeam can finish in the background and then quit. If you stop it, it quits after the current item and leaves the rest alone.
 
 Tugatib çiqiş
 Закончить и выйти
@@ -4571,9 +4179,9 @@ xotira yetmadi
 не хватило памяти
 memory ran out
 
-Çinni şu yerda turadi
-Çinni живёт здесь
-Çinni lives up here
+Cubeam şu yerda turadi
+Cubeam живёт здесь
+Cubeam lives up here
 
 Çiqayotgani
 Расходуется
@@ -4587,9 +4195,9 @@ Could not measure
 Записано на диск за всё время
 Written to the disk so far
 
-Şundan %@ ni Çinni köçirgan
-Из них %1 перенёс Çinni
-Çinni moved %1 of it
+Şundan %@ ni Cubeam köçirgan
+Из них %1 перенёс Cubeam
+Cubeam moved %1 of it
 
 Belgi yonidagi son
 Число рядом со значком
@@ -4603,9 +4211,9 @@ Ikkitasini bosing, örni almaşadi
 Нажмите две, и они поменяются местами
 Press two to swap them
 
-Keyin Çinni sozlamalaridan qaytarsa böladi
-Вернуть можно в настройках Çinni
-You can bring it back in Çinni settings
+Keyin Cubeam sozlamalaridan qaytarsa böladi
+Вернуть можно в настройках Cubeam
+You can bring it back in Cubeam settings
 
 Kub bölaklari
 Части куба

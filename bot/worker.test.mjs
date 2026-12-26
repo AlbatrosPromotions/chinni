@@ -27,7 +27,7 @@ const friend = (m, from = aziz) => ({ message_id: 9, chat: { id: from.id, type: 
 const owner = (m) => ({ message_id: 10, chat: { id: 77, type: "private" }, from: { id: 77, first_name: "Egasi" }, ...m });
 
 test("feedback arrives letter for letter, and its link is answered", async () => {
-  const text = "#chinni Xato\n\nDisk xaritasi oçilmayapti + 100% <b>\n\nÇinni 0.7.1, macOS 27.3";
+  const text = "#chinni Xato\n\nDisk xaritasi oçilmayapti + 100% <b>\n\nCubeam 0.7.1, macOS 27.3";
   const { reply } = await (await app(text)).json();
   assert.equal(calls[0].text, text);
   assert.equal(calls[0].chat_id, "77");

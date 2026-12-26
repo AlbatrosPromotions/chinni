@@ -185,7 +185,7 @@ struct DiskOwners: Sendable {
         "com.todesktop.230313mzl4w4u92": .program("Cursor"), "com.microsoft.vscode": .program("VS Code"), "com.google.android.studio": .program("Android"),
         "com.apple.safari": .program("Safari"), "com.apple.mail": .mail, "com.apple.mobilesms": .messages, "com.apple.photos": .photos, "com.apple.photolibraryd": .photos,
         "com.apple.podcasts": .program("Podcasts"), "com.apple.tv": .program("TV"), "com.apple.music": .program("Music"), "com.apple.garageband": .program("GarageBand"),
-        "com.google.chrome": .program("Google Chrome"), "ru.keepcoder.telegram": .program("Telegram"), "uz.chinni.app": .program("Çinni"),
+        "com.google.chrome": .program("Google Chrome"), "ru.keepcoder.telegram": .program("Telegram"), "uz.chinni.app": .program("Cubeam"),
     ]
     /// Folders of tools in the home folder.
     private static let hidden: [String: String] = [

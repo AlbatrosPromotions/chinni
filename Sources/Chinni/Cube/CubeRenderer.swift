@@ -263,10 +263,12 @@ struct CubeKit: @unchecked Sendable {
         let sw = min(w, Int(Double(h) * 0.757)) & ~1, sh = min(h, Int(Double(h) * 0.92)) & ~1
         return ((w - sw) / 2, (h - sh) / 2, sw, sh)
     }
-    /// Beside a list the cube stands at the edge of the window, and its part of the picture goes there with it.
+    /// Beside a list the cube stands at the edge of the window, beside the greeting in the right half, and its part of the picture goes there with it.
     private func follow(_ stage: inout (x: Int, y: Int, w: Int, h: Int), _ camera: CubeCamera, _ scale: Double) {
+        let from = camera.point(of: .zero)
+        stage.x += Int((from.x - camera.size.width / 2) * scale)
         guard inside.shown != nil else { return }
-        let from = camera.point(of: .zero), to = camera.point(of: inside.place.p)
+        let to = camera.point(of: inside.place.p)
         stage.x += Int((to.x - from.x) * scale)
         stage.y += Int((to.y - from.y) * scale)
     }
@@ -287,7 +289,7 @@ struct CubeKit: @unchecked Sendable {
 
     /// `drawable` is shown as soon as the picture is ready; `isResizing` ties it to the edge of the window that is being pulled.
     func draw(to target: MTLTexture, size: CGSize, drawable: CAMetalDrawable? = nil, isResizing: Bool = false, waits: Bool = false) {
-        let w = target.width, h = target.height, camera = CubeCamera(size: size, isMini: isMini)
+        let w = target.width, h = target.height, camera = CubeCamera(size: size, isMini: isMini, aside: isMini ? 0 : body.aside)
         var stage = stage(w, h)
         if !isMini { follow(&stage, camera, Double(w) / max(1, size.width)) }
         fit(w, h, stage)
@@ -303,7 +305,7 @@ struct CubeKit: @unchecked Sendable {
             scene.sunView = sunView * m
         }
         scene.stage = [Float(stage.x), Float(stage.y), Float(stage.w), Float(stage.h)]
-        scene.window = [Float(w), Float(h), isDark ? 0.36 : 0.27, 0]
+        scene.window = [Float(w), Float(h), isDark ? 0.36 : 0.27, isMini ? 0 : CubeCamera.right * body.aside / 2]
         scene.deep.w = 1 + 0.024 * (panel?.breath ?? body.breath)
         scene.paint.w = panel?.level ?? body.full
         let things = things()
@@ -449,7 +451,7 @@ struct CubeKit: @unchecked Sendable {
         var all = CubePart.allCases.map { p in let g = body[p]; return SIMD4(g.at / (1 + body.breath * 0.014), g.open) }
         all += CubePart.mouths.map { SIMD4(body[$0].glow, body[$0].sign, 0, 0) }
         all.append(SIMD4(body.pose.vector))
-        all.append([body.spring, body.wait, body.full, Float(lamps)])
+        all.append([body.spring, body.wait, body.full, Float(lamps) + body.aside])
         return all
     }
 

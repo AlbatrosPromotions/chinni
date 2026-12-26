@@ -25,7 +25,7 @@ struct BarSettings: View {
                 .padding(.top, 6)
             VStack(alignment: .leading, spacing: 2) {
                 Button(tr("Menyu qatoridan olib taşlaş")) { BarControl.remove() }.buttonStyle(CubeLinkStyle()).place("remove", gap: 5) { BarControl.remove() }
-                Text(tr("Keyin Çinni sozlamalaridan qaytarsa böladi")).font(.ui(.small)).foregroundStyle(CubeInk.soft)
+                Text(tr("Keyin Cubeam sozlamalaridan qaytarsa böladi")).font(.ui(.small)).foregroundStyle(CubeInk.soft)
             }
             .padding(.horizontal, 4)
         }

@@ -314,7 +314,7 @@ struct WatchSwitch: View {
     }
 
     private var detail: String {
-        watch.trouble ?? tr("Çinni yopiq bölsa ham kuniga bir marta qaraydi. Disk töla boşlasa, haftasiga köpi bilan bitta xabar keladi. Özi heç narsa öçirmaydi.")
+        watch.trouble ?? tr("Cubeam yopiq bölsa ham kuniga bir marta qaraydi. Disk töla boşlasa, haftasiga köpi bilan bitta xabar keladi. Özi heç narsa öçirmaydi.")
     }
 }
 
@@ -322,9 +322,9 @@ extension Watch {
     /// Why it cannot keep its promise.
     var trouble: String? {
         switch problem {
-        case .notifications: tr("macOS sozlamalarida Çinni xabarlariga ruxsat berilmagan.")
-        case .background: tr("macOS sozlamalarida Çinniga fonda işlaş taqiqlangan.")
-        case .place: tr("Avval Çinnini Applications papkasiga köçirib, qayta oçing.")
+        case .notifications: tr("macOS sozlamalarida Cubeam xabarlariga ruxsat berilmagan.")
+        case .background: tr("macOS sozlamalarida Cubeamʼga fonda işlaş taqiqlangan.")
+        case .place: tr("Avval Cubeamʼni Applications papkasiga köçirib, qayta oçing.")
         case nil: nil
         }
     }
