@@ -6,31 +6,23 @@ on:
 permissions: { contents: read }
 concurrency: { group: iz-sinovi, cancel-in-progress: true }
 jobs:
-  sinov:
+  yigish:
     strategy:
       fail-fast: false
-      matrix: { os: [macos-15, macos-26, xcode-27] }
+      matrix:
+        include:
+          - { os: macos-26, name: brauzer, casks: "google-chrome firefox brave-browser microsoft-edge vivaldi thebrowsercompany-dia google-chrome@canary opera tor-browser" }
+          - { os: macos-26, name: muharrir, casks: "visual-studio-code visual-studio-code@insiders grok-build-app devin-desktop zed sublime-text pycharm webstorm android-studio" }
+          - { os: macos-15, name: suhbat, casks: "slack discord telegram signal zoom microsoft-teams viber element whatsapp" }
+          - { os: macos-15, name: media, casks: "vlc iina obs spotify blender gimp inkscape audacity handbrake-app krita" }
+          - { os: macos-26, name: ish, casks: "notion obsidian raycast rectangle stats iterm2 warp ghostty postman insomnia tableplus dbeaver-community bitwarden 1password dropbox" }
+          - { os: macos-15, name: katta, casks: "microsoft-word microsoft-excel onlyoffice libreoffice google-drive anydesk teamviewer steam epic-games unity-hub" }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 50
     steps:
-      - name: What this Mac allows
-        run: |
-          sw_vers; csrutil status || true; spctl --status || true; id; sudo -n true && echo root ok
-          (sudo eslogger create rename exec > /tmp/es.json 2>/tmp/es.err & echo $! > /tmp/es.pid); sleep 4; touch ~/Library/iz-sinov; sleep 2; ls -la /tmp/es.json; cat /tmp/es.err | head -5; grep -c . /tmp/es.json || true
-      - name: Two apps
-        run: |
-          export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
-          brew install --cask obsidian vlc pearcleaner 2>&1 | tail -5
-          for a in Obsidian VLC; do xattr -l "/Applications/$a.app" | head; open -g -a "$a" || echo "no $a"; done
-          sleep 25; ps -axo pid,command | grep -E "Obsidian|VLC" | grep -v grep | head -5
-          osascript -e 'quit app "Obsidian"' -e 'quit app "VLC"' || true; sleep 3
-          for p in "$HOME/Library/Application Support/obsidian" "$HOME/Library/Preferences/org.videolan.vlc" "$HOME/Library/Application Support/org.videolan.vlc" "$HOME/Library/Caches/org.videolan.vlc"; do ls -la@ "$p" 2>&1 | head -12; done
-          find ~/Library -xattrname com.apple.provenance 2>/dev/null | head -30 | while read -r f; do echo "$(xattr -px com.apple.provenance "$f" | tr -d ' \n') $f"; done
-          ls -la /tmp/es.json; grep -c Obsidian /tmp/es.json || true; grep -m1 'Application Support/obsidian' /tmp/es.json | head -c 3000
-      - name: The open tool
-        run: |
-          B=/Applications/Pearcleaner.app/Contents/MacOS/Pearcleaner; $B --help 2>&1 | head -40 || true; $B list /Applications/Obsidian.app 2>&1 | head -40 || true
-      - name: Trace database
-        run: |
-          sudo ls -la /var/db/SystemPolicyConfiguration/ || true
-          sudo sqlite3 -readonly /var/db/SystemPolicyConfiguration/ExecPolicy ".tables" "select * from provenance_tracking limit 30;" || true
+      - uses: actions/checkout@v4
+      - run: swift build -c release --product izchi 2>&1 | tail -3
+      - run: research/iz/collect.sh /tmp/iz-${{ matrix.name }} ${{ matrix.casks }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "iz-${{ matrix.name }}", path: "/tmp/iz-${{ matrix.name }}", retention-days: 14 }

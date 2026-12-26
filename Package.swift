@@ -14,6 +14,7 @@ let package = Package(
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks",
                                           // The menu bar app sits in Contents/Library/LoginItems and shares the framework.
                                           "-Xlinker", "-rpath", "-Xlinker", "@executable_path/../../../../../Frameworks"])]),
+        .executableTarget(name: "izchi", dependencies: ["ChinniCore"]),
         .testTarget(name: "ChinniCoreTests", dependencies: ["ChinniCore"]),
     ],
     swiftLanguageModes: [.v6]
