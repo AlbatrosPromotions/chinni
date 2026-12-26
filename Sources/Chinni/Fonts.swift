@@ -50,11 +50,16 @@ struct Grey: ShapeStyle {
     /// Light and dark, from 0 (black) to 1 (white); the second pair is for whoever asked macOS for more contrast.
     let light: Double, dark: Double, strongLight: Double, strongDark: Double
     func resolve(in e: EnvironmentValues) -> Color {
+        if e.isByTheCube { return CubeInk.soft.resolve(in: e) }
         let isStrong = e.colorSchemeContrast == .increased
         let v = e.colorScheme == .dark ? (isStrong ? strongDark : dark) : (isStrong ? strongLight : light)
         // A breath of the blue of the room.
         return Color(red: v - 0.012, green: v, blue: v + 0.032)
     }
+}
+extension EnvironmentValues {
+    /// Beside the cube the room is blue, and a grey word would look dirty there.
+    @Entry var isByTheCube = false
 }
 extension ShapeStyle where Self == Grey {
     /// Explanations, units, dates.
