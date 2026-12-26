@@ -29,9 +29,9 @@
     <key>SUAllowsPackageUpdates</key><false/>
     <key>SUVerifyUpdateBeforeExtraction</key><true/>
     <key>SURequireSignedFeed</key><true/>
-    <key>NSDesktopFolderUsageDescription</key><string>Katta fayllar va worktreeʼlarni topiş uçun.</string>
-    <key>NSDocumentsFolderUsageDescription</key><string>Katta fayllar va worktreeʼlarni topiş uçun.</string>
-    <key>NSDownloadsFolderUsageDescription</key><string>Katta fayllarni topiş uçun.</string>
-    <key>NSRemovableVolumesUsageDescription</key><string>Katta fayllarni topiş uçun.</string>
+    <key>NSDesktopFolderUsageDescription</key><string>Katta fayllarni topiş uçun. Sizdan söramay heç narsa öçirilmaydi.</string>
+    <key>NSDocumentsFolderUsageDescription</key><string>Katta fayllarni topiş uçun. Sizdan söramay heç narsa öçirilmaydi.</string>
+    <key>NSDownloadsFolderUsageDescription</key><string>Katta fayllarni topiş uçun. Sizdan söramay heç narsa öçirilmaydi.</string>
+    <key>NSRemovableVolumesUsageDescription</key><string>Katta fayllarni topiş uçun. Sizdan söramay heç narsa öçirilmaydi.</string>
 </dict>
 </plist>

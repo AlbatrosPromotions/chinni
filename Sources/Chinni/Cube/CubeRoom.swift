@@ -137,7 +137,10 @@ enum CubeWords {
     }
     static func room(_ o: Outcome) -> String {
         guard let r = o.room else { return " " }
-        return o.hasMadeRoom ? tr("Böş joy: \(Format.size(r.before)) edi, endi \(Format.size(r.after)).") : tr("macOS bu joyni hali böş deb hisoblamayapti")
+        guard o.hasMadeRoom else { return tr("macOS bu joyni hali böş deb hisoblamayapti") }
+        let before = Format.size(r.before), after = Format.size(r.after)
+        // "It was 102 GB, now it is 102 GB" would read as if nothing had happened.
+        return before == after ? tr("\(after) böş") : tr("Böş joy: \(before) edi, endi \(after).")
     }
     /// "Free" is said only when macOS really counts more room than before.
     static func free(_ o: Outcome) -> String { o.hasMadeRoom ? tr("\(Format.size(o.bytes)) böşadi") : tr("\(Format.size(o.bytes)) öçirildi") }

@@ -336,7 +336,7 @@ Yangilab bölmadi. Hozirgi versiya joyida turibdi.
 The update did not work. Your current version is still in place.
 
 Cubeam özi turgan joyda yangilana olmaydi. Uni Applications papkasiga köçirib, qayta oçing.
-Отсюда Cubeam не может обновиться. Переместите его в папку Applications и откройте снова.
+Отсюда Cubeam не может обновиться. Переместите его в папку «Программы» и откройте снова.
 Cubeam cannot update from where it is. Move it to the Applications folder and open it again.
 
 Internetga ulanib bölmadi. Keyinroq yana urinib köring.
@@ -512,7 +512,7 @@ macOS sozlamalarida Cubeamʼga fonda işlaş taqiqlangan.
 macOS settings do not allow Cubeam to run in the background.
 
 Avval Cubeamʼni Applications papkasiga köçirib, qayta oçing.
-Сначала переместите Cubeam в папку Applications и откройте снова.
+Сначала переместите Cubeam в папку «Программы» и откройте снова.
 First move Cubeam to the Applications folder and open it again.
 
 Cubeam yopiq bölsa ham kuniga bir marta qaraydi. Disk töla boşlasa, haftasiga köpi bilan bitta xabar keladi. Özi heç narsa öçirmaydi.
@@ -1644,7 +1644,7 @@ Uziş
 Eject
 
 Mac yonganda özi çiqsin
-Открывать при входе
+Запускать вместе с Mac
 Open at login
 
 Menyu qatoridan olib taşlaş
@@ -2180,7 +2180,7 @@ boşqa model ham şu fayllardan foydalanadi
 another model needs these files too
 
 Hammasi
-Всё
+Весь список
 All
 
 %@ %@
@@ -2884,7 +2884,7 @@ Ilova sozlamalari
 App settings
 
 Iş yozuvlari
-Журналы работы
+Записи о работе
 Activity logs
 
 Özi işga tuşadigan qismi
@@ -3036,7 +3036,7 @@ per question
 Paste it here
 
 Şu Macʼda turadi, faqat egasiga yuboriladi
-Хранится на этом Mac, уходит только владельцу
+Хранится на этом Mac, уходит только в свой сервис
 Stays on this Mac, goes only to its issuer
 
 Max obunasida bor
@@ -3352,7 +3352,7 @@ Hammasi oldingi joyiga qaytadi
 Everything returns to where it was
 
 %@ ta narsa joyiga qaytdi
-Вернулось на место: %1
+%1 {1:объект вернулся|объекта вернулись|объектов вернулись} на место
 %1 {1:item is|items are} back in place
 
 %@ tasi Savatda qoldi: örnida yangisi paydo bölgan
@@ -3424,7 +3424,7 @@ Butunlay öçirilsinmi?
 Delete for good?
 
 %@ ta narsani qaytarib bölmaydi. Savatdagi boşqa fayllaringizga tegilmaydi.
-Вернуть будет нельзя: %1. Другие ваши файлы в Корзине останутся.
+%1 {1:объект|объекта|объектов} нельзя будет вернуть. Другие ваши файлы в Корзине останутся.
 %1 {1:item|items} cannot be brought back. Your other files in the Trash stay.
 
 Ha, öçiriş
@@ -3992,7 +3992,7 @@ Mac не спит
 Keep awake
 
 Mac yonganda özi çiqsinmi?
-Открывать при входе?
+Запускать вместе с Mac?
 Open at login?
 
 Ölçanyapti

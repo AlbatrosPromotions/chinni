@@ -1,7 +1,7 @@
 /* The name is the same in every language. */
 CFBundleDisplayName = "Cubeam";
 CFBundleName = "Cubeam";
-NSDesktopFolderUsageDescription = "To find large files and worktrees.";
-NSDocumentsFolderUsageDescription = "To find large files and worktrees.";
-NSDownloadsFolderUsageDescription = "To find large files.";
-NSRemovableVolumesUsageDescription = "To find large files.";
+NSDesktopFolderUsageDescription = "To find large files. Nothing is deleted without asking you.";
+NSDocumentsFolderUsageDescription = "To find large files. Nothing is deleted without asking you.";
+NSDownloadsFolderUsageDescription = "To find large files. Nothing is deleted without asking you.";
+NSRemovableVolumesUsageDescription = "To find large files. Nothing is deleted without asking you.";
