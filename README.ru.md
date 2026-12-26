@@ -7,52 +7,43 @@
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/muqova-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ru/muqova-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/muqova-tun.webp">
-    <img src="docs/img/ru/muqova.webp" width="100%" alt="Çinni. Пыль сметём, фарфор цел. Бесплатная уборка для Mac. С запылённой фарфоровой тарелки сметают пыль, она становится чистой, и её узор расцветает.">
+    <img src="docs/img/ru/muqova.webp" width="100%" alt="Cubeam. Ничего лишнего на вашем Mac. Бесплатная программа для очистки: находит, что занимает место, и ничего не удаляет без вашего «да». Части светящегося куба закрываются одна за другой, освобождается 32,5 ГБ.">
   </picture>
 </a>
 
 <p align="center">
-  <a href="https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Chinni.zip"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/tugma-yuklash-tun.webp"><img src="docs/img/ru/tugma-yuklash.webp" height="52" alt="Скачать"></picture></a>&nbsp;
+  <a href="https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Cubeam.zip"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/tugma-yuklash-tun.webp"><img src="docs/img/ru/tugma-yuklash.webp" height="52" alt="Скачать"></picture></a>&nbsp;
   <a href="https://albatrospromotions.github.io/chinni/ru/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/tugma-sayt-tun.webp"><img src="docs/img/ru/tugma-sayt.webp" height="52" alt="Открыть сайт"></picture></a>
 </p>
 
 <p align="center"><a href="README.md">Özbekça</a> · <b>Русский</b> · <a href="README.en.md">English</a></p>
 
-<p align="center">«Чинни» по-узбекски значит «фарфор».<br>Для Mac с чипом M (M1 и новее), macOS 15 и новее.<br>Бесплатно, проверено Apple. На узбекском, русском и английском.</p>
+<p align="center">Для Mac с чипом M (M1 и новее), macOS 15 и новее.<br>Бесплатно, прошло проверку Apple. На узбекском, русском и английском.</p>
 
 <a href="https://albatrospromotions.github.io/chinni/ru/#nima">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/oyna-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ru/oyna-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/oyna-tun.webp">
-    <img src="docs/img/ru/oyna.webp" width="100%" alt="Окно Çinni. Одна проверка показывает всё: 21,7 ГБ можно безопасно освободить сейчас. Лишние файлы 4,1 ГБ, ИИ-агенты 9,3 ГБ, разработка 8,3 ГБ. Большие файлы и приложения выбираете вы сами.">
+    <img src="docs/img/ru/oyna.webp" width="100%" alt="Окно Cubeam: список файлов, оставленных ИИ-агентами. У каждого написано, почему он лишний, когда его открывали и сколько он занимает. Внизу кнопка «В Корзину».">
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/chinni/ru/#nima">
+<a href="https://albatrospromotions.github.io/chinni/ru/#junk">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/fayllar-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ru/fayllar-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/fayllar-tun.webp">
-    <img src="docs/img/ru/fayllar.webp" width="100%" alt="Лишние файлы: накопившиеся временные файлы, приложения создадут их заново, а файлы открытых приложений остаются нетронутыми. Большие файлы: всё, что больше 100 МБ, давно не открытое показано отдельно.">
+    <img src="docs/img/ru/fayllar.webp" width="100%" alt="Накопившиеся временные файлы: программы создадут их заново. Большие файлы, съевшие место: записи экрана, установщики и одинаковые копии.">
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/chinni/ru/#nima">
+<a href="https://albatrospromotions.github.io/chinni/ru/#apps">
   <picture>
-    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/nusxalar-tun-telefon.webp">
-    <source media="(max-width: 767px)" srcset="docs/img/ru/nusxalar-telefon.webp">
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/nusxalar-tun.webp">
-    <img src="docs/img/ru/nusxalar.webp" width="100%" alt="Одно и то же, но дважды: фото, видео и документы с одинаковым содержимым под разными именами, один файл всегда остаётся. Удаление без остатков: находит временные файлы и настройки приложения и убирает их вместе с ним.">
-  </picture>
-</a>
-
-<a href="https://albatrospromotions.github.io/chinni/ru/#nima">
-  <picture>
-    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/xarita-tun-telefon.webp">
-    <source media="(max-width: 767px)" srcset="docs/img/ru/xarita-telefon.webp">
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/xarita-tun.webp">
-    <img src="docs/img/ru/xarita.webp" width="100%" alt="Чем занят ваш диск: каждая папка — часть тарелки, чем она больше, тем больше места занято. Нажмите, чтобы войти внутрь. Белый фарфор — свободное место.">
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/ilovalar-tun-telefon.webp">
+    <source media="(max-width: 767px)" srcset="docs/img/ru/ilovalar-telefon.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/ilovalar-tun.webp">
+    <img src="docs/img/ru/ilovalar.webp" width="100%" alt="Удаление программы вместе с временными файлами и настройками. Чем занят диск: каждая папка — слой куба, белый слой пока свободен.">
   </picture>
 </a>
 
@@ -61,38 +52,16 @@
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/tarix-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ru/tarix-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/tarix-tun.webp">
-    <img src="docs/img/ru/tarix.webp" width="100%" alt="Кто заполнил диск? Каждый день вплетается в ткань кипарисом: чем он выше, тем больше места занято. А нити без узора — дни, оставшиеся до полного диска.">
+    <img src="docs/img/ru/tarix.webp" width="100%" alt="Кто заполнил диск? Каждый столбик — один день: чем он выше, тем больше места занято. Оранжевый столбик в конце — день, когда диск заполнится.">
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/chinni/ru/#nima">
+<a href="https://albatrospromotions.github.io/chinni/ru/#search">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/qidiruv-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ru/qidiruv-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/qidiruv-tun.webp">
-    <img src="docs/img/ru/qidiruv.webp" width="100%" alt="Поиск обычными словами: пишете «старые видео больше 1 ГБ» на русском, узбекском или английском, и Çinni понимает. ИИ-помощник составит план: функция пока пробная, работает с вашим ключом Claude, OpenAI или Gemini.">
-  </picture>
-</a>
-
-### Для разработчиков
-
-Эти разделы видны только на тех Mac, где они нужны.
-
-<a href="https://albatrospromotions.github.io/chinni/ru/#nima">
-  <picture>
-    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/agentlar-tun-telefon.webp">
-    <source media="(max-width: 767px)" srcset="docs/img/ru/agentlar-telefon.webp">
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/agentlar-tun.webp">
-    <img src="docs/img/ru/agentlar.webp" width="100%" alt="Что остаётся от ИИ-агентов: Claude Code, Cursor, Codex и другие оставляют на диске копии проектов, чаты и модели. Çinni проверяет, нет ли в копиях несохранённой работы, и отмечает только безопасное.">
-  </picture>
-</a>
-
-<a href="https://albatrospromotions.github.io/chinni/ru/#nima">
-  <picture>
-    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/muzlatgich-tun-telefon.webp">
-    <source media="(max-width: 767px)" srcset="docs/img/ru/muzlatgich-telefon.webp">
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/muzlatgich-tun.webp">
-    <img src="docs/img/ru/muzlatgich.webp" width="100%" alt="Что осталось от разработки: файлы Xcode, симуляторов, Docker и пакетов, отмечается только то, что соберётся заново. Старые проекты спят во льду: проект, который жалко удалить, замораживается и возвращается одним нажатием.">
+    <img src="docs/img/ru/qidiruv.webp" width="100%" alt="Что ищем? Вы пишете обычными словами «старые видео больше 1 ГБ», и куб находит. ИИ-помощник составляет план: функция пробная, работает с вашим ключом Claude, OpenAI или Gemini.">
   </picture>
 </a>
 
@@ -101,30 +70,44 @@
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/menyu-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/ru/menyu-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/menyu-tun.webp">
-    <img src="docs/img/ru/menyu.webp" width="100%" alt="Почему Mac тормозит? Маленькая тарелка в строке меню назовёт причину одной фразой, а рядом будет кнопка с решением. Диск, память, процессор, батарея и сеть в одной панели.">
+    <img src="docs/img/ru/menyu.webp" width="100%" alt="Почему Mac стал медленным? Панель в строке меню называет причину одной фразой: 20 секунд назад Mac завис из-за Xcode. Процессор, память, диск, батарея и интернет в одном кубе.">
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/chinni/ru/#lagan">
+### Для разработчиков
+
+Эти разделы видны только на тех Mac, где они нужны.
+
+<a href="https://albatrospromotions.github.io/chinni/ru/#agents">
   <picture>
-    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/lagan-tun-telefon.webp">
-    <source media="(max-width: 767px)" srcset="docs/img/ru/lagan-telefon.webp">
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/lagan-tun.webp">
-    <img src="docs/img/ru/lagan.webp" width="100%" alt="У каждого Mac своя тарелка: один узор из более чем 12 миллионов — ваш. Пока на диске чисто, он цветёт, а когда диск заполнится, тарелка запылится. Её можно отправить друзьям картинкой или коротким видео.">
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/agentlar-tun-telefon.webp">
+    <source media="(max-width: 767px)" srcset="docs/img/ru/agentlar-telefon.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/agentlar-tun.webp">
+    <img src="docs/img/ru/agentlar.webp" width="100%" alt="Что остаётся от ИИ-агентов: временные файлы, старые версии, законченные работы и старые чаты Claude Code, Cursor, Codex и других. Копия с несохранённой работой не отмечается.">
+  </picture>
+</a>
+
+<a href="https://albatrospromotions.github.io/chinni/ru/#developer">
+  <picture>
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/ru/muzlatgich-tun-telefon.webp">
+    <source media="(max-width: 767px)" srcset="docs/img/ru/muzlatgich-telefon.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/muzlatgich-tun.webp">
+    <img src="docs/img/ru/muzlatgich.webp" width="100%" alt="Что осталось от разработки: Xcode, симуляторы, Docker и пакеты. Старые проекты спят во льду: проект, который жалко удалить, замораживается и возвращается одним нажатием.">
   </picture>
 </a>
 
 ### Ничего не удаляется само
 
 - **Сомнительное не отмечается.** Если внутри есть несохранённая работа или единственный экземпляр файла, рядом написана причина. Выбор остаётся за вами.
-- **Всё сначала попадает в Корзину.** Если что-то понадобится, вы вернёте это из Корзины на место.
-- **Удаление навсегда подтверждается отдельно.** Но и тогда удалится только то, что перенесено туда через Çinni.
-- **Имена файлов не покидают ваш Mac.** И то, что вы пишете в поиске, тоже. Только если вы включите ИИ-помощника со своим ключом, он получит названия папок и приложений, их размеры и даты. Перед отправкой вы видите список и убираете из него лишнее.
+- **Всё сначала попадает в Корзину.** Очистку можно остановить на полпути, а кнопка «Вернуть» положит всё на место.
+- **Удаление навсегда подтверждается отдельно.** И даже тогда удаляется только то, что переместил Cubeam.
+- **Файлы остаются на Mac.** И то, что вы пишете в поиске, тоже. Если включить ИИ-помощника со своим ключом, он получит только названия папок и программ, размеры и даты, а список вы видите до отправки.
+- **Когда нужен интернет?** Чтобы проверить новую версию на GitHub. Если открыть раздел «Интернет» в панели меню, внешний IP запрашивается у ipify.org, а скорость измеряется, только когда вы нажмёте кнопку. Отзыв, если вы его напишете, придёт нам через Telegram.
 
 ### Установка
 
-1. Скачайте и откройте [Chinni.zip](https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Chinni.zip).
-2. Перенесите `Chinni.app` в папку «Программы».
+1. Скачайте и откройте [Cubeam.zip](https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Cubeam.zip).
+2. Перетащите `Cubeam.app` в папку «Программы».
 3. Откройте и нажмите «Первая проверка».
 
 О новой версии сообщит само приложение. Для Mac с процессором Intel есть [версия 0.8.2](https://github.com/AlbatrosPromotions/chinni/releases/download/v0.8.2/Chinni.zip) без новых обновлений.
@@ -138,7 +121,7 @@
 scripts/build-app.sh
 ```
 
-Готовое приложение появится в `dist/Chinni.app`. Тесты: `swift test`.
+Готовое приложение появится в `dist/Cubeam.app`. Тесты: `swift test`. `Chinni` в коде — прежнее имя программы.
 
 Картинки на этой странице собирает `docs/readme/make.mjs`.
 

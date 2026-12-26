@@ -1,7 +1,7 @@
 // README rasmlarini uch tilda yigʻadi: node docs/readme/make.mjs [nom…]. Oʻzbekchasi docs/img da, ruschasi docs/img/ru da (nomi ru/agentlar), inglizchasi docs/img/en da.
 // Kerak: Playwright (PLAYWRIGHT=node_modules yoʻli), Chromium (CHROME=yoʻli), img2webp va cwebp (brew install webp).
-// Lagan, disk xaritasi, mato va qirov saytdagi plate.js, map.js, ribbon.js, frost.js, naqsh.js va words.js dan olinadi (SITE=papka boʻlsa, gh-pages ning shu nusxasidan). screens/ dagilar
-// ilovaning oʻzidan namuna maʼlumot bilan olingan: --bar CHINNI_BAR="home/light home/dark" CHINNI_BAR_DEMO=busy va sandboxʼda CHINNI_WALK=home:results CHINNI_TIMES=40. Yangi boʻlim: art.html dagi TILES ga yozuv, bu yerda ROWS ga nomi, README ga <picture>.
+// Kub, disk tarixi, panel rasmlari va gaplar saytning body.js, cube.js, month.js, words.txt va img/ idan olinadi (SITE=papka boʻlsa, gh-pages ning shu nusxasidan). screens/window-* ilovaning
+// oʻzidan namuna maʼlumot bilan olingan: sandboxʼda CHINNI_WALK=agents:results CHINNI_LIST=all CHINNI_TIMES=60. Yangi boʻlim: art.html dagi TILES ga yozuv, bu yerda ROWS ga nomi, README ga <picture>.
 import { createRequire } from 'module';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
@@ -11,7 +11,7 @@ const here = import.meta.dirname, repo = path.join(here, '../..'), out = path.jo
 const { chromium } = createRequire(path.join(process.env.PLAYWRIGHT ?? path.join(repo, 'node_modules'), '/'))('playwright');
 const run = promisify(execFile);
 
-const ROWS = { fayllar: ['junk', 'large'], nusxalar: ['copies', 'apps'], xarita: ['map'], tarix: ['history'], qidiruv: ['search', 'assistant'], agentlar: ['agents'], muzlatgich: ['developer', 'freezer'], menyu: ['menu'], lagan: ['alive'] };
+const ROWS = { fayllar: ['junk', 'large'], ilovalar: ['apps', 'map'], tarix: ['history'], qidiruv: ['search', 'assistant'], agentlar: ['agents'], muzlatgich: ['developer', 'freezer'], menyu: ['menu'] };
 const jobs = {};
 for (const lang of ['uz', 'ru', 'en']) {
 const at = lang === 'uz' ? '' : `${lang}/`;
@@ -22,7 +22,7 @@ for (const phone of [false, true]) {
     for (const [name, args] of Object.entries(ROWS)) jobs[`${at}${name}${d}${p}`] = { lang, kind: 'row', args, dark, phone, q: 84 };
     jobs[`${at}oyna${d}${p}`] = { lang, kind: 'window', args: [`/screens/${at}window-${dark ? 'dark' : 'light'}.webp`], dark, phone, q: 84 };
     jobs[`${at}muqova${d}${p}`] = { lang, kind: 'hero', dark, phone, film: true };
-    jobs[`${at}muqova${d}${p}-tinch`] = { lang, kind: 'hero', dark, phone, pose: { dust: 0.62, sweep: 0.66, grown: 1 }, q: 84 };
+    jobs[`${at}muqova${d}${p}-tinch`] = { lang, kind: 'hero', dark, phone, q: 84 };
   }
 }
 for (const dark of [false, true]) {
@@ -32,13 +32,11 @@ for (const dark of [false, true]) {
 }
 }
 
-// Chang turadi, supuriladi, yaltirab gullaydi, toza turadi, chang qaytib gullar yumiladi. [holat, millisekund, sifat]: supurilish chetida past sifat zinapoya boʻlib koʻrinadi
-const smooth = t => t * t * (3 - 2 * t), DUST = 0.62;
-const film = [[{ dust: DUST }, 1500, 80]];
-for (let i = 1; i < 56; i++) film.push([{ dust: DUST, sweep: smooth(i / 56) }, 40, 80]);
-for (let i = 0; i < 40; i++) film.push([{ dust: 0, gleam: Math.min(1, i / 26), grown: smooth(i / 40) }, 46, 60]);
-film.push([{ dust: 0, grown: 1 }, 5200, 80]);
-for (let i = 1; i < 18; i++) film.push([{ dust: DUST * smooth(i / 18), grown: 1 - smooth(i / 18) }, 80, 50]);
+// Kub ortiqcha nuri bilan turadi, boʻlaklar bittalab yopiladi, disk tushadi, toza turadi, nuri qaytadi. [holat, millisekund, sifat]
+const film = [[{ sum: 32.5 }, 1900, 82]];
+const go = (step, frames, from, to) => { for (let i = 0; i < frames; i++) film.push([{ step: i ? undefined : step, seconds: 0.05, sum: from === undefined ? undefined : from + (to - from) * (i + 1) / frames }, 50, 66]); };
+go('junk', 9, 32.5, 26.3); go('agents', 9, 26.3, 12.4); go('developer', 9, 12.4, 0); go('disk', 16);
+film.push([{ seconds: 1.5, sum: 'done' }, 3400, 82]); go('back', 22, 0, 32.5);
 
 const only = process.argv.slice(2), todo = Object.entries(jobs).filter(([n]) => !only.length || only.includes(n));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'chinni-readme-'));
@@ -50,7 +48,7 @@ await page.route('http://readme.local/**', route => {
   const file = p.startsWith('/screens/') ? path.join(here, p) : path.join(here, 'art.html');
   route.fulfill({ path: file });
 });
-if (process.env.SITE) await page.route('https://albatrospromotions.github.io/chinni/**', route => route.fulfill({ path: path.join(process.env.SITE, path.basename(new URL(route.request().url()).pathname)), headers: { 'access-control-allow-origin': '*' } }));
+if (process.env.SITE) await page.route('https://albatrospromotions.github.io/chinni/**', route => route.fulfill({ path: path.join(process.env.SITE, new URL(route.request().url()).pathname.replace(/^\/chinni\//, '')), headers: { 'access-control-allow-origin': '*' } }));
 let lang;
 
 for (const [name, job] of todo) {

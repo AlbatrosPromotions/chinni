@@ -7,52 +7,43 @@
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/muqova-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/en/muqova-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/muqova-tun.webp">
-    <img src="docs/img/en/muqova.webp" width="100%" alt="Çinni. The dust goes, the china stays. A free cleaner for your Mac. A dusty china plate is swept clean and its pattern blooms.">
+    <img src="docs/img/en/muqova.webp" width="100%" alt="Cubeam. Nothing extra on your Mac. A free cleaner that finds what takes up room and deletes nothing until you say yes. The pieces of a glowing cube close one by one and 32.5 GB is freed.">
   </picture>
 </a>
 
 <p align="center">
-  <a href="https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Chinni.zip"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/en/tugma-yuklash-tun.webp"><img src="docs/img/en/tugma-yuklash.webp" height="52" alt="Download"></picture></a>&nbsp;
+  <a href="https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Cubeam.zip"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/en/tugma-yuklash-tun.webp"><img src="docs/img/en/tugma-yuklash.webp" height="52" alt="Download"></picture></a>&nbsp;
   <a href="https://albatrospromotions.github.io/chinni/en/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/en/tugma-sayt-tun.webp"><img src="docs/img/en/tugma-sayt.webp" height="52" alt="Open the site"></picture></a>
 </p>
 
 <p align="center"><a href="README.md">Özbekça</a> · <a href="README.ru.md">Русский</a> · <b>English</b></p>
 
-<p align="center">Çinni, say “chin-nee”, is Uzbek for china.<br>For Macs with an M chip (M1 or newer), macOS 15 or later.<br>Free, notarized by Apple. In Uzbek, Russian and English.</p>
+<p align="center">For Macs with an M chip (M1 or newer), macOS 15 or later.<br>Free, notarized by Apple. In Uzbek, Russian and English.</p>
 
 <a href="https://albatrospromotions.github.io/chinni/en/#nima">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/oyna-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/en/oyna-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/oyna-tun.webp">
-    <img src="docs/img/en/oyna.webp" width="100%" alt="The Çinni window. One scan shows everything: 21.7 GB can be freed safely right now. Junk files 4.1 GB, AI agents 9.3 GB, developer junk 8.3 GB. Large files and apps are yours to choose.">
+    <img src="docs/img/en/oyna.webp" width="100%" alt="The Cubeam window: a list of files left by AI agents. Next to each it says why it can go, when it was last opened and how big it is. A To the Trash button at the bottom.">
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/chinni/en/#nima">
+<a href="https://albatrospromotions.github.io/chinni/en/#junk">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/fayllar-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/en/fayllar-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/fayllar-tun.webp">
-    <img src="docs/img/en/fayllar.webp" width="100%" alt="Junk files: piled-up temporary files that apps create again on their own, files of open apps are left alone. Large files: everything over 100 MB, with the long unopened ones apart.">
+    <img src="docs/img/en/fayllar.webp" width="100%" alt="Piled-up temporary files that apps make again when needed. Large files that eat up room: screen recordings, installers and identical copies.">
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/chinni/en/#nima">
+<a href="https://albatrospromotions.github.io/chinni/en/#apps">
   <picture>
-    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/nusxalar-tun-telefon.webp">
-    <source media="(max-width: 767px)" srcset="docs/img/en/nusxalar-telefon.webp">
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/nusxalar-tun.webp">
-    <img src="docs/img/en/nusxalar.webp" width="100%" alt="Files saved more than once: photos, videos and documents with the same contents under different names, one always stays. Remove an app and its traces: finds its temporary files and settings and takes them along with the app.">
-  </picture>
-</a>
-
-<a href="https://albatrospromotions.github.io/chinni/en/#nima">
-  <picture>
-    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/xarita-tun-telefon.webp">
-    <source media="(max-width: 767px)" srcset="docs/img/en/xarita-telefon.webp">
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/xarita-tun.webp">
-    <img src="docs/img/en/xarita.webp" width="100%" alt="What fills your disk: each folder is a piece of the plate, the bigger it is, the more space it takes. Click one to go inside. White china is free space.">
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/ilovalar-tun-telefon.webp">
+    <source media="(max-width: 767px)" srcset="docs/img/en/ilovalar-telefon.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/ilovalar-tun.webp">
+    <img src="docs/img/en/ilovalar.webp" width="100%" alt="Remove an app together with its temporary files and settings. See what fills the disk: each folder is a layer of the cube, the white layer is still free.">
   </picture>
 </a>
 
@@ -61,38 +52,16 @@
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/tarix-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/en/tarix-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/tarix-tun.webp">
-    <img src="docs/img/en/tarix.webp" width="100%" alt="Who filled the disk? Each day is woven into the cloth as a cypress: the taller it is, the more space was taken. The bare threads are the days left until the disk is full.">
+    <img src="docs/img/en/tarix.webp" width="100%" alt="Who filled the disk? Each column is a day: the taller it is, the more room was taken. The orange column at the end is the day the disk will be full.">
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/chinni/en/#nima">
+<a href="https://albatrospromotions.github.io/chinni/en/#search">
   <picture>
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/qidiruv-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/en/qidiruv-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/qidiruv-tun.webp">
-    <img src="docs/img/en/qidiruv.webp" width="100%" alt="Search in plain words: write “old videos over 1 GB” in English, Uzbek or Russian, and Çinni understands. The AI assistant makes a plan: still on trial, works with your own Claude, OpenAI or Gemini key.">
-  </picture>
-</a>
-
-### For developers
-
-These sections appear only on Macs that need them.
-
-<a href="https://albatrospromotions.github.io/chinni/en/#nima">
-  <picture>
-    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/agentlar-tun-telefon.webp">
-    <source media="(max-width: 767px)" srcset="docs/img/en/agentlar-telefon.webp">
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/agentlar-tun.webp">
-    <img src="docs/img/en/agentlar.webp" width="100%" alt="What AI agents leave behind: Claude Code, Cursor, Codex and others leave project copies, chats and models on your disk. Çinni checks the copies for unsaved work and ticks only what is safe.">
-  </picture>
-</a>
-
-<a href="https://albatrospromotions.github.io/chinni/en/#nima">
-  <picture>
-    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/muzlatgich-tun-telefon.webp">
-    <source media="(max-width: 767px)" srcset="docs/img/en/muzlatgich-telefon.webp">
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/muzlatgich-tun.webp">
-    <img src="docs/img/en/muzlatgich.webp" width="100%" alt="What coding leaves behind: files piled up by Xcode, simulators, Docker and packages, only what can be rebuilt gets ticked. Old projects sleep on ice: freeze a project you can’t bring yourself to delete, and it comes back with one click.">
+    <img src="docs/img/en/qidiruv.webp" width="100%" alt="What shall we find? Write “old videos over 1 GB” in plain words and the cube finds them. An AI assistant makes a plan: it is in trial and works with your own Claude, OpenAI or Gemini key.">
   </picture>
 </a>
 
@@ -101,30 +70,44 @@ These sections appear only on Macs that need them.
     <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/menyu-tun-telefon.webp">
     <source media="(max-width: 767px)" srcset="docs/img/en/menyu-telefon.webp">
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/menyu-tun.webp">
-    <img src="docs/img/en/menyu.webp" width="100%" alt="Why has my Mac slowed down? The little plate in the menu bar tells you why in one sentence, with a button that fixes it. Disk, memory, processor, battery and network in one panel.">
+    <img src="docs/img/en/menyu.webp" width="100%" alt="Why did the Mac slow down? The panel in the menu bar names the reason in one sentence: Xcode froze the Mac 20 seconds ago. Processor, memory, disk, battery and internet in one cube.">
   </picture>
 </a>
 
-<a href="https://albatrospromotions.github.io/chinni/en/#lagan">
+### For developers
+
+These sections appear only on Macs that need them.
+
+<a href="https://albatrospromotions.github.io/chinni/en/#agents">
   <picture>
-    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/lagan-tun-telefon.webp">
-    <source media="(max-width: 767px)" srcset="docs/img/en/lagan-telefon.webp">
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/lagan-tun.webp">
-    <img src="docs/img/en/lagan.webp" width="100%" alt="Every Mac has a plate of its own: one pattern out of more than 12 million is yours. It blooms while the disk stays clean, and gathers dust when the disk fills up. Send it to friends as a picture or a short video.">
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/agentlar-tun-telefon.webp">
+    <source media="(max-width: 767px)" srcset="docs/img/en/agentlar-telefon.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/agentlar-tun.webp">
+    <img src="docs/img/en/agentlar.webp" width="100%" alt="What AI agents leave behind: temporary files, old versions, finished work and old chats from Claude Code, Cursor, Codex and others. A copy with unsaved work is never ticked.">
+  </picture>
+</a>
+
+<a href="https://albatrospromotions.github.io/chinni/en/#developer">
+  <picture>
+    <source media="(max-width: 767px) and (prefers-color-scheme:dark)" srcset="docs/img/en/muzlatgich-tun-telefon.webp">
+    <source media="(max-width: 767px)" srcset="docs/img/en/muzlatgich-telefon.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/muzlatgich-tun.webp">
+    <img src="docs/img/en/muzlatgich.webp" width="100%" alt="What coding leaves behind: Xcode, simulators, Docker and packages. Old projects sleep on ice: freeze one you cannot bring yourself to delete, and one press brings it back.">
   </picture>
 </a>
 
 ### Nothing is deleted on its own
 
 - **Anything doubtful stays unticked.** If there is unsaved work or a one-of-a-kind file inside, the reason is written next to it. The choice is yours.
-- **Everything goes to the Trash first.** If you need something after all, you put it back from there.
-- **Erasing for good is a separate question.** Even then only what Çinni moved there is erased.
-- **File names never leave your Mac.** Neither does what you type in the search. Only if you turn on the AI assistant with your own key does it get the names of folders and apps, their sizes and dates. You see the list before it is sent and take out whatever you like.
+- **Everything goes to the Trash first.** You can stop a cleanup halfway, and “Bring back” returns everything to its place.
+- **Erasing for good is a separate question.** Even then only what Cubeam moved is erased.
+- **Your files stay on the Mac.** So does what you type in the search. If you turn on the AI assistant with your own key, it gets only the names of folders and apps, their sizes and dates, and you see the list before it is sent.
+- **When does it go online?** To check GitHub for a new version. If you open the Internet page of the menu bar panel, your external IP is asked from ipify.org, and the speed is measured only when you press the button. Feedback, if you write any, reaches us through Telegram.
 
 ### Install
 
-1. Download and open [Chinni.zip](https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Chinni.zip).
-2. Move `Chinni.app` to the Applications folder.
+1. Download and open [Cubeam.zip](https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Cubeam.zip).
+2. Drag `Cubeam.app` to the Applications folder.
 3. Open it and press “First check”.
 
 The app tells you when a new version is out. For Macs with an Intel processor there is [version 0.8.2](https://github.com/AlbatrosPromotions/chinni/releases/download/v0.8.2/Chinni.zip) without further updates.
@@ -138,7 +121,7 @@ You need macOS 15 or later. Built and tested with Xcode 27.3.
 scripts/build-app.sh
 ```
 
-The finished app appears in `dist/Chinni.app`. Tests: `swift test`.
+The finished app appears in `dist/Cubeam.app`. Tests: `swift test`. `Chinni` in the code is the earlier name of the app.
 
 The pictures on this page are made by `docs/readme/make.mjs`.
 
