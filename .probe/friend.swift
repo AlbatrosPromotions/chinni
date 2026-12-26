@@ -140,6 +140,7 @@ func page(_ code: Int, _ name: String) { key(CGKeyCode(code), .maskCommand); nap
 func step(_ w: String, _ name: String, _ wait: Double = 1.5, exact: Bool = true) { press(w, wait: 5, exact: exact); nap(wait); prompts(); shot(name); dump(name) }
 func thing(_ w: String) -> String { sh("sudo ls -d \(w) 2>&1") }
 switch scene {
+case "panel": break
 case "apps":
     page(21, "ilovalar"); step("Всё", "ilovalar-royxat"); step("Sinov", "ilova-tanlandi", exact: false); step("В Корзину", "ilova-tasdiq"); step("В Корзину", "ilova-savatda", 5)
     say(thing("/Applications/Sinov.app ~/Library/Preferences/com.example.sinov.plist ~/Library/'Application Support'/com.example.sinov")); step("Вернуть", "ilova-qaytdi", 4)
@@ -173,6 +174,13 @@ if menu != 0, let extra = get(AXUIElementCreateApplication(menu), "AXExtrasMenuB
         for t in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] { let e = CGEvent(mouseEventSource: src, mouseType: t, mouseCursorPosition: at, mouseButton: .left); e?.setIntegerValueField(.mouseEventClickState, value: 1); e?.post(tap: .cghidEventTap); usleep(t == .mouseMoved ? 400_000 : hold) }
     }
     watch("plain") { click(at) }
+    // The same click on icons of macOS itself, to know whether such a click can open anything up there.
+    for (name, x) in [("loupe", 824.0), ("switches", 860.0)] {
+        let had = Set(((CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]]) ?? []).compactMap { $0[kCGWindowNumber as String] as? Int })
+        click(CGPoint(x: x, y: 14)); nap(1.5)
+        let new = ((CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]]) ?? []).filter { !had.contains($0[kCGWindowNumber as String] as? Int ?? 0) }
+        say("click on \(name): \(new.map { "\($0[kCGWindowOwnerName as String] ?? "") \($0[kCGWindowBounds as String] ?? "")".replacingOccurrences(of: "\n", with: "") })"); shot("icon-" + name); key(53); nap(0.8)
+    }
     if things(menu).isEmpty { watch("counted") { real(90_000) } }
     if things(menu).isEmpty { watch("quick") { real(15_000) } }
     if things(menu).isEmpty { watch("held") { real(500_000) } }
