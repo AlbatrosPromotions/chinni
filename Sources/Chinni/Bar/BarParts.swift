@@ -34,7 +34,7 @@ struct ProgramIcon: View {
     var size: CGFloat = 26
     var body: some View {
         Group {
-            if program.bundle.isEmpty {
+            if program.bundle.isEmpty || !Self.hasIcon(program.bundle) {
                 Image(systemName: program.isSystem ? "gearshape.fill" : "terminal.fill")
                     .font(.system(size: size * 0.5, weight: .medium)).foregroundStyle(.white)
                     .frame(width: size * 0.84, height: size * 0.84)
@@ -46,6 +46,14 @@ struct ProgramIcon: View {
         }
         .accessibilityHidden(true)
     }
+    /// Tools packed as an app without a picture would all get the same white square of macOS.
+    private static func hasIcon(_ path: String) -> Bool {
+        if let known = pictured[path] { return known }
+        let info = Bundle(path: path)?.infoDictionary, has = info?["CFBundleIconFile"] != nil || info?["CFBundleIconName"] != nil || info?["CFBundleIcons"] != nil
+        pictured[path] = has
+        return has
+    }
+    private static var pictured: [String: Bool] = [:]
     private static let cache = NSCache<NSString, NSImage>()
     private static func icon(_ path: String) -> NSImage {
         if let i = cache.object(forKey: path as NSString) { return i }

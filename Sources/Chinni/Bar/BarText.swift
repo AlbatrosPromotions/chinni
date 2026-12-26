@@ -195,7 +195,7 @@ import Foundation
         switch f {
         case .learning(let d): tr("Qaçon tölişini \(max(1, d)) kundan keyin aytaman")
         case .steady: tr("Oxirgi kunlarda tölmayapti")
-        case .fills(let days, _): inDays(days)
+        case .fills(let days, _): { $0.prefix(1).uppercased() + $0.dropFirst() }(inDays(days))
         }
     }
     /// A question and what it would cost, apart.

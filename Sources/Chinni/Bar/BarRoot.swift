@@ -119,6 +119,9 @@ struct BarRoot: View {
                 .padding(.horizontal, 14)
                 .animation(.snappy(duration: 0.32), value: model.rows.map(\.id))
                 .offset(y: 286)
+            if model.rows.isEmpty, model.page == .network, model.vitals != nil {
+                Text(tr("Internetni hozir heç kim köp işlatmayapti")).font(.ui(.body)).foregroundStyle(CubeInk.soft).frame(maxWidth: .infinity).offset(y: 300)
+            }
         }
     }
 
@@ -182,14 +185,14 @@ private struct Names: View {
     private func one(_ l: InsideBody.Label, _ n: BarName) -> some View {
         let side = l.side, x = l.at.x, y = l.at.y + BarFrame.cube.minY, isLit = n.isLit || model.over == l.spot
         // From the piece to the edge of the panel, and not a point further.
-        let room = side == .left ? x - 8 : side == .right ? BarFrame.size.width - x - 8 : 170
+        let room = side == .left ? x - 8 : side == .right ? BarFrame.size.width - x - 8 : side == .upon || side == .clear ? 98 : 170
         let words = VStack(alignment: side == .left ? .trailing : side == .right ? .leading : .center, spacing: 0) {
             ViewThatFits(in: .horizontal) {
                 Text(n.title).font(.ui(fitting: 14.5, isLit ? .semibold : .medium)).lineLimit(1).fixedSize()
                 Text(n.title).font(.ui(fitting: 13, .medium)).lineLimit(1).fixedSize()
                 Text(n.title).font(.ui(fitting: 13, .medium)).lineLimit(2).minimumScaleFactor(0.85).multilineTextAlignment(side == .left ? .trailing : side == .right ? .leading : .center)
             }
-            Text(n.value).font(.ui(.body, digits: true)).foregroundStyle(side == .upon ? AnyShapeStyle(.white) : AnyShapeStyle(isLit || side == .clear ? CubeInk.strong : CubeInk.soft)).lineLimit(2).minimumScaleFactor(0.8)
+            Text(n.value).font(.ui(.body, digits: true)).foregroundStyle(side == .upon ? AnyShapeStyle(.white) : AnyShapeStyle(isLit || side == .clear ? CubeInk.strong : CubeInk.soft)).lineLimit(side == .upon || side == .clear ? 1 : 2).minimumScaleFactor(0.75)
                 .multilineTextAlignment(side == .left ? .trailing : side == .right ? .leading : .center)
                 .contentTransition(.numericText())
         }
@@ -322,7 +325,7 @@ private struct BarCellView: View {
         Group {
             if cell.kind == .awake { awake } else {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(cell.name).font(.ui(.small)).foregroundStyle(CubeInk.soft).lineLimit(1).padding(.trailing, cell.run == nil || cell.kind == .deed ? 0 : 16)
+                    Text(cell.name).font(.ui(.small)).foregroundStyle(CubeInk.soft).lineLimit(1).minimumScaleFactor(0.8).padding(.trailing, cell.run == nil || cell.kind == .deed ? 0 : 16)
                     if cell.kind == .cores { CoreBars(cores: model.vitals?.load.cores ?? []) } else {
                         Text(isCopied ? tr("Nusxalandi") : cell.value).font(.ui(.body, .semibold, digits: true)).lineLimit(1).minimumScaleFactor(0.7)
                             .foregroundStyle(cell.isBad ? AnyShapeStyle(BarInk.bad) : cell.kind == .deed ? AnyShapeStyle(CubeInk.mark) : AnyShapeStyle(CubeInk.strong))

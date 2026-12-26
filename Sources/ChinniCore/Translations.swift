@@ -4702,5 +4702,13 @@ Trackpad
 ğilofi %@%
 футляр %1%
 case %1%
+
+Jönatiş
+Отдача
+Upload
+
+Internetni hozir heç kim köp işlatmayapti
+Сейчас никто не нагружает интернет
+Nothing is using much internet right now
 """#
 }

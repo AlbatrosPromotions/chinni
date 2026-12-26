@@ -65,7 +65,7 @@ extension BarModel {
         case nil: return home
         case .processor:
             var w = BarWords(title: BarText.percent(load), line: tr("Protsessor"))
-            if case .busy(let p) = headline { w.deeds = [BarDeed(tr("\(BarText.name(p))ni yopiş")) { [weak self] in self?.quit(p) }] }
+            if case .busy(let p) = headline { w.deeds = [BarDeed(tr("\(BarText.name(p))ni yopiş")) { [weak self] in self?.quit(p) }] } else { explain(&w, .processor, .heat) }
             return w
         case .memory: return memory
         case .network: return network
@@ -108,6 +108,13 @@ extension BarModel {
         return w
     }
 
+    /// The page of an ill part says the same as the first one: who it is, and what to do.
+    private func explain(_ w: inout BarWords, _ causes: Diagnosis.Cause...) {
+        guard case .ill(let d) = headline, causes.contains(d.cause) else { return }
+        let line = BarText.line(d, vitals, grower: growers.first)
+        if !line.isEmpty { w.line = line }
+        if let deed = deed(d.step) { w.deeds = [deed] }
+    }
     private func deed(_ s: Diagnosis.Step) -> BarDeed? {
         switch s {
         case .none, .wait: nil
@@ -137,7 +144,11 @@ extension BarModel {
     private var memory: BarWords {
         guard let m = vitals?.memory else { return BarWords(title: tr("Qarayapman")) }
         if isAll { return BarWords(title: Format.memory(m.used), line: tr("Xotira, jami \(Format.memory(m.total))")) }
-        guard !idle.isEmpty else { return BarWords(title: tr("\(Format.memory(max(0, m.total - m.used))) böş"), line: tr("Xotira, jami \(Format.memory(m.total))")) }
+        guard !idle.isEmpty else {
+            var w = BarWords(title: tr("\(Format.memory(max(0, m.total - m.used))) böş"), line: tr("Xotira, jami \(Format.memory(m.total))"))
+            explain(&w, .memory)
+            return w
+        }
         let all = chosenIdle, sum = (all.isEmpty ? idle : all).reduce(0) { $0 + $1.memory }
         return BarWords(title: tr("\(Format.memory(sum)) bekor"), line: tr("Xotira, \(Format.memory(m.used)) band"), deeds: [BarDeed(tr("Böşatiş"), isOff: all.isEmpty) { [weak self] in self?.relieve() }])
     }
@@ -296,7 +307,7 @@ extension BarModel {
             if case .known(let s) = speed { let p = BarText.bits(i == 0 ? s.down : s.up); value = p.number + " " + p.unit }
             else if isMeasuring { let p = BarText.bits((i == 0 ? n?.down ?? 0 : n?.up ?? 0) * 8); value = p.number + " " + p.unit }
             else { value = n.map { BarText.speed(i == 0 ? $0.down : $0.up) } ?? BarText.none }
-            return BarName(title: i == 0 ? tr("Yuklab oliş") : tr("Yuboriş"), value: value, isLit: isMeasuring)
+            return BarName(title: i == 0 ? tr("Yuklab oliş") : tr("Jönatiş"), value: value, isLit: isMeasuring)
         case (.disk, .part(0)):
             return BarName(title: tr("Ortiqça"), value: junk.map { $0.bytes > 0 ? Format.size($0.bytes) : tr("Toza") } ?? tr("Tekşirilmagan"), isLit: !picksTrash) { [weak self] in self?.picksTrash = false }
         case (.disk, .part):
@@ -323,7 +334,7 @@ extension BarModel {
             if !v.sensors.fans.isEmpty { out.append(BarCell(name: tr("Ventilyator"), value: BarText.fans(v.sensors.fans))) }
             if isForDeveloper {
                 let n = v.benches.count
-                out.append(BarCell(name: tr("Loyihalar"), value: n == 0 && v.listeners.isEmpty ? BarText.no : tr("\(max(n, 1)) ta"), kind: .go, isBad: !forgotten.isEmpty) { [weak self] in self?.go(.projects) })
+                out.append(BarCell(name: tr("Loyihalar"), value: n + v.listeners.count == 0 ? BarText.no : "\(n > 0 ? n : v.listeners.count)", kind: .go, isBad: !forgotten.isEmpty) { [weak self] in self?.go(.projects) })
             } else if let up { out.append(up) }
             out.append(BarCell(name: tr("Yadrolar"), kind: .cores))
             if let w = v.sensors.watts { out.append(BarCell(name: tr("Quvvat sarfi"), value: BarText.watts(w))) }
