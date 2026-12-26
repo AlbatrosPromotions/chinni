@@ -275,6 +275,7 @@ footer .langs { display: flex; gap: 20px; }
   .names a { font-size: 14px; padding: 6px 2px; }
   .names :is(.left, .right) a { width: min-content; }
   .names small { font-size: 13px; white-space: nowrap; }
+  .names .disk small { font-size: 12px; }
   .story ul { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .get .glaze { width: 100%; }
   .note { max-width: none; }
