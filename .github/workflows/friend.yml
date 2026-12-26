@@ -9,10 +9,8 @@ jobs:
       matrix:
         include:
           - { os: macos-26, L: ru, SCENE: closed }
-          - { os: macos-26, L: ru, SCENE: shut }
-          - { os: xcode-27, L: ru, SCENE: apps }
-          - { os: macos-26, L: ru, SCENE: large }
-          - { os: xcode-27, L: ru, SCENE: disk }
+          - { os: xcode-27, L: ru, SCENE: closed }
+          - { os: macos-15, L: en, SCENE: closed }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 14
     env: { L: "${{ matrix.L }}", SCENE: "${{ matrix.SCENE }}" }

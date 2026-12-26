@@ -90,7 +90,9 @@ let T: [String: [String]] = [ // ru, en
     "free": ["Освободить место", "Free the space"], "yes": ["Да, удалить", "Yes, delete"], "stop": ["Остановить", "Stop"], "done": ["Готово", "Done"], "again": ["Проверить снова", "Scan again"], "cancel": ["Отмена", "Cancel"], "close": ["Закрыть", "Close"]]
 func t(_ k: String) -> String { T[k]![lang == "ru" ? 0 : 1] }
 let files = ["Library/Caches/com.spotify.client", "Library/Caches/com.tinyspeck.slackmacgap", "Library/Logs/OldApp", "Movies/Otpusk 2024.mov", "Downloads/Film.mkv", "Pictures/IMG_2041.jpg", "Downloads/IMG_2041 (1).jpg"]
+func open(_ p: String) -> String { let fd = Darwin.open(p, O_RDONLY | O_NONBLOCK); defer { if fd >= 0 { close(fd) } }; return fd >= 0 ? "open" : String(cString: strerror(errno)) }
 func facts(_ title: String) {
+    if ["closed", "shut"].contains(scene) { say("guards: " + [home + "/Library/Application Support/com.apple.TCC/TCC.db", "/Library/Application Support/com.apple.TCC/TCC.db", home + "/.Trash"].map(open).joined(separator: " | ")) }
     say("FILES \(title): " + files.map { "\(FileManager.default.fileExists(atPath: home + "/" + $0) ? "+" : "-")\($0)" }.joined(separator: "  "))
     say("free: \(sh("df -k / | tail -1 | awk '{print $4}'")) KB, trash: \(sh("sudo ls -A ~/.Trash 2>&1 | tr '\\n' ';'"))")
 }
@@ -111,7 +113,8 @@ if scene == "dmg" { app = "/Volumes/Cubeam/Cubeam.app" } else {
 // GitHub's Macs run without SIP, so macOS guards nothing there. File permissions stand in for a Mac where the access was not given:
 // the Trash cannot be listed, but what lies in it by name can be moved.
 if ["closed", "shut"].contains(scene) {
-    say("closing: " + sh("mkdir -p ~/.Trash; chmod 300 ~/.Trash; chmod 000 ~/Library/'Application Support'/com.apple.TCC; sudo chmod 700 /Library/'Application Support'/com.apple.TCC; ls ~/.Trash /Library/'Application Support'/com.apple.TCC ~/Library/'Application Support'/com.apple.TCC 2>&1 | head -5"))
+    // The TCC folder of the person goes to root, or the person's own tccd opens it again; the Trash is only closed for listing.
+    say("closing: " + sh("mkdir -p ~/.Trash; chmod +a 'user:runner deny list' ~/.Trash; T=~/Library/'Application Support'/com.apple.TCC; sudo chown root:wheel $T; sudo chmod 700 $T; sudo chmod 700 /Library/'Application Support'/com.apple.TCC; ls ~/.Trash $T/ /Library/'Application Support'/com.apple.TCC/ 2>&1 | head -5"))
     if scene == "shut" { say(sh("chmod 000 ~/Documents ~/Desktop ~/Downloads; ls ~/Documents 2>&1")) }
 }
 sh("open '\(app)' > /dev/null 2>&1 &"); say("opened \(app)")
@@ -159,7 +162,20 @@ say("menu bar app: \(menu)")
 if menu != 0, let extra = get(AXUIElementCreateApplication(menu), "AXExtrasMenuBar"), let item = (get(extra as! AXUIElement, "AXChildren") as? [AXUIElement])?.first {
     let f = frame(item); say("item at \(f)")
     func seen() -> String { ((CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]]) ?? []).filter { $0[kCGWindowOwnerPID as String] as? pid_t == menu }.map { "\($0[kCGWindowBounds as String] ?? "")" }.joined(separator: " ").replacingOccurrences(of: "\n", with: "") }
-    click(CGPoint(x: f.midX, y: f.midY)); nap(0.4); say("after the click: \(seen())"); shot("panel-1"); nap(2); say("later: \(seen())"); shot("panel-2")
+    func watch(_ name: String, _ how: () -> Void) {
+        let before = Date(); var last = "?"
+        DispatchQueue.global().async { while Date().timeIntervalSince(before) < 2.5 { let now = seen(); if now != last { say(String(format: "  %.2f %@", Date().timeIntervalSince(before), now.isEmpty ? "no panel" : now)); last = now }; usleep(20_000) } }
+        say("panel by \(name)"); how(); nap(2.8); shot("panel-" + name)
+    }
+    let at = CGPoint(x: f.midX, y: f.midY)
+    func real(_ hold: useconds_t) {
+        let src = CGEventSource(stateID: .hidSystemState)
+        for t in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] { let e = CGEvent(mouseEventSource: src, mouseType: t, mouseCursorPosition: at, mouseButton: .left); e?.setIntegerValueField(.mouseEventClickState, value: 1); e?.post(tap: .cghidEventTap); usleep(t == .mouseMoved ? 400_000 : hold) }
+    }
+    watch("plain") { click(at) }
+    if things(menu).isEmpty { watch("counted") { real(90_000) } }
+    if things(menu).isEmpty { watch("quick") { real(15_000) } }
+    if things(menu).isEmpty { watch("held") { real(500_000) } }
     if things(menu).isEmpty { say("press: \(AXUIElementPerformAction(item, "AXPress" as CFString).rawValue)"); nap(0.6); say("after the press: \(seen())"); shot("panel-3"); nap(2); shot("panel-4") }
     dump("panel", menu)
     if find(["Память"], menu, exact: false) != nil { press("Память", pid: menu, wait: 3, exact: false); nap(2); shot("panel-xotira"); dump("panel memory", menu) }
