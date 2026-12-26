@@ -13,7 +13,7 @@ const WORDS = {
   "%@ böş": ["%1 свободно", "%1 free"],
   "Qaytariş": ["Вернуть", "Bring back"],
   "Tozalab köring": ["Попробовать очистку", "Try a cleanup"],
-  "Yuklanmoqda. Zipni oçib, Cubeamʼni Applications papkasiga olib öting.": ["Загружается. Откройте zip и перетащите Cubeam в папку «Программы».", "Downloading. Open the zip and drag Cubeam to the Applications folder."],
+  "Yuklanmoqda. Faylni oçib, Cubeamʼni Applications papkasiga olib öting.": ["Загружается. Откройте файл и перетащите Cubeam в папку «Программы».", "Downloading. Open the file and drag Cubeam to the Applications folder."],
   "%@ Savatga köçirildi": ["%1 теперь в Корзине", "%1 moved to the Trash"],
   "Joy Savatdan öçirilgaç böşaydi": ["Место освободится, когда вы удалите это оттуда", "The space is freed once it is erased from there"],
   "%@ tanlandi": ["Выбрано %1", "%1 selected"],

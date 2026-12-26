@@ -248,9 +248,9 @@ Butunlay öçiriş alohida söraladi
 Удаление навсегда подтверждается отдельно
 Erasing for good is a separate question
 
-Yuklab olingan zipni oçing.
-Откройте скачанный zip.
-Open the downloaded zip.
+Yuklab olingan faylni oçing.
+Откройте скачанный файл.
+Open the downloaded file.
 
 Oçib, “Birinçi tekşiruv” tugmasini bosing.
 Откройте и нажмите «Первая проверка».
@@ -858,9 +858,9 @@ clean
 %1 свободно
 %1 free
 
-Yuklanmoqda. Zipni oçib, Cubeamʼni Applications papkasiga olib öting.
-Загружается. Откройте zip и перетащите Cubeam в папку «Программы».
-Downloading. Open the zip and drag Cubeam to the Applications folder.
+Yuklanmoqda. Faylni oçib, Cubeamʼni Applications papkasiga olib öting.
+Загружается. Откройте файл и перетащите Cubeam в папку «Программы».
+Downloading. Open the file and drag Cubeam to the Applications folder.
 
 Internet
 Интернет

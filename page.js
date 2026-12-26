@@ -114,7 +114,7 @@ if (stage && touch) {
     figure.textContent = WAITS; button.textContent = tr('Tozalab köring');
   }
   button.addEventListener('click', () => cleaned ? back() : clean());
-  $$('[data-download]').forEach(a => a.addEventListener('click', () => { clean(); if (isMac) notes(tr('Yuklanmoqda. Zipni oçib, Cubeamʼni Applications papkasiga olib öting.')); }));
+  $$('[data-download]').forEach(a => a.addEventListener('click', () => { clean(); if (isMac) notes(tr('Yuklanmoqda. Faylni oçib, Cubeamʼni Applications papkasiga olib öting.')); }));
 }
 
 // MARK: Boʻlimlar. Keng ekranda bitta kub yopilib-ochilib turadi, telefonda har birining oʻzi bor
