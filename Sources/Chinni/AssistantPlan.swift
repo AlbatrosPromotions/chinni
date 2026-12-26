@@ -288,8 +288,8 @@ private struct FollowUp: View {
             if let trouble = a.trouble { Text(trouble.text).font(.ui(.note, .medium)).foregroundStyle(Warn()) }
             HStack(spacing: 10) {
                 VStack(spacing: 5) {
-                    TextField(tr("Savol"), text: $a.question, prompt: Text(tr("Yana nima deysiz?")))
-                        .textFieldStyle(.plain).font(.ui(.strong)).focused($focused).tint(Palette.mark(scheme))
+                    TextField(tr("Savol"), text: $a.question, prompt: .noPrompt)
+                        .textFieldStyle(.plain).hint(tr("Yana nima deysiz?"), isShown: a.question.isEmpty).font(.ui(.strong)).focused($focused).tint(Palette.mark(scheme))
                         .onSubmit { a.start() }
                     Rectangle().fill(Palette.mark(scheme).opacity(focused ? 0.75 : 0.25)).frame(height: 1.5)
                 }

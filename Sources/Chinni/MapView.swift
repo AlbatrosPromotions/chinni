@@ -306,7 +306,8 @@ private struct MapRow: View {
         HStack(spacing: 11) {
             swatch
             VStack(alignment: .leading, spacing: 1) {
-                Text(MapText.name(node)).font(.ui(.body, .medium)).lineLimit(1).truncationMode(.middle).minimumScaleFactor(0.85)
+                // A file's name is cut in the middle; Çinni's own words ("macOS and the rest") are worth a second line.
+                Text(MapText.name(node)).font(.ui(.body, .medium)).lineLimit(node.url == nil ? 2 : 1).truncationMode(.middle).minimumScaleFactor(0.85)
                 Text(MapText.share(Double(node.size) / Double(max(1, whole)))).font(.ui(.small, digits: true)).foregroundStyle(.soft)
             }
             Spacer(minLength: 6)
@@ -318,7 +319,7 @@ private struct MapRow: View {
         }
         .padding(.leading, 10)
         .padding(.trailing, 8)
-        .frame(height: 46)
+        .frame(minHeight: 46)
         .contentShape(Rectangle())
         .modifier(RowBackground(hovering: isLit))
         .onHover { inside in

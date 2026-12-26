@@ -6,6 +6,9 @@ import ChinniCore
 @MainActor final class Leaving: NSObject, NSApplicationDelegate {
     var model: AppModel?
 
+    /// Before the first window is drawn, so that it does not open in one look and change to the other.
+    func applicationWillFinishLaunching(_ notification: Notification) { NSApp.appearance = LookChoice.current.appearance }
+
     /// With nothing under way the app goes with its window, as it always has. Otherwise it stays in the Dock, where a click brings the window and the result back.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { (model?.working ?? 0) == 0 }
 

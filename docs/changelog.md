@@ -1,5 +1,10 @@
 # Tarix
 
+## Keyingi versiya
+- Sozlamalarda Çinni koʻrinishi: Mac kabi, yorugʻ yoki qorongʻi. Uchta kichik oynadan tanlanadi, asosiy oyna, sozlamalar va menyu qatoridagi panel darrov oʻzgaradi. Tanlanmasa, avvalgidek Mac koʻrinishiga ergashadi.
+- Oʻchiq turgan tugmalar kulrang va oʻqiladi. Oldin yorugʻ koʻrinishda oqish koʻk ustidagi oq yozuv koʻrinmasdi.
+- Qidiruv, yordamchi savoli va kalit maydonidagi namuna yozuv toʻqroq. Disk xaritasi roʻyxatida "macOS va boshqalar" qirqilmaydi.
+
 ## 0.9.1 (2026-12-25)
 - Disk xaritasi va disk tarixidan boʻlimga oʻtganda siz koʻrgan papka roʻyxatning tepasida turadi. U yerda tozalanadigan narsa boʻlmasa, shuni aytadi.
 - Qidiruvda Esc yozganingizni darhol oʻchirib yubormaydi: birinchi marta belgilaydi, ikkinchisida tozalaydi. Roʻyxatdan Esc bilan matnga qaytiladi.

@@ -96,8 +96,8 @@ private struct ConnectView: View {
             Step(number: 2, title: tr("Şu yerga qöying")).padding(.top, 24)
             HStack(spacing: 10) {
                 Image(systemName: "key").font(.system(size: 13, weight: .medium)).foregroundStyle(focused ? AnyShapeStyle(Palette.mark(scheme)) : AnyShapeStyle(.soft)).frame(width: 26)
-                SecureField(tr("API kalit"), text: $a.pasted, prompt: Text(tr("API kalit")))
-                    .textFieldStyle(.plain).font(.ui(.lead)).focused($focused)
+                SecureField(tr("API kalit"), text: $a.pasted, prompt: .noPrompt)
+                    .textFieldStyle(.plain).hint(tr("API kalit"), isShown: a.pasted.isEmpty).font(.ui(.lead)).focused($focused)
                     .disabled(a.isChecking)
                     .onSubmit { a.connect() }
             }
@@ -257,8 +257,9 @@ private struct AskView: View {
                 AnswerComing(model: model).padding(.top, 20)
             } else {
                 VStack(alignment: .leading, spacing: 4) {
-                    TextField(tr("Savol"), text: $a.question, prompt: Text(Section.assistant.headline), axis: .vertical)
+                    TextField(tr("Savol"), text: $a.question, prompt: .noPrompt, axis: .vertical)
                         .textFieldStyle(.plain)
+                        .hint(Section.assistant.headline, isShown: a.question.isEmpty)
                         .display(fitting: blank ? min(42, width * 0.046) : 28)
                         .lineLimit(1...5)
                         .focused($focused)

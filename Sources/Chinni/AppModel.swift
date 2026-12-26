@@ -509,6 +509,15 @@ final class AppModel {
         // The labels under the sentence were worded when it was read.
         ask(search.text)
     }
+    private(set) var look = LookChoice.current
+    /// Every window of the app follows at once, and the panel in the menu bar, which is another program, is told.
+    func wear(_ look: LookChoice) {
+        guard look != self.look else { return }
+        self.look = look
+        LookChoice.current = look
+        NSApp.appearance = look.appearance
+        BarControl.tellChanged()
+    }
     /// For menus, which are redrawn only when something they read from the model changes.
     func say(_ p: Phrase) -> String { p.text(in: language) }
 

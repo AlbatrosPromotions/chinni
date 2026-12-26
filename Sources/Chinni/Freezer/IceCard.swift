@@ -228,7 +228,7 @@ struct IceButtonStyle: ButtonStyle {
             .background(scheme == .dark ? Color(red: 0.27, green: 0.37, blue: 0.49).opacity(hovering ? 1 : 0.92) : .white.opacity(hovering ? 1 : 0.90), in: Capsule())
             .overlay { Capsule().strokeBorder(.white.opacity(scheme == .dark ? 0.16 : 0.9)) }
             .shadow(color: .black.opacity(scheme == .dark ? 0.2 : 0.10), radius: 4, y: 2)
-            .opacity(isEnabled ? 1 : 0.45)
+            .opacity(isEnabled ? 1 : 0.62)
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .animation(.easeOut(duration: 0.15), value: hovering)
             .onHover { hovering = $0 }

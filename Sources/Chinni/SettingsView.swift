@@ -145,6 +145,7 @@ private struct General: View {
     @AppStorage(DiaryWork.off) private var isOff = false
     var body: some View {
         Card {
+            LookPicker(chosen: app.look) { app.wear($0) }.padding(12)
             Row(symbol: "globe", title: tr("Til")) { Capsules(items: Language.allCases, chosen: app.language, title: \.name) { app.speak($0) } }
         }
         Card {
