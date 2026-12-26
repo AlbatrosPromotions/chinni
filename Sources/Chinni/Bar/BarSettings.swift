@@ -23,10 +23,9 @@ struct BarSettings: View {
                 .background(BarInk.cell, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .place("login", corner: 14) { model.setLogin(!model.startsAtLogin) }
                 .padding(.top, 6)
-            HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Button(tr("Menyu qatoridan olib taşlaş")) { BarControl.remove() }.buttonStyle(CubeLinkStyle()).place("remove", gap: 5) { BarControl.remove() }
                 Text(tr("Keyin Çinni sozlamalaridan qaytarsa böladi")).font(.ui(.small)).foregroundStyle(CubeInk.soft)
-                Spacer()
-                Button(tr("Olib taşlaş")) { BarControl.remove() }.buttonStyle(CubeLinkStyle()).place("remove") { BarControl.remove() }
             }
             .padding(.horizontal, 4)
         }

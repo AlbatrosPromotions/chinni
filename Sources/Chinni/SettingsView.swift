@@ -207,7 +207,7 @@ private struct MenuBar: View {
         Scene { desk }
         Card {
             SwitchRow(symbol: "menubar.rectangle", title: tr("Menyu qatorida tursin"), isOn: Binding(get: { isWanted }, set: { BarControl.set($0); look() }),
-                      help: tr("Ekran tepasidagi kiçik lagan: disk, xotira, protsessor va batareya holati."))
+                      help: tr("Ekran tepasidagi kiçik kub: disk, xotira, protsessor va batareya holati."))
             if isWanted {
                 BesidePicker(chosen: beside, free: app.disk?.free) { BarStore().beside = $0; look(); BarControl.tellChanged() }.padding(14)
                 SwitchRow(symbol: "power", title: tr("Mac yonganda özi çiqsin"), isOn: Binding(get: { startsAtLogin }, set: { on in
