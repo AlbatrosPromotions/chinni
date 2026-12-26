@@ -145,7 +145,7 @@ private struct MasterTick: View {
     let groups: [InsideGroup]
     @Environment(AppModel.self) private var app
     var body: some View {
-        let all = groups.reduce(0) { $0 + $1.quick.count }, on = groups.reduce(0) { n, g in n + g.quick.count { app.ticks(g).contains($0) } }
+        let all = groups.reduce(0) { $0 + $1.quick.count }, on = groups.reduce(0) { n, g in let ticks = app.ticks(g); return n + g.quick.count { ticks.contains($0) } }
         Button { for g in groups where !g.quick.isEmpty { app.tick(g, on != all) } } label: { Tick(isOn: on > 0, isMixed: on > 0 && on < all).padding(4).contentShape(Rectangle()) }
             .buttonStyle(.plain).padding(-4)
             .accessibilityLabel(on == all ? tr("Belgini oliş") : tr("Hammasini tanlaş"))

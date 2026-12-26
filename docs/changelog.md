@@ -1,5 +1,14 @@
 # Tarix
 
+## Keyingi versiya
+- Menyu qatoridagi panel qotmaydi. Kub, Wi‑Fi, ilova belgilari va xotira sahifasidagi roʻyxat endi asosiy oqimni kuttirmaydi. Sahifadan sahifaga oʻtgandagi eng uzun kutish 54 ms edi, 31 ms boʻldi.
+- Wi‑Fiʼni qayta ulash avval soʻraydi, chunki bir necha soniya internet uziladi. Oldin katak bosilishi bilan uzilardi.
+- "Cubeamʼni ochish" kichraytirilgan oynani ham qaytaradi. Ilova ochilmasa, panel shuni aytadi.
+- Yangilangan Macʼda ham ilova nomi "Cubeam": Finder va ilovalar roʻyxatida "Chinni" yoki "Çinni" chiqmaydi.
+- Xotira sahifasidagi bekor ilovalar har qarashda oʻrnini almashtirmaydi, grafikdagi soniyalar siljimaydi.
+- Savatdan oʻchirish koʻp mayda faylli papkada taxminan ikki baravar tez: ish M chipning toʻrt yadrosiga boʻlinadi, quvvat 20 % ga koʻproq ketadi.
+- Toʻliq disk ruxsati kutilayotganda ilova har 2 soniyada emas, borgan sari kamroq tekshiradi.
+
 ## 0.10.0 (2026-12-26)
 - Ilovaning yangi nomi: Cubeam. Belgisi ham yangi, qorongʻi va shaffof koʻrinishi bor. Sozlamalar, ruxsatlar va yozuvlar joyida qoladi, yangilanish odatdagidek keladi.
 - Yangilangan Macʼda fayl nomi `Chinni.app` boʻlib qoladi. Ilovani yopib, uni `Cubeam.app` deb nomlasa boʻladi.
