@@ -134,13 +134,7 @@ final class BarPanel: NSPanel {
         view.sizingOptions = []
         contentView = view
     }
-    override var canBecomeKey: Bool {
-        #if DEBUG
-        // A click sent by a test would take the keyboard away from whoever is typing on this Mac. Keys reach the panel by `Hand` all the same.
-        if StayBehind.isOn { return false }
-        #endif
-        return true
-    }
+    override var canBecomeKey: Bool { true }
 
     /// Only the panel: the cube in the menu bar has to stand out against the menu bar, which has a look of its own.
     func wear() { appearance = LookChoice.current.appearance }
