@@ -56,6 +56,7 @@ struct CubeRoom: View {
             }
         }
         .ignoresSafeArea()
+        .modifier(FollowedByMusic())
         .onChange(of: page) { touch.forget(); app.inside.asks = false }
         .onChange(of: app.inside.list) { touch.forget() }
     }

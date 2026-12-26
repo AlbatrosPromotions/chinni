@@ -76,6 +76,7 @@ struct CubeHome: View {
                 CubeWord(title: tr("Yordamçi"), keys: "⌘K") { go(.assistant); app.assistant.focus += 1 }
                 if FeedbackModel.address != nil { FeedbackButton() }
                 LanguageMenu()
+                MusicButton()
                 SettingsButton()
             }
             // Beside the three buttons of the window, and level with them.

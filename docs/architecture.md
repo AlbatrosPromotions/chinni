@@ -224,6 +224,16 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - AIʼga beriladigan yoʻriqnoma va sxema `AIRules.swift` da, tarjima qilinmaydi.
 - Sinash (DEBUG): `scripts/pretend-ai.py 8787`, keyin `CHINNI_AI_URL=http://127.0.0.1:8787 CHINNI_AI=claude|openai|gemini CHINNI_SANDBOX=/yoʻl CHINNI_WALK=assistant:connect|ask|typed|review|send|plan|picked|done|keys`. `CHINNI_TIMES=150` sandbox hajmlarini kattalashtiradi, `CHINNI_VITALS=busy` uydirma yuklama beradi. `CHINNI_AI_URL` faqat localhostʼni qabul qiladi.
 
+## Musiqa (`Sources/ChinniCore/Music.swift`, `Sources/Chinni/Music.swift`)
+- Bitta asar (`Resources/Music/Cubeam.m4a`, 72 takt, 112,5 zarb, 153,6 soniya), unda butun tozalash bor. Asar oʻzgartirilmaydi, faqat qayeri chalinishi tanlanadi. Manbasi va yigʻish yoʻli loyiha fayllarida: `musiqa/manba`.
+- Qaysi payt qaysi taktlar (`MusicWalk`): tinch 4–12, tekshirish 12–16, Savatga koʻchirish 20–36, "Savatda, joyi hali boʻshamagan" 36–44, Savatdan oʻchirish 48–63, joy boʻshaganda 64–72. Har kuchli qism va yorugʻ oxir oldida uchta koʻtariluvchi nota bor (19,5, 47,5, 63,5): oʻtish shu orqali, notalar doim oxirigacha chalinadi va oʻsha paytda nima toʻgʻri boʻlsa, oʻshanga tushadi.
+- Yorugʻ oxir faqat macOS koʻproq boʻsh joy sanaganda, bir tozalashga bir marta: pleyerga payt har oʻzgarishda bir marta aytiladi (`follow`), balandlik alohida (`play`). Har ikki soniyada qayta aytilsa, oxir qayta-qayta boshlanadi. Sahifadan tez chiqib ketilsa ham yoʻqolmaydi, oxirida oʻzi tinch qismga oqib oʻtadi (faylning boshida uning aks-sadosi bor).
+- Chalinadi (`Music`): yoqilgan, Cubeam oldinda va oynasi koʻrinib turibdi, boshqa dastur ovoz chiqarmayapti yoki mikrofonni ishlatmayapti (`Loudspeaker.others`, ruxsat kerak emas), Mac ovozi oʻchiq emas, VoiceOver yoqilmagan. Bir daqiqa hech narsaga tegilmasa va ilovada hech narsa oʻzgarmasa ham tinadi (ish ketayotgan boʻlmasa): ovoz chiqib tursa, macOS uxlamaydi. Tanishtiruv sahifasida yoʻq, chunki oʻchirish tugmasi u yerda koʻrinmaydi.
+- Oʻchirish: "Umumiy"ning burchagidagi karnay, Sozlamalar → Asosiy (balandligi ham), "Koʻrinish" menyusi. Kalitlar `music.off`, `music.level`.
+- Xotira uchun fayl butunligicha ochilmaydi (59 MB boʻlardi): `MusicReader` 133 ms lik boʻlaklarni oʻqiydi, ikki joy ustma-ust tushganda ikkinchi oʻqigich ishlaydi. `AVAudioPlayerNode` ning oʻz aylantirishi ishlatilmaydi: AAC chetida jimlik bor.
+- Kuchli qismlar 5 dB, yorugʻ oxir 4 dB pasaytirilgan (`MusicWalk.level`), aks holda ular tinch qismdan 12 dB baland.
+- Sinash (DEBUG): debug yigʻma musiqa chalmaydi. `CHINNI_MUSIC=mute` hammasini yuritadi, lekin ovoz chiqmaydi, oʻtishlarni stderr ga yozadi. `CHINNI_MUSIC_FILE=/yoʻl.wav swift test --filter MusicTests` bitta tozalash qanday eshitilishini faylga yozadi. Ovoz bilan sinash faqat foydalanuvchining oʻzi soʻraganda (`CHINNI_FRONT=1`).
+
 ## Fikr bildirish (`Feedback`, `FeedbackSheet`, `bot/`)
 - Yoʻl: oyna → `bot/worker.js` (Cloudflare Worker) → bot → muallifning Telegrami. Odamga Telegram shart emas va ismi koʻrinmaydi. Javob olmoqchi boʻlsa, "Telegramda davom etish" botni `?start=` belgisi bilan ochadi, shundan keyin suhbat ikki tomonga yuradi.
 - Bot havolasida tayyor matn ochib boʻlmaydi (Telegram hujjatida faqat `start` bor, 64 belgigacha), shuning uchun matnni ilovaning oʻzi yuboradi.

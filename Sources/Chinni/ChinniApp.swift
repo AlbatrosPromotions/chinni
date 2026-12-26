@@ -116,6 +116,7 @@ struct ChinniApp: App {
                 Button((model.cleaning?.title ?? model.say("Tozalaş")) + "…") { model.cleaning?.run() }.keyboardShortcut(.return, modifiers: .command).disabled(model.cleaning == nil)
                 Button(model.say("Qayta tekşiriş")) { model.rescan() }.keyboardShortcut("r").disabled(!model.canRescan)
                 Toggle(model.say("Dasturçilar uçun bölimlar"), isOn: Binding(get: { model.showsDeveloper }, set: { on in withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.showDeveloper(on) } }))
+                Toggle(model.say("Musiqa"), isOn: Binding(get: { Music.shared.isOn }, set: { Music.shared.isOn = $0 }))
             }
             CommandGroup(after: .appInfo) {
                 Button(model.say("Yangi versiyani tekşiriş…")) { updates.check() }.disabled(!updates.canCheck || model.working > 0)
