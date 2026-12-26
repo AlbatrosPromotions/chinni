@@ -41,9 +41,15 @@ enum Format {
     /// "$0,002–0,08"
     static func money(_ least: Double, to most: Double) -> String { money(least) + "–" + money(most).dropFirst() }
 
+    /// Days as a calendar counts them: last evening is yesterday, however few hours ago it was.
+    static func days(since date: Date, now: Date = .now) -> Int {
+        let c = Calendar.current
+        return max(0, c.dateComponents([.day], from: c.startOfDay(for: date), to: c.startOfDay(for: now)).day ?? 0)
+    }
+
     static func ago(_ date: Date?) -> String? {
         guard let date, date > .init(timeIntervalSince1970: 86_400) else { return nil }
-        let days = Int(Date().timeIntervalSince(date) / 86_400)
+        let days = days(since: date)
         switch days {
         case ..<1: return tr("bugun")
         case 1: return tr("keça")

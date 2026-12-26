@@ -61,10 +61,10 @@ extension AppModel {
 
     /// Ticked here or in the sections, and not moved yet.
     var pendingSize: Int64 {
-        parts.reduce(0) { sum, s in
-            guard isTold(s) else { return sum }
-            return sum + (leaving.isEmpty ? self[s].selectedSize : self[s].selected.reduce(0) { leaving.contains($1.id) ? $0 : $0 + $1.size })
-        }
+        let told = parts.filter(isTold)
+        // Only large files and apps can stand in another list too, and nobody but the person ticks those.
+        if leaving.isEmpty, self[.large].selection.isEmpty, self[.apps].selection.isEmpty { return told.reduce(0) { $0 + self[$1].selectedSize } }
+        return CleanItem.once(told.flatMap { self[$0].selected }).reduce(0) { leaving.contains($1.id) ? $0 : $0 + $1.size }
     }
     /// Found but not ticked, apart from large files and apps, which nobody calls junk.
     var undecidedSize: Int64 { safeParts.reduce(0) { isTold($1) ? $0 + max(0, self[$1].found - self[$1].selectedSize) : $0 } }

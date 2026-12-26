@@ -83,6 +83,10 @@ struct Outcome: Equatable {
     var room: ClosedSpace?
     struct ClosedSpace: Equatable { var before: Int64, after: Int64 }
     var bytes: Int64 { removed.reduce(0) { $0 + $1.item.size } }
+    /// Of those, what lay in the Trash and gives its room back only when it is erased.
+    var moved: Int64 { removed.reduce(0) { $1.trashed == nil ? $0 : $0 + $1.item.size } }
+    /// macOS really counts more room, and about as much as was erased. A few megabytes more come and go by themselves.
+    var hasMadeRoom: Bool { room.map { $0.after > $0.before && $0.after - $0.before >= moved / 2 } ?? false }
     /// What can still be taken back.
     var trashed: [Removed] { removed.filter { $0.trashed != nil && !gone.contains($0.item.id) } }
 }
@@ -409,11 +413,16 @@ final class SectionModel: Identifiable {
         ticked?(self)
     }
     func drop(_ ids: Set<String>) {
-        let rest = selection.subtracting(ids)
+        // A large file goes with the worktree it lies in, whichever list that is on.
+        let ids = ids.union(items.lazy.filter { $0.lies(in: ids) }.map(\.id))
         // A worktree that stays is smaller without its caches.
         var less: [String: Int64] = [:]
         for i in items where ids.contains(i.id) { if let parent = i.parentID { less[parent, default: 0] += i.size } }
         var left = items.filter { !ids.contains($0.id) && !($0.parentID.map(ids.contains) ?? false) }
+        // What an app left and what did not go with it is told of on the page of the result. Without its app there is no row for it here.
+        let alone = Set(apps.lazy.filter { ids.contains($0.id) }.flatMap(\.leftovers).map(\.id))
+        if !alone.isEmpty { left.removeAll { alone.contains($0.id) } }
+        let rest = selection.intersection(left.map(\.id))
         if !less.isEmpty { for n in left.indices { if let gone = less[left[n].id] { left[n].size = max(0, left[n].size - gone) } } }
         show(left, apps: apps.compactMap { app in
             guard !ids.contains(app.app.id) else { return nil }
@@ -775,7 +784,7 @@ final class AppModel {
             target.renew(worktrees + (try await traces))
             if git == nil { target.notice = "Bu Macʼda git örnatilmagan, şuning uçun loyiha nusxalari (worktree) tekşirilmadi." }
         case .developer: target.renew(try await DeveloperScanner(workspace, runningApps: running).scan(progress: report))
-        case .junk: target.renew(try await JunkScanner(workspace, runningApps: running).scan(progress: report))
+        case .junk: target.renew(try await JunkScanner(workspace, runningApps: running, ownBundleID: BarControl.mainID).scan(progress: report))
         case .large: target.renew(try await LargeFileScanner(workspace).scan(progress: report))
         case .copies: target.renew(try await CopyScanner(workspace).scan(progress: report))
         case .freezer:
@@ -989,7 +998,7 @@ final class AppModel {
 
     /// Home cleans whatever is ticked in its rows: the safe things by themselves, the rest where the person ticked it.
     func pending(_ section: Section) -> [CleanItem] {
-        section == .home ? parts.flatMap { self[$0].selected } : self[section].selected
+        section == .home ? CleanItem.once(parts.flatMap { self[$0].selected }) : self[section].selected
     }
 
     /// Those that stayed where they were, once more. The result page then speaks of both tries.
@@ -1010,8 +1019,8 @@ final class AppModel {
         clean(section, items, again: false)
     }
 
-    private func clean(_ section: Section, _ items: [CleanItem], again: Bool) {
-        let model = self[section]
+    private func clean(_ section: Section, _ asked: [CleanItem], again: Bool) {
+        let model = self[section], items = CleanItem.once(asked)
         guard !items.isEmpty else { return }
         let remover = Remover(workspace, git: git, runningApps: { Self.runningApps() })
         let meter = EraseMeter(items, at: Self.uptime)
@@ -1179,8 +1188,12 @@ final class AppModel {
                     do { try remover.erase(r, meter); gone.insert(r.item.id) } catch { failed.append(r) }
                     meter.end()
                 }
-                // macOS gives the space back a moment later.
-                try? await Task.sleep(for: .milliseconds(700))
+                // macOS gives the space back a moment later, much of it after some seconds.
+                let bytes = removed.reduce(0) { gone.contains($1.item.id) ? $0 + $1.item.size : $0 }
+                for i in 1...12 where !gone.isEmpty {
+                    try? await Task.sleep(for: .milliseconds(300))
+                    if i > 1, let before, let now = DiskSpace.current(at: home)?.free, now - before >= bytes / 10 * 9 { break }
+                }
                 return (gone, failed)
             }.value
             model.meter = nil
