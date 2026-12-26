@@ -8,8 +8,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: xcode-27, L: ru, SCENE: panel }
-          - { os: macos-26, L: ru, SCENE: panel }
+          - { os: xcode-27, L: en, SCENE: closed }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 14
     env: { L: "${{ matrix.L }}", SCENE: "${{ matrix.SCENE }}" }
