@@ -16,7 +16,7 @@ cp -R Resources/Chinni.icns Resources/Bar Resources/{uz,ru,en}.lproj "$app/Conte
 cp .build/artifacts/sparkle/Sparkle/LICENSE "$app/Contents/Resources/Sparkle-LICENSE.txt"
 sed "s/@VERSION@/$VERSION/" "${INFO:-Resources/Info.plist}" > "$app/Contents/Info.plist"
 # macOS brings an ordinary app forward before its first line runs, and a test copy must never come forward (`StayBehind`).
-if [[ "${CONFIG:-release}" == debug && -z "${CHINNI_FRONT:-}" ]]; then plutil -replace LSUIElement -bool YES "$app/Contents/Info.plist"; fi
+if [[ "${CONFIG:-release}" == debug && -z "${CHINNI_FRONT:-}" ]]; then plutil -replace LSBackgroundOnly -bool YES "$app/Contents/Info.plist"; fi
 # The daily look at the disk. launchd learns of it only when the person turns it on.
 id="$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")"
 mkdir -p "$app/Contents/Library/LaunchAgents"
@@ -28,6 +28,7 @@ menu="$app/Contents/Library/LoginItems/ChinniMenu.app"
 mkdir -p "$menu/Contents/MacOS"
 cp "$products/Chinni" "$menu/Contents/MacOS/ChinniMenu"
 sed -e "s/@ID@/$id/" -e "s/@VERSION@/$VERSION/" Resources/menu.plist > "$menu/Contents/Info.plist"
+if [[ "${CONFIG:-release}" == debug && -z "${CHINNI_FRONT:-}" ]]; then plutil -replace LSBackgroundOnly -bool YES "$menu/Contents/Info.plist"; fi
 plutil -lint -s "$menu/Contents/Info.plist"
 
 # The app is not sandboxed, so Sparkle needs neither its XPC services nor its headers.

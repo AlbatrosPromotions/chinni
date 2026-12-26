@@ -220,7 +220,14 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 
 ## Sinov nusxasi orqada turadi (`Sources/Chinni/StayBehind.swift`)
 - Har qanday debug yigʻma faollashmaydi, klaviaturani olmaydi, oynalari hamma oynaning ostida turadi. `screencapture -l<oyna>` ularni baribir oladi. Oyna raqamini izlayotganda qatlam (`kCGWindowLayer`) 0 emas, -1. Qoʻlda sinash uchun: `CHINNI_FRONT=1`.
-- `.app` boʻlsa `build-app.sh` (`CONFIG=debug`) `LSUIElement` ham qoʻyadi: aks holda macOS ilovani birinchi qatoridan oldin oldinga chiqaradi.
+- Himoya oynaning oʻzida emas, hamma oyna oʻtadigan joyda: `NSApplication` va `NSWindow` ning umumiy usullari. Yangi oyna yoki panelga hech narsa qoʻshish shart emas. Qatlamlari:
+  - ilova turi `.prohibited`, menyu qatori dasturi ham (`.accessory` boʻlganda macOS uni oldinga chiqargan);
+  - orqadagi ilova klaviaturani faqat `_stealKeyFocusWithOptions:` orqali oladi, u boʻsh qilingan, `.nonactivatingPanel` belgisi ham olib tashlanadi;
+  - Finder, brauzer, tizim sozlamalari va fayl tanlash oynasi ochilmaydi, faqat stderr ga yoziladi;
+  - shunda ham oyna klaviaturani olsa yoki shu usullardan biri macOSʼda yoʻq boʻlsa, nusxa darhol yopiladi (kod 86).
+- `StayBehindTests` (`swift test` ichida): `Chinni --stay-behind` sakkiz turdagi koʻrinmas oynani ochib, oldinga chiqishga va klaviaturani olishga urinadi. macOSʼning oʻz yozuvi: `log show`, WindowServer, `frontmostProcess` va `keyThief`.
+- Bu himoya faqat ilovaning oʻzida bor. Alohida sinov dasturi oyna ochmaydi: 2026-12-26 da shunday dastur oldinga chiqib ketgan. Surat va sinov faqat ilovaning debug yigʻmasi bilan.
+- `.app` boʻlsa `build-app.sh` (`CONFIG=debug`) `LSBackgroundOnly` ham qoʻyadi: aks holda macOS ilovani birinchi qatoridan oldin oldinga chiqaradi.
 - Release yigʻma va eski versiyalar odatdagidek oldinga chiqadi. Yangilanish sinovi shunday: avval foydalanuvchidan vaqt soʻra.
 - Yigʻish xato bersa, eski nusxani ishga tushirma: skriptda yigʻishdan keyin toʻxtash boʻlsin.
 
