@@ -1,6 +1,8 @@
 # Tarix
 
 ## Keyingi versiya
+- Cubeamʼning oʻz musiqasi bor. Tinch paytda sokin qismi, tekshirishda koʻtariluvchi, tozalashda kuchli qismi chalinadi, joy rostdan boʻshaganda yorugʻ oxiri. Bosh sahifadagi karnay belgisi yoki Sozlamalardan oʻchiriladi, balandligi ham oʻsha yerda.
+- Faqat Cubeam oldinda turganda chalinadi. Boshqa dasturda ovoz boʻlsa yoki qoʻngʻiroq ketayotgan boʻlsa, kutib turadi.
 - Menyu qatoridagi panel qotmaydi. Kub, Wi‑Fi, ilova belgilari va xotira sahifasidagi roʻyxat endi asosiy oqimni kuttirmaydi. Sahifadan sahifaga oʻtgandagi eng uzun kutish 54 ms edi, 31 ms boʻldi.
 - Wi‑Fiʼni qayta ulash avval soʻraydi, chunki bir necha soniya internet uziladi. Oldin katak bosilishi bilan uzilardi.
 - "Cubeamʼni ochish" kichraytirilgan oynani ham qaytaradi. Ilova ochilmasa, panel shuni aytadi.
