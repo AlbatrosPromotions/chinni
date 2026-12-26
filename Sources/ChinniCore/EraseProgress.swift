@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import Synchronization
 
 /// How far a clean-up or an erasing has come. Never runs ahead of the work: an item counts in full only once it is gone.
 public struct EraseProgress: Sendable, Equatable {
@@ -76,10 +77,58 @@ struct EraseGuess: Sendable {
 
 /// `removefile` does what Finder's emptying does and tells of every file on the way.
 enum Eraser {
+    /// A folder of a hundred thousand small files takes one core a long time while the others look on. So its subfolders are shared out among a few threads,
+    /// as many as read folders at once: on the M1 Pro that is twice as quick, and more of them only wait for each other.
     static func remove(_ url: URL, _ meter: EraseMeter?) throws {
-        guard let meter else { return try FileManager.default.removeItem(at: url) }
+        let parts = parts(of: url)
+        if parts.count > 1 {
+            let left = Mutex(parts), helpers = DispatchGroup()
+            @Sendable func work() { while let next = left.withLock({ $0.popLast() }) { _ = erase(next, meter) } }
+            for _ in 1..<min(Readers.most, parts.count) { _ = Readers.help(.userInitiated, helpers, work) }
+            work()
+            helpers.wait()
+        }
+        // What lies above the parts, and whatever would not go: only this last one says whether all of it has gone.
+        let error = erase(url.path, meter)
+        if error != 0 { throw POSIXError(POSIXErrorCode(rawValue: error) ?? .EIO) }
+    }
+
+    /// Folders inside it that hold nothing of each other, enough of them to keep every thread busy to the end. Never through a link, never on another disk.
+    static func parts(of url: URL) -> [String] {
+        var st = stat()
+        guard lstat(url.path, &st) == 0, st.st_mode & S_IFMT == S_IFDIR else { return [] }
+        let device = st.st_dev
+        var open = [url.path], next = 0, closed: [String] = []
+        // One level after the other, so that the parts are as large as they can be.
+        while next < open.count, open.count - next + closed.count < 64, next < 256 {
+            let folder = open[next]
+            next += 1
+            let inside = folders(in: folder, device)
+            if inside.isEmpty, folder != url.path { closed.append(folder) } else { open += inside }
+        }
+        return closed + open[next...]
+    }
+
+    private static func folders(in folder: String, _ device: dev_t) -> [String] {
+        guard let list = opendir(folder) else { return [] }
+        defer { closedir(list) }
+        var out: [String] = []
+        while let e = readdir(list) {
+            guard e.pointee.d_type == DT_DIR || e.pointee.d_type == DT_UNKNOWN else { continue }
+            let name = withUnsafePointer(to: &e.pointee.d_name) { $0.withMemoryRebound(to: CChar.self, capacity: Int(e.pointee.d_namlen) + 1) { String(cString: $0) } }
+            guard name != ".", name != ".." else { continue }
+            let path = folder + "/" + name
+            var st = stat()
+            if lstat(path, &st) == 0, st.st_mode & S_IFMT == S_IFDIR, st.st_dev == device { out.append(path) }
+        }
+        return out
+    }
+
+    /// 0, or what macOS says went wrong.
+    private static func erase(_ path: String, _ meter: EraseMeter?) -> Int32 {
         let state = removefile_state_alloc()
         defer { removefile_state_free(state) }
+        guard let meter else { return removefile(path, state, removefile_flags_t(REMOVEFILE_RECURSIVE)) == 0 ? 0 : errno }
         let box = Box(meter), context = Unmanaged.passUnretained(box).toOpaque()
         let ask: removefile_callback_t = { _, path, context in
             guard let path, let context else { return Int32(REMOVEFILE_PROCEED) }
@@ -99,8 +148,7 @@ enum Eraser {
         removefile_state_set(state, UInt32(REMOVEFILE_STATE_CONFIRM_CONTEXT), context)
         removefile_state_set(state, UInt32(REMOVEFILE_STATE_STATUS_CALLBACK), unsafeBitCast(tell, to: UnsafeRawPointer.self))
         removefile_state_set(state, UInt32(REMOVEFILE_STATE_STATUS_CONTEXT), context)
-        let result = withExtendedLifetime(box) { removefile(url.path, state, removefile_flags_t(REMOVEFILE_RECURSIVE)) }
-        if result != 0 { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        return withExtendedLifetime(box) { removefile(path, state, removefile_flags_t(REMOVEFILE_RECURSIVE)) == 0 ? 0 : errno }
     }
     private final class Box { let meter: EraseMeter; var size: Int64 = 0; init(_ m: EraseMeter) { meter = m } }
 }

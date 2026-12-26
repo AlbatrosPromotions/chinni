@@ -11,6 +11,8 @@ public struct NetworkState: Sendable, Equatable {
     public var security = Security.unknown
     /// "WPA3" and the like.
     public var securityName: String?
+    /// macOS tells it only to those who may know where the Mac is. That is not worth asking for.
+    public var wifiName: String?
     /// 0 to 1.
     public var signal: Double?
     /// Megabits a second between the Mac and the router.
@@ -59,6 +61,7 @@ final class NetworkMeter {
         }
         if s.link == .wifi, let w = CWWiFiClient.shared().interface(withName: real) {
             (s.security, s.securityName) = Self.name(w.security())
+            s.wifiName = w.ssid()
             let dB = w.rssiValue()
             if dB != 0 { s.signal = min(1, max(0, Double(dB + 90) / 50)) }
             if w.transmitRate() > 0 { s.rate = w.transmitRate() }
@@ -129,6 +132,15 @@ final class NetworkMeter {
     static func firewallIsOn() -> Bool? {
         Shell.run("/usr/libexec/ApplicationFirewall/socketfilterfw", ["--getglobalstate"], limit: 5).flatMap {
             $0.contains("State = 0") ? false : $0.contains("State = ") ? true : nil
+        }
+    }
+}
+
+public enum WiFi {
+    /// Waits for the radio, which may take a second or more.
+    public static func turn(on: Bool) async -> Bool {
+        await withCheckedContinuation { c in
+            DispatchQueue.global(qos: .userInitiated).async { c.resume(returning: (try? CWWiFiClient.shared().interface()?.setPower(on)) != nil) }
         }
     }
 }

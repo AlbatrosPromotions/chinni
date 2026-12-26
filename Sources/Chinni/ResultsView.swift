@@ -342,32 +342,11 @@ struct ItemRow: View {
 private struct OwnerIcon: View {
     let folder: String
     var body: some View {
-        Group {
-            if let icon = Self.icon(folder) {
-                Image(nsImage: icon).resizable().interpolation(.high)
-            } else {
-                Image(systemName: "folder").font(.system(size: 12, weight: .medium)).foregroundStyle(.soft)
-                    .frame(width: 24, height: 24)
-                    .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-            }
+        AppPicture(source: .folder(folder, home: .homeDirectory), size: 28) {
+            Image(systemName: "folder").font(.system(size: 12, weight: .medium)).foregroundStyle(.soft)
+                .frame(width: 24, height: 24)
+                .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
         }
-        .frame(width: 28, height: 28)
-        .accessibilityHidden(true)
-    }
-
-    /// Asked once per folder; a row is drawn many times while the list moves.
-    @MainActor private static var known: [String: NSImage?] = [:]
-    @MainActor private static func icon(_ folder: String) -> NSImage? {
-        if let found = known[folder] { return found }
-        let parts = folder.split(separator: ".")
-        var icon: NSImage?
-        // "com.app.name.helper" is still that app's.
-        for n in stride(from: parts.count, through: 3, by: -1) where icon == nil {
-            let id = parts.prefix(n).joined(separator: ".")
-            icon = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id).map { NSWorkspace.shared.icon(forFile: $0.path) }
-        }
-        known[folder] = .some(icon)
-        return icon
     }
 }
 
@@ -429,7 +408,7 @@ struct AppRow: View {
         VStack(spacing: 0) {
             HStack(spacing: 13) {
                 Tick(isOn: on, enabled: app.app.verdict != .blocked)
-                Image(nsImage: NSWorkspace.shared.icon(forFile: app.app.url.path)).resizable().frame(width: 32, height: 32)
+                AppPicture(path: app.app.url.path, size: 32)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(app.app.name).font(.ui(.body, .medium)).lineLimit(1)
                     Text(app.app.verdict == .blocked ? app.app.note.text : app.leftovers.isEmpty ? tr("Qoldiq topilmadi") : tr("\(app.leftovers.count) ta qoldiq, \(Format.size(app.total - app.app.size))"))

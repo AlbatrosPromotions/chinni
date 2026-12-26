@@ -28,6 +28,20 @@ import Testing
         #expect(found.map(\.id.pid) == [1, 12, 3000])
     }
 
+    /// Each has a piece of the cube on the page of the memory. If they changed places at every look, the cube would be cut anew every two seconds.
+    @Test func idleAppsKeepTheirPlaces() {
+        var v = Vitals()
+        let seen = Dictionary(uniqueKeysWithValues: (1...5).map { (pid_t($0), hoursAgo(5)) })
+        func look(_ all: [Program], after: [Idler], sounding: Set<pid_t> = []) -> [Idler] { v.programs = all; return Idle.find(v, .init(seen: seen, sounding: sounding), after: after, now: now) }
+        let first = look([app(1, "Figma", gb: 1.2), app(2, "Slack", gb: 1.1), app(3, "Notion", gb: 0.11)], after: [])
+        #expect(first.map(\.id.pid) == [1, 2, 3])
+        // Slack has outgrown Figma and stirred, Notion has shrunk a little, Pages is new and the heaviest of all.
+        let second = look([app(1, "Figma", gb: 1.1), app(2, "Slack", gb: 1.3, cpu: 0.08), app(3, "Notion", gb: 0.09), app(4, "Pages", gb: 2), app(5, "Keynote", gb: 1, cpu: 0.08)], after: first)
+        #expect(second.map(\.id.pid) == [1, 2, 3, 4])
+        // Real work, or sound, takes it out at once.
+        #expect(look([app(1, "Figma"), app(2, "Slack", cpu: 0.4), app(4, "Pages")], after: second, sounding: [1]).map(\.id.pid) == [4])
+    }
+
     @Test func oneIdleAppIsNoMatter() {
         #expect(!Idle.isWorth([.app(app(1, "Figma", gb: 3))]))
         #expect(!Idle.isWorth([.app(app(1, "Figma", gb: 0.2)), .app(app(2, "Slack", gb: 0.2))]))

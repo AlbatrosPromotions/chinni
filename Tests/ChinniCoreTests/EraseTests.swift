@@ -44,6 +44,34 @@ import Testing
         #expect(!s.exists(folder))
     }
 
+    /// The parts are erased side by side, so none may lie in another, and a link must never lead out of the Trash.
+    @Test func sharedOutAmongThreads() throws {
+        let s = try Sandbox(), fm = FileManager.default, root = s.root.appending(path: "daraxt"), outside = s.root.appending(path: "taşqarida")
+        try fm.createDirectory(at: outside.appending(path: "içi"), withIntermediateDirectories: true)
+        try Data("x".utf8).write(to: outside.appending(path: "içi/fayl"))
+        for i in 0..<9 {
+            for j in 0..<12 {
+                let d = root.appending(path: "\(i)/\(j)/oxiri")
+                try fm.createDirectory(at: d, withIntermediateDirectories: true)
+                for f in 0..<5 { try Data("x".utf8).write(to: d.appending(path: "\(f)")) }
+            }
+            try Data("x".utf8).write(to: root.appending(path: "\(i)/yuqorida"))
+            try fm.createSymbolicLink(at: root.appending(path: "\(i)/havola"), withDestinationURL: outside)
+        }
+        let parts = Eraser.parts(of: root)
+        #expect(parts.count >= 64 && Set(parts).count == parts.count)
+        #expect(parts.allSatisfy { p in p.hasPrefix(root.path + "/") && !p.contains("havola") && !parts.contains { p.hasPrefix($0 + "/") } })
+        try Eraser.remove(root, nil)
+        #expect(!s.exists(root) && s.exists(outside.appending(path: "içi/fayl")))
+        // A link itself, and a single file.
+        let link = s.root.appending(path: "havola")
+        try fm.createSymbolicLink(at: link, withDestinationURL: outside)
+        #expect(Eraser.parts(of: link).isEmpty)
+        try Eraser.remove(link, nil)
+        #expect(s.exists(outside.appending(path: "içi/fayl")))
+        #expect(throws: POSIXError.self) { try Eraser.remove(root, nil) }
+    }
+
     @Test func tellsHowFarItIs() async throws {
         let s = try Sandbox()
         var all = try await trashed(s, 3)

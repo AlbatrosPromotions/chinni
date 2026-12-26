@@ -1,8 +1,8 @@
 import AppKit
 import ChinniCore
-import CoreWLAN
 import Observation
 import SwiftUI
+import Synchronization
 
 /// What the menu bar knows and does. While the panel is closed the recorder goes on writing down every second, and once in twenty seconds the icon is brought up to date.
 @MainActor @Observable
@@ -18,7 +18,7 @@ final class BarModel {
 
     /// Something is about to be stopped, and waits for a yes.
     struct Question: Equatable {
-        enum Work: Equatable { case end([Running.ID], name: String), force(Program), kill([Running.ID]), sleep }
+        enum Work: Equatable { case end([Running.ID], name: String), force(Program), kill([Running.ID]), sleep, rejoin }
         var title: String, line = "", yes: String, work: Work
     }
     /// What has just been done, in the place of the sentence.
@@ -180,8 +180,12 @@ final class BarModel {
     /// Projects and servers mean something only to people who code; the main app decides it the same way.
     private(set) var isForDeveloper = true
     private func lookForDeveloper() {
-        let now = store.showsDeveloper ?? DeveloperScanner.isUsed(in: .live)
-        if isForDeveloper != now { isForDeveloper = now }
+        let chosen = store.showsDeveloper
+        Task { [weak self] in
+            // Forty files are asked for, and a busy disk answers when it likes.
+            let now = if let chosen { chosen } else { await Task.detached(priority: .userInitiated) { DeveloperScanner.isUsed(in: .live) }.value }
+            if let self, isForDeveloper != now { isForDeveloper = now }
+        }
     }
     /// The icon comes apart when there is something to say.
     var hasTrouble: Bool {
@@ -243,7 +247,7 @@ final class BarModel {
         cursor = nil; peek = nil; over = nil; chosen = nil
         awakeUntil = stay.isHolding ? stay.until : nil
         // A click beside the panel closes it, often by mistake. Whoever comes right back finds everything as it was.
-        if -closedAt.timeIntervalSinceNow > 60 { page = nil; isAll = false; from = nil; question = nil; note = nil; pin = nil; past = nil; stretch = .minutes; kept = []; closed = nil; picksTrash = false }
+        if -closedAt.timeIntervalSinceNow > 60 { page = nil; isAll = false; from = nil; question = nil; note = nil; pin = nil; past = nil; stretch = .minutes; kept = []; closed = nil; picksTrash = false; idle = [] }
         beats = 0
         nextKind = nil
         beating?.cancel()
@@ -261,8 +265,8 @@ final class BarModel {
             if self?.vitals == nil { self?.show(first, isWhole: false) }
             try? await Task.sleep(for: .milliseconds(700))
             while !Task.isCancelled {
-                let v = await monitor.look(), seen = self?.front.seen ?? [:]
-                let idle = await Task.detached(priority: .userInitiated) { Self.idle(v, seen) }.value
+                let v = await monitor.look(), open = self?.front.open ?? [], before = self?.idle ?? []
+                let idle = await Task.detached(priority: .userInitiated) { Self.idle(v, open, before) }.value
                 guard !Task.isCancelled else { return }
                 self?.show(v, idle: idle, isWhole: true)
                 try? await Task.sleep(for: .seconds(2))
@@ -282,8 +286,8 @@ final class BarModel {
         if page == .network { lookOutside() }
     }
 
-    nonisolated private static func idle(_ v: Vitals, _ seen: [pid_t: Date]) -> [Idler] {
-        let all = Idle.find(v, .init(seen: seen))
+    nonisolated private static func idle(_ v: Vitals, _ open: [LastFront.App], _ before: [Idler]) -> [Idler] {
+        let seen = Dictionary(open.lazy.filter { !$0.waits }.map { ($0.pid, $0.seen) }, uniquingKeysWith: { $1 }), all = Idle.find(v, .init(seen: seen), after: before)
         guard !all.isEmpty else { return [] }
         // Asking about sound and unsaved work costs a little, so only when somebody is left to ask about.
         let sounding = Idle.sounding()
@@ -481,6 +485,7 @@ final class BarModel {
             case .end(let ids, let name): await end(ids, name)
             case .force(let p): await force(p)
             case .kill(let ids): await force(ids)
+            case .rejoin: await rejoin()
             case .sleep:
                 #if DEBUG
                 if isPretending { return }
@@ -730,34 +735,40 @@ final class BarModel {
         }
     }
 
-    /// Off and on again: macOS then finds the network it knows by itself.
-    func rejoin() {
+    /// One press must not cut a call or a download without a word.
+    func askRejoin() {
+        guard !isJoining else { return }
+        cursor = nil
+        question = Question(title: tr("Wi‑Fi qayta ulansinmi?"), line: tr("Internet bir neça soniyaga uziladi"), yes: tr("Qayta ulaş"), work: .rejoin)
+    }
+    /// Off and on again: macOS then finds the network it knows by itself. The radio answers slowly, so it is never asked on the main thread.
+    private func rejoin() async {
         guard !isJoining else { return }
         isJoining = true
-        Task {
-            defer { isJoining = false }
-            #if DEBUG
-            if isPretending { try? await Task.sleep(for: .seconds(2)); return }
-            #endif
-            guard let wifi = CWWiFiClient.shared().interface(), (try? wifi.setPower(false)) != nil else { return say(tr("Wi‑Fi qayta ulanmadi"), tr("macOS ruxsat bermadi"), .trouble) }
+        defer { isJoining = false }
+        #if DEBUG
+        if isPretending { try? await Task.sleep(for: .seconds(2)); return }
+        #endif
+        guard await WiFi.turn(on: false) else { return say(tr("Wi‑Fi qayta ulanmadi"), tr("macOS ruxsat bermadi"), .trouble) }
+        try? await Task.sleep(for: .seconds(1))
+        // It must never stay off because of this.
+        for _ in 0..<5 {
+            if await WiFi.turn(on: true) { break }
             try? await Task.sleep(for: .seconds(1))
-            // It must never stay off because of this.
-            for _ in 0..<5 {
-                if (try? wifi.setPower(true)) != nil { break }
-                try? await Task.sleep(for: .seconds(1))
-            }
-            for _ in 0..<30 {
-                try? await Task.sleep(for: .milliseconds(500))
-                if vitals?.network.link == .wifi, vitals?.network.address != nil { return }
-            }
         }
+        // The last look may still be from before.
+        await lookAgain()
+        for _ in 0..<30 {
+            if vitals?.network.link == .wifi, vitals?.network.address != nil { return }
+            try? await Task.sleep(for: .milliseconds(500))
+        }
+        say(tr("Wi‑Fi qayta ulanmadi"), tr("Menyudagi Wi‑Fi belgisidan tarmoqni tanlang"), .trouble)
     }
-    /// macOS tells the name only to those who may know where the Mac is. That is not worth asking for.
     var wifiName: String? {
         #if DEBUG
         if isPretending { return BarDebug.word("Uy", "Дом", "Home") }
         #endif
-        return CWWiFiClient.shared().interface()?.ssid()
+        return vitals?.network.wifiName
     }
 
     /// `hours` nil means until told otherwise.
@@ -850,7 +861,7 @@ struct JunkNote: Codable, Equatable {
 
 extension Program {
     /// An ordinary app of the person. What belongs to macOS or to a project is not closed from a list.
-    var canClose: Bool { !isSystem && tool == nil && !bundle.isEmpty && bundle != "/System/Library/CoreServices/Finder.app" && id.pid != getpid() }
+    var canClose: Bool { !isSystem && !holdsWork && !bundle.isEmpty && bundle != "/System/Library/CoreServices/Finder.app" && id.pid != getpid() }
 }
 
 extension Matter {
@@ -881,27 +892,31 @@ extension Matter {
         }
     }
 
-    /// Ordinary apps that somebody opened to look at. Those that wait for messages are doing their work in the background, so they are left out.
-    var seen: [pid_t: Date] {
+    /// Ordinary apps that somebody opened to look at.
+    var open: [App] {
         let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
-        var out: [pid_t: Date] = [:]
+        var out: [App] = []
         for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular && !app.isTerminated {
-            guard let url = app.bundleURL, !url.path.hasPrefix("/System/Library/"), !Self.waits(app.bundleIdentifier ?? "", url) else { continue }
+            guard let url = app.bundleURL, !url.path.hasPrefix("/System/Library/") else { continue }
             let pid = app.processIdentifier
-            out[pid] = pid == front ? .now : times[pid] ?? max(began, app.launchDate ?? began)
+            out.append(App(pid: pid, id: app.bundleIdentifier ?? "", url: url, seen: pid == front ? .now : times[pid] ?? max(began, app.launchDate ?? began)))
         }
-        times = times.filter { out[$0.key] != nil }
+        let there = Set(out.map(\.pid))
+        times = times.filter { there.contains($0.key) }
         return out
     }
 
-    private static var known: [URL: Bool] = [:]
-    private static func waits(_ id: String, _ url: URL) -> Bool {
-        if ["com.apple.mail", "com.apple.iCal", "com.apple.reminders", "com.microsoft.Outlook", "com.microsoft.teams2", "com.tinyspeck.slackmacgap", "com.readdle.SparkDesktop"].contains(id) { return true }
-        if let old = known[url] { return old }
-        let kind = Bundle(url: url)?.object(forInfoDictionaryKey: "LSApplicationCategoryType") as? String
-        let new = kind == "public.app-category.social-networking"
-        known[url] = new
-        return new
+    struct App: Sendable {
+        let pid: pid_t, id: String, url: URL, seen: Date
+        /// Those that wait for messages are doing their work in the background. What an app is stands in a file of its own, so this is not asked on the main thread.
+        var waits: Bool {
+            if ["com.apple.mail", "com.apple.iCal", "com.apple.reminders", "com.microsoft.Outlook", "com.microsoft.teams2", "com.tinyspeck.slackmacgap", "com.readdle.SparkDesktop"].contains(id) { return true }
+            if let old = Self.known.withLock({ $0[url] }) { return old }
+            let new = Bundle(url: url)?.object(forInfoDictionaryKey: "LSApplicationCategoryType") as? String == "public.app-category.social-networking"
+            Self.known.withLock { $0[url] = new }
+            return new
+        }
+        private static let known = Mutex<[URL: Bool]>([:])
     }
 }
 

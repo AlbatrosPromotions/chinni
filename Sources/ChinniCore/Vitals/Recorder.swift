@@ -33,7 +33,7 @@ public final class Recorder: @unchecked Sendable {
         return tape.withLock { t in
             let recent = t.tail(seconds, now: now)
             return zip(recent, t.tools(from: recent.startIndex)).map { f, tools in
-                var s = Self.second(f, now: now)
+                var s = Self.second(f, t.zero)
                 s.tools = min(1, tools / cores)
                 return s
             }
@@ -42,8 +42,7 @@ public final class Recorder: @unchecked Sendable {
 
     /// What went on at that time and who was behind it.
     public func moment(at time: Date) -> Moment? {
-        let now = Clock.now
-        return tape.withLock { t in t.nearest(to: now + time.timeIntervalSinceNow).map { Self.moment(t, $0, now: now) } }
+        tape.withLock { t in t.nearest(to: time.timeIntervalSince1970 - t.zero).map { Self.moment(t, $0) } }
     }
 
     /// The same for a second that `series` gave.
@@ -56,15 +55,15 @@ public final class Recorder: @unchecked Sendable {
             let recent = t.tail(seconds, now: now)
             return recent.indices.reversed().filter { recent[$0].isFrozen }.map { i in
                 // It began somewhere in the second before the look that did not come, so half of that second is the best guess.
-                let m = Self.moment(t, i, now: now), length = Double(recent[i].span) - 0.5
+                let m = Self.moment(t, i), length = Double(recent[i].span) - 0.5
                 return Freeze(began: m.second.at.addingTimeInterval(-length), length: length, moment: m)
             }
         }
     }
 
-    private static func second(_ f: Tape.Frame, now: Double) -> Second {
+    private static func second(_ f: Tape.Frame, _ zero: Double) -> Second {
         var s = Second()
-        s.at = Date(timeIntervalSinceNow: f.at - now)
+        s.at = Date(timeIntervalSince1970: f.at + zero)
         s.span = Double(f.span)
         s.load = Double(f.load); s.memory = Int64(f.memory)
         s.read = Double(f.read); s.written = Double(f.written); s.down = Double(f.down); s.up = Double(f.up); s.swapped = Double(f.swapped)
@@ -72,8 +71,8 @@ public final class Recorder: @unchecked Sendable {
         s.isFrozen = f.isFrozen
         return s
     }
-    private static func moment(_ t: Tape, _ i: Int, now: Double) -> Moment {
-        Moment(second: second(t.frames[i], now: now), strain: Tape.strain(t.frames[i]), programs: t.programs(at: i))
+    private static func moment(_ t: Tape, _ i: Int) -> Moment {
+        Moment(second: second(t.frames[i], t.zero), strain: Tape.strain(t.frames[i]), programs: t.programs(at: i))
     }
 
     // MARK: Recording
@@ -156,7 +155,12 @@ public final class Recorder: @unchecked Sendable {
             sharedAt = r.awake
             calm = []
         } else { calm.append((awake, Double(f.load) * awake, Double(f.read + f.written) * awake)) }
-        tape.withLock { $0.add(f) }
+        let zero = Date.now.timeIntervalSince1970 - Clock.now
+        tape.withLock { t in
+            // Somebody has set the clock. Its own small corrections would only make the past tremble.
+            if abs(zero - t.zero) > 0.5 { t.zero = zero }
+            t.add(f)
+        }
     }
     private var quietNet = 20, watts: Float = -1, wattsAreFresh = false
     /// Seconds in which nobody was asked.
@@ -276,13 +280,13 @@ public final class Recorder: @unchecked Sendable {
     static func who(_ list: [Running], _ byPid: [pid_t: Running]) -> Tape.Who? {
         // The heart of macOS keeps its account together with the very first process.
         if let first = list.first(where: { $0.pid == 1 }) { return Tape.Who(key: "system:kernel_task", name: "kernel_task", bundle: "", head: first.id, isSystem: true, tool: nil) }
-        // The app that answers for the others, else whoever was there first.
-        guard let first = list.first(where: { $0.owner == $0.pid && !Program.bundle(of: $0.path).isEmpty }) ?? list.min(by: { $0.id.start < $1.id.start }) else { return nil }
+        // The app that answers for the others, else whoever was there first. Claude opens Claude Code, which is packed as an app too: the older one opened the other.
+        guard let first = list.filter({ $0.owner == $0.pid && !Program.bundle(of: $0.path).isEmpty }).min(by: { $0.id.start < $1.id.start }) ?? list.min(by: { $0.id.start < $1.id.start }) else { return nil }
         let head = byPid[first.owner] ?? first, bundle = Program.bundle(of: head.path), name = Program.name(head), isSystem = Program.isSystem(head)
         if isSimulated(head) { return Tape.Who(key: "simulator", name: "Simulator", bundle: "", head: head.id, isSystem: true, tool: nil) }
         let tool = Tool.of(name: head.name, path: head.path, words: ProcessTable.words(of: head.pid))
-        return Tape.Who(key: tool == .claude && bundle.isEmpty ? "claude" : !bundle.isEmpty ? bundle : isSystem ? "system:" + name : "\(name) \(head.pid)", name: name, bundle: bundle, head: head.id, isSystem: isSystem,
-                        tool: !bundle.isEmpty || tool == .other || tool == .shell ? nil : tool)
+        return Tape.Who(key: tool == .claude ? "claude" : !bundle.isEmpty ? bundle : isSystem ? "system:" + name : "\(name) \(head.pid)", name: name, bundle: bundle, head: head.id, isSystem: isSystem,
+                        tool: !bundle.isEmpty && tool != .claude || tool == .other || tool == .shell ? nil : tool, isOfXcode: Program.isOfXcode(head))
     }
 
     /// A telephone that runs inside this Mac, with a whole system of its own.

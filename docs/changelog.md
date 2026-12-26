@@ -1,8 +1,17 @@
 # Tarix
 
-## Keyingi versiya: musiqa
+## Keyingi versiya
 - Cubeamʼning oʻz musiqasi bor. Tinch paytda sokin qismi, tekshirishda koʻtariluvchi, tozalashda kuchli qismi chalinadi, joy rostdan boʻshaganda yorugʻ oxiri. Bosh sahifadagi karnay belgisi yoki Sozlamalardan oʻchiriladi, balandligi ham oʻsha yerda.
 - Faqat Cubeam oldinda turganda chalinadi. Boshqa dasturda ovoz boʻlsa yoki qoʻngʻiroq ketayotgan boʻlsa, kutib turadi.
+- Menyu qatoridagi panel qotmaydi. Kub, Wi‑Fi, ilova belgilari va xotira sahifasidagi roʻyxat endi asosiy oqimni kuttirmaydi. Sahifadan sahifaga oʻtgandagi eng uzun kutish 54 ms edi, 31 ms boʻldi.
+- Wi‑Fiʼni qayta ulash avval soʻraydi, chunki bir necha soniya internet uziladi. Oldin katak bosilishi bilan uzilardi.
+- "Cubeamʼni ochish" kichraytirilgan oynani ham qaytaradi. Ilova ochilmasa, panel shuni aytadi.
+- Yangilangan Macʼda ham ilova nomi "Cubeam": Finder va ilovalar roʻyxatida "Chinni" yoki "Çinni" chiqmaydi.
+- Xotira sahifasidagi bekor ilovalar har qarashda oʻrnini almashtirmaydi, grafikdagi soniyalar siljimaydi.
+- Har dastur yonida oʻz belgisi: Claude Code endi terminal emas. Simulator, Instruments va DeviceHub "Xcode" deb, Steam terminal deb koʻrinmaydi, Claude ilovasi bilan Claude Code alohida qatorda. Ilovasi yoʻq vositalar (PHP, Node, baza, Docker) nima ekanini bildiradigan belgi oldi. Mac koʻrinishi almashsa yoki ilova yangilansa, belgi ham yangilanadi.
+- Panelda Cubeamʼning oʻzi ham "Cubeam" deb yoziladi, fayl nomi `Chinni.app` boʻlsa ham.
+- Savatdan oʻchirish koʻp mayda faylli papkada taxminan ikki baravar tez: ish M chipning toʻrt yadrosiga boʻlinadi, quvvat 20 % ga koʻproq ketadi.
+- Toʻliq disk ruxsati kutilayotganda ilova har 2 soniyada emas, borgan sari kamroq tekshiradi.
 
 ## 0.10.0 (2026-12-26)
 - Ilovaning yangi nomi: Cubeam. Belgisi ham yangi, qorongʻi va shaffof koʻrinishi bor. Sozlamalar, ruxsatlar va yozuvlar joyida qoladi, yangilanish odatdagidek keladi.
