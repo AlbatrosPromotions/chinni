@@ -66,6 +66,7 @@ Shu nom bilan birinchi versiya chiqqanda (har biri alohida ruxsat bilan): README
 - `release.sh` ilovani Apple tekshiruvidan oʻtkazadi (`scripts/notarize.sh`, Xcodeʼga kirilgan hisob orqali). Boshqa Macʼda ogohlantirishsiz ochilishi shunga bogʻliq.
 - Sinash: `Info.plist` nusxasida boshqa id, sinov kaliti, `http://127.0.0.1` manzili va `NSAllowsLocalNetworking`; keyin `CONFIG=debug KEY_FILE=… INFO=… BASE_URL=… RELEASE_DIR=… scripts/release.sh` va `CHINNI_UPDATE=install`.
 - 0.9.1 dan Cubeamʼga oʻtish shu yoʻl bilan sinalgan (2026-12-26): oʻzi yangilanadi, til, koʻrinish va menyu qatori saqlanadi, fayl nomi qoʻlda almashtirilgach kirishda ochilish va kunlik qarash yangi joydan ishlaydi. Tuzoq: mahalliy imzoli nusxada macOS fon dasturini imzoning aniq izi (cdhash) bilan eslab qoladi, shuning uchun yangilangandan keyin `register` "invalid parameter" beradi. Developer ID da bunday emas. Koʻchirish va nom almashtirishni yangilanmagan nusxada, hali ishlatilmagan id bilan sina. Har `register` da macOS bildirishnoma chiqaradi.
+- 0.9.1 dan 0.10.0 ga oʻtish chiqarishdan oldin haqiqiy Developer ID bilan ham sinalgan (`CONFIG=debug CHINNI_SIGN_IDENTITY=…`): sozlamalar va kirishda ochilish saqlanadi, nom almashtirilgach ham yangi joydan ishlaydi.
 - Sinov nusxasida Sparkleʼning `Updater.app` iga ham `LSBackgroundOnly` qoʻy: oʻrnatish choʻzilsa, u oldinga chiqadi.
 
 ## Qidiruv (`SmartQuery`, `SearchIndex`)
@@ -353,7 +354,7 @@ Boʻlak ochilganda u oldinga chiqib, sabablari boʻyicha yana kubga boʻlinadi. 
 - Bloklovchi ishni `DispatchQueue` ga berib Swift task ichida kutma: testlar qotib qolgan. `BulkMeasure` oddiy `Thread` ishlatadi.
 - `resolvingSymlinksInPath` `/private` ni yashiradi, yoʻl solishtirish buziladi. `Workspace.real` ishlat.
 - `/usr/bin/git` dasturchi vositalari yoʻq Macʼda oʻrnatish oynasini ochadi. `Git.locate` uni ishlatmaydi.
-- Oyna yopilib qolsa kub chizilmaydi (batareya uchun).
+- Oyna yopilib qolsa kub chizilmaydi (batareya uchun). Sinov nusxasi butunlay boshqa oynalar ostida boʻlsa, `drawsWhenCovered` ham yordam bermaydi: macOS kadr bermaydi va suratda kub yoʻq. Bu xato emas, oynaning bir cheti koʻrinib tursin (`defaults write <id> "NSWindow Frame main" "608 100 1120 740 0 0 1728 1084 "`).
 - `build-app.sh` keychainʼda bitta Developer ID boʻlsa oʻshani oladi (`CHINNI_SIGN_IDENTITY` bilan almashtiriladi, `CONFIG=debug` da mahalliy imzo).
 - Apple Archiveʼning xattr va ACL funksiyalari Swiftʼda faqat `__` bilan boshlangan nomda koʻrinadi (`__AAEntryXATBlob…`), kutubxona `Package.swift` da qoʻlda ulanadi.
 - Sandboxni sinov uchun `cp -c` bilan nusxalama: klon fayllarning "boʻshaydigan" hajmi nol, skanerlar ularni koʻrmaydi. `cp -Rp` ishlat.
