@@ -21,7 +21,7 @@ extension Plan {
         ])
         return object([
             ("answer", text("The answer itself in 1 to 3 short sentences")),
-            ("goal_gb", .object([.init("type", .array([.string("number"), .string("null")])), .init("description", .string("Free space the person asked for, in GB; null if they named none"))])),
+            ("goal_gb", .object([.init("type", .array([.string("number"), .string("null")])), .init("description", .string("How much free space there should be in the end, in GB. Asked to free N more, it is the free space there is now plus N. null if they named no amount"))])),
             ("steps", list(step, "At most 6, the most useful first")),
             ("followups", list(text("A short thing the person may want to say next, in their own voice"), "At most 3")),
         ])
@@ -44,7 +44,7 @@ extension Plan {
     - clean: ids of rows with "state". open: one section name out of agents (what AI coding agents left: worktrees, chats, temporary files, caches, models), developer, junk, large, copies, apps, map, when the person should look there themselves. \
     quit: programs with can_quit true. stop: local servers (ids starting with s). advice: words only, no ids.
     - Put each row into one step at most, and group rows that belong together.
-    - If free space was asked for, propose enough to reach it when possible, safe rows first, and set goal_gb. If the rows cannot reach it, say so plainly.
+    - If free space was asked for, propose enough to reach it when possible, safe rows first, and set goal_gb to the free space there should be in the end. If the rows cannot reach it, say so plainly.
     - For questions about speed, heat, memory or battery use the rows of the load. If there are none, say that you were not shown how the Mac is running.
 
     Words

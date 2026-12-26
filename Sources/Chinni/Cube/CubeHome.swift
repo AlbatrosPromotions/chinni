@@ -190,7 +190,7 @@ private struct CubeTitle: View {
         switch stage {
         case .start:
             guard let at = app.lookedAt(.home) else { return tr("Hali tekşirilmagan") }
-            let days = Int(Date.now.timeIntervalSince(at) / 86_400)
+            let days = Format.days(since: at)
             return days > 0 ? tr("\(days) kun tekşirilmagan") : tr("Bugun tekşirilgan")
         case .scanning: return pending > 0 ? tr("\(Format.size(pending)) ortiqça") : tr("Tekşirilmoqda")
         case .found:

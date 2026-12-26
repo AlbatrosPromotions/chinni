@@ -75,6 +75,36 @@ public struct CleanItem: Identifiable, Sendable, Equatable, Codable {
     }
 }
 
+extension CleanItem {
+    /// Where its files lie. What only its own program can delete lies nowhere.
+    var places: [String] { switch kind { case .pieces(let p): p.parts.map(\.path); case .tool: []; default: [url.path] } }
+
+    /// All of it is inside one of these folders, so it goes and comes back with them.
+    public func lies(in folders: Set<String>) -> Bool {
+        let places = places
+        return !places.isEmpty && !folders.isEmpty && places.allSatisfy { path in
+            var up = path[...]
+            while let cut = up.lastIndex(of: "/"), cut > up.startIndex {
+                up = up[..<cut]
+                if folders.contains(String(up)) { return true }
+            }
+            return false
+        }
+    }
+
+    /// Each thing once, where it was named first. One folder can stand in two lists, as a cache and as what an app left,
+    /// and a large file can lie in a worktree that goes whole.
+    public static func once(_ items: [CleanItem]) -> [CleanItem] {
+        let folders = Set(items.lazy.flatMap(\.places))
+        var named: Set<String> = []
+        return items.filter { i in
+            let places = i.places.isEmpty ? [i.id] : i.places
+            defer { named.formUnion(places) }
+            return !named.isSuperset(of: places) && !i.lies(in: folders)
+        }
+    }
+}
+
 public struct ScanProgress: Sendable, Equatable {
     public var path: String
     public var bytesFound: Int64

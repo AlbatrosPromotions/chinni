@@ -983,6 +983,14 @@ Loyihalar kutubxonani şu yerdan oçadi
 Проекты берут библиотеки отсюда
 Projects load their libraries from here
 
+Python loyihalarining kutubxonalari ham şu yerda
+Здесь и библиотеки проектов на Python
+The libraries of Python projects are here too
+
+Kodingiz özgarişlari tarixi (Local History) ham şu yerda
+Здесь и история изменений вашего кода (Local History)
+The history of your code changes (Local History) is here too
+
 pnpm ombori
 Хранилище pnpm
 pnpm store
@@ -3402,6 +3410,10 @@ clean
 Joy hali böşamadi
 Место ещё не освободилось
 The space is not free yet
+
+macOS bu joyni hali böş deb hisoblamayapti
+macOS пока не считает это место свободным
+macOS does not count this space as free yet
 
 Joyni böşatiş
 Освободить место

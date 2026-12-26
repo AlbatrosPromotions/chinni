@@ -111,7 +111,7 @@ extension AppModel {
         case .asking: return .waiting
         case .trash: return model.outcome.removed.isEmpty ? .rest : .waiting
         // The light is for room that macOS really counts, as the words are.
-        case .free: return model.outcome.room.map { $0.after > $0.before } == true ? .free : .rest
+        case .free: return model.outcome.hasMadeRoom ? .free : .rest
         case .start, .found:
             if sections.values.contains(where: { $0.phase == .cleaning }) { return .cleaning }
             return sections.values.contains(where: \.isErasing) ? .erasing : .rest

@@ -13,6 +13,8 @@ Worktree qolishi kerak boʻlsa, ichidagi qayta yigʻiladigan papkalar alohida ta
 ## Hajm
 `BulkMeasure` `ATTR_CMNEXT_PRIVATESIZE` ni oʻqiydi: APFS klonlari bilan umumiy bloklar sanalmaydi. Lekin faqat klon boʻlishi mumkin fayldan (`EF_MAY_SHARE_BLOCKS`) soʻraydi: hammadan soʻralsa, ishning uchdan ikkisi shunga ketadi. macOS siqqan fayllar esa "0" deb javob beradi, vaholanki oʻchirilsa joyi boʻshaydi. Papka oʻqiydigan iplar butun ilovada toʻrttadan oshmaydi (`Readers`): M1 Pro da 8 tasi 4 tasidan ikki barobar sekin. Koʻrsatilgan son kafolatlangan eng kam miqdor. `du` koʻproq koʻrsatadi.
 
+Bir narsa ikki roʻyxatda turishi mumkin (vaqtincha fayl va ilova qoldigʻi, loyiha nusxasi va ichidagi katta fayl). "Umumiy"dagi son, tasdiqlash oynasi va tozalashning oʻzi `CleanItem.once` dan oʻtadi: bir marta sanaladi, bir marta koʻchadi. Boʻlimlar hajmini oʻzicha qoʻshma. Boshqa nomi (hard link) bor katta fayl taklif qilinmaydi: oʻchirilsa ham joy boʻshamaydi.
+
 ## Yozuv
 Shrift bitta: macOS ning oʻz shrifti (San Francisco), uch tilda ham. Ilova ichida shrift fayli yoʻq. Bezakli shriftlar (Noto Serif, keyin Red Hat) ikki marta "oʻqish qiyin" deb qaytarilgan.
 
@@ -144,10 +146,13 @@ Shu nom bilan birinchi versiya chiqqanda (har biri alohida ruxsat bilan): README
 
 ## Keraksiz fayllar (`JunkScanner`, `AppNames`)
 - `Library/Caches` dagi papka nomi ilovaning ichki nomi. `AppNames` uni odam biladigan nomga aylantiradi: avval oʻrnatilgan ilovalar, keyin maʼlum nomlar roʻyxati, oxirida nomning oʻzidan taxmin. Bu faqat koʻrsatish uchun, oʻchirish yoʻl boʻyicha. Qidiruv papka nomi bilan ham topadi.
+- Ilova oxirgi qarashdan keyin ochilgan boʻlishi mumkin, shuning uchun `Remover` koʻchirishdan oldin yana soʻraydi (`JunkScanner.isOpen`). Katta faylni biror dastur yozayotgan yoki yurgizayotgan boʻlsa (`OpenFiles.workOn`), u ham joyida qoladi.
+- Cubeamʼning oʻz fayllari roʻyxatga tushmaydi (`ownBundleID`).
+- Ichida `LocalHistory` bor papka (JetBrains, Android Studio) bu yerda chiqmaydi: u kod oʻzgarishlari tarixi, "Dasturchi axlati"da belgilanmagan holda turadi.
 
 ## Dasturchi axlati (`DeveloperScanner`, `DeveloperTools`)
 - Joylar `places(in:)` jadvalida. `SafetyGuard` faqat shu joyning oʻzini yoki bevosita ichidagisini oʻtkazadi, chuqurrogʻini va havolani yoʻq.
-- Belgilanadi (`.safe`): vosita oʻzi qayta yaratadigan yoki yuklaydigan kesh. Belgilanmaydi (`.review`): arxiv, emulyator, simulyator, sinov brauzeri, nimaligi nomaʼlum `.cache/*`.
+- Belgilanadi (`.safe`): vosita oʻzi qayta yaratadigan yoki yuklaydigan kesh. Belgilanmaydi (`.review`): arxiv, emulyator, simulyator, sinov brauzeri, nimaligi nomaʼlum `.cache/*`. JetBrains va Android Studio papkalari (Local History ichida) va Poetry (loyiha kutubxonalari ichida) ham belgilanmaydi.
 - Egasi ochiq boʻlsa yoki kesh ichidagi faylni biror dastur ushlab turgan boʻlsa (`OpenFiles`), belgilanmaydi. Ikkalasi oʻchirish oldidan yana tekshiriladi.
 - Simulyator papkasi Savatga koʻchadi, Xcode roʻyxatidagi yozuvi esa faqat Savatdan oʻchirilganda ketadi (`simctl delete`): shungacha qaytarib boʻladi. Ishlab turgani bloklanadi.
 - `.tool` elementlari (iOS tizimi, Docker) Savatga tushmaydi, oʻz vositasi darhol oʻchiradi. Shuning uchun hech qachon oldindan belgilanmaydi va oynada shunday deb yoziladi.
@@ -212,7 +217,7 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Keyingi kunlar aniq: ikki oʻqish orasidagi farq kim qancha oʻsganini, kelish sanasi va kunlik boʻsh joy qaysi kuni ekanini aytadi (`DiskDiary.note`). Ochilmagan papka "yoʻqoldi" deb hisoblanmaydi.
 - Kimniki ekanini `DiskOwners` yoʻldan topadi: dastur, loyiha papkasi, worktree, fotolar. Nomaʼlumi "macOS va boshqalar" boʻlib qoladi va javobga chiqmaydi (`isVague`).
 - Yozuv: `Application Support/uz.chinni.app` da bitta fayl, faqat shu Macʼda. Unga faqat `DiaryKeeper` orqali yoziladi: ilova, menyu qatori va `--watch` bir vaqtda yozsa ham sahifa yoʻqolmaydi.
-- Kuniga bir marta oʻqiladi (`DiaryRule`: 20 soat, batareyada 72). Menyu qatori asosiy ilovani `--diary` bilan chaqiradi, chunki toʻliq disk ruxsati unda. Odam boʻlimni bir marta ochmaguncha va ruxsat boʻlmasa oʻqilmaydi. "Har kuni yozib borsin" oʻchirilsa ham.
+- Kuniga bir marta oʻqiladi (`DiaryRule`: 20 soat, batareyada 72). Menyu qatori asosiy ilovani `--diary` bilan chaqiradi, chunki toʻliq disk ruxsati unda. Odam boʻlimni bir marta ochmaguncha va ruxsat boʻlmasa oʻqilmaydi. "Har kuni yozib borsin" oʻchirilsa ham. Oʻqish 15 daqiqada toʻxtatiladi, band Macʼda ulgurmasligi mumkin: panel keyingi urinishni 6 soatdan keyin qiladi.
 - Bashorat `DiskHistory.forecast` dan. Bitta katta oʻrnatish surʼat hisoblanmaydi. 14 kundan uzogʻi faqat soʻz bilan aytiladi (`Ribbon.sight`).
 - Ogohlantirish (`FillWatch`, `Watch`): odam yoqsa, 14 kun qolganda bitta xabar, haftasiga koʻpi bilan bir marta; uch kun qolganda yana bitta. Panelda `Diagnosis.Cause.filling` boshqa muammo boʻlmasa chiqadi.
 - Kunlar (`DaysBody`, `DaysFacts`): har kun kub toshidan bitta ustun, balandligi GB ga mutanosib, butun oy bitta oʻlchovda. Ketgani yer ostidagi muz boʻlagi. Oldindagi kunlar boʻsh kataklar, toʻq sariq ichi boʻsh ustun disk toʻladigan kun. Avval kichik kub ketadi, keyin ustunlar birin-ketin oʻsadi. Kunlarning ekrandagi oʻrni bitta joyda, `DaysFrame` da: sanalar ham, sichqoncha ham undan soʻraydi.
@@ -231,7 +236,7 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Narx taxminiy: yuborishdan oldin harflardan, javobdan keyin provayder aytgan token sonidan (`Spending`, oylik jami `ai.spent`). Model va narxlar `AIProvider.models` da, 2026-12-25 da rasmiy hujjatlardan olingan. Yangi versiyadan oldin tekshir.
 - Yangi provayder: `AIProvider` ga holat, `AIWire` ga soʻrov va hodisalarni oʻqish. Qolgan qismi bilmaydi.
 - Claude Opus va Sonnet soʻrovida server tomondagi zaxira model yoqilgan: soʻrov rad etilsa, boshqa Claude modeli davom ettiradi (`AIEvent.restart`).
-- AIʼga beriladigan yoʻriqnoma va sxema `AIRules.swift` da, tarjima qilinmaydi.
+- AIʼga beriladigan yoʻriqnoma va sxema `AIRules.swift` da, tarjima qilinmaydi. `goal_gb` oxirida boʻlishi kerak boʻlgan boʻsh joy: "yana 20 GB boʻshat" degani hozirgi boʻsh joy + 20.
 - Sinash (DEBUG): `scripts/pretend-ai.py 8787`, keyin `CHINNI_AI_URL=http://127.0.0.1:8787 CHINNI_AI=claude|openai|gemini CHINNI_SANDBOX=/yoʻl CHINNI_WALK=assistant:connect|ask|typed|review|send|plan|picked|done|keys`. `CHINNI_TIMES=150` sandbox hajmlarini kattalashtiradi, `CHINNI_VITALS=busy` uydirma yuklama beradi. `CHINNI_AI_URL` faqat localhostʼni qabul qiladi.
 
 ## Musiqa (`Sources/ChinniCore/Music.swift`, `Sources/Chinni/Music.swift`)
@@ -280,7 +285,7 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Narsa toʻliq faqat oʻchib boʻlgach sanaladi, chiziq ishdan oldinga oʻtib ketmaydi.
 - "Töxtatiş" hozirgi narsani oxirigacha oʻchiradi: yarmi oʻchgan papka Savatda butundek koʻrinmasin.
 - Qolgan vaqt (`EraseGuess`) taxmin bir necha soniya barqaror tursagina chiqadi.
-- "Böş joy" macOS hisobidan olinadi va faqat koʻpaygan boʻlsa yoziladi. Boshqa dasturlar ham shu paytda yozadi, shuning uchun oʻchirilgan hajmga teng chiqmasligi mumkin.
+- "Böş joy" macOS hisobidan olinadi va faqat koʻpaygan boʻlsa yoziladi. Boshqa dasturlar ham shu paytda yozadi, shuning uchun oʻchirilgan hajmga teng chiqmasligi mumkin. Hisob kechiksa, 3,6 soniyagacha kutiladi. "Böşadi" (va musiqaning yorugʻ oxiri) faqat oʻchirilganning kamida yarmi qoʻshilganda (`Outcome.hasMadeRoom`), aks holda macOS bu joyni hali sanamagani aytiladi.
 
 ## Qaytarish (`Remover.putBack`, `AppModel.putBack`)
 - Faqat shu ishga tushishda, natija sahifasi turganda: `Removed.moves` har fayl qayerdan qayerga koʻchganini xotirada saqlaydi. Bitta narsaning hamma boʻlagi qaytadi yoki hech biri. Joyida biror narsa boʻlsa (`placeTaken`), ustiga yozilmaydi.
@@ -302,7 +307,7 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 
 ## Roʻyxat tartibi va tasdiqlash (`Sources/ChinniCore/ListOrder.swift`, `Sources/Chinni/ResultsView.swift`)
 - `ListOrder`: hajm, sana, nom. Tartib belgilarga tegmaydi, vaqtincha fayl oʻz loyiha nusxasi ostida qoladi, sanasi nomaʼlum narsa "eskisi oldin"da oxirida turadi. Tanlov `order.<boʻlim>` kalitida. Katta fayllarning turi (`FileSort`) faqat nom oxiridan aniqlanadi, fayl ochilmaydi.
-- `ConfirmSheet.parts`: "Umumiy"da boʻlimlar, ilovalarda har ilova qoldiqlari bilan, qolganida roʻyxat guruhlari. Oynada belgi olinsa, roʻyxatdagi belgi ham olinadi; qator oynada qoladi, qaytarib belgilasa boʻladi.
+- `ConfirmSheet.parts`: "Umumiy"da boʻlimlar, ilovalarda har ilova qoldiqlari bilan, qolganida roʻyxat guruhlari. Oynada belgi olinsa, roʻyxatdagi belgi ham olinadi; qator oynada qoladi, qaytarib belgilasa boʻladi. Ikki roʻyxatda belgilangan narsa bitta qator, belgisi ikkalasida birga oʻzgaradi (`twins`).
 - `InstalledApp.opened`: macOS bilgan oxirgi ochilish sanasi (`kMDItemLastUsedDate`). Yoʻq boʻlsa hech narsa yozilmaydi: papka sanasi ochilganini bildirmaydi.
 
 ## Belgilar (`Sources/ChinniCore/Ticks.swift`)

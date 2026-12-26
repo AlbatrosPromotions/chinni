@@ -51,7 +51,8 @@ public struct LargeFileScanner: Sendable {
                     let url = URL(filePath: e.path)
                     if Self.isBundle(url) { bundles.append(url); return .skipChildren }
                 } else if e.isRegularFile, e.allocated >= Self.minimum {
-                    add(URL(filePath: e.path), size: TreeWalker.reclaimable(e.path, allocated: e.allocated), used: LastUse.date(e.path, modified: e.modified, accessed: e.accessed))
+                    // With a second name somewhere else, nothing comes back when this one goes.
+                    add(URL(filePath: e.path), size: e.links > 1 ? 0 : TreeWalker.reclaimable(e.path, allocated: e.allocated), used: LastUse.date(e.path, modified: e.modified, accessed: e.accessed))
                 }
                 return .go
             }
