@@ -336,7 +336,8 @@ extension [InsideBody.Stand] {
 
     /// Where a name stands, and from which side it comes to its piece.
     struct Label: Equatable {
-        enum Side { case left, right, above, below, upon }
+        /// `upon` lies on the filled part of a pillar, `clear` on the empty part above it.
+        enum Side { case left, right, above, below, upon, clear }
         let spot: Spot
         let at: CGPoint, side: Side
     }

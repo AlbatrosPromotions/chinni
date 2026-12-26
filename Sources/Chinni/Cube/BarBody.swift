@@ -169,7 +169,10 @@ struct BarCube: Equatable {
             guard let spot = s.spot else { return nil }
             let r = s.reach(in: root, camera)
             switch spot {
-            case .tank: return .init(spot: spot, at: CGPoint(x: r.midX, y: r.midY + 14), side: .upon)
+            case .tank:
+                // The front edge is this much of its whole height, the rest is the top. The words never lie across the surface.
+                let edge = r.height * 0.785, surface = r.maxY - edge * CGFloat(facts.tank ?? 0), isDeep = r.maxY - surface > 76
+                return .init(spot: spot, at: CGPoint(x: r.midX, y: isDeep ? min(surface + 32, r.maxY - 54) : surface - 36), side: isDeep ? .upon : .clear)
             case .rest: return .init(spot: spot, at: CGPoint(x: r.midX, y: r.minY - 6), side: .above)
             case .part where s.seat.x == s.seat.z: return .init(spot: spot, at: CGPoint(x: r.midX, y: r.maxY + 6), side: .below)
             case .part: return s.seat.x < s.seat.z ? .init(spot: spot, at: CGPoint(x: r.minX - 10, y: r.midY), side: .left) : .init(spot: spot, at: CGPoint(x: r.maxX + 10, y: r.midY), side: .right)

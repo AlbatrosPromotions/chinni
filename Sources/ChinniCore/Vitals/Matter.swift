@@ -1,7 +1,7 @@
 import Foundation
 
 /// The one thing the panel says when it opens. Only the first of these that is true is said.
-public enum Headline: Sendable, Equatable {
+public enum Matter: Sendable, Equatable {
     /// One app has most of the processor, and closing it helps at once.
     case busy(Program)
     /// The Mac stood still a moment ago, and nobody has looked who it was.
@@ -14,7 +14,7 @@ public enum Headline: Sendable, Equatable {
     case fine
 
     /// `freeze` only when it has not been looked at yet.
-    public static func of(_ s: Diagnosis.Signs, freeze: Freeze? = nil, idle: [Idler] = [], gadgets: [Gadget] = []) -> Headline {
+    public static func of(_ s: Diagnosis.Signs, freeze: Freeze? = nil, idle: [Idler] = [], gadgets: [Gadget] = []) -> Matter {
         let d = Diagnosis.of(s)
         if s.load > 0.6, let p = s.programs.max(by: { $0.cpu < $1.cpu }), p.cpu / Double(max(1, s.cores)) > 0.4, !p.isSystem, p.tool == nil, !p.bundle.isEmpty { return .busy(p) }
         if let freeze { return .froze(freeze) }

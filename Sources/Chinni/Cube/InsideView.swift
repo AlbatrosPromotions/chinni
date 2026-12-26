@@ -210,7 +210,7 @@ struct InsideName: View {
         }
     }
 
-    private var alignment: Alignment { switch side { case .left: .trailing; case .right: .leading; case .above: .bottom; case .below: .top; case .upon: .center } }
+    private var alignment: Alignment { switch side { case .left: .trailing; case .right: .leading; case .above: .bottom; case .below: .top; case .upon, .clear: .center } }
     private var text: HorizontalAlignment { switch side { case .left: .trailing; case .right: .leading; default: .center } }
 
     private var name: some View {

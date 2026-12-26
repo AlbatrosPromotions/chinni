@@ -8,7 +8,6 @@ import SwiftUI
 @MainActor enum DebugTools {
     static func runIfAsked() {
         let args = CommandLine.arguments
-        if let i = args.firstIndex(of: "--bar-art"), args.count > i + 1 { BarDebug.paint(to: URL(filePath: args[i + 1])); exit(0) }
         if args.contains("--copies") { countCopies() }
         if args.contains("--agents") { countAgents() }
         if let i = args.firstIndex(where: { $0 == "--muzlat" || $0 == "--erit" }), args.count > i + 1 { freeze(args[i + 1], back: args[i] == "--erit") }

@@ -28,8 +28,8 @@ struct PointedByHand: ViewModifier {
 enum BarDebug {
     // MARK: Pictures
 
-    /// `--bar CHINNI_BAR=home|disk|…` shows only the panel, behind other windows and without a menu bar item.
-    /// `CHINNI_BAR_DEMO=calm|login|busy|full|filling|frozen|low` fills it with a made-up Mac instead of this one.
+    /// `--bar CHINNI_BAR=mac|disk|disk+|…` shows only the panel, behind other windows and without a menu bar item.
+    /// `CHINNI_BAR_DEMO=calm|idle|many|login|busy|full|filling|frozen|low` fills it with a made-up Mac instead of this one.
     static var isPosing: Bool { ProcessInfo.processInfo.environment["CHINNI_BAR"] != nil }
 
     @MainActor private static var stage: NSWindow?
@@ -44,7 +44,8 @@ enum BarDebug {
         panel.pretended = NSPoint(x: -100, y: -100)
         panel.orderBack(nil)
         stage = panel
-        if let demo = env["CHINNI_BAR_DEMO"] { model.pretend(demo); BarArt.shared.refresh() } else { model.open(); model.rest() }
+        PlateRenderer.drawsWhenCovered = true
+        if let demo = env["CHINNI_BAR_DEMO"] { model.pretend(demo) } else { model.open(); model.rest() }
         Task {
             try? await Task.sleep(for: .milliseconds(300))
             // `CHINNI_BAR="home/light disk/dark"` shows them one after another, so that pictures need one start and not one each.
@@ -52,7 +53,10 @@ enum BarDebug {
             for (i, stop) in tour.enumerated() {
                 if i > 0 { try? await Task.sleep(for: .seconds(4)) }
                 if stop.count > 1 { NSApp.appearance = NSAppearance(named: stop[1] == "dark" ? .darkAqua : .aqua) }
-                if let page = BarModel.Page(rawValue: stop[0]) { model.go(page) }
+                // A plus shows everything on that page.
+                let isAll = stop[0].hasSuffix("+"), page = BarModel.Page(rawValue: isAll ? String(stop[0].dropLast()) : stop[0])
+                model.go(page, all: isAll ? true : nil)
+                if stop.count > 2, stop[2] == "week" { model.stretch = .week }
                 if tour.count > 1 { FileHandle.standardError.write(Data("tour \(stop.joined(separator: "-"))\n".utf8)) }
             }
             if let film = env["CHINNI_BAR_PLAY"] { await Hand(panel: panel, model: model).play(film) }
@@ -87,7 +91,7 @@ enum BarDebug {
     }
 
     /// A hand that is not there: it sends the panel the same events a mouse and a keyboard would, without touching the real ones.
-    /// `CHINNI_BAR_PLAY="move 96 260; wait 1; click; key down; wipe"`, points from the top left corner of the panel.
+    /// `CHINNI_BAR_PLAY="move 96 260; wait 1; click; key down; pic"`, points from the top left corner of the panel.
     @MainActor final class Hand {
         private final class Arrow: NSImageView { override func hitTest(_ point: NSPoint) -> NSView? { nil } }
         private let panel: BarPanel, model: BarModel
@@ -138,35 +142,30 @@ enum BarDebug {
                     try? await Task.sleep(for: .milliseconds(200))
                     send(.leftMouseUp)
                 case "key":
-                    let keys: [String: BarModel.Key] = ["up": .up, "down": .down, "left": .left, "right": .right, "enter": .enter, "space": .space]
+                    let keys: [String: BarModel.Key] = ["up": .up, "down": .down, "left": .left, "right": .right, "enter": .enter, "space": .enter]
                     if let k = keys[w[1]] { model.key(k) }
                 case "hide": arrow.isHidden = true
-                case "wipe":
-                    for i in 0...7 { await glide(to: CGPoint(x: i % 2 == 0 ? 366 : 238, y: 8 + Double(i) * 20), over: 0.24) }
+                // Whoever takes the pictures reads this and has a second for it.
+                case "pic":
+                    FileHandle.standardError.write(Data("pic\n".utf8))
+                    try? await Task.sleep(for: .seconds(0.7))
                 default: break
                 }
             }
         }
     }
 
-    /// `--bar-art <folder>` paints the pictures that come with the app: the plate everybody knows from the icon.
-    @MainActor static func paint(to folder: URL) { _ = BarArt.paint(.home, bloom: 0, to: folder) }
-
-    /// `--glyphs <file>` puts every menu bar icon on one sheet: hearts by rows, petals and sizes by columns, dust below.
+    /// `--glyphs <file>` puts the menu bar icon on one sheet: together and apart, large and as big as in a menu bar with a fine screen.
     @MainActor static func drawGlyphs(to file: URL) {
-        var all: [[PlateGlyph.Look]] = Naqsh.Heart.allCases.map { h in [3, 4, 5, 6].flatMap { n in [1, 2, 3].map { PlateGlyph.Look(petals: n, heart: h, size: $0) } } }
-        all.append((0...3).flatMap { d in [3, 5, 6].map { PlateGlyph.Look(petals: $0, heart: .tulip, size: 3, dust: d) } })
-        let side = 108, width = side * 12, height = side * all.count
-        guard let c = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return }
+        let side = 160
+        guard let c = CGContext(data: nil, width: side * 4, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return }
         c.setFillColor(gray: 1, alpha: 1)
-        c.fill(CGRect(x: 0, y: 0, width: width, height: height))
-        for (y, row) in all.enumerated() {
-            for (x, look) in row.enumerated() {
-                let at = CGPoint(x: x * side, y: height - (y + 1) * side)
-                PlateGlyph.draw(in: c, CGRect(x: at.x + 4, y: at.y + 22, width: 64, height: 64), look)
-                // As big as in a menu bar with a fine screen.
-                PlateGlyph.draw(in: c, CGRect(x: at.x + 70, y: at.y + 36, width: 36, height: 36), look)
-            }
+        c.fill(CGRect(x: 0, y: 0, width: side * 4, height: side))
+        c.translateBy(x: 0, y: CGFloat(side))
+        c.scaleBy(x: 1, y: -1)
+        for (i, isApart) in [false, true].enumerated() {
+            BarGlyph.draw(in: c, CGRect(x: i * side * 2 + 16, y: 16, width: 128, height: 128), isApart: isApart)
+            BarGlyph.draw(in: c, CGRect(x: i * side * 2 + side + 40, y: 62, width: 36, height: 36), isApart: isApart)
         }
         guard let art = c.makeImage(), let out = CGImageDestinationCreateWithURL(file as CFURL, "public.png" as CFString, 1, nil) else { return }
         CGImageDestinationAddImage(out, art, nil)
@@ -257,7 +256,7 @@ extension BarModel {
         }
         let growers = [(DiskOwner.program("Xcode"), 14.2), (.worktrees, 6.1), (.place("~/Movies"), 4.4), (.program("Docker"), 2.3)].map { DiskSum(owner: $0, added: Int64($1 * 1e9), removed: 0, peak: today - 3, place: nil) }
         let seconds = BarDebug.hour(busy: busy, frozen: mood == "frozen")
-        pose(v, slow: slow, history: DiskHistory(days), trash: 12 * gb, seconds: seconds, moment: { BarDebug.moment($0, of: v) }, growers: growers)
+        pose(v, slow: slow, history: DiskHistory(days), trash: 12 * gb, junk: JunkNote(at: .now, bytes: 16_400_000_000), idle: BarDebug.idle(mood), seconds: seconds, moment: { BarDebug.moment($0, of: v) }, growers: growers)
     }
 }
 
@@ -305,6 +304,14 @@ extension BarDebug {
     /// Names on the made-up Mac are not texts of the app, so they stay out of `Translations`.
     static func word(_ uz: String, _ ru: String, _ en: String) -> String { switch Language.current { case .uz: uz; case .ru: ru; case .en: en } }
 
+    /// Open since the morning and looked at by nobody.
+    static func idle(_ mood: String) -> [Idler] {
+        guard ["calm", "idle", "many"].contains(mood) else { return [] }
+        func app(_ pid: pid_t, _ name: String, _ memory: Double) -> Idler { .app(Program(id: .init(pid: pid, start: 1), name: name, bundle: "/System/Applications/\(name).app", cpu: 0, memory: Int64(memory * 1e9), isSystem: false)) }
+        let few = [app(21, "Photos", 1.1), app(22, "Maps", 0.7), app(23, "Notes", 0.5)]
+        return mood == "calm" ? [] : mood == "idle" ? few : few + [app(24, "Books", 0.4), app(25, "Preview", 0.3), app(26, "Podcasts", 0.2)]
+    }
+
     static func vitals(_ mood: String) -> Vitals {
         var v = Vitals()
         let shop = word("dokon-sayti", "shop-site", "shop-site"), phone = word("mobil-ilova", "mobile-app", "mobile-app")
@@ -318,6 +325,7 @@ extension BarDebug {
         v.sensors = SensorReading(chip: busy ? 78 : 44, battery: 33, drive: 37, fans: busy ? [3120, 3340] : [0, 0], watts: busy ? 41 : 9.4)
         v.battery = BatteryState(charge: 73, isPluggedIn: false, isCharging: false, minutes: 312, cycles: 184, watts: -9.4)
         v.network = NetworkState(link: .wifi, security: .good, securityName: "WPA3", signal: 0.8, rate: 866, address: "192.168.1.24", down: 2.4e6, up: 1.8e5)
+        v.network.router = "192.168.1.1"; v.network.names = ["1.1.1.1"]
         v.disk = DiskSpace(total: 994 * gb, free: mood == "full" ? 3 * gb : mood == "filling" ? 38 * gb : busy ? 78 * gb : 412 * gb)
         v.booted = Date(timeIntervalSinceNow: -4 * 86_400)
         v.programs = [

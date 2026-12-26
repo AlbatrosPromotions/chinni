@@ -28,7 +28,7 @@ import Testing
         #expect(found.map(\.id.pid) == [1, 12, 3000])
     }
 
-    @Test func oneIdleAppIsNoHeadline() {
+    @Test func oneIdleAppIsNoMatter() {
         #expect(!Idle.isWorth([.app(app(1, "Figma", gb: 3))]))
         #expect(!Idle.isWorth([.app(app(1, "Figma", gb: 0.2)), .app(app(2, "Slack", gb: 0.2))]))
         #expect(Idle.isWorth([.app(app(1, "Figma", gb: 0.4)), .server(server(3000, days: 2, gb: 0.2))]))
@@ -55,20 +55,20 @@ import Testing
         let xcode = app(2, "Xcode", gb: 4, cpu: 7), idle: [Idler] = [.app(app(1, "Figma")), .app(app(3, "Slack"))]
         let freeze = Freeze(began: now, length: 4, moment: Moment(second: Second(), strain: .processor, programs: [xcode]))
         let mouse = Gadget(id: "m", name: "MX Master", kind: .mouse, charge: 9)
-        #expect(Headline.of(signs(load: 0.8, [xcode]), freeze: freeze, idle: idle, gadgets: [mouse]) == .busy(xcode))
-        #expect(Headline.of(signs(), freeze: freeze, idle: idle, gadgets: [mouse]) == .froze(freeze))
-        #expect(Headline.of(signs(), idle: idle, gadgets: [mouse]) == .idle(idle))
-        #expect(Headline.of(signs(), idle: [idle[0]], gadgets: [mouse]) == .low(mouse))
-        #expect(Headline.of(signs(), idle: [idle[0]]) == .fine)
+        #expect(Matter.of(signs(load: 0.8, [xcode]), freeze: freeze, idle: idle, gadgets: [mouse]) == .busy(xcode))
+        #expect(Matter.of(signs(), freeze: freeze, idle: idle, gadgets: [mouse]) == .froze(freeze))
+        #expect(Matter.of(signs(), idle: idle, gadgets: [mouse]) == .idle(idle))
+        #expect(Matter.of(signs(), idle: [idle[0]], gadgets: [mouse]) == .low(mouse))
+        #expect(Matter.of(signs(), idle: [idle[0]]) == .fine)
         var full = signs()
         full.disk = DiskSpace(total: 500_000_000_000, free: 2_000_000_000)
-        #expect(Headline.of(full, idle: idle) == .ill(Diagnosis(cause: .disk, step: .clean)))
+        #expect(Matter.of(full, idle: idle) == .ill(Diagnosis(cause: .disk, step: .clean)))
     }
 
     /// A tool may be in the middle of somebody's work, and the system's own work ends by itself: neither is offered for closing.
     @Test func aBusyToolIsNotOfferedForClosing() {
         let s = signs(load: 0.9, [app(7, "claude", cpu: 6, tool: .claude)])
-        guard case .ill(let d) = Headline.of(s) else { Issue.record("expected a diagnosis"); return }
+        guard case .ill(let d) = Matter.of(s) else { Issue.record("expected a diagnosis"); return }
         #expect(d.cause == .processor)
     }
 
