@@ -39,53 +39,6 @@ struct CleanCommand: Equatable, Sendable {
     }
 }
 
-/// The button itself, with its keys.
-struct CleanButton: View {
-    let title: String
-    let isOff: Bool
-    let action: @MainActor @Sendable () -> Void
-    @State private var id = UUID()
-    var body: some View {
-        Button(title, action: action).buttonStyle(GlazeButtonStyle()).keyboardShortcut(.return, modifiers: .command).disabled(isOff)
-            .preference(key: CleanCommand.Key.self, value: isOff ? nil : CleanCommand(title: title, id: id, run: action))
-    }
-}
-
-struct CleanBar: View {
-    let count: Int
-    let bytes: Int64
-    /// How many of them no Trash can bring back.
-    let direct: Int
-    /// How many the person ticked in other sections, where that is not seen from here.
-    var own = 0
-    /// For what is not cleaning, such as taking an app away.
-    var word: String?
-    let action: @MainActor @Sendable () -> Void
-
-    private var detail: String {
-        let how = direct == 0 ? tr("\(count) ta, avval Savatga köçadi") : tr("\(count) ta, şundan \(direct) tasi Savatsiz öçadi")
-        return own == 0 ? how : how + ". " + tr("\(own) tasini özingiz tanlagansiz")
-    }
-
-    var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(count == 0 ? tr("Heç narsa tanlanmagan") : tr("\(Format.size(bytes)) tanlandi"))
-                    .font(.ui(.strong, .semibold, digits: true))
-                    .contentTransition(.numericText())
-                Text(detail).font(.ui(.note)).foregroundStyle(.soft)
-                    .opacity(count == 0 ? 0 : 1)
-            }
-            Spacer()
-            // With ⌘: Return alone, pressed twice, would go through the question as well.
-            CleanButton(title: word ?? tr("Tozalaş"), isOff: count == 0, action: action)
-        }
-        .animation(.snappy(duration: 0.25), value: bytes)
-        .padding(.horizontal, 6)
-        .padding(.top, 16)
-    }
-}
-
 extension View {
     func confirmClean(isPresented: Binding<Bool>, section: Section) -> some View {
         modifier(ConfirmClean(isPresented: isPresented, section: section))
@@ -462,7 +415,7 @@ struct GroupHeader: View {
         }
         .padding(.horizontal, 20)
         .frame(height: 46)
-        .background { Rectangle().fill(.heading) }
+        .accessibilityElement(children: .contain)
     }
 }
 

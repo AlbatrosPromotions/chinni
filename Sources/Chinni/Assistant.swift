@@ -3,32 +3,63 @@ import SwiftUI
 
 struct AssistantView: View {
     let model: SectionModel
+    let at: CubeLayout
     @Environment(AppModel.self) private var app
+    @State private var asking = false
+    @State private var isText = false
 
     var body: some View {
-        let a = app.assistant
-        GeometryReader { geo in
-            ZStack(alignment: .topLeading) {
-                switch a.stage {
-                case .connect: ConnectView(width: geo.size.width).transition(.phase)
-                // One view, so the question stays where it was written while it is being answered.
-                case .ask, .gather, .waiting: AskView(model: model, width: geo.size.width).transition(.phase)
-                case .review: ReviewView().transition(.phase)
-                case .plan: PlanView(model: model).transition(.phase)
+        let a = app.assistant, work = app.work(of: model)
+        ZStack {
+            Group {
+                if let work { CubeWork(model: model, stage: work, at: at) } else {
+                    switch a.stage {
+                    case .connect: words { ConnectView(width: at.size.width) }
+                    // One view, so the question stays where it was written while it is being answered.
+                    case .ask, .gather, .waiting: words { AskView(model: model, width: at.size.width) }
+                    case .review: ReviewView(at: at, isText: isText)
+                    case .plan: PlanView(model: model, at: at) { asking = true }
+                    }
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .animation(.easeInOut(duration: 0.4), value: a.stage)
+            .transition(.opacity)
+            CubeBar(title: tr("Kub")) { app.goHome() } words: {
+                if work == nil {
+                    if a.stage == .review {
+                        if !a.scope.load { CubeWord(title: tr("Mac holatini ham qöşiş")) { a.widen(load: true) } }
+                        if !a.scope.space { CubeWord(title: tr("Disk röyxatlarini ham qöşiş")) { a.widen(space: true) } }
+                        CubeWord(title: isText ? tr("Röyxat bilan köriş") : tr("Aynan matnini köriş")) { isText.toggle() }
+                    }
+                    if a.stage == .plan { CubeWord(title: tr("Yangi savol")) { a.startOver() } }
+                }
+            }
         }
+        .foregroundStyle(CubeInk.strong)
+        .environment(\.isByTheCube, true)
+        .animation(.easeInOut(duration: 0.35), value: a.stage)
+        .animation(.easeInOut(duration: 0.3), value: work)
+        .confirmClean(isPresented: $asking, section: .assistant)
+        .onChange(of: a.stage) { isText = false }
+        #if DEBUG
+        .onChange(of: a.stage) { if a.stage == .review, ProcessInfo.processInfo.environment["CHINNI_TEXT"] != nil { isText = true } }
+        #endif
+    }
+
+    /// Beside the cube, as on the greeting.
+    private func words(@ViewBuilder _ content: () -> some View) -> some View {
+        content()
+            .frame(width: at.words.width, alignment: .leading)
+            .padding(.leading, at.words.left)
+            .padding(.top, 34)
+            .frame(width: at.size.width, height: at.size.height, alignment: .leading)
     }
 }
 
 /// A line under the words instead of a box around them.
-private struct Underline: View {
+struct Underline: View {
     let isOn: Bool
-    @Environment(\.colorScheme) private var scheme
     var body: some View {
-        Rectangle().fill(Palette.mark(scheme).opacity(isOn ? 0.75 : 0.25)).frame(height: 1.5)
+        Rectangle().fill(CubeInk.mark).opacity(isOn ? 0.75 : 0.25).frame(height: 1.5)
             .animation(.easeOut(duration: 0.2), value: isOn)
     }
 }
@@ -71,13 +102,12 @@ private struct ArrowRow: View {
 private struct ConnectView: View {
     let width: CGFloat
     @Environment(AppModel.self) private var app
-    @Environment(\.colorScheme) private var scheme
     @FocusState private var focused: Bool
 
     var body: some View {
         @Bindable var a = app.assistant
         VStack(alignment: .leading, spacing: 0) {
-            Headline(text: tr("Yordamçingizni\nulang"), size: min(42, width * 0.046))
+            Headline(text: tr("Yordamçingizni\nulang"), size: min(42, width * 0.037))
             Text(tr("Kalitsiz ham Cubeam töliq işlaydi")).font(.ui(.strong)).foregroundStyle(.soft).padding(.top, 10)
             HStack(alignment: .firstTextBaseline) {
                 Step(number: 1, title: tr("Kalit oling"), isDone: a.pastedOwner != nil)
@@ -87,15 +117,16 @@ private struct ConnectView: View {
             .padding(.top, 26)
             VStack(spacing: 0) {
                 ForEach(AIProvider.allCases) { p in
-                    if p != AIProvider.allCases.first { Divider().padding(.leading, 46) }
+                    if p != AIProvider.allCases.first { Rectangle().fill(CubeInk.soft).opacity(0.18).frame(height: 1).padding(.leading, 46) }
                     ProviderRow(provider: p, isMatch: a.pastedOwner == p)
                 }
             }
-            .modifier(Panel())
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .modifier(Pane())
             .padding(.top, 10)
             Step(number: 2, title: tr("Şu yerga qöying")).padding(.top, 24)
             HStack(spacing: 10) {
-                Image(systemName: "key").font(.system(size: 13, weight: .medium)).foregroundStyle(focused ? AnyShapeStyle(Palette.mark(scheme)) : AnyShapeStyle(.soft)).frame(width: 26)
+                Image(systemName: "key").font(.system(size: 13, weight: .medium)).foregroundStyle(focused ? AnyShapeStyle(CubeInk.mark) : AnyShapeStyle(.soft)).frame(width: 26)
                 SecureField(tr("API kalit"), text: $a.pasted, prompt: .noPrompt)
                     .textFieldStyle(.plain).hint(tr("API kalit"), isShown: a.pasted.isEmpty).font(.ui(.lead)).focused($focused)
                     .disabled(a.isChecking)
@@ -103,22 +134,19 @@ private struct ConnectView: View {
             }
             .padding(.horizontal, 12)
             .frame(height: 44)
-            .modifier(Panel())
-            .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Palette.mark(scheme).opacity(focused ? 0.75 : 0), lineWidth: 1.5) }
+            .modifier(Pane())
+            .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(CubeInk.mark, lineWidth: 1.5).opacity(focused ? 0.75 : 0) }
             .animation(.easeOut(duration: 0.2), value: focused)
             .padding(.top, 10)
             verdict.padding(.top, 10)
             HStack(spacing: 10) {
                 Button(a.isChecking ? tr("Tekşirilmoqda") : tr("Ulaş")) { a.connect() }
-                    .buttonStyle(GlazeButtonStyle())
+                    .buttonStyle(CubeButtonStyle())
                     .disabled(a.pastedOwner == nil || a.isChecking)
-                if a.provider != nil { Button(tr("Bekor qiliş")) { a.leaveConnecting() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction) }
+                if a.provider != nil { Button(tr("Bekor qiliş")) { a.leaveConnecting() }.buttonStyle(CubeSideStyle()).keyboardShortcut(.cancelAction) }
             }
             .padding(.top, 14)
         }
-        .frame(width: max(272, width * 0.375), alignment: .leading)
-        .padding(.leading, Metrics.gutter)
-        .frame(maxHeight: .infinity, alignment: .leading)
         .onAppear { focused = true }
         .onChange(of: a.focus) { focused = true }
         // The field gives the keyboard away while the key is checked, and a refused key is replaced right there.
@@ -146,7 +174,7 @@ private struct ConnectView: View {
                             ForEach(AIProvider.allCases) { p in
                                 Button(p.name) { a.owner = p }
                                     .buttonStyle(QuietButtonStyle())
-                                    .overlay { Capsule().strokeBorder(Palette.mark(scheme).opacity(a.owner == p ? 1 : 0), lineWidth: 1.5) }
+                                    .overlay { Capsule().strokeBorder(CubeInk.mark, lineWidth: 1.5).opacity(a.owner == p ? 1 : 0) }
                                     .fixedSize()
                             }
                         }
@@ -186,7 +214,6 @@ private struct Step: View {
 private struct ProviderRow: View {
     let provider: AIProvider
     let isMatch: Bool
-    @Environment(\.colorScheme) private var scheme
     @State private var hovering = false
 
     var body: some View {
@@ -200,7 +227,7 @@ private struct ProviderRow: View {
                 .lineLimit(1).fixedSize()
                 Spacer(minLength: 0)
                 Text(price).font(.ui(.small, digits: true)).foregroundStyle(.soft).lineLimit(1).fixedSize()
-                Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .bold)).foregroundStyle(Palette.mark(scheme))
+                Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .bold)).foregroundStyle(CubeInk.mark)
                     .offset(x: hovering ? 1 : 0, y: hovering ? -1 : 0)
             }
             .padding(.horizontal, 12)
@@ -242,7 +269,6 @@ private struct AskView: View {
     let model: SectionModel
     let width: CGFloat
     @Environment(AppModel.self) private var app
-    @Environment(\.colorScheme) private var scheme
     @FocusState private var focused: Bool
     private static let examples: [Phrase] = ["Videoga 50 GB joy kerak", "Mac nega sekin?", "Qaysi ilovalar menga kerak emas?", "Tugagan loyihalardan nima qoldi?"]
 
@@ -250,7 +276,7 @@ private struct AskView: View {
         @Bindable var a = app.assistant
         let blank = a.question.allSatisfy(\.isWhitespace), working = a.stage != .ask
         VStack(alignment: .leading, spacing: 0) {
-            Spacer(minLength: 40)
+            Spacer(minLength: 20)
             if working {
                 Text(a.asked).display(.large).lineLimit(5).fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
@@ -259,11 +285,11 @@ private struct AskView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     TextField(tr("Savol"), text: $a.question, prompt: .noPrompt, axis: .vertical)
                         .textFieldStyle(.plain)
-                        .hint(Section.assistant.headline, isShown: a.question.isEmpty)
-                        .display(fitting: blank ? min(42, width * 0.046) : 28)
+                        .hint(tr("Nima qilamiz?"), isShown: a.question.isEmpty)
+                        .display(fitting: blank ? min(42, width * 0.037) : 28)
                         .lineLimit(1...5)
                         .focused($focused)
-                        .tint(Palette.mark(scheme))
+                        .tint(CubeInk.mark)
                         .onSubmit { a.start() }
                     Underline(isOn: focused)
                 }
@@ -273,7 +299,7 @@ private struct AskView: View {
                 }
                 if blank {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(Section.assistant.intro)
+                        Text(tr("Muammoni öz sözingiz bilan ayting. Yordamçi Cubeam bilganlariga qarab reja tuzadi, tanlaş va tasdiqlaş sizda qoladi."))
                             .font(.ui(.strong)).lineSpacing(4).foregroundStyle(.soft)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 14).padding(.bottom, 16)
@@ -282,18 +308,15 @@ private struct AskView: View {
                     .transition(.opacity.animation(.easeOut(duration: 0.2)))
                 } else {
                     Button(a.trouble == nil ? tr("Reja tuziş") : tr("Qayta söraş")) { a.start() }
-                        .buttonStyle(GlazeButtonStyle())
+                        .buttonStyle(CubeButtonStyle())
                         .keyboardShortcut(.defaultAction)
                         .padding(.top, 22)
                         .transition(.opacity.animation(.easeOut(duration: 0.2)))
                 }
                 ModelLine().padding(.top, 24)
             }
-            Spacer(minLength: 40)
+            Spacer(minLength: 20)
         }
-        .frame(width: max(272, width * 0.375), alignment: .leading)
-        .padding(.leading, Metrics.gutter)
-        .frame(maxHeight: .infinity, alignment: .leading)
         .animation(.spring(duration: 0.45, bounce: 0.06), value: blank)
         .animation(.easeOut(duration: 0.3), value: working)
         .animation(.easeOut(duration: 0.25), value: a.draft)
@@ -363,7 +386,6 @@ private struct ModelLine: View {
 private struct AnswerComing: View {
     let model: SectionModel
     @Environment(AppModel.self) private var app
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let a = app.assistant, d = a.draft
@@ -371,7 +393,7 @@ private struct AnswerComing: View {
             if a.stage == .gather {
                 status(model.phase == .scanning ? tr("Cubeam avval Macʼni körib çiqyapti") : tr("Mac holati ölçanyapti"))
                 if model.phase == .scanning {
-                    BigSize(bytes: model.progress.bytesFound, size: 40, counting: true).padding(.top, 10)
+                    CubeFigure(Format.size(model.progress.bytesFound)).padding(.top, 8)
                 }
             } else if d.answer.isEmpty {
                 TimelineView(.periodic(from: a.began, by: 1)) { t in
@@ -386,7 +408,7 @@ private struct AnswerComing: View {
                 VStack(alignment: .leading, spacing: 9) {
                     ForEach(Array(d.titles.enumerated()), id: \.offset) { _, title in
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
-                            RoundedRectangle(cornerRadius: 1).fill(Palette.mark(scheme)).frame(width: 10, height: 2).offset(y: -4)
+                            RoundedRectangle(cornerRadius: 1).fill(CubeInk.mark).frame(width: 10, height: 2).offset(y: -4)
                             Text(title).font(.ui(.body, .medium)).lineLimit(2).transaction { $0.animation = nil }.geometryGroup()
                         }
                         .transition(.opacity.combined(with: .offset(y: 8)))
@@ -395,7 +417,7 @@ private struct AnswerComing: View {
                 .padding(.top, 18)
             }
             Button(tr("Töxtatiş")) { a.stop() }
-                .buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction).padding(.top, 24)
+                .buttonStyle(CubeSideStyle()).keyboardShortcut(.cancelAction).padding(.top, 24)
         }
         .animation(.easeOut(duration: 0.25), value: d)
     }
@@ -408,57 +430,44 @@ private struct AnswerComing: View {
 // MARK: What will be sent
 
 private struct ReviewView: View {
+    let at: CubeLayout
+    let isText: Bool
     @Environment(AppModel.self) private var app
-    @State private var isText = false
 
     var body: some View {
-        let a = app.assistant, going = a.going.count
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(tr("\(a.provider?.name ?? "")ʼga şular ketadi")).display(.large).accessibilityAddTraits(.isHeader)
+        let a = app.assistant, going = a.going.count, list = at.list, top = at.title + 48
+        ZStack {
+            CubeHeading(text: tr("\(a.provider?.name ?? "")ʼga \(going) ta qator ketadi")) {
                 Text(a.fresh > 0 ? tr("Oldin körsatilmagan \(a.fresh) ta yangi qator bor. Keraksizini belgidan çiqaring.")
-                     : tr("Papka va ilova nomlari, hajmi, sanasi. Fayllarning içi ham, nomi ham yuborilmaydi. Keraksizini belgidan çiqaring."))
-                    .font(.ui(.body)).lineSpacing(3).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 16) {
-                    Button(isText ? tr("Röyxat bilan köriş") : tr("Aynan matnini köriş")) { isText.toggle() }
-                    if !a.scope.load { Button(tr("Mac holatini ham qöşiş")) { a.widen(load: true) } }
-                    if !a.scope.space { Button(tr("Disk röyxatlarini ham qöşiş")) { a.widen(space: true) } }
-                }
-                .buttonStyle(.words).font(.ui(.body))
-            }
-            .frame(maxWidth: 560, alignment: .leading)
-            .padding(.top, 48).padding(.bottom, 20).padding(.leading, 6)
-            .padding(.trailing, 116)
-            ScrollView {
-                if isText { ExactText() } else {
-                    LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
-                        ForEach(a.topics, id: \.topic) { t in
-                            SwiftUI.Section {
-                                ForEach(t.rows) { FactRow(row: $0) }
-                            } header: { TopicHeader(topic: t.topic, rows: t.rows) }
-                        }
-                    }
-                    .padding(.bottom, 8)
-                }
-            }
-            .modifier(Panel())
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(tr("\(going) ta qator ketadi")).font(.ui(.strong, .semibold, digits: true)).contentTransition(.numericText())
-                    ModelLine(price: a.estimate)
-                }
-                Spacer()
-                Button(tr("Bekor qiliş")) { a.stop() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
-                Button(tr("Yuboriş")) { a.send() }.buttonStyle(GlazeButtonStyle()).keyboardShortcut(.defaultAction)
+                     : tr("Papka va ilova nomi, hajmi, sanasi ketadi. Fayl nomi ham, içi ham yuborilmaydi."))
             }
             .animation(.snappy(duration: 0.25), value: going)
-            .padding(.horizontal, 6)
-            .padding(.top, 16)
+            .frame(width: at.size.width - 150)
+            .position(x: at.middle, y: at.title)
+            ScrollView {
+                Group {
+                    if isText { ExactText() } else {
+                        LazyVStack(spacing: 0) {
+                            ForEach(a.topics, id: \.topic) { t in
+                                TopicHeader(topic: t.topic, rows: t.rows)
+                                ForEach(t.rows) { FactRow(row: $0) }.padding(.leading, 20)
+                            }
+                        }
+                    }
+                }
+                .padding(.bottom, 64)
+                .background(ThinScroller())
+            }
+            .mask(ListFade())
+            .frame(width: at.size.width - list.left - list.right, height: at.button - top)
+            .position(x: (at.size.width + list.left - list.right) / 2, y: (at.button + top) / 2)
+            Button(tr("Yuboriş")) { a.send() }.buttonStyle(CubeButtonStyle()).keyboardShortcut(.defaultAction).position(x: at.middle, y: at.button)
+            HStack(spacing: CubeButtonStyle.width + 24) {
+                ModelLine(price: a.estimate).frame(maxWidth: .infinity, alignment: .trailing)
+                Button(tr("Bekor qiliş")) { a.stop() }.buttonStyle(CubeSideStyle()).keyboardShortcut(.cancelAction).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .position(x: at.middle, y: at.button)
         }
-        .padding(.leading, 20).padding(.trailing, 28).padding(.bottom, 20)
-        #if DEBUG
-        .onAppear { if ProcessInfo.processInfo.environment["CHINNI_TEXT"] != nil { isText = true } }
-        #endif
     }
 }
 
@@ -476,11 +485,10 @@ private struct TopicHeader: View {
                 Spacer()
             }
             .padding(.horizontal, 20)
-            .frame(height: 42)
+            .frame(height: 46)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .background { Rectangle().fill(.heading) }
         .accessibilityAddTraits(on > 0 ? .isSelected : [])
     }
     static func title(_ t: MacFacts.Topic) -> String {
@@ -534,7 +542,7 @@ private struct ExactText: View {
         let ask = app.assistant.ask
         VStack(alignment: .leading, spacing: 10) {
             Text(ask.message).textSelection(.enabled)
-            Divider().padding(.vertical, 8)
+            Rectangle().fill(CubeInk.soft).opacity(0.18).frame(height: 1).padding(.vertical, 8)
             Text(tr("Har savolga qöşiladigan yöriqnoma")).font(.ui(.note, .semibold))
             Text(ask.rules).textSelection(.enabled).foregroundStyle(.soft)
         }

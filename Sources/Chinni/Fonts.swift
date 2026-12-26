@@ -88,12 +88,13 @@ extension View {
 struct WordButtonStyle: ButtonStyle {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.isByTheCube) private var isByTheCube
     @State private var hovering = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .fontWeight(.medium)
             // Nearer to white in the dark, where the deep glazes of some sections would sink into the room.
-            .foregroundStyle(!isEnabled ? AnyShapeStyle(.off) : AnyShapeStyle(scheme == .dark ? Palette.bright.mix(with: .white, by: 0.4) : Palette.glaze))
+            .foregroundStyle(!isEnabled ? AnyShapeStyle(.off) : isByTheCube ? AnyShapeStyle(CubeInk.mark) : AnyShapeStyle(scheme == .dark ? Palette.bright.mix(with: .white, by: 0.4) : Palette.glaze))
             .underline(hovering && isEnabled)
             .opacity(configuration.isPressed ? 0.6 : 1)
             .contentShape(Rectangle())

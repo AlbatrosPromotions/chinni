@@ -10,7 +10,7 @@ struct InsideList: View {
     @Environment(AppModel.self) private var app
 
     /// The left edge of the list. What is left of it belongs to the cube.
-    static func left(_ width: CGFloat) -> CGFloat { max(292, width * 0.285) }
+    nonisolated static func left(_ width: CGFloat) -> CGFloat { max(292, width * 0.285) }
     private static let right: CGFloat = 26
 
     var body: some View {

@@ -85,6 +85,25 @@ struct CubeHeading<Line: View>: View {
     }
 }
 
+/// A sheet of milky glass in the room, for the few things that need an edge.
+struct Pane: ViewModifier {
+    var radius: CGFloat = 16
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        content.background(.white.opacity(scheme == .dark ? 0.08 : 0.42), in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+    }
+}
+
+/// Where a page of questions has its words, and where its list stands once there is an answer.
+extension CubeLayout {
+    /// Beside a large cube, as on the greeting.
+    var words: (left: CGFloat, width: CGFloat) { (size.width * 0.06, max(380, size.width * 0.40)) }
+    /// Beside a small one.
+    var list: (left: CGFloat, right: CGFloat) { (InsideList.left(size.width), 26) }
+    /// The middle of the small cube.
+    var small: CGPoint { CGPoint(x: InsideBody.side.x, y: size.height * InsideBody.side.y) }
+}
+
 /// Rows go under at both ends instead of being cut off.
 struct ListFade: View {
     /// How much of the lower end goes under: more where a button stands over it.

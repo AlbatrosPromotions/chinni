@@ -46,8 +46,8 @@ struct CubeRoom: View {
                         case .home: CubeHome(touch: touch, at: at)
                         case .part(let part): InsideView(part: part, open: app.inside.list, touch: touch, at: at)
                         case .history: HistoryView(at: at)
-                        case .search: SearchView(model: app[.search])
-                        case .assistant: AssistantView(model: app[.assistant])
+                        case .search: SearchView(model: app[.search], at: at)
+                        case .assistant: AssistantView(model: app[.assistant], at: at)
                         }
                     }
                     .id("\(page)\(app.language)")
@@ -56,13 +56,14 @@ struct CubeRoom: View {
             }
         }
         .ignoresSafeArea()
-        .onChange(of: page) { touch.forget() }
+        .onChange(of: page) { touch.forget(); app.inside.asks = false }
         .onChange(of: app.inside.list) { touch.forget() }
     }
 
     /// Only what leads somewhere lights up.
     private func known(_ hit: CubeHit) -> CubeHit? {
         guard case .piece(let p) = hit else { return hit }
+        guard app.isAtCube else { return nil }
         return app.cubeMenu.contains(p) ? hit : nil
     }
     private func press(_ hit: CubeHit) {
@@ -99,6 +100,7 @@ extension AppModel {
             }
         }
     }
+    func goHome() { withAnimation(.easeInOut(duration: 0.35)) { current = .home } }
     /// From a list to its cube, from a folder to the one above it, and from there to the cube of the Mac.
     func goBack() {
         withAnimation(.easeInOut(duration: 0.35)) {

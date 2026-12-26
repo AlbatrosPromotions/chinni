@@ -1919,17 +1919,17 @@ Measuring how the Mac is doing
 %1 думает, %2 {2:секунда|секунды|секунд}
 %1 is thinking, %2 {2:second|seconds}
 
-%@ʼga şular ketadi
-Вот что получит %1
-This goes to %1
+%@ʼga %@ ta qator ketadi
+В %1 уйдёт %2 {2:строка|строки|строк}
+%2 {2:row|rows} will go to %1
 
 Oldin körsatilmagan %@ ta yangi qator bor. Keraksizini belgidan çiqaring.
 Есть %1 {1:новая строка|новые строки|новых строк}, которых вы ещё не видели. Снимите отметку с лишнего.
 There {1:is|are} %1 new {1:row|rows} you have not seen yet. Deselect anything you want to keep back.
 
-Papka va ilova nomlari, hajmi, sanasi. Fayllarning içi ham, nomi ham yuborilmaydi. Keraksizini belgidan çiqaring.
-Названия папок и приложений, размеры, даты. Ни содержимое, ни имена файлов не отправляются. Снимите отметку с лишнего.
-Names of folders and apps, sizes, dates. Neither the contents nor the names of files are sent. Deselect anything you want to keep back.
+Papka va ilova nomi, hajmi, sanasi ketadi. Fayl nomi ham, içi ham yuborilmaydi.
+Уходят названия папок и приложений, размеры и даты. Имена и содержимое файлов не отправляются.
+Names of folders and apps, sizes and dates are sent. Names and contents of files are not.
 
 Röyxat bilan köriş
 Показать списком

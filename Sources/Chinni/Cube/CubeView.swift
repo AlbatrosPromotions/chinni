@@ -45,6 +45,8 @@ class CubeSurface: NSView {
     /// A breath moves a point at most, so ten pictures a second are enough for it. After this long it sleeps, and nothing is drawn at all.
     private static let calm: Float = 10
     static let patience = 25.0
+    /// While pictures of a hidden window are taken.
+    static var drawsWhenCovered = false
 
     let metal = CAMetalLayer()
     private var link: CADisplayLink?, last = 0.0, isQuick = true
@@ -118,7 +120,7 @@ class CubeSurface: NSView {
         wake()
     }
 
-    var canBeSeen: Bool { PlateRenderer.drawsWhenCovered || window?.occlusionState.contains(.visible) == true }
+    var canBeSeen: Bool { CubeSurface.drawsWhenCovered || window?.occlusionState.contains(.visible) == true }
 
     final func wake() {
         touched = CACurrentMediaTime()
@@ -179,7 +181,7 @@ final class CubeCanvas: CubeSurface {
     var press: (@MainActor (CubeHit) -> Void)?
     private var pressed: CubeHit?
     /// A click that only brings the window forward opens nothing. A test copy never comes forward, so there it has to.
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { PlateRenderer.drawsWhenCovered }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { CubeSurface.drawsWhenCovered }
     override func mouseDown(with event: NSEvent) { pressed = point(at: place(event)) }
     override func mouseUp(with event: NSEvent) {
         defer { pressed = nil }

@@ -45,7 +45,6 @@ final class FreezerModel {
     var saved: Int64 { inside.reduce(0) { $0 + $1.saved } }
     /// Without those that are back already.
     var inside: [Frozen] { frozen.filter { if case .back = fates[$0.id] { false } else { true } } }
-    var melting: Double? { fates.values.lazy.compactMap { if case .melting(let p) = $0 { p.share } else { nil } }.first }
     var isBusy: Bool { fates.values.contains { switch $0 { case .melting, .comparing: true; default: false } } }
     var picked: [OldProject] { (projects ?? []).filter { selection.contains($0.id) } }
 
@@ -216,7 +215,7 @@ extension AppModel {
                     m.outcome = outcome
                     if outcome.removed.isEmpty, outcome.failures.isEmpty { m.phase = freezer.isEmpty ? .intro : .results; return }
                     m.phase = .done
-                    if !outcome.removed.isEmpty { gleam += 1; map.isStale = true }
+                    if !outcome.removed.isEmpty { map.isStale = true }
                 }
             }
         }
@@ -240,21 +239,7 @@ extension AppModel {
                 let failed = await freezer.erase(removed, with: remover)
                 m.outcome.failures = failed
                 m.outcome.erased = failed.isEmpty
-                if failed.count < removed.count { gleam += 1 }
             }
-        }
-    }
-
-    func aimFreezer(_ t: inout PlateTarget, _ m: SectionModel) {
-        t.dust = m.phase == .intro ? 0.30 : 0
-        switch m.phase {
-        case .cleaning: t.frost = freezer.share
-        case .done: t.frost = m.outcome.removed.isEmpty ? 0 : 1
-        case .results:
-            // The last one takes the ice with it.
-            let inside = freezer.inside.count
-            t.frost = inside == 0 ? 0 : inside == 1 ? 1 - (freezer.melting ?? 0) : 1
-        default: t.frost = 0
         }
     }
 }
