@@ -15,10 +15,15 @@ struct RootView: View {
         @Bindable var feedback = model.feedback
         GeometryReader { geo in
             ZStack(alignment: .topLeading) {
-                PlateView(target: model.plate(for: geo.size), pointer: pointer)
-                    .accessibilityHidden(true)
-                if model.isWelcome { WelcomeView().id(model.language).transition(.opacity) } else { rooms(geo.size) }
+                // One of the two draws, never both.
+                if model.isAtCube { CubeHome().id(model.language).transition(.opacity) } else {
+                    PlateView(target: model.plate(for: geo.size), pointer: pointer)
+                        .accessibilityHidden(true)
+                        .transition(.opacity)
+                    if model.isWelcome { WelcomeView().id(model.language).transition(.opacity) } else { rooms(geo.size) }
+                }
             }
+            .animation(.easeInOut(duration: 0.35), value: model.isAtCube)
             .onContinuousHover { phase in
                 if case .active(let p) = phase {
                     pointer = CGPoint(x: p.x / max(1, geo.size.width), y: p.y / max(1, geo.size.height))
@@ -137,7 +142,7 @@ struct Sidebar: View {
 }
 
 /// Shows its own two letters, so it is found even by someone who cannot read the rest.
-private struct LanguageMenu: View {
+struct LanguageMenu: View {
     @Environment(AppModel.self) private var model
     @State private var hovering = false
 

@@ -13,13 +13,16 @@ struct PlateView: NSViewRepresentable {
         deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
     }
     func makeCoordinator() -> Coordinator { Coordinator() }
+    /// Made once, because the plate goes away whenever the cube is on screen.
+    private static let device = MTLCreateSystemDefaultDevice()
+    private static let made = device.flatMap { PlateRenderer(device: $0, format: .bgra8Unorm) }
 
     func makeNSView(context: Context) -> MTKView {
-        let view = MTKView(frame: .zero, device: MTLCreateSystemDefaultDevice())
+        let view = MTKView(frame: .zero, device: Self.device)
         view.colorPixelFormat = .bgra8Unorm
         view.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
         view.preferredFramesPerSecond = 60
-        if let device = view.device, let renderer = PlateRenderer(device: device, format: view.colorPixelFormat) {
+        if let renderer = Self.made {
             renderer.view = view
             view.delegate = renderer
             context.coordinator.renderer = renderer

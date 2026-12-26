@@ -4634,5 +4634,73 @@ Everything returns to where it was
 Örnida yangisi paydo bölgan
 На этом месте уже есть новое
 Something new is in its place
+
+%@ ortiqça
+%1 лишнего
+%1 can go
+
+%@ kun tekşirilmagan
+Без проверки %1 {1:день|дня|дней}
+Not scanned for %1 {1:day|days}
+
+Bugun tekşirilgan
+Сегодня уже проверено
+Scanned today
+
+Siz tasdiqlamagunça heç narsa öçmaydi
+Без вашего подтверждения ничего не удалится
+Nothing is deleted until you confirm
+
+Oxirgi natija
+Прошлый результат
+Last results
+
+%@ Savatda
+%1 в Корзине
+%1 in the Trash
+
+Savatda
+в Корзине
+in the Trash
+
+toza
+чисто
+clean
+
+%@ qoladi
+остаётся %1
+%1 stays
+
+%@ ta loyiha
+%1 {1:проект|проекта|проектов}
+%1 {1:project|projects}
+
+Joy hali böşamadi
+Место ещё не освободилось
+The space is not free yet
+
+Joyni böşatiş
+Освободить место
+Free the space
+
+Butunlay öçirilsinmi?
+Удалить навсегда?
+Delete for good?
+
+%@ ta narsani qaytarib bölmaydi. Savatdagi boşqa fayllaringizga tegilmaydi.
+Вернуть будет нельзя: %1. Другие ваши файлы в Корзине останутся.
+%1 {1:item|items} cannot be brought back. Your other files in the Trash stay.
+
+Ha, öçiriş
+Да, удалить
+Yes, delete
+
+%@ böşadi
+Освободилось %1
+%1 freed
+
+%@ bor, nimasi öçişini bölimlarda özingiz tanlaysiz
+Есть ещё %1, что удалить, решаете вы в разделах
+%1 is left, you choose what goes in the sections
 """#
 }

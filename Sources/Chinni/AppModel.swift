@@ -53,7 +53,7 @@ enum Section: String, CaseIterable, Identifiable {
         switch self {
         case .search: "magnifyingglass"
         case .assistant: "text.bubble"
-        case .home: "circle.circle"
+        case .home: "cube"
         case .agents: "arrow.triangle.branch"
         case .developer: "hammer"
         case .junk: "wind"
@@ -343,7 +343,7 @@ final class SectionModel: Identifiable {
     }
 
     /// A cache is already part of its worktree's size when both are listed.
-    private static func total(_ items: [CleanItem]) -> Int64 {
+    static func total(_ items: [CleanItem]) -> Int64 {
         let ids = Set(items.map(\.id))
         return items.reduce(0) { $1.parentID.map(ids.contains) == true ? $0 : $0 + $1.size }
     }
@@ -436,6 +436,8 @@ final class AppModel {
     var isPlateOpen = false
     var plateRing: PlateRing?
     var isSharingPlate = false
+    /// "Umumiy" is the cube, except while a new person is greeted or the plate of this Mac is looked at.
+    var isAtCube: Bool { current == .home && !isPlateOpen && !isWelcome }
     let search = SearchModel()
     let map = MapModel()
     let history = HistoryModel()
@@ -943,6 +945,9 @@ final class AppModel {
 
     // MARK: Cleaning
 
+    /// Already in the Trash while the rest of a clean-up goes on, so the cube can let go of it piece by piece. The lists change only at its end.
+    private(set) var leaving: Set<String> = []
+    private(set) var leavingSize: Int64 = 0
     @ObservationIgnored private var befores: [Section: Before] = [:]
 
     /// Home cleans whatever is ticked in its rows: the safe things by themselves, the rest where the person ticked it.
@@ -977,6 +982,8 @@ final class AppModel {
             outcome.failures.removeAll(where: \.canRetry)
             let known = outcome.failures.count
             let began = Date()
+            // Told to the screen a few times a second at most: there may be thousands of small things.
+            var untold: (ids: Set<String>, size: Int64) = ([], 0), told = Date()
             for (i, item) in items.enumerated() where !meter.wasStopped {
                 meter.begin(item)
                 defer { meter.end() }
@@ -984,15 +991,25 @@ final class AppModel {
                     let r = try await Task.detached(priority: .userInitiated) { try await remover.moveToTrash(item) }.value
                     outcome.removed.append(r)
                     gone.insert(item.id)
+                    untold.ids.insert(item.id)
+                    untold.size += item.size
                 } catch SafetyError.missing {
                     gone.insert(item.id)
                     continue
                 } catch {
                     outcome.failures.append(RemovalFailure(item: item, error))
                 }
+                if -told.timeIntervalSinceNow > 0.12, !untold.ids.isEmpty {
+                    leaving.formUnion(untold.ids)
+                    leavingSize += untold.size
+                    untold = ([], 0)
+                    told = Date()
+                }
                 // The broom never outruns the work, and never jumps ahead of the eye.
                 model.sweep = min(Double(i + 1) / Double(items.count), max(0.02, Date().timeIntervalSince(began) / 2.8))
             }
+            leaving.formUnion(untold.ids)
+            leavingSize += untold.size
             // After a stop the plate stays swept as far as the work came.
             while model.sweep < 1, meter.progress.isOver {
                 try? await Task.sleep(for: .milliseconds(16))
@@ -1007,6 +1024,9 @@ final class AppModel {
                 list.drop(gone)
                 if list.items.count != was.items.count { before.lists[section] = (before.lists[section]?.was ?? was, Set(list.items.map(\.id))); keepLook(section) }
             }
+            // Two clean-ups may go on at once, each with its own things.
+            leavingSize = max(0, leavingSize - outcome.removed.reduce(0) { leaving.contains($1.item.id) ? $0 + $1.item.size : $0 })
+            leaving.subtract(gone)
             self[.search].selection.subtract(gone)
             search.forget(gone)
             refreshSearch()

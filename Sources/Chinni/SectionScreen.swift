@@ -394,7 +394,7 @@ struct FailureList: View {
     }
 }
 
-private struct FailureSheet: View {
+struct FailureSheet: View {
     let failures: [RemovalFailure]
     let retry: (() -> Void)?
     let close: () -> Void
