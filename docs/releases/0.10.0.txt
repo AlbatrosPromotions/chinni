@@ -1,0 +1,10 @@
+Çinni endi Cubeam: yangi nom va yangi belgi. Sozlamalar, ruxsatlar va yozuvlar joyida qoladi
+Butun ilova bitta nurli kub atrofida: yetti bölagi yetti bölim, nur esa belgilangan joyni körsatadi. Bölakni bossangiz, u sabablarga bölinib oçiladi
+Menyu qatoridagi panel yangi: bitta gap, bitta kub, bitta tugma. Hozir eng muhimini aytadi: Macʼni kim band qildi, nega qotdi
+Panel bekor turgan ilovalarni bir bosişda yopadi. Nima yopilişi oldin körinadi, saqlanmagan işi borlariga tegilmaydi
+Disk tarixida har kun bitta ustun: qaysi kuni qança joy ketgani va disk qaçon tölişi körinib turadi
+Qidiruv va AI yordamçi ham kubda: topilgan narsa yotgan bölaklar yonadi
+Röyxatlarni sababi, turi yoki eskiligi böyiça körsa böladi. Katta fayllarda ekran yozuvlari va örnatuvçi fayllar alohida
+Sozlamalarda köriniş: Mac kabi, yoruğ yoki qoronği
+"Laganim" sahifasi olib taşlandi
+Applications papkasida fayl nomi Chinni bölib qoladi. Xohlasangiz, ilovani yopib, uni Cubeam deb nomlang

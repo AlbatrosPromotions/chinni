@@ -1,6 +1,6 @@
 # Tarix
 
-## Keyingi versiya
+## 0.10.0 (2026-12-26)
 - Ilovaning yangi nomi: Cubeam. Belgisi ham yangi, qorongʻi va shaffof koʻrinishi bor. Sozlamalar, ruxsatlar va yozuvlar joyida qoladi, yangilanish odatdagidek keladi.
 - Yangilangan Macʼda fayl nomi `Chinni.app` boʻlib qoladi. Ilovani yopib, uni `Cubeam.app` deb nomlasa boʻladi.
 - "Laganim" sahifasi va uni ulashish olib tashlandi. Tanishtiruv sahifasida lagan oʻrnida kub turadi.

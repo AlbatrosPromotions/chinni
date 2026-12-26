@@ -1,0 +1,10 @@
+Çinni is now Cubeam, with a new name and a new icon. Your settings, permissions and records stay where they are
+The whole app is built around one glowing cube: its seven pieces are the seven sections, and the light shows how much is ticked. Press a piece and it opens into reasons
+New menu bar panel: one sentence, one cube, one button. It tells you what matters most right now, such as what is keeping the Mac busy or why it froze
+The panel can quit apps that are sitting idle with one press. You see the list first, and apps with unsaved work are left alone
+In the disk history every day is a column, so you can see when space went and when the disk will be full
+Search and the AI assistant live in the cube too: the pieces where something was found light up
+See lists by reason, kind or age. Large files now group screen recordings and installers separately
+Choose the look in the settings: same as the Mac, light or dark
+The My Plate page is gone
+In Applications the file keeps the name Chinni. If you like, quit the app and rename it to Cubeam
