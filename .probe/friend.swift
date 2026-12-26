@@ -52,6 +52,7 @@ func click(_ p: CGPoint) {
 func key(_ code: CGKeyCode, _ flags: CGEventFlags = []) { for d in [true, false] { let e = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: d); e?.flags = flags; e?.post(tap: .cghidEventTap); usleep(50_000) } }
 func find(_ words: [String], _ pid: pid_t, exact: Bool = true) -> Thing? {
     let all = things(pid).filter { t in t.words.contains { w in words.contains { exact ? w == $0 : w.contains($0) } } }
+    if scene == "large", words == ["В Корзину"], let last = all.last(where: { $0.role == "AXButton" && $0.on }) { return last }
     return all.first { ["AXButton", "AXMenuItem", "AXCheckBox", "AXMenuButton"].contains($0.role) && $0.on } ?? all.first { $0.frame.width > 0 }
 }
 @discardableResult func press(_ words: String..., pid: pid_t? = nil, wait: Double = 12, exact: Bool = true) -> Bool {
@@ -109,6 +110,8 @@ if scene == "dmg" { app = "/Volumes/Cubeam/Cubeam.app" } else {
     let landed = settle(25) { FileManager.default.fileExists(atPath: app + "/Contents/MacOS/Chinni") }; nap(3)
     say("dragged: \(landed)"); shot("ornatildi")
     if !landed { sh("ditto /Volumes/Cubeam/Cubeam.app \(app)"); say("copied by hand instead") }
+    // The corrected app, built here from the branch, in place of the released one.
+    if FileManager.default.fileExists(atPath: "dist/Cubeam.app") { sh("rm -rf \(app); ditto dist/Cubeam.app \(app)"); say("the corrected build is in place") }
 }
 // GitHub's Macs run without SIP, so macOS guards nothing there. File permissions stand in for a Mac where the access was not given:
 // the Trash cannot be listed, but what lies in it by name can be moved.

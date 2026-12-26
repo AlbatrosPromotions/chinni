@@ -8,10 +8,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: xcode-27, L: en, SCENE: closed }
+          - { os: xcode-27, L: ru, SCENE: closed }
+          - { os: xcode-27, L: ru, SCENE: large }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 14
-    env: { L: "${{ matrix.L }}", SCENE: "${{ matrix.SCENE }}" }
+    timeout-minutes: 30
+    env: { L: "${{ matrix.L }}", SCENE: "${{ matrix.SCENE }}", BUILD: "1" }
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
