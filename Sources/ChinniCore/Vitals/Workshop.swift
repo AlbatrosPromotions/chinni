@@ -176,7 +176,7 @@ final class Workshop {
             let tool = tools[p.id] ?? Tool.of(name: p.name, path: p.path, words: ProcessTable.words(of: p.pid))
             freshTools[p.id] = tool
             if let place = inherited(p) { groups[place.repository, default: []].append((p, tool, place.worktree)) }
-            else if p.path.contains("/CoreSimulator/") || p.name == "Simulator" { groups[Bench.simulators, default: []].append((p, tool, nil)) }
+            else if p.path.contains("/CoreSimulator/") || Program.showsSimulators(p.name) { groups[Bench.simulators, default: []].append((p, tool, nil)) }
             else if tool == .docker || p.path.contains("com.apple.Virtualization.VirtualMachine") { groups[Bench.containers, default: []].append((p, tool, nil)) }
         }
         tools = freshTools

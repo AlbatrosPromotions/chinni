@@ -8,6 +8,8 @@
 - Xotira sahifasidagi bekor ilovalar har qarashda oʻrnini almashtirmaydi, grafikdagi soniyalar siljimaydi.
 - Har dastur yonida oʻz belgisi: Claude Code endi terminal emas. Simulator, Instruments va DeviceHub "Xcode" deb, Steam terminal deb koʻrinmaydi, Claude ilovasi bilan Claude Code alohida qatorda. Ilovasi yoʻq vositalar (PHP, Node, baza, Docker) nima ekanini bildiradigan belgi oldi. Mac koʻrinishi almashsa yoki ilova yangilansa, belgi ham yangilanadi.
 - Panelda Cubeamʼning oʻzi ham "Cubeam" deb yoziladi, fayl nomi `Chinni.app` boʻlsa ham.
+- Qidiruvga juda katta son yozilsa ("99999999999 GB dan katta"), ilova yopilib ketmaydi.
+- Xcode 27 da Simulator oʻrniga kelgan DeviceHub ham taniladi: u ochiq turganda simulyator keshiga tegilmaydi, panelda loyiha ishi sifatida koʻrinadi.
 - Savatdan oʻchirish koʻp mayda faylli papkada taxminan ikki baravar tez: ish M chipning toʻrt yadrosiga boʻlinadi, quvvat 20 % ga koʻproq ketadi.
 - Toʻliq disk ruxsati kutilayotganda ilova har 2 soniyada emas, borgan sari kamroq tekshiradi.
 

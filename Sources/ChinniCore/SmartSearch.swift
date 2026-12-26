@@ -326,18 +326,18 @@ public struct SmartQuery: Sendable, Equatable {
             if let high {
                 if exact(c, ["gacha", "bolgan", "orasida", "oraligida"]) { end = c + 1 }
                 if exact(lead, ["ot", "between", "from"]) { first = lead }
-                let a = Int64(min(low, high)), b = Int64(max(low, high))
+                let a = Self.bytes(min(low, high)), b = Self.bytes(max(low, high))
                 add(.size(a...b), tr("\(Self.size(a)) dan \(Self.size(b)) gaça"), take(first..<end))
                 continue
             }
             if exact(c, Self.around) || exact(lead, Self.around) {
-                let a = Int64(low * 0.8), b = Int64(low * 1.2)
+                let a = Self.bytes(low * 0.8), b = Self.bytes(low * 1.2)
                 add(.size(a...b), tr("\(Self.size(a)) dan \(Self.size(b)) gaça"), take(exact(c, Self.around) ? i..<(c + 1) : lead..<end))
                 continue
             }
             var upTo = scale!.ending.hasPrefix("gacha")
             if close(c, Self.less) || exact(c, ["gacha"]) { upTo = true; end = c + 1 } else if close(c, Self.more) { end = c + 1 } else if exact(lead, Self.less) { upTo = true; first = lead } else if exact(lead, Self.more) { first = lead }
-            let limit = Int64(low)
+            let limit = Self.bytes(low)
             if upTo { add(.size(0...limit), tr("\(Self.size(limit)) dan kiçik"), take(first..<end)) } else { add(.size(limit...Int64.max), tr("\(Self.size(limit)) dan katta"), take(first..<end)) }
         }
 
@@ -498,6 +498,8 @@ public struct SmartQuery: Sendable, Equatable {
         case .newest: "Yangisidan boşlab"
         }
     }
+    /// Any number may be typed, also one no disk will ever hold.
+    private static func bytes(_ n: Double) -> Int64 { Int64(min(n, 1e18)) }
     private static func size(_ bytes: Int64) -> String {
         let language = Language.current, names = language.sizeUnits
         let units = [(1e12, names[4]), (1e9, names[3]), (1e6, names[2]), (1e3, names[1])]
