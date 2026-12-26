@@ -39,6 +39,8 @@ struct RootView: View {
             model.refresh()
             watch.refresh()
         }
+        .onChange(of: model.cubeStage) { model.leaveNote() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in model.leaveNote() }
         #if DEBUG
         .task {
             guard ProcessInfo.processInfo.environment["CHINNI_SETTINGS"] != nil else { return }

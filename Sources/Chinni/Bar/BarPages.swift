@@ -5,7 +5,6 @@ import SwiftUI
 struct BarPage: View {
     let page: BarModel.Page
     @Environment(BarModel.self) private var model
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -40,7 +39,7 @@ struct BarPage: View {
                 .scrollBounceBehavior(.basedOnSize)
                 // The bar of a mouse would push everything to the left. What goes on below fades out instead.
                 .scrollIndicators(.never)
-                .overlay(alignment: .bottom) { LinearGradient(colors: [room.opacity(0), room], startPoint: .top, endPoint: .bottom).frame(height: 24).allowsHitTesting(false) }
+                .mask { VStack(spacing: 0) { Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 24) } }
                 .onPreferenceChange(Reach.self) { ids in MainActor.assumeIsolated { model.rows = ids } }
                 // It is said at the top, wherever the row was that it is about.
                 .onChange(of: model.word) { if model.word != nil { withAnimation(.easeOut(duration: 0.25)) { reader.scrollTo("word", anchor: .top) } } }
@@ -50,12 +49,7 @@ struct BarPage: View {
             }
         }
         .frame(width: BarFrame.size.width, height: BarFrame.size.height, alignment: .topLeading)
-        .background { room }
-    }
-
-    /// The plate steps back while there is something to read.
-    private var room: Color {
-        scheme == .dark ? Color(red: 0.080, green: 0.086, blue: 0.100) : Color(red: 0.958, green: 0.961, blue: 0.967)
+        .background { BarRoom() }
     }
 
     @ViewBuilder private var content: some View {
@@ -310,7 +304,7 @@ private struct CoreBars: View {
             HStack(alignment: .bottom, spacing: 5) {
                 ForEach(cores.indices, id: \.self) { i in
                     Capsule().fill(.primary.opacity(0.10))
-                        .overlay(alignment: .bottom) { Capsule().fill(Palette.mark(scheme)).frame(height: max(5, 24 * cores[i])) }
+                        .overlay(alignment: .bottom) { Capsule().fill(Palette.cube(scheme)).frame(height: max(5, 24 * cores[i])) }
                         .clipShape(Capsule())
                         .frame(width: 5, height: 24)
                 }
@@ -594,7 +588,7 @@ private struct SettingsPage: View {
                 Text(tr("Mac yonganda özi çiqsin")).frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .toggleStyle(.switch).controlSize(.small).tint(Palette.mark(scheme))
+        .toggleStyle(.switch).controlSize(.small).tint(Palette.cube(scheme))
         Hairline()
         VStack(alignment: .leading, spacing: 9) {
             SmallButton(title: tr("Menyu qatoridan olib taşlaş")) { BarControl.remove() }
@@ -629,7 +623,7 @@ private struct OrderList<T: Hashable>: View {
                     SettingTile(symbol: symbol(item), isOn: isOn(item), size: 26)
                     Text(title(item)).opacity(isOn(item) ? 1 : 0.5)
                     Spacer(minLength: 0)
-                    Toggle(title(item), isOn: Binding(get: { isOn(item) }, set: { set(item, $0) })).labelsHidden().toggleStyle(.switch).controlSize(.mini).tint(Palette.mark(scheme))
+                    Toggle(title(item), isOn: Binding(get: { isOn(item) }, set: { set(item, $0) })).labelsHidden().toggleStyle(.switch).controlSize(.mini).tint(Palette.cube(scheme))
                 }
                 .frame(height: step)
                 .background(.primary.opacity(held == item ? 0.07 : 0), in: RoundedRectangle(cornerRadius: 8, style: .continuous))

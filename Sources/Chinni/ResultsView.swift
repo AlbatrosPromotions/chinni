@@ -606,7 +606,8 @@ struct NoteLine: View {
 /// Fired-clay tone that stays readable on both rooms.
 struct Warn: ShapeStyle {
     func resolve(in e: EnvironmentValues) -> Color {
-        e.colorScheme == .dark ? Color(red: 0.95, green: 0.66, blue: 0.42) : Color(red: 0.66, green: 0.29, blue: 0.08)
+        // Deeper on the blue beside the cube, where the usual one would be too pale to read.
+        e.colorScheme == .dark ? Color(red: 0.95, green: 0.66, blue: 0.42) : e.isByTheCube ? Color(red: 0.56, green: 0.20, blue: 0.03) : Color(red: 0.66, green: 0.29, blue: 0.08)
     }
 }
 

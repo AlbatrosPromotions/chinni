@@ -894,6 +894,11 @@ final class AppModel {
         if url.host() == "plate" { showPlate(); return }
         if url.host() == "history" { showHistory(); return }
         if url.host() == "trash" { showWaiting(); return }
+        // A piece of the cube in the menu bar leads where the same piece leads here.
+        if let s = url.host().flatMap(Section.init), s != .map, CubePart(s) != nil {
+            if showsDeveloper || !s.isForDevelopers { open(row: s) }
+            return
+        }
         let section: Section? = switch url.host() { case "check": .home; case "map": .map; default: nil }
         guard let section else { return }
         current = section

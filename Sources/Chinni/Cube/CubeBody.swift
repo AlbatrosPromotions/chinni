@@ -3,7 +3,7 @@ import simd
 
 /// The Mac as one cube in seven pieces, one for each section, and a plain eighth at the back that is never seen whole.
 /// A piece is two heavy halves; what does not belong there shines out of the slit it keeps open.
-enum CubePart: Int, CaseIterable {
+enum CubePart: Int, CaseIterable, Codable {
     case back, ice, disk, apps, junk, agents, large, developer
 
     /// Those with a slit.
@@ -34,10 +34,10 @@ enum CubePart: Int, CaseIterable {
 }
 
 /// What the cube has to show. The figures of the Mac go in here and nothing else does.
-struct CubeFacts: Equatable {
+struct CubeFacts: Equatable, Codable {
     /// One strip of light: gigabytes, and how long nobody needed them, 0 for today and 1 for a year and more.
-    struct Strip: Equatable { var gb: Float, age: Float = 0 }
-    struct Tile: Equatable { var share: Float, isTicked = false }
+    struct Strip: Equatable, Codable { var gb: Float, age: Float = 0 }
+    struct Tile: Equatable, Codable { var share: Float, isTicked = false }
 
     /// The largest first.
     var strips: [CubePart: [Strip]] = [:]
@@ -50,6 +50,10 @@ struct CubeFacts: Equatable {
     var full: Float = 0
     /// Gigabytes still taking room: ticked, on their way out or in the Trash.
     var waiting: Float = 0
+    /// How hard the Mac is working, 0...1: the harder, the faster it breathes. Only the menu bar looks at that.
+    var load: Float = 0
+    /// A layer of light under the disk for whatever weighs on the Mac right now, by its height.
+    var weight: Float = 0
     /// Read at least once. Before that the pieces stand a little apart, and nothing shines.
     var isChecked = false
     /// The room is free again: the cube heals and turns once.
@@ -105,6 +109,8 @@ struct CubeFacts: Equatable {
     private(set) var turning: Float = 0
     private(set) var full: Float = 0
     private(set) var sink: Float = 0
+    /// How hard it works, as far as the breath has followed.
+    private(set) var effort: Float = 0
     private var lean = SIMD2<Float>(), phase: Float = 0, depth: Float = 0, speed: Float = 0, fall: Float = 0, isUp = false, clock: Float = 0
 
     /// Width and depth of the light in a slit.
@@ -117,7 +123,8 @@ struct CubeFacts: Equatable {
     }
 
     private func height(_ p: CubePart) -> Float { CubeFacts.height(facts.sum(p)) * facts.squeeze }
-    private var rise: Float { min(0.34, CubeFacts.height(facts.waiting)) }
+    /// Never so low that the disk itself hides the light from whoever looks down at it.
+    private var rise: Float { max(facts.waiting > 0.05 ? min(0.34, max(0.09, CubeFacts.height(facts.waiting))) : 0, facts.weight) }
     /// The piece that leans out: the one pointed at, or while the Mac is being read each in its turn.
     private var forward: CubePart? {
         if let hover { return hover }
@@ -136,6 +143,8 @@ struct CubeFacts: Equatable {
     /// Fast asleep: the next picture would be the same as this one.
     var isStanding: Bool { isResting && (isStill || depth < 0.004) }
 
+    /// How far the breath moves the pieces apart.
+    var air: Float { breath * (0.014 + 0.02 * effort) }
     private func isLit(_ p: CubePart) -> Bool { facts.holding.contains(p) }
     private var spread: Float { CubePart.mouths.contains { facts.sum($0) > 0 } ? 0.13 : facts.isChecked ? 0 : 0.035 }
 
@@ -143,7 +152,8 @@ struct CubeFacts: Equatable {
     func step(_ dt: Float, snap: Bool = false) {
         func ease(_ rate: Float) -> Float { snap ? 1 : 1 - exp(-dt * rate) }
         clock = facts.looking.isEmpty ? 0 : clock + dt
-        phase += dt * 6.283 * 0.12
+        effort += (facts.load - effort) * ease(2)
+        phase += dt * 6.283 * (0.12 + 0.42 * effort)
         if phase > 6.283 { phase -= 6.283 }
         depth += ((isAsleep || isStill ? 0 : 1) - depth) * ease(0.9)
         breath = isStill ? 0 : sin(phase) * depth
@@ -195,7 +205,7 @@ struct CubeFacts: Equatable {
             default: 0
             }
             let isAlone = self[p].isShut && self[p].open == 0 && base < 0.0001
-            self[p].at = (p.seat - 0.5) * (1 + self[p].gap + self[p].lift + (isAlone ? 0 : breath * 0.014)) + [0, base, 0]
+            self[p].at = (p.seat - 0.5) * (1 + self[p].gap + self[p].lift + (isAlone ? 0 : air)) + [0, base, 0]
             guard p.isMouth else { continue }
             let strips = facts.strips[p] ?? [], all = max(0.0001, facts.sum(p))
             let act = p == .large ? largeGlow : strips.reduce(0) { $0 + Self.act($1) * $1.gb / all }
@@ -322,7 +332,7 @@ struct CubeCamera {
         // Moved up a little, because the button below weighs more than the title above.
         let up: Float = isMini ? 0 : 2 * (h < 700 ? 12 : 14) / h
         // In a wide or a narrow window the cube is as large as its shorter side allows.
-        let far = (isMini ? 4.7 : 6.9) / 2 / tan(Self.lens) * max(1, 1.24 / (w / h))
+        let far = (isMini ? 4.5 : 6.9) / 2 / tan(Self.lens) * max(1, (isMini ? 0.86 : 1.24) / (w / h))
         let e = simd_normalize(SIMD3<Float>(1, 0.8, 1)), at = e * far
         let x = simd_normalize(simd_cross([0, 1, 0], e)), y = simd_cross(e, x), near = max(1, far - 5), end = far + 5, k = 1 / tan(Self.lens)
         let look = float4x4(rows: [SIMD4(x, -simd_dot(x, at)), SIMD4(y, -simd_dot(y, at)), SIMD4(e, -simd_dot(e, at)), [0, 0, 0, 1]])

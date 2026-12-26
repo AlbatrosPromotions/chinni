@@ -36,6 +36,8 @@ enum BarDebug {
     @MainActor static func pose(_ app: BarApp) {
         let env = ProcessInfo.processInfo.environment, model = app.model
         if let look = env["CHINNI_LOOK"] { NSApp.appearance = NSAppearance(named: look == "dark" ? .darkAqua : .aqua) }
+        // It lies behind other windows, and the cube is in the picture all the same.
+        PlateRenderer.drawsWhenCovered = true
         let panel = BarPanel(model: model)
         panel.level = .normal
         panel.setFrameOrigin(NSPoint(x: 200, y: 200))
@@ -44,7 +46,7 @@ enum BarDebug {
         panel.pretended = NSPoint(x: -100, y: -100)
         panel.orderBack(nil)
         stage = panel
-        if let demo = env["CHINNI_BAR_DEMO"] { model.pretend(demo); BarArt.shared.refresh() } else { model.open(); model.rest() }
+        if let demo = env["CHINNI_BAR_DEMO"] { model.pretend(demo) } else { model.open(); model.rest() }
         Task {
             try? await Task.sleep(for: .milliseconds(300))
             // `CHINNI_BAR="home/light disk/dark"` shows them one after another, so that pictures need one start and not one each.
@@ -87,7 +89,7 @@ enum BarDebug {
     }
 
     /// A hand that is not there: it sends the panel the same events a mouse and a keyboard would, without touching the real ones.
-    /// `CHINNI_BAR_PLAY="move 96 260; wait 1; click; key down; wipe"`, points from the top left corner of the panel.
+    /// `CHINNI_BAR_PLAY="move 96 260; wait 1; click; key down"`, points from the top left corner of the panel.
     @MainActor final class Hand {
         private final class Arrow: NSImageView { override func hitTest(_ point: NSPoint) -> NSView? { nil } }
         private let panel: BarPanel, model: BarModel
@@ -141,32 +143,23 @@ enum BarDebug {
                     let keys: [String: BarModel.Key] = ["up": .up, "down": .down, "left": .left, "right": .right, "enter": .enter, "space": .space]
                     if let k = keys[w[1]] { model.key(k) }
                 case "hide": arrow.isHidden = true
-                case "wipe":
-                    for i in 0...7 { await glide(to: CGPoint(x: i % 2 == 0 ? 366 : 238, y: 8 + Double(i) * 20), over: 0.24) }
                 default: break
                 }
             }
         }
     }
 
-    /// `--bar-art <folder>` paints the pictures that come with the app: the plate everybody knows from the icon.
-    @MainActor static func paint(to folder: URL) { _ = BarArt.paint(.home, bloom: 0, to: folder) }
-
-    /// `--glyphs <file>` puts every menu bar icon on one sheet: hearts by rows, petals and sizes by columns, dust below.
+    /// `--glyphs <file>` puts every menu bar icon on one sheet, large and as in a menu bar with a fine screen.
     @MainActor static func drawGlyphs(to file: URL) {
-        var all: [[PlateGlyph.Look]] = Naqsh.Heart.allCases.map { h in [3, 4, 5, 6].flatMap { n in [1, 2, 3].map { PlateGlyph.Look(petals: n, heart: h, size: $0) } } }
-        all.append((0...3).flatMap { d in [3, 5, 6].map { PlateGlyph.Look(petals: $0, heart: .tulip, size: 3, dust: d) } })
-        let side = 108, width = side * 12, height = side * all.count
-        guard let c = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return }
+        let side = 324, width = side * CubeGlyph.Mood.allCases.count
+        guard let c = CGContext(data: nil, width: width, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return }
         c.setFillColor(gray: 1, alpha: 1)
-        c.fill(CGRect(x: 0, y: 0, width: width, height: height))
-        for (y, row) in all.enumerated() {
-            for (x, look) in row.enumerated() {
-                let at = CGPoint(x: x * side, y: height - (y + 1) * side)
-                PlateGlyph.draw(in: c, CGRect(x: at.x + 4, y: at.y + 22, width: 64, height: 64), look)
-                // As big as in a menu bar with a fine screen.
-                PlateGlyph.draw(in: c, CGRect(x: at.x + 70, y: at.y + 36, width: 36, height: 36), look)
-            }
+        c.fill(CGRect(x: 0, y: 0, width: width, height: side))
+        c.translateBy(x: 0, y: CGFloat(side))
+        c.scaleBy(x: 1, y: -1)
+        for (x, mood) in CubeGlyph.Mood.allCases.enumerated() {
+            CubeGlyph.draw(in: c, CGRect(x: x * side + 36, y: 54, width: 216, height: 216), mood)
+            CubeGlyph.draw(in: c, CGRect(x: x * side + 264, y: 144, width: 36, height: 36), mood)
         }
         guard let art = c.makeImage(), let out = CGImageDestinationCreateWithURL(file as CFURL, "public.png" as CFString, 1, nil) else { return }
         CGImageDestinationAddImage(out, art, nil)
@@ -257,11 +250,22 @@ extension BarModel {
         }
         let growers = [(DiskOwner.program("Xcode"), 14.2), (.worktrees, 6.1), (.place("~/Movies"), 4.4), (.program("Docker"), 2.3)].map { DiskSum(owner: $0, added: Int64($1 * 1e9), removed: 0, peak: today - 3, place: nil) }
         let seconds = BarDebug.hour(busy: busy, frozen: mood == "frozen")
-        pose(v, slow: slow, history: DiskHistory(days), trash: 12 * gb, seconds: seconds, moment: { BarDebug.moment($0, of: v) }, growers: growers)
+        pose(v, slow: slow, history: DiskHistory(days), trash: 12 * gb, seconds: seconds, moment: { BarDebug.moment($0, of: v) }, growers: growers, found: mood == "low" ? nil : BarDebug.found(isClean: mood == "calm"))
     }
 }
 
 extension BarDebug {
+    /// What the main window would have left there.
+    static func found(isClean: Bool) -> CubeNote {
+        var f = CubeFacts()
+        f.isChecked = true
+        f.apps = [1, 0.8, 0.5, 0.45, 0.4, 0.3, 0.3, 0.2, 0.2, 0.15, 0.1, 0.1].map { .init(share: $0) }
+        if isClean { return CubeNote(at: Date(timeIntervalSinceNow: -1400), facts: f, sizes: [.junk: 0, .agents: 0, .developer: 0, .large: 0], apps: 43) }
+        f.strips = [.junk: [.init(gb: 6.2)], .agents: [.init(gb: 8, age: 0.3), .init(gb: 3.6, age: 0.6), .init(gb: 2.3)], .developer: [.init(gb: 7.1), .init(gb: 5.3, age: 0.5)], .large: [.init(gb: 16.8)]]
+        f.holding = Set(CubePart.mouths)
+        return CubeNote(at: Date(timeIntervalSinceNow: -1400), facts: f, sizes: [.junk: 6_200_000_000, .agents: 13_900_000_000, .developer: 12_400_000_000, .large: 16_800_000_000], apps: 43)
+    }
+
     /// An hour that never was. `frozen` has the Mac stand still twenty seconds ago.
     static func hour(busy: Bool, frozen: Bool) -> [Second] {
         (0..<3600).compactMap { i -> Second? in

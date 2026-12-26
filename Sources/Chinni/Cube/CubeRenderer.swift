@@ -41,34 +41,19 @@ private func ink(_ hex: UInt32) -> SIMD3<Float> {
 }
 private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutableBytes(of: &t) { $0.bindMemory(to: SIMD4<Float>.self)[n] = v } }
 
-/// Draws the cube, its light and the room it stands in.
-///
-/// Made for the M1: the cube is drawn sharp in its own part of the window, on the tiles of the chip and without a copy in memory. Its shadow, the glow
-/// and the room are drawn anew only when something has moved by more than a breath.
-@MainActor final class CubeRenderer {
-    let device: MTLDevice
-    let body = CubeBody()
-    var isDark = false { didSet { if isDark != oldValue { wear() } } }
+/// What it takes to draw the cube. The first time after an update macOS translates the shader, which takes almost half a second,
+/// so whoever must not wait for that has it made elsewhere.
+struct CubeKit: @unchecked Sendable {
+    let device: MTLDevice, queue: MTLCommandQueue
+    let solid, shadow, light, room, around, bright, small, large, last, loose, ice: MTLRenderPipelineState
+    let near, look: MTLDepthStencilState
+    let corners, index: MTLBuffer, indexCount: Int
+    let signs: MTLTexture
 
-    private let queue: MTLCommandQueue
-    private let solid, shadow, light, room, around, bright, small, large, last, ice: MTLRenderPipelineState
-    private let near, look: MTLDepthStencilState
-    private let corners, index: MTLBuffer, indexCount: Int
-    private let shade, signs: MTLTexture
-    /// Three pictures may be on their way at once, each with its own part of this.
-    private let ring: MTLBuffer
-    private static let slots = 3, slot = 48 * 1024
-    private var turn = 0
-    private var color, resolve, depth, page: MTLTexture?
-    private var glow: [MTLTexture] = []
-    /// How everything stood when the shadow and the glow were drawn last.
-    private var stood: [SIMD4<Float>] = []
-    private var scene = Scene()
+    static let samples = 4, solidFormat = MTLPixelFormat.rgba16Float, hdr = MTLPixelFormat.rg11b10Float, screen = MTLPixelFormat.bgra8Unorm
 
-    private static let samples = 4, solidFormat = MTLPixelFormat.rgba16Float, hdr = MTLPixelFormat.rg11b10Float, screen = MTLPixelFormat.bgra8Unorm
-
-    init?(device: MTLDevice) {
-        guard let queue = device.makeCommandQueue() else { return nil }
+    init?() {
+        guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else { return nil }
         self.device = device
         self.queue = queue
         do {
@@ -101,6 +86,7 @@ private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutab
             small = try pipe("pageVertex", "smallFragment", Self.hdr)
             large = try pipe("pageVertex", "largeFragment", Self.hdr, over: .blendColor)
             last = try pipe("pageVertex", "lastFragment", Self.screen)
+            loose = try pipe("pageVertex", "looseFragment", Self.screen)
         } catch {
             NSLog("Cube: \(error)")
             return nil
@@ -111,22 +97,15 @@ private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutab
             d.isDepthWriteEnabled = writes
             return device.makeDepthStencilState(descriptor: d)
         }
-        let mesh = Self.roundBox(), m = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .depth16Unorm, width: 1024, height: 1024, mipmapped: false)
-        m.usage = [.renderTarget, .shaderRead]
-        m.storageMode = .private
-        guard let near = depth(writes: true), let look = depth(writes: false), let shade = device.makeTexture(descriptor: m), let signs = CubeSigns.texture(device, queue),
-              let corners = device.makeBuffer(bytes: mesh.corners, length: mesh.corners.count * 4), let index = device.makeBuffer(bytes: mesh.index, length: mesh.index.count * 2),
-              let ring = device.makeBuffer(length: Self.slots * Self.slot, options: [.storageModeShared, .cpuCacheModeWriteCombined]) else { return nil }
+        let mesh = Self.roundBox()
+        guard let near = depth(writes: true), let look = depth(writes: false), let signs = CubeSigns.texture(device, queue),
+              let corners = device.makeBuffer(bytes: mesh.corners, length: mesh.corners.count * 4), let index = device.makeBuffer(bytes: mesh.index, length: mesh.index.count * 2) else { return nil }
         self.near = near
         self.look = look
-        self.shade = shade
         self.signs = signs
         self.corners = corners
         self.index = index
-        self.ring = ring
         indexCount = mesh.index.count
-        wear()
-        furnish()
     }
 
     /// Everything solid is a box with rounded edges. The corners are kept apart from the size, so that any size keeps the same edge.
@@ -154,6 +133,43 @@ private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutab
             }
         }
         return (corners, index)
+    }
+}
+
+/// Draws the cube, its light and the room it stands in.
+///
+/// Made for the M1: the cube is drawn sharp in its own part of the window, on the tiles of the chip and without a copy in memory. Its shadow, the glow
+/// and the room are drawn anew only when something has moved by more than a breath.
+@MainActor final class CubeRenderer {
+    let device: MTLDevice
+    let body = CubeBody()
+    var isDark = false { didSet { if isDark != oldValue { wear() } } }
+
+    private let kit: CubeKit
+    private var queue: MTLCommandQueue { kit.queue }
+    private let shade: MTLTexture
+    /// Three pictures may be on their way at once, each with its own part of this.
+    private let ring: MTLBuffer
+    private static let slots = 3, slot = 48 * 1024
+    private var turn = 0
+    private var color, resolve, depth, page: MTLTexture?
+    private var glow: [MTLTexture] = []
+    /// How everything stood when the shadow and the glow were drawn last.
+    private var stood: [SIMD4<Float>] = []
+    private var scene = Scene()
+
+    init?(kit: CubeKit?) {
+        guard let kit else { return nil }
+        let device = kit.device, m = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .depth16Unorm, width: 1024, height: 1024, mipmapped: false)
+        m.usage = [.renderTarget, .shaderRead]
+        m.storageMode = .private
+        guard let shade = device.makeTexture(descriptor: m), let ring = device.makeBuffer(length: Self.slots * Self.slot, options: [.storageModeShared, .cpuCacheModeWriteCombined]) else { return nil }
+        self.device = device
+        self.kit = kit
+        self.shade = shade
+        self.ring = ring
+        wear()
+        furnish()
     }
 
     // MARK: The room
@@ -238,14 +254,14 @@ private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutab
 
     private func fit(_ w: Int, _ h: Int, _ stage: (x: Int, y: Int, w: Int, h: Int), isMini: Bool) {
         if resolve?.width != stage.w || resolve?.height != stage.h {
-            color = texture(Self.solidFormat, stage.w, stage.h, samples: Self.samples, onTile: true)
-            depth = texture(.depth32Float, stage.w, stage.h, samples: Self.samples, onTile: true)
-            resolve = texture(Self.solidFormat, stage.w, stage.h)
+            color = texture(CubeKit.solidFormat, stage.w, stage.h, samples: CubeKit.samples, onTile: true)
+            depth = texture(.depth32Float, stage.w, stage.h, samples: CubeKit.samples, onTile: true)
+            resolve = texture(CubeKit.solidFormat, stage.w, stage.h)
             stood = []
         }
         if page?.width != max(1, w / 2) || page?.height != max(1, h / 2) {
             page = texture(.rgb10a2Unorm, w / 2, h / 2)
-            glow = (1...(isMini ? 5 : 7)).compactMap { texture(Self.hdr, w >> $0, h >> $0) }
+            glow = (1...(isMini ? 5 : 7)).compactMap { texture(CubeKit.hdr, w >> $0, h >> $0) }
             stood = []
         }
     }
@@ -259,7 +275,7 @@ private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutab
         scene.toRoot = body.root.inverse
         scene.stage = [Float(stage.x), Float(stage.y), Float(stage.w), Float(stage.h)]
         scene.window = [Float(w), Float(h), isDark ? 0.36 : 0.27, 0]
-        scene.deep.w = 1 + 0.024 * body.breath
+        scene.deep.w = 1 + 0.024 * body.breath * (1 + body.effort)
         scene.paint.w = body.full
         let things = things()
         guard let b = queue.makeCommandBuffer(), let resolve, let color, let depth, let page, let first = glow.first else { return }
@@ -277,7 +293,7 @@ private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutab
         }
         let sceneAt = keep([scene]), boxesAt = keep(things.boxes), clearAt = keep(things.clear), lampsAt = keep(things.lamps)
         func box(_ e: MTLRenderCommandEncoder, _ count: Int) {
-            e.drawIndexedPrimitives(type: .triangle, indexCount: indexCount, indexType: .uint16, indexBuffer: index, indexBufferOffset: 0, instanceCount: count)
+            e.drawIndexedPrimitives(type: .triangle, indexCount: kit.indexCount, indexType: .uint16, indexBuffer: kit.index, indexBufferOffset: 0, instanceCount: count)
         }
         func pass(_ to: MTLTexture, _ load: MTLLoadAction = .dontCare, _ draw: (MTLRenderCommandEncoder) -> Void) {
             let p = MTLRenderPassDescriptor()
@@ -300,10 +316,10 @@ private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutab
             p.depthAttachment.storeAction = .store
             p.depthAttachment.clearDepth = 1
             if let e = b.makeRenderCommandEncoder(descriptor: p) {
-                e.setRenderPipelineState(shadow)
-                e.setDepthStencilState(near)
+                e.setRenderPipelineState(kit.shadow)
+                e.setDepthStencilState(kit.near)
                 e.setDepthBias(1, slopeScale: 1.5, clamp: 0.01)
-                e.setVertexBuffer(corners, offset: 0, index: 0)
+                e.setVertexBuffer(kit.corners, offset: 0, index: 0)
                 e.setVertexBuffer(ring, offset: boxesAt, index: 1)
                 e.setVertexBuffer(ring, offset: sceneAt, index: 2)
                 box(e, things.boxes.count)
@@ -326,25 +342,25 @@ private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutab
             e.setFrontFacing(.counterClockwise)
             // The view of the whole window, seen through the part that holds the cube.
             e.setViewport(MTLViewport(originX: Double(-stage.x), originY: Double(-stage.y), width: Double(w), height: Double(h), znear: 0, zfar: 1))
-            e.setVertexBuffer(corners, offset: 0, index: 0)
+            e.setVertexBuffer(kit.corners, offset: 0, index: 0)
             e.setVertexBuffer(ring, offset: boxesAt, index: 1)
             e.setFragmentBuffer(ring, offset: boxesAt, index: 1)
             e.setVertexBuffer(ring, offset: sceneAt, index: 2)
             e.setFragmentBuffer(ring, offset: sceneAt, index: 2)
             e.setFragmentTexture(shade, index: 0)
-            e.setFragmentTexture(signs, index: 1)
-            e.setRenderPipelineState(solid)
-            e.setDepthStencilState(near)
+            e.setFragmentTexture(kit.signs, index: 1)
+            e.setRenderPipelineState(kit.solid)
+            e.setDepthStencilState(kit.near)
             box(e, things.boxes.count)
             if !things.lamps.isEmpty {
-                e.setRenderPipelineState(light)
+                e.setRenderPipelineState(kit.light)
                 e.setVertexBufferOffset(lampsAt, index: 1)
                 e.setFragmentBufferOffset(lampsAt, index: 1)
                 box(e, things.lamps.count)
             }
             if !things.clear.isEmpty {
-                e.setRenderPipelineState(ice)
-                e.setDepthStencilState(look)
+                e.setRenderPipelineState(kit.ice)
+                e.setDepthStencilState(kit.look)
                 e.setVertexBufferOffset(clearAt, index: 1)
                 e.setFragmentBufferOffset(clearAt, index: 1)
                 box(e, things.clear.count)
@@ -356,28 +372,28 @@ private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutab
             func step(_ pipe: MTLRenderPipelineState, _ from: MTLTexture, _ to: MTLTexture) {
                 pass(to) { e in e.setRenderPipelineState(pipe); e.setFragmentTexture(from, index: 0); e.setFragmentTexture(first, index: 1); fill(e) }
             }
-            step(bright, resolve, first)
-            for i in 1..<glow.count { step(small, glow[i - 1], glow[i]) }
+            step(kit.bright, resolve, first)
+            for i in 1..<glow.count { step(kit.small, glow[i - 1], glow[i]) }
             // Narrow near the light, wide and thin across the room.
             let shares: [Float] = [1, 0.5, 0.5, 0.7, 0.5, 0.8, 1]
             for i in (1..<glow.count).reversed() {
                 pass(glow[i - 1], .load) { e in
                     let k = shares[i - 1]
-                    e.setRenderPipelineState(large)
+                    e.setRenderPipelineState(kit.large)
                     e.setBlendColor(red: k, green: k, blue: k, alpha: k)
                     e.setFragmentTexture(glow[i], index: 0)
                     fill(e)
                 }
             }
-            step(room, resolve, page)
+            if !isMini { step(kit.room, resolve, page) }
         }
         pass(target) { e in
             e.setFragmentTexture(resolve, index: 0)
             e.setFragmentTexture(first, index: 1)
             e.setFragmentTexture(page, index: 2)
-            if !isMini { e.setRenderPipelineState(around); fill(e) }
+            if !isMini { e.setRenderPipelineState(kit.around); fill(e) }
             e.setScissorRect(MTLScissorRect(x: stage.x, y: stage.y, width: stage.w, height: stage.h))
-            e.setRenderPipelineState(last)
+            e.setRenderPipelineState(isMini ? kit.loose : kit.last)
             fill(e)
         }
         if let drawable, !isResizing { b.present(drawable) }
@@ -388,7 +404,7 @@ private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutab
 
     /// Everything the shadow and the glow depend on, without the breath.
     private func standing(lamps: Int) -> [SIMD4<Float>] {
-        var all = CubePart.allCases.map { p in let g = body[p]; return SIMD4(g.at / (1 + body.breath * 0.014), g.open) }
+        var all = CubePart.allCases.map { p in let g = body[p]; return SIMD4(g.at / (1 + body.air), g.open) }
         all += CubePart.mouths.map { SIMD4(body[$0].glow, body[$0].sign, 0, 0) }
         all.append(SIMD4(body.pose.vector))
         all.append([body.spring, body.wait, body.full, Float(lamps)])

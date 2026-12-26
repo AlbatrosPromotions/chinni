@@ -9,6 +9,7 @@ struct BarRoot: View {
         let isHome = model.page == nil
         ZStack(alignment: .topLeading) {
             BarRoom()
+            BarCube().frame(maxWidth: .infinity, alignment: .topTrailing)
             BarHome()
                 .opacity(isHome ? 1 : 0)
                 .allowsHitTesting(isHome)
@@ -24,6 +25,8 @@ struct BarRoot: View {
         .clipShape(RoundedRectangle(cornerRadius: BarFrame.corner, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: BarFrame.corner, style: .continuous).strokeBorder(.primary.opacity(0.10), lineWidth: 0.5) }
         .font(.ui(.note))
+        .foregroundStyle(CubeInk.strong)
+        .environment(\.isByTheCube, true)
         .environment(\.locale, Format.locale)
     }
 }
@@ -61,7 +64,6 @@ struct BarHome: View {
                 // A long question may take a little more. The cards below give way.
                 .frame(minHeight: BarFrame.head, alignment: .topLeading)
                 .fixedSize(horizontal: false, vertical: true)
-            Hairline()
             BarCards()
             VStack(spacing: 0) { ForEach(model.shownLines, id: \.self) { line($0) } }
                 .padding(.vertical, 5)
@@ -120,8 +122,8 @@ struct BarHome: View {
 /// The one sentence, and the one thing to do about it. Questions, answers and a second that has passed appear here too.
 private struct BarHeadline: View {
     @Environment(BarModel.self) private var model
-    /// As far as the plate lets it.
-    private static let width: CGFloat = 198
+    /// As far as the cube lets it.
+    private static let width: CGFloat = 194
 
     var body: some View {
         let v = model.isWhole ? model.vitals : nil, d = v?.diagnosis, freeze = model.freeze
@@ -136,6 +138,8 @@ private struct BarHeadline: View {
                     if let q = word.harsher { SmallButton(title: BarText.brief(q)) { model.ask(q) }.padding(.top, 12) }
                 }
                 .transition(.opacity.combined(with: .offset(y: -6)))
+            } else if let part = model.part {
+                block(part.section?.rowTitle ?? "", BarText.about(part, model)) {}
             } else if let pin = model.pin {
                 PastHead(second: pin, moment: model.past, measure: model.by).transition(.opacity)
             } else if let freeze {
@@ -163,6 +167,7 @@ private struct BarHeadline: View {
         .animation(.easeOut(duration: 0.2), value: d?.cause)
         .animation(.easeOut(duration: 0.2), value: freeze?.length)
         .animation(.easeOut(duration: 0.15), value: model.pin == nil)
+        .animation(.easeOut(duration: 0.12), value: model.part)
         .animation(.snappy(duration: 0.28), value: model.question)
         .animation(.snappy(duration: 0.28), value: model.word)
     }

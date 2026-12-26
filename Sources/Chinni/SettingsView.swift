@@ -281,7 +281,7 @@ struct BesidePicker: View {
     /// As in the menu bar. Only the free space is known here, the other two are examples.
     static func sample(_ b: BarModel.Beside, free: Int64?) -> some View {
         HStack(spacing: 4) {
-            Image(nsImage: PlateGlyph.image(OwnPlate.shared))
+            Image(nsImage: CubeGlyph.image())
             switch b {
             case .space: Text(Format.size(free ?? 55_000_000_000))
             case .load: Text(BarText.percent(0.12))
@@ -362,7 +362,7 @@ private struct Notices: View {
 
     private func banner(_ topic: Watch.Topic, isOn: Bool) -> some View {
         HStack(spacing: 10) {
-            Image(nsImage: PlateGlyph.image(OwnPlate.shared)).resizable().frame(width: 22, height: 22).foregroundStyle(.white)
+            Image(nsImage: CubeGlyph.image()).resizable().frame(width: 22, height: 22).foregroundStyle(.white)
                 .frame(width: 34, height: 34).background(Palette.glaze.gradient, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: "Çinni").font(.ui(.small)).foregroundStyle(.black.opacity(0.6))

@@ -2,7 +2,7 @@ import AppKit
 import ChinniCore
 import SwiftUI
 
-/// The small app that lives in the menu bar: one plate, one panel under it.
+/// The small app that lives in the menu bar: one cube, one panel under it.
 @MainActor
 final class BarApp: NSObject, NSApplicationDelegate {
     private static var keep: BarApp?
@@ -26,7 +26,7 @@ final class BarApp: NSObject, NSApplicationDelegate {
         #if DEBUG
         if BarDebug.isPosing { BarDebug.pose(self); return }
         #endif
-        // Two plates side by side would help nobody.
+        // Two cubes side by side would help nobody.
         if CommandLine.arguments.contains(BarControl.takesOver) {
             Task {
                 for _ in 0..<60 where isAnotherRunning { try? await Task.sleep(for: .milliseconds(100)) }
@@ -67,7 +67,7 @@ final class BarApp: NSObject, NSApplicationDelegate {
         // Chinni was thrown away while this went on running.
         if !FileManager.default.fileExists(atPath: Bundle.main.bundlePath) { NSApp.terminate(nil) }
         guard let button = item?.button else { return }
-        button.image = PlateGlyph.image(OwnPlate.shared)
+        button.image = CubeGlyph.image(model.mood)
         button.imagePosition = .imageLeading
         let load = model.vitals.flatMap { panel == nil ? nil : $0.load.total } ?? model.glance.load
         let text: String? = switch model.beside {
@@ -134,9 +134,15 @@ final class BarPanel: NSPanel {
         view.sizingOptions = []
         contentView = view
     }
-    override var canBecomeKey: Bool { true }
+    override var canBecomeKey: Bool {
+        #if DEBUG
+        // A click sent by a test would take the keyboard away from whoever is typing on this Mac. Keys reach the panel by `Hand` all the same.
+        if StayBehind.isOn { return false }
+        #endif
+        return true
+    }
 
-    /// Only the panel: the plate in the menu bar has to stand out against the menu bar, which has a look of its own.
+    /// Only the panel: the cube in the menu bar has to stand out against the menu bar, which has a look of its own.
     func wear() { appearance = LookChoice.current.appearance }
     #if DEBUG
     /// Where the recording's own pointer is; SwiftUI asks for the real one between events.
@@ -191,73 +197,39 @@ private final class BarView: NSHostingView<AnyView> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
-/// The plate at the size of a menu bar icon: the lip and the flower of this Mac, open as wide as on the big plate, with dust on the rim.
-@MainActor enum PlateGlyph {
-    private static var made: [Look: NSImage] = [:]
+/// The cube at the size of a menu bar icon, in one colour. It opens when something is in the way, and wider when the Mac suffers from it.
+@MainActor enum CubeGlyph {
+    enum Mood: Int, CaseIterable { case calm, junk, trouble }
+    private static var made: [Mood: NSImage] = [:]
 
-    struct Look: Hashable {
-        var petals = 4, heart = Naqsh.Heart.lens, size = 3, dust = 0
-    }
-    static func look(_ own: OwnPlate) -> Look {
-        let l = own.life, dust = l.dust < 0.12 ? 0 : l.dust < 0.40 ? 1 : l.dust < 0.75 ? 2 : 3
-        guard l.isWiped else { return Look(dust: dust) }
-        let petals = [7: 5, 8: 4, 9: 3, 10: 5, 11: 6, 12: 6][own.naqsh.fold] ?? 4
-        return Look(petals: petals, heart: own.naqsh.heart, size: l.bloom < 0.30 ? 1 : l.bloom < 0.70 ? 2 : 3, dust: dust)
-    }
-
-    static func image(_ own: OwnPlate) -> NSImage {
-        let look = look(own)
-        if let i = made[look] { return i }
-        let i = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
+    static func image(_ mood: Mood = .calm) -> NSImage {
+        if let i = made[mood] { return i }
+        let i = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { rect in
             guard let c = NSGraphicsContext.current?.cgContext else { return false }
-            draw(in: c, rect, look)
+            draw(in: c, rect, mood)
             return true
         }
         i.isTemplate = true
-        made[look] = i
+        made[mood] = i
         return i
     }
 
-    static func draw(in c: CGContext, _ rect: CGRect, _ look: Look) {
-        let s = rect.width / 18, m = CGPoint(x: rect.midX, y: rect.midY)
-        func circle(_ r: CGFloat) -> CGRect { CGRect(x: m.x - r * s, y: m.y - r * s, width: 2 * r * s, height: 2 * r * s) }
-        c.setStrokeColor(.black)
-        c.setFillColor(.black)
-        c.setLineWidth(1.5 * s)
-        c.strokeEllipse(in: circle(7.6))
-        let long = [3.7, 4.3, 4.9][min(3, max(1, look.size)) - 1] * s, wide = (look.petals > 5 ? 1.30 : look.petals == 3 ? 2.2 : 1.65) * s
-        for i in 0..<look.petals {
-            c.saveGState()
-            c.translateBy(x: m.x, y: m.y)
-            c.rotate(by: CGFloat(i) / CGFloat(look.petals) * 2 * .pi)
-            c.move(to: .zero)
-            switch look.heart {
-            case .lens:
-                c.addQuadCurve(to: CGPoint(x: 0, y: long), control: CGPoint(x: wide, y: long * 0.38))
-                c.addQuadCurve(to: .zero, control: CGPoint(x: -wide, y: long * 0.38))
-            case .round:
-                let r = min(wide * 0.86, long * 0.32)
-                c.addEllipse(in: CGRect(x: -r, y: long - 2 * r, width: 2 * r, height: 2 * r))
-            case .tulip:
-                c.addCurve(to: CGPoint(x: 0, y: long), control1: CGPoint(x: wide * 0.5, y: long * 0.2), control2: CGPoint(x: wide * 1.5, y: long * 0.95))
-                c.addCurve(to: .zero, control1: CGPoint(x: -wide * 1.5, y: long * 0.95), control2: CGPoint(x: -wide * 0.5, y: long * 0.2))
-            case .swirl:
-                c.addQuadCurve(to: CGPoint(x: wide * 0.9, y: long * 0.92), control: CGPoint(x: wide * 1.35, y: long * 0.30))
-                c.addQuadCurve(to: .zero, control: CGPoint(x: -wide * 0.75, y: long * 0.72))
-            }
-            c.fillPath()
-            c.restoreGState()
-        }
-        if look.heart == .round { c.fillEllipse(in: circle(1.0)) }
-        // Dust lies on the rim, a little more with each step.
-        let specks: [(turn: CGFloat, r: CGFloat, size: CGFloat)] = [
-            (0.10, 6.0, 0.62), (0.47, 5.9, 0.52), (0.78, 6.0, 0.6),
-            (0.22, 6.0, 0.5), (0.63, 6.0, 0.64), (0.92, 5.9, 0.5),
-            (0.34, 6.0, 0.62), (0.55, 6.0, 0.5), (0.02, 6.0, 0.5), (0.70, 5.9, 0.52),
+    /// Three faces around the corner that is nearest, on a field of 18 by 18 counted from the top.
+    static func draw(in c: CGContext, _ rect: CGRect, _ mood: Mood) {
+        let faces: [(corners: [CGPoint], away: CGPoint)] = [
+            ([.init(x: 9, y: 1.5), .init(x: 15.2, y: 5), .init(x: 9, y: 8.5), .init(x: 2.8, y: 5)], .init(x: 0, y: -1)),
+            ([.init(x: 2.2, y: 6), .init(x: 8.4, y: 9.5), .init(x: 8.4, y: 16.5), .init(x: 2.2, y: 13)], .init(x: -0.87, y: 0.5)),
+            ([.init(x: 15.8, y: 6), .init(x: 9.6, y: 9.5), .init(x: 9.6, y: 16.5), .init(x: 15.8, y: 13)], .init(x: 0.87, y: 0.5)),
         ]
-        for p in specks.prefix([0, 3, 6, 10][min(3, max(0, look.dust))]) {
-            let a = p.turn * 2 * .pi, at = CGPoint(x: m.x + sin(a) * p.r * s, y: m.y + cos(a) * p.r * s)
-            c.fillEllipse(in: CGRect(x: at.x - p.size * s, y: at.y - p.size * s, width: 2 * p.size * s, height: 2 * p.size * s))
+        let gap: CGFloat = [0, 1.3, 2.3][mood.rawValue], small = 1 - gap * 0.10, k = rect.width / 18
+        c.setFillColor(.black)
+        c.setStrokeColor(.black)
+        c.setLineJoin(.round)
+        c.setLineWidth(0.5 * k)
+        for f in faces {
+            c.addLines(between: f.corners.map { CGPoint(x: rect.minX + (9 + ($0.x - 9) * small + f.away.x * gap * 0.62) * k, y: rect.minY + (9 + ($0.y - 9) * small + f.away.y * gap * 0.62) * k) })
+            c.closePath()
+            c.drawPath(using: .fillStroke)
         }
     }
 }

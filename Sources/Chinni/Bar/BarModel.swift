@@ -62,10 +62,10 @@ final class BarModel {
     var page: Page?
     var question: Question?
     var word: Word?
-    /// The plate in the panel was wiped by hand. It is dusty again the next time, unless the disk really was cleaned.
-    private(set) var isWiped = false
-    /// A cloth led over the plate by something other than the pointer; only the recording does that.
-    var wipes: [CGPoint] = []
+    /// What the main window last found, for the cube.
+    private(set) var note: CubeNote?
+    /// The piece of the cube under the pointer.
+    var part: CubePart?
     /// The place the keyboard is at.
     var cursor: String?
     /// Goes up when Return or the space bar is pressed.
@@ -175,10 +175,10 @@ final class BarModel {
             history = store.history
             history.note(free, on: DiskHistory.day())
             store.history = history
-            lookAtPlate(for: true)
+            lookAtPlate()
             keepDiary()
         }
-        lookAtPlate()
+        readNote()
         changed?()
     }
 
@@ -193,17 +193,18 @@ final class BarModel {
         }
     }
 
-    /// Dust and flowers as the main window shows them.
-    private func lookAtPlate(for good: Bool = false) {
-        if good, let disk { OwnPlate.shared.look(at: disk) } else { OwnPlate.shared.catchUp() }
-        BarArt.shared.refresh()
-    }
+    /// The plate of this Mac grows with the days, also while the main window is shut.
+    private func lookAtPlate() { if let disk { OwnPlate.shared.look(at: disk) } }
+
+    /// The main window left word of what it found.
+    func readNote() { let new = store.note; if note != new { note = new } }
 
     func open() {
         LanguageChoice.apply()
         lookForDeveloper()
-        lookAtPlate(for: true)
-        cursor = nil; isWiped = false; wipes = []
+        lookAtPlate()
+        readNote()
+        cursor = nil; part = nil
         awakeUntil = stay.isHolding ? stay.until : nil
         // A click beside the panel closes it, often by mistake. Whoever comes right back finds everything as it was.
         if -closedAt.timeIntervalSinceNow > 60 { page = nil; question = nil; word = nil; pin = nil; past = nil; stretch = .minutes }
@@ -306,9 +307,8 @@ final class BarModel {
     }
 
     func show(_ v: Vitals, isWhole: Bool) {
-        // Room was made while the panel was open: the plate shows it.
+        // Room was made while the panel was open.
         if self.isWhole, let old = vitals?.disk?.free, let new = v.disk?.free, new - old >= 2_000_000_000, question == nil {
-            isWiped = true
             say(tr("\(Format.size(new - old)) joy böşadi"))
         }
         // The monitor sees only this moment; how fast the disk fills is known here.
@@ -328,7 +328,8 @@ final class BarModel {
     }
 
     #if DEBUG
-    func pose(_ v: Vitals, slow: Slow, history: DiskHistory, trash: Int64, seconds: [Second], moment: @escaping (Second) -> Moment, growers: [DiskSum]) {
+    func pose(_ v: Vitals, slow: Slow, history: DiskHistory, trash: Int64, seconds: [Second], moment: @escaping (Second) -> Moment, growers: [DiskSum], found: CubeNote?) {
+        note = found
         isPretending = true
         self.history = history; self.growers = growers
         show(v, isWhole: true)
@@ -439,13 +440,6 @@ final class BarModel {
         fading?.cancel()
         // What did not work, or asks for something, takes longer to read. What is under way is followed by its end.
         fading = Task { try? await Task.sleep(for: .seconds(sign != .done ? 30 : step == nil ? 8 : 12)); if !Task.isCancelled { word = nil } }
-    }
-
-    /// The person wiped the dust off with the pointer. The disk itself is as full as before, so that is offered next.
-    func plateIsClean() {
-        guard !isWiped else { return }
-        isWiped = true
-        if question == nil { say(tr("Lagan yaltiradi. Endi diskni ham tozalaymizmi?"), step: .clean) }
     }
 
     private func quit(_ p: Program) async {
@@ -690,6 +684,10 @@ extension DiskSpace {
         nonmutating set { d.set(newValue, forKey: "bar.version") }
     }
     var isDiaryDue: Bool { DiaryWork.isDue(d) }
+    var note: CubeNote? {
+        get { d.data(forKey: "cube.note").flatMap { try? JSONDecoder().decode(CubeNote.self, from: $0) } }
+        nonmutating set { d.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "cube.note") }
+    }
     /// What the daily look at worktrees last found, in bytes.
     var pile: Int64 { Int64(d.integer(forKey: "watch.pile")) }
     nonisolated var history: DiskHistory {

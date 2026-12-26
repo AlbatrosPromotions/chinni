@@ -87,13 +87,14 @@ extension View {
 /// Words that do something. They have the colour of the buttons, so nobody takes them for plain text.
 struct WordButtonStyle: ButtonStyle {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.isByTheCube) private var isByTheCube
     @Environment(\.isEnabled) private var isEnabled
     @State private var hovering = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .fontWeight(.medium)
             // Nearer to white in the dark, where the deep glazes of some sections would sink into the room.
-            .foregroundStyle(!isEnabled ? AnyShapeStyle(.off) : AnyShapeStyle(scheme == .dark ? Palette.bright.mix(with: .white, by: 0.4) : Palette.glaze))
+            .foregroundStyle(!isEnabled ? AnyShapeStyle(.off) : isByTheCube ? AnyShapeStyle(CubeInk.mark) : AnyShapeStyle(scheme == .dark ? Palette.bright.mix(with: .white, by: 0.4) : Palette.glaze))
             .underline(hovering && isEnabled)
             .opacity(configuration.isPressed ? 0.6 : 1)
             .contentShape(Rectangle())

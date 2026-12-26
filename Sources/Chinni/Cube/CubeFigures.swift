@@ -176,6 +176,29 @@ extension AppModel {
     }
 }
 
+/// What the cube showed when the main window last knew something, left there for the menu bar.
+struct CubeNote: Codable, Equatable {
+    var at: Date
+    var facts: CubeFacts
+    /// Bytes in each piece: what is ticked, or for large files everything found.
+    var sizes: [CubePart: Int64] = [:]
+    var apps = 0
+    /// What Çinni would clean now.
+    var junk: Int64 { CubePart.mouths.reduce(0) { $1 == .large ? $0 : $0 + (sizes[$1] ?? 0) } }
+}
+
+extension AppModel {
+    /// Written down whenever a check or a cleaning has ended, and when the person turns to something else.
+    func leaveNote() {
+        guard [.found, .trash, .free].contains(cubeStage), let at = lookedAt(.home) else { return }
+        var note = CubeNote(at: at, facts: cube)
+        for p in CubePart.mouths { if let s = p.section, isTold(s) { note.sizes[p] = p == .large ? largeSize : self[s].selectedSize } }
+        note.apps = self[.apps].apps.count
+        let store = BarStore()
+        if store.note != note { store.note = note }
+    }
+}
+
 extension CubePart {
     /// Which piece a thing came from.
     init?(_ item: CleanItem) {

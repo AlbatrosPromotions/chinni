@@ -416,6 +416,7 @@ struct CubeInk: ShapeStyle {
 
 struct CubeButtonStyle: ButtonStyle {
     static let width: CGFloat = 176
+    static func ground(_ scheme: ColorScheme) -> Color { scheme == .dark ? Color([0.949, 0.965, 1]) : Color([0.110, 0.310, 0.839]) }
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.colorScheme) private var scheme
     @State private var hovering = false
@@ -430,7 +431,7 @@ struct CubeButtonStyle: ButtonStyle {
             .padding(.horizontal, 14)
             .frame(width: Self.width, height: 46)
             .background {
-                Capsule().fill(!isEnabled ? AnyShapeStyle(.white.opacity(isDark ? 0.10 : 0.35)) : isDark ? AnyShapeStyle(Color([0.949, 0.965, 1])) : AnyShapeStyle(Color([0.110, 0.310, 0.839])))
+                Capsule().fill(!isEnabled ? AnyShapeStyle(.white.opacity(isDark ? 0.10 : 0.35)) : AnyShapeStyle(Self.ground(scheme)))
                     .overlay { Capsule().fill(.white.opacity(hovering && isEnabled && !isDark ? 0.12 : 0)) }
                     .opacity(isDark && hovering && isEnabled ? 0.9 : 1)
             }

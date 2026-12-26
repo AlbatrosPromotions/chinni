@@ -9,18 +9,23 @@ struct CubeView: NSViewRepresentable {
     /// The piece that somebody points at.
     let hover: CubePart?
     let hand: CubeHand
+    /// In the panel of the menu bar: small, and on whatever is behind it.
+    var isMini = false
+    /// Something else is on top of it, so nothing needs to be drawn.
+    var isCovered = false
     let press: @MainActor (CubePart) -> Void
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeNSView(context: Context) -> CubeCanvas {
-        let view = CubeCanvas()
+        let view = CubeCanvas(isMini: isMini)
         hand.canvas = view
         return view
     }
 
     func updateNSView(_ view: CubeCanvas, context: Context) {
         view.press = press
+        view.isCovered = isCovered
         view.show(facts, hover: hover, isDark: scheme == .dark, isStill: reduceMotion)
     }
 }
@@ -35,7 +40,7 @@ struct CubeView: NSViewRepresentable {
 
 final class CubeCanvas: NSView {
     /// Made once: whoever comes back to the cube finds it as it was left, and at once.
-    private static let renderer = MTLCreateSystemDefaultDevice().flatMap { CubeRenderer(device: $0) }
+    private static var renderer: CubeRenderer?
     /// A breath moves a point at most, so ten pictures a second are enough for it. After this long it sleeps, and nothing is drawn at all.
     private static let calm: Float = 10, patience = 25.0
 
@@ -43,22 +48,47 @@ final class CubeCanvas: NSView {
     private var link: CADisplayLink?, last = 0.0, touched = 0.0, isQuick = true
     private var observer: (any NSObjectProtocol)?
     private var hasShown = false
+    private let isMini: Bool
+    var isCovered = false { didSet { if isCovered != oldValue { isCovered ? sleep() : wake() } } }
 
-    init() {
+    init(isMini: Bool = false) {
+        self.isMini = isMini
         super.init(frame: .zero)
         wantsLayer = true
         layerContentsRedrawPolicy = .never
-        metal.device = Self.renderer?.device
         metal.pixelFormat = .bgra8Unorm
         metal.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
         metal.maximumDrawableCount = 2
-        metal.isOpaque = true
+        metal.isOpaque = !isMini
         setAccessibilityElement(false)
+        if Self.renderer == nil, isMini {
+            // The panel opens at once, and the cube comes up in it as soon as it can be drawn.
+            alphaValue = 0
+            Task { [weak self] in
+                let kit = await Task.detached(priority: .userInitiated) { CubeKit() }.value
+                if Self.renderer == nil { Self.renderer = CubeRenderer(kit: kit) }
+                self?.begin()
+            }
+        } else {
+            if Self.renderer == nil { Self.renderer = CubeRenderer(kit: CubeKit()) }
+            metal.device = Self.renderer?.device
+        }
     }
+    private func begin() {
+        metal.device = Self.renderer?.device
+        if let last = asked { show(last.facts, hover: last.hover, isDark: last.isDark, isStill: last.isStill) }
+        draw()
+        NSAnimationContext.runAnimationGroup { c in
+            c.duration = 0.25
+            animator().alphaValue = 1
+        }
+    }
+    /// Asked for before there was anything to draw it with.
+    private var asked: (facts: CubeFacts, hover: CubePart?, isDark: Bool, isStill: Bool)?
     required init?(coder: NSCoder) { nil }
 
     override func makeBackingLayer() -> CALayer { metal }
-    override var isOpaque: Bool { true }
+    override var isOpaque: Bool { !isMini }
 
     /// A press goes to the piece it began on.
     var press: (@MainActor (CubePart) -> Void)?
@@ -68,7 +98,7 @@ final class CubeCanvas: NSView {
         return point(at: CGPoint(x: p.x, y: isFlipped ? p.y : bounds.height - p.y))
     }
     /// A click that only brings the window forward opens nothing. A test copy never comes forward, so there it has to.
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { PlateRenderer.drawsWhenCovered }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { isMini || PlateRenderer.drawsWhenCovered }
     override func mouseDown(with event: NSEvent) { pressed = part(event) }
     override func mouseUp(with event: NSEvent) {
         defer { pressed = nil }
@@ -78,7 +108,9 @@ final class CubeCanvas: NSView {
     // MARK: What it shows
 
     func show(_ facts: CubeFacts, hover: CubePart?, isDark: Bool, isStill: Bool) {
-        guard let r = Self.renderer, let body = Optional(r.body) else { return }
+        asked = (facts, hover, isDark, isStill)
+        guard let r = Self.renderer else { return }
+        let body = r.body
         guard !hasShown || body.facts != facts || body.hover != hover || r.isDark != isDark || body.isStill != isStill else { return }
         body.facts = facts
         body.hover = hover
@@ -97,7 +129,7 @@ final class CubeCanvas: NSView {
         }
         body.pointer = [Float(p.x / bounds.width) * 2 - 1, Float(p.y / bounds.height) * 2 - 1]
         wake()
-        let camera = CubeCamera(size: bounds.size)
+        let camera = CubeCamera(size: bounds.size, isMini: isMini)
         return body.part(from: camera.eye, along: camera.ray(at: p))
     }
 
@@ -142,7 +174,7 @@ final class CubeCanvas: NSView {
         wake()
     }
 
-    private var canBeSeen: Bool { PlateRenderer.drawsWhenCovered || window?.occlusionState.contains(.visible) == true }
+    private var canBeSeen: Bool { !isCovered && (PlateRenderer.drawsWhenCovered || window?.occlusionState.contains(.visible) == true) }
 
     private func wake() {
         touched = CACurrentMediaTime()
@@ -177,7 +209,7 @@ final class CubeCanvas: NSView {
         autoreleasepool {
             metal.presentsWithTransaction = isResizing
             guard let drawable = metal.nextDrawable() else { return }
-            r.draw(to: drawable.texture, size: bounds.size, drawable: drawable, isResizing: isResizing)
+            r.draw(to: drawable.texture, size: bounds.size, isMini: isMini, drawable: drawable, isResizing: isResizing)
         }
     }
 }

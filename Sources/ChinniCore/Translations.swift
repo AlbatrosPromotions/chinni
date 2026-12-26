@@ -1279,10 +1279,6 @@ Ha, uxlasin
 Да, усыпить
 Yes, sleep
 
-Lagan yaltiradi. Endi diskni ham tozalaymizmi?
-Тарелка сияет. Почистим и диск?
-The plate shines. Shall we clean the disk too?
-
 %@ yopilyapti
 %1 закрывается
 %1 is closing

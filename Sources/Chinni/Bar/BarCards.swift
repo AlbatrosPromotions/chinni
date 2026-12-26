@@ -7,19 +7,16 @@ struct BarCards: View {
 
     var body: some View {
         let all = model.shownTiles, seconds = model.seconds(BarModel.reach)
-        VStack(spacing: 0) {
+        VStack(spacing: BarFrame.gap) {
             ForEach(Array(stride(from: 0, to: all.count, by: 2)), id: \.self) { i in
-                HStack(spacing: 0) {
+                HStack(spacing: BarFrame.gap) {
                     card(all[i], seconds).id(all[i])
-                    if i + 1 < all.count {
-                        Rectangle().fill(.primary.opacity(0.08)).frame(width: 1).accessibilityHidden(true)
-                        card(all[i + 1], seconds).id(all[i + 1])
-                    }
+                    if i + 1 < all.count { card(all[i + 1], seconds).id(all[i + 1]) }
                 }
                 .frame(minHeight: BarFrame.card.lowerBound, maxHeight: BarFrame.card.upperBound)
-                Hairline()
             }
         }
+        .padding(.horizontal, BarFrame.edge)
     }
 
     @ViewBuilder private func card(_ page: BarModel.Page, _ seconds: [Second]) -> some View {
@@ -128,12 +125,14 @@ private struct BarCard: View {
                 .padding(.top, 6)
                 .allowsHitTesting(false)
             }
-            .padding(.horizontal, BarFrame.gutter)
-            .padding(.top, 13)
-            .padding(.bottom, 11)
+            .padding(.horizontal, 12)
+            .padding(.top, 10)
+            .padding(.bottom, 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .spot(id, hovering: hovering, isCell: true, open: { model.go(page) }, deed: deed?.act)
+        .clipShape(RoundedRectangle(cornerRadius: BarFrame.round, style: .continuous))
+        .background { RoundedRectangle(cornerRadius: BarFrame.round, style: .continuous).fill(Pane()) }
+        .spot(id, hovering: hovering, corner: BarFrame.round, open: { model.go(page) }, deed: deed?.act)
         .pointed($hovering)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("panel")) } action: { model.frames[id] = $0 }
         .animation(.snappy(duration: 0.3), value: past == nil ? said.figure?.number : nil)
@@ -219,7 +218,7 @@ private struct Spark: View {
 
     private func draw(_ context: GraphicsContext, _ size: CGSize) {
         let m = strip.measure, values = strip.columns.map { $0.map { m.height(m.value($0)) } }, top = max(m.height(m.ceiling), (values.compactMap(\.self).max() ?? 0) * 1.06)
-        let ink = Palette.mark(scheme), warn = Warn().resolve(in: { var e = EnvironmentValues(); e.colorScheme = scheme; return e }())
+        let ink = Palette.cube(scheme), warn = Warn().resolve(in: { var e = EnvironmentValues(); e.colorScheme = scheme; return e }())
         func at(_ i: Int) -> CGPoint { CGPoint(x: CGFloat(i) / CGFloat(values.count - 1) * size.width, y: 1 + (size.height - 2) * (1 - (values[i] ?? 0) / top)) }
         func dot(_ p: CGPoint, _ r: CGFloat, _ color: Color) { context.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)), with: .color(color)) }
 

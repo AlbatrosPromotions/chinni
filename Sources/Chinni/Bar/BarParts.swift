@@ -4,9 +4,13 @@ import SwiftUI
 
 enum BarFrame {
     /// The cards share what is left between the head and the rows, but never get lower or higher than this.
-    static let head: CGFloat = 172, card: ClosedRange<CGFloat> = 104...190
-    static let row: CGFloat = 33, foot: CGFloat = 47
-    static let size = CGSize(width: 376, height: 738)
+    static let head: CGFloat = 184, card: ClosedRange<CGFloat> = 104...190
+    static let row: CGFloat = 32, foot: CGFloat = 46
+    static let size = CGSize(width: 376, height: 752)
+    /// The picture with the cube, in the top right corner. The words of the head end where the cube begins.
+    static let cube = CGSize(width: 180, height: 188)
+    /// Cards stand apart like the pieces of the cube.
+    static let edge: CGFloat = 12, gap: CGFloat = 8, round: CGFloat = 14
     static let corner: CGFloat = 20
     static let gutter: CGFloat = 22
 }
@@ -21,7 +25,7 @@ struct Meter: View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
                 Capsule().fill(.primary.opacity(0.10))
-                Capsule().fill(isWarning ? AnyShapeStyle(Warn()) : AnyShapeStyle(Palette.mark(scheme)))
+                Capsule().fill(isWarning ? AnyShapeStyle(Warn()) : AnyShapeStyle(Palette.cube(scheme)))
                     .frame(width: max(height, geo.size.width * min(1, max(0, share))))
             }
         }
@@ -55,7 +59,7 @@ struct Curve: View {
                 area.addLine(to: CGPoint(x: size.width, y: size.height))
                 area.addLine(to: CGPoint(x: start, y: size.height))
                 area.closeSubpath()
-                let ink = Palette.mark(scheme)
+                let ink = Palette.cube(scheme)
                 context.fill(area, with: .linearGradient(Gradient(colors: [ink.opacity(0.22), ink.opacity(0.03)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
                 context.stroke(line, with: .color(ink), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
                 if let i = probe?.wrappedValue, points.indices.contains(i) {
@@ -254,7 +258,7 @@ private struct Spot: ViewModifier {
             }
             .overlay {
                 if isAt {
-                    RoundedRectangle(cornerRadius: isCell ? 4 : corner, style: .continuous).strokeBorder(Palette.mark(scheme), lineWidth: 2)
+                    RoundedRectangle(cornerRadius: isCell ? 4 : corner, style: .continuous).strokeBorder(Palette.cube(scheme), lineWidth: 2)
                         .padding(.horizontal, inset.width + (isCell ? 2 : 0)).padding(.vertical, inset.height + (isCell ? 2 : 0))
                         .allowsHitTesting(false)
                 }
@@ -384,7 +388,7 @@ struct Said: View {
             } else {
                 Image(systemName: word.sign == .done ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(word.sign == .done ? AnyShapeStyle(Palette.mark(scheme)) : AnyShapeStyle(Warn()))
+                    .foregroundStyle(word.sign == .done ? AnyShapeStyle(Palette.cube(scheme)) : AnyShapeStyle(Warn()))
                     .symbolEffect(.bounce, value: bounce)
             }
             Text(word.text).font(.ui(.note, .medium)).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
@@ -407,80 +411,15 @@ struct SmallButton: View {
         Button(action: action) {
             Text(title)
                 .font(.ui(.note, .medium))
-                .foregroundStyle(isStrong ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                .foregroundStyle(!isStrong ? AnyShapeStyle(.primary) : scheme == .dark ? AnyShapeStyle(Color(CubeInk.strong.light)) : AnyShapeStyle(.white))
                 .padding(.horizontal, 11)
                 .frame(height: 28)
-                .background(isStrong ? AnyShapeStyle(Palette.glaze.opacity(hovering ? 0.86 : 1)) : AnyShapeStyle(.primary.opacity(hovering ? 0.13 : 0.07)), in: Capsule())
-                .overlay { if isAt { Capsule().strokeBorder(Palette.mark(scheme), lineWidth: 1.5).padding(-3) } }
+                .background(isStrong ? AnyShapeStyle(CubeButtonStyle.ground(scheme).opacity(hovering ? 0.86 : 1)) : AnyShapeStyle(.white.opacity((scheme == .dark ? 0.10 : 0.45) + (hovering ? 0.12 : 0))), in: Capsule())
+                .overlay { if isAt { Capsule().strokeBorder(Palette.cube(scheme), lineWidth: 1.5).padding(-3) } }
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .fixedSize()
         .pointed($hovering)
-    }
-}
-
-/// The porcelain room of the main window with this Mac's plate, painted ahead of time so that nothing has to be drawn by the graphics chip here.
-/// The pointer wipes the dust off the plate, the way a cloth would, and a click leads to its page.
-struct BarRoom: View {
-    private var dust: Double { OwnPlate.shared.life.dust }
-    @Environment(BarModel.self) private var model
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var wiped: [CGPoint] = []
-    @State private var left: [CGPoint] = BarRoom.spots
-
-    static let plate = CGPoint(x: 330, y: 52), radius: CGFloat = 100
-    private static let cloth: CGFloat = 40
-
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            image(.clean)
-            image(.dust)
-                .mask {
-                    Canvas { context, size in
-                        context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black))
-                        guard !wiped.isEmpty else { return }
-                        context.blendMode = .destinationOut
-                        context.addFilter(.blur(radius: 4))
-                        for (a, b) in zip(wiped, wiped.dropFirst()) where hypot(a.x - b.x, a.y - b.y) < 60 {
-                            var line = Path()
-                            line.move(to: a)
-                            line.addLine(to: b)
-                            context.stroke(line, with: .color(.black), style: StrokeStyle(lineWidth: Self.cloth, lineCap: .round))
-                        }
-                    }
-                }
-                .opacity(model.isWiped ? 0 : dust)
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.9), value: model.isWiped)
-                .animation(.easeOut(duration: 1.2), value: dust)
-            Circle().fill(.clear).contentShape(Circle())
-                .frame(width: Self.radius * 2, height: Self.radius * 2)
-                .onContinuousHover(coordinateSpace: .named("panel")) { if case .active(let at) = $0 { wipe(at) } }
-                .onTapGesture { BarControl.openMain("plate") }
-                .help(PlateText.line(OwnPlate.shared))
-                .offset(x: Self.plate.x - Self.radius, y: Self.plate.y - Self.radius)
-        }
-        .frame(width: BarFrame.size.width, height: BarFrame.size.height, alignment: .topLeading)
-        .onChange(of: model.wipes) { _, all in all.last.map(wipe) }
-        .accessibilityHidden(true)
-    }
-
-    private func wipe(_ at: CGPoint) {
-        guard !model.isWiped, dust > 0.05 else { return }
-        if let last = wiped.last, hypot(last.x - at.x, last.y - at.y) < 3 { return }
-        wiped.append(at)
-        left.removeAll { hypot($0.x - at.x, $0.y - at.y) < Self.cloth / 2 }
-        // The last crumbs go by themselves.
-        if left.count < Self.spots.count / 4 { model.plateIsClean() }
-    }
-
-    /// Places on the visible part of the plate that a cloth has to pass.
-    private static let spots: [CGPoint] = stride(from: 0.0, to: BarFrame.size.width, by: 13).flatMap { x in
-        stride(from: 0.0, to: BarFrame.head, by: 13).map { CGPoint(x: x, y: $0) }
-    }.filter { hypot($0.x - plate.x, $0.y - plate.y) < radius - 6 }
-
-    private func image(_ layer: BarArt.Layer) -> some View {
-        Image(nsImage: BarArt.shared.picture(layer, dark: scheme == .dark)).resizable().frame(width: BarFrame.size.width, height: BarFrame.size.height)
     }
 }

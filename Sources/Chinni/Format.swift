@@ -71,6 +71,8 @@ enum Palette {
     /// The same blue for lettering and small marks on a dark ground.
     static let bright = Color(.sRGB, red: 0.520, green: 0.690, blue: 0.980)
     static func mark(_ scheme: ColorScheme) -> Color { scheme == .dark ? bright : glaze }
+    /// The same on the blue beside the cube, as strong as its light.
+    static func cube(_ scheme: ColorScheme) -> Color { scheme == .dark ? Color(CubeInk.mark.dark) : Color(CubeInk.mark.light) }
 
     /// Parts of one whole, the biggest first: the stronger the blue, the bigger the part.
     static func part(_ i: Int, _ scheme: ColorScheme) -> Color { Color((scheme == .dark ? partsDark : partsLight)[min(3, i)]) }

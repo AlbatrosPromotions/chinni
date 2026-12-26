@@ -298,6 +298,20 @@ import Foundation
         return g.count == 1 ? first.name : tr("\(g.count) ta")
     }
 
+    // MARK: The cube
+
+    /// About the piece of the cube under the pointer: the same figure as in the main window.
+    @MainActor static func about(_ p: CubePart, _ model: BarModel) -> String {
+        switch p {
+        case .disk: return model.disk.map { tr("\(Format.size($0.free)) böş") + ". " + tr("Disk hajmi \(Format.size($0.total))") } ?? none
+        case .ice, .back: return p.section?.intro.components(separatedBy: ". ").first ?? ""
+        default: break
+        }
+        guard let note = model.note else { return tr("Hali tekşirilmagan") }
+        let figure = p == .apps ? tr("\(note.apps) ta ilova") : note.sizes[p].map { $0 > 0 ? Format.size($0) : tr("toza") } ?? tr("Hali tekşirilmagan")
+        return figure + ", " + Format.looked(note.at)
+    }
+
     // MARK: Questions before something is stopped
 
     static func ask(_ p: Program) -> String { tr("\(name(p)) yopilsinmi? Saqlanmagan iş bölsa, ilova özi söraydi.") }

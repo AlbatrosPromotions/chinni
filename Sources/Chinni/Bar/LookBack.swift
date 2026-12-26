@@ -192,7 +192,7 @@ private struct PastChart: View {
     }
 
     private func draw(_ context: GraphicsContext, _ size: CGSize) {
-        let step = size.width / Double(columns.count), ink = Palette.mark(scheme), warn = Warn().resolve(in: { var e = EnvironmentValues(); e.colorScheme = scheme; return e }())
+        let step = size.width / Double(columns.count), ink = Palette.cube(scheme), warn = Warn().resolve(in: { var e = EnvironmentValues(); e.colorScheme = scheme; return e }())
         let values = columns.map { $0.map { measure.height(measure.value($0)) } }, top = max(measure.height(measure.ceiling), (values.compactMap(\.self).max() ?? 0) * 1.08)
         func x(_ i: Int) -> Double { (Double(i) + 0.5) * step }
         func y(_ v: Double) -> Double { 2 + (size.height - 3) * (1 - v / top) }
