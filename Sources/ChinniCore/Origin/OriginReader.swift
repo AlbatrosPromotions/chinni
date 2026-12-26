@@ -8,7 +8,9 @@ public struct OriginReader: Sendable {
     let isLive: Bool
     /// Files looked at in one unit. Marks repeat, so more would say the same.
     let limit: Int
-    public init(_ workspace: Workspace, isLive: Bool = false, limit: Int = 240) { self.workspace = workspace; self.isLive = isLive; self.limit = limit }
+    /// Told after each step, to see where the time goes.
+    let step: @Sendable (String) -> Void
+    public init(_ workspace: Workspace, isLive: Bool = false, limit: Int = 240, step: @escaping @Sendable (String) -> Void = { _ in }) { self.workspace = workspace; self.isLive = isLive; self.limit = limit; self.step = step }
 
     public func read() async throws -> OriginFacts {
         var facts = OriginFacts()
@@ -16,9 +18,11 @@ public struct OriginReader: Sendable {
         facts.system = ProcessInfo.processInfo.operatingSystemVersionString
         let packages = isLive ? Packages.read() : Packages(), open = OpenPrograms.read()
         let reader = self
+        step("packages and open files")
         let apps = Self.apps(in: workspace)
         var programs = try await concurrentMap(apps) { ProgramReader.read($0, packages: packages) }
         let bundles = programs.compactMap(\.path)
+        step("programs")
         var jobs: [(URL, OriginPlaces.Place)] = []
         for place in OriginPlaces.all(in: workspace, isLive: isLive) {
             for name in (try? FileManager.default.contentsOfDirectory(atPath: place.url.path)) ?? [] {
@@ -33,11 +37,13 @@ public struct OriginReader: Sendable {
             }
         }
         facts.units = try await concurrentMap(jobs) { url, place in reader.unit(url, depth: ["Application Support", "Caches", "Logs", ".config", "Shared", "Library", "Shared library"].contains(place.folder) ? 2 : place.folder == "home" ? 1 : 0, packages: packages, open: open, bundles: bundles) }
+        step("units")
         var names: Set<String> = []
         func gather(_ u: OriginFacts.Unit) { names.insert(u.name); u.parts.forEach(gather) }
         facts.units.forEach(gather)
         let known = names
         let spoken = try await concurrentMap(programs.map { $0.path }) { path in path.map { SpokenNames.read(URL(filePath: $0), known: known) } ?? ([], []) }
+        step("words in the code")
         for n in programs.indices { (programs[n].spoken, programs[n].words) = spoken[n] }
         facts.programs = programs
         if isLive { facts.ofSystem = Surroundings.system(); (facts.tools, facts.lostTools) = Surroundings.tools(home: workspace.home) }

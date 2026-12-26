@@ -7,7 +7,12 @@ import Foundation
 let arguments = CommandLine.arguments
 switch arguments.dropFirst().first {
 case "read" where arguments.count > 2:
-    let began = Date(), facts = try await OriginReader(.live, isLive: true).read()
+    let began = Date()
+    let step: @Sendable (String) -> Void = {
+        var u = rusage(); getrusage(RUSAGE_SELF, &u)
+        print("\($0): \(Int(Date().timeIntervalSince(began))) s, processor \(u.ru_utime.tv_sec + u.ru_stime.tv_sec) s, memory \(u.ru_maxrss >> 20) MB")
+    }
+    let facts = try await OriginReader(.live, isLive: true, step: step).read()
     try JSONEncoder().encode(facts).write(to: URL(filePath: arguments[2]))
     print("\(facts.programs.count) programs, \(facts.units.count) units, \(Date().timeIntervalSince(began)) s")
 case "old":
