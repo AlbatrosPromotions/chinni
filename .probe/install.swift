@@ -141,8 +141,8 @@ if scene == "update" {
     // Last of the matching buttons: the one on the sheet, not the one behind it.
     func last(_ word: String) { if let b = things(mainPid).last(where: { $0.role == "AXButton" && $0.on && $0.words.contains(word) }) { say("PRESS \(word) at \(b.frame)"); click(CGPoint(x: b.frame.midX, y: b.frame.midY)) } else { say("MISSING \(word)") }; nap(1.5) }
     for l in ["uz", "ru", "en"] { sh("defaults write uz.chinni.app language \(l)"); start(volume, "yuklangan-\(l)"); sh("kill -9 \(mainPid)"); nap(2) }
-    sh("defaults write -g AppleInterfaceStyle Dark"); start(volume, "qorongi"); sh("defaults delete -g AppleInterfaceStyle"); nap(1)
-    last("Later"); state("keyinroq-bosildi"); press("First check"); say("checked: \(settle(120) { there("Clean up", "Scan again") && !there("Stop") })"); nap(1); shot("tekshirildi"); leave()
+    sh("defaults write uz.chinni.app look dark"); start(volume, "qorongi")
+    last("Later"); state("keyinroq-bosildi"); press("Scan"); say("checked: \(settle(120) { there("Clean up", "Scan again") && !there("Stop") })"); nap(1); shot("tekshirildi"); dump("checked"); leave()
     say("left: \(mainPid)")
     sh("ditto \(volume) \(installed)"); say("marks: \(sh("xattr -l \(installed)"))"); start(installed, "applicationsdan-belgili"); say(sh("mount | grep -i transloc")); leave()
 }
