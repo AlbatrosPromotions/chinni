@@ -4,7 +4,8 @@
 <dict>
     <key>CFBundleIdentifier</key><string>uz.chinni.app</string>
     <key>CFBundleName</key><string>Cubeam</string>
-    <key>CFBundleDisplayName</key><string>Cubeam</string>
+    <!-- Hamma "Cubeam"ni koʻradi, u .lproj/InfoPlist.strings da. Bu yerda esa eski fayl nomi: farq qilsa, yangilangan Macʼda macOS "Chinni" deb koʻrsatadi. -->
+    <key>CFBundleDisplayName</key><string>Chinni</string>
     <key>LSHasLocalizedDisplayName</key><true/>
     <key>CFBundleExecutable</key><string>Chinni</string>
     <key>CFBundleIconFile</key><string>Cubeam</string>

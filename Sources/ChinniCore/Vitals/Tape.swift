@@ -116,6 +116,8 @@ struct Tape {
     }
 
     let room: Double
+    /// What the clock on the wall says when the other one says nothing. Kept, so that the same second has the same time whenever it is asked about.
+    var zero = Date.now.timeIntervalSince1970 - Clock.now
     private(set) var frames: [Frame] = []
     private(set) var people: [Who] = []
     private var numbers: [String: Int32] = [:]

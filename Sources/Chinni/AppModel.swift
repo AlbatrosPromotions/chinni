@@ -664,6 +664,16 @@ final class AppModel {
         for key in [AccessNote.asked, AccessNote.hidden] where UserDefaults.standard.object(forKey: key) != nil { UserDefaults.standard.removeObject(forKey: key) }
     }
 
+    /// While somebody is giving the access in the settings: often at first, then ever more seldom, and never behind other windows. Whoever comes back to the app is answered at once by `refresh`.
+    func waitForAccess() async {
+        var pause = 2.0
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(pause), tolerance: .seconds(pause / 4))
+            if NSApp.occlusionState.contains(.visible) { lookAtAccess() }
+            pause = min(60, pause * 1.15)
+        }
+    }
+
     nonisolated static func access() -> FullAccess {
         #if DEBUG
         // `CHINNI_ACCESS=/path`: given as soon as that file is there. Only with a sandbox, or the walk could raise real questions.
@@ -927,6 +937,8 @@ final class AppModel {
     /// `chinni://check`, sent by the menu bar. Anyone can send such an address, so it only ever looks and never removes.
     func follow(_ url: URL) {
         guard url.scheme == BarControl.scheme else { return }
+        // Asked for from the menu bar, it has to be seen, also when it lies in the Dock.
+        NSApp.windows.first { $0.isMiniaturized && $0.identifier?.rawValue.hasPrefix("main") == true }?.deminiaturize(nil)
         if url.host() == "history" { showHistory(); return }
         if url.host() == "trash" { showWaiting(); return }
         let section: Section? = switch url.host() { case "check": .home; case "map": .map; default: nil }

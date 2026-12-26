@@ -153,10 +153,19 @@ import ServiceManagement
 
     // MARK: From the menu bar
 
+    /// Told when the main app did not open, with the reason macOS gave.
+    static var hasFailed: ((String) -> Void)?
     static func openMain(_ where: String) {
         guard isBundled, let url = URL(string: "\(scheme)://\(`where`)") else { return }
-        let how = NSWorkspace.OpenConfiguration()
-        NSWorkspace.shared.open([url], withApplicationAt: mainApp, configuration: how)
+        let id = mainID
+        Task {
+            do { _ = try await NSWorkspace.shared.open([url], withApplicationAt: mainApp, configuration: .init()) } catch {
+                NSLog("Cubeam did not open: \(error)")
+                // Moved or renamed while this went on running: macOS knows where it is now.
+                if let there = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id), (try? await NSWorkspace.shared.open([url], withApplicationAt: there, configuration: .init())) != nil { return }
+                hasFailed?(error.localizedDescription)
+            }
+        }
     }
 
     /// The Trash is opened, not emptied: Chinni deletes for good only what it moved there itself.

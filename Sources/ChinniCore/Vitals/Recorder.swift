@@ -33,7 +33,7 @@ public final class Recorder: @unchecked Sendable {
         return tape.withLock { t in
             let recent = t.tail(seconds, now: now)
             return zip(recent, t.tools(from: recent.startIndex)).map { f, tools in
-                var s = Self.second(f, now: now)
+                var s = Self.second(f, t.zero)
                 s.tools = min(1, tools / cores)
                 return s
             }
@@ -42,8 +42,7 @@ public final class Recorder: @unchecked Sendable {
 
     /// What went on at that time and who was behind it.
     public func moment(at time: Date) -> Moment? {
-        let now = Clock.now
-        return tape.withLock { t in t.nearest(to: now + time.timeIntervalSinceNow).map { Self.moment(t, $0, now: now) } }
+        tape.withLock { t in t.nearest(to: time.timeIntervalSince1970 - t.zero).map { Self.moment(t, $0) } }
     }
 
     /// The same for a second that `series` gave.
@@ -56,15 +55,15 @@ public final class Recorder: @unchecked Sendable {
             let recent = t.tail(seconds, now: now)
             return recent.indices.reversed().filter { recent[$0].isFrozen }.map { i in
                 // It began somewhere in the second before the look that did not come, so half of that second is the best guess.
-                let m = Self.moment(t, i, now: now), length = Double(recent[i].span) - 0.5
+                let m = Self.moment(t, i), length = Double(recent[i].span) - 0.5
                 return Freeze(began: m.second.at.addingTimeInterval(-length), length: length, moment: m)
             }
         }
     }
 
-    private static func second(_ f: Tape.Frame, now: Double) -> Second {
+    private static func second(_ f: Tape.Frame, _ zero: Double) -> Second {
         var s = Second()
-        s.at = Date(timeIntervalSinceNow: f.at - now)
+        s.at = Date(timeIntervalSince1970: f.at + zero)
         s.span = Double(f.span)
         s.load = Double(f.load); s.memory = Int64(f.memory)
         s.read = Double(f.read); s.written = Double(f.written); s.down = Double(f.down); s.up = Double(f.up); s.swapped = Double(f.swapped)
@@ -72,8 +71,8 @@ public final class Recorder: @unchecked Sendable {
         s.isFrozen = f.isFrozen
         return s
     }
-    private static func moment(_ t: Tape, _ i: Int, now: Double) -> Moment {
-        Moment(second: second(t.frames[i], now: now), strain: Tape.strain(t.frames[i]), programs: t.programs(at: i))
+    private static func moment(_ t: Tape, _ i: Int) -> Moment {
+        Moment(second: second(t.frames[i], t.zero), strain: Tape.strain(t.frames[i]), programs: t.programs(at: i))
     }
 
     // MARK: Recording
@@ -156,7 +155,12 @@ public final class Recorder: @unchecked Sendable {
             sharedAt = r.awake
             calm = []
         } else { calm.append((awake, Double(f.load) * awake, Double(f.read + f.written) * awake)) }
-        tape.withLock { $0.add(f) }
+        let zero = Date.now.timeIntervalSince1970 - Clock.now
+        tape.withLock { t in
+            // Somebody has set the clock. Its own small corrections would only make the past tremble.
+            if abs(zero - t.zero) > 0.5 { t.zero = zero }
+            t.add(f)
+        }
     }
     private var quietNet = 20, watts: Float = -1, wattsAreFresh = false
     /// Seconds in which nobody was asked.

@@ -37,12 +37,7 @@ struct WelcomeView: View {
         .foregroundStyle(CubeInk.strong)
         .environment(\.isByTheCube, true)
         // Whoever comes back from the settings sees the tick, where macOS allows that without a restart.
-        .task(id: hasAsked) {
-            while hasAsked, !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(2))
-                app.lookAtAccess()
-            }
-        }
+        .task(id: hasAsked) { if hasAsked { await app.waitForAccess() } }
     }
 
     /// Nobody is asked for what cannot be known or is already there.

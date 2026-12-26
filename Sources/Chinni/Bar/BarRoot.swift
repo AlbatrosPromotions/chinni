@@ -108,25 +108,26 @@ struct BarRoot: View {
     // MARK: Time, everybody at work, small facts
 
     private var past: some View {
-        VStack(spacing: 6) {
+        let rows = model.rows
+        return VStack(spacing: 6) {
             if model.stretch == .week { WeekLine() } else { TimeLine() }
             BarChoice(all: model.page == .disk ? [.minutes, .hour, .week] : [BarModel.Stretch.minutes, .hour], on: model.stretch, id: "span") { BarText.title($0) } choose: { model.stretch = $0 }
         }
         .frame(maxWidth: .infinity)
         .offset(y: 104)
         .overlay(alignment: .topLeading) {
-            VStack(spacing: 2) { ForEach(model.rows) { BarRowView(row: $0).transition(.opacity) } }
+            VStack(spacing: 2) { ForEach(rows) { BarRowView(row: $0).transition(.opacity) } }
                 .padding(.horizontal, 14)
-                .animation(.snappy(duration: 0.32), value: model.rows.map(\.id))
+                .animation(.snappy(duration: 0.32), value: rows.map(\.id))
                 .offset(y: 286)
-            if model.rows.isEmpty, model.page == .network, model.vitals != nil {
+            if rows.isEmpty, model.page == .network, model.vitals != nil {
                 Text(tr("Internetni hozir heç kim köp işlatmayapti")).font(.ui(.body)).foregroundStyle(CubeInk.soft).frame(maxWidth: .infinity).offset(y: 300)
             }
         }
     }
 
     @ViewBuilder private func facts(hasDeeds: Bool) -> some View {
-        let isLow = model.isAll && !hasDeeds, columns = model.isAll ? 3 : 2, all = model.isAll && hasDeeds ? Array(model.cells.prefix(3)) : model.cells
+        let isLow = model.isAll && !hasDeeds, columns = model.isAll ? 3 : 2, cells = model.cells, all = model.isAll && hasDeeds ? Array(cells.prefix(3)) : cells
         if !all.isEmpty {
             VStack(spacing: 6) {
                 ForEach(Array(stride(from: 0, to: all.count, by: columns)), id: \.self) { at in

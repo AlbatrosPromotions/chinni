@@ -126,6 +126,10 @@ import Testing
         let all = r.series(last: 60)
         #expect((3...5).contains(all.count) && all.allSatisfy { $0.load > 0 && $0.memory > 1_000_000_000 && abs($0.span - 1) < 0.5 })
         #expect(zip(all, all.dropFirst()).allSatisfy { $0.at < $1.at })
+        // The same seconds, whenever they are asked about.
+        try await Task.sleep(for: .milliseconds(30))
+        #expect(r.series(last: 60).prefix(all.count) == all[...])
+        #expect(try #require(r.moment(of: all[1])).second.at == all[1].at)
         let m = try #require(r.moment(at: .now)), me = try #require(Ledger.coalition(of: getpid()))
         #expect(m.programs.contains { $0.cpu > 0.3 } && me > 0)
     }

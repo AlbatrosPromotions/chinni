@@ -377,7 +377,7 @@ extension BarModel {
             case .unknown, .failed: out.append(BarCell(name: tr("Taşqi IP"), value: BarText.none))
             }
             if n.link == .cable { out.append(BarCell(name: tr("Ulaniş"), value: tr("Kabel"))) } else {
-                out.append(BarCell(name: "Wi‑Fi", value: isJoining ? tr("Ulanyapti…") : n.link == .wifi ? wifiName ?? tr("Ulangan") : BarText.no, kind: .again, help: tr("Qayta ulaş")) { [weak self] in self?.rejoin() })
+                out.append(BarCell(name: "Wi‑Fi", value: isJoining ? tr("Ulanyapti…") : n.link == .wifi ? wifiName ?? tr("Ulangan") : BarText.no, kind: .again, help: tr("Qayta ulaş")) { [weak self] in self?.askRejoin() })
             }
             out.append(BarCell(name: "VPN", value: n.hasTunnel ? tr("Yoqilgan") : BarText.no))
             return out
