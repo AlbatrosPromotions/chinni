@@ -77,6 +77,7 @@ Shu nom bilan birinchi versiya chiqqanda (har biri alohida ruxsat bilan): README
 - Surat: `docs/dmg/art.html`, `node docs/dmg/make.mjs` uni `Resources/dmg.tiff` ga chizadi (oddiy va Retina bitta faylda). Kub chizgichi saytniki. Belgilar joyi `art.html` va `make-dmg.sh` da bir xil boʻlsin.
 - Yozuv yoʻq: nomlarni Finder yozadi. Suratli oynada u yozuvni qorongʻi koʻrinishda ham qora qiladi (macOS 26 da koʻrilgan), shuning uchun xona doim yorugʻ va nomlar oq yuzaga tushadi.
 - Begona Macʼda koʻrilgan (GitHub Macʼlari, brauzerdan yuklangandek belgilangan, imzosiz 0.11.0 DMG): macOS 15.8, 26.7 va 27.0 da oyna ogohlantirishsiz ochiladi, sudrab oʻrnatilgan ilova odatdagi "Internetdan yuklangan, ochilsinmi?" savolidan keyin ishga tushadi. Tekshirilmagan ilova oʻsha yerda toʻxtatiladi.
+- Ilova Applicationsʼga sudralmay, shu oynaning oʻzida ochilsa ham ishlaydi, lekin menyu qatoridagi belgi chiqmaydi va odamga koʻchirish kerakligi aytilmaydi (0.11.2, macOS 26.7 da koʻrilgan).
 - Oyna sarlavhasi macOS 26 dan 32, undan oldin 28 nuqta: surat koʻrinadigan joydan 8 nuqta baland.
 - Apple tekshiruvi: ichidagi ilova har doim tekshirilgan. DMG ning oʻzini Xcode yubora olmaydi, `notarytool` ga login keychainʼda `cubeam` yozuvi kerak (bir marta, hisob egasi: `xcrun notarytool store-credentials cubeam --team-id AZJM2XJ794`). Yozuv boʻlsa `release.sh` DMG ni imzolaydi, tekshiruvdan oʻtkazadi va tasdigʻini ichiga qoʻyadi. Boʻlmasa DMG imzosiz qoladi.
 - README ning uch tili va sayt (`gh-pages`: `index.html`, `words.txt`, keyin `node pages.mjs`) 0.11.0 dan beri `releases/latest/download/Cubeam.dmg` ga olib boradi.
@@ -264,6 +265,7 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Ruxsat bor-yoʻqligini oʻrnatilgan nusxadan bilish: `OwnName` orqali `--trash-size` (Savat oʻqilsa, ruxsat bor). tccd jurnalida `authValue=2` ruxsat, `0` rad.
 - Yon menyudagi yozuv (`AccessNote`) ikki holatli: "Ruxsat berish" sozlamani ochadi. Odam sozlamaga borib kelgan (`access.asked`), ruxsat esa hali koʻrinmasa, "Nima qilay?" ikki qadamni (`AccessSteps`) koʻrsatadi, chunki eski imzoga berilgan ruxsatni faqat roʻyxatdan olib, qayta qoʻshish yangilaydi.
 - Ruxsatni kutish bitta joyda (`AppModel.waitForAccess`): faqat oyna koʻrinib turganda, 2 soniyadan 1 daqiqagacha siyraklashib.
+- GitHub Macʼlarida macOS himoyasi (SIP) oʻchiq: papka savollari chiqmaydi, ruxsat esa "berilgan" koʻrinadi. Ruxsatsiz holatni u yerda faqat uchala joyni (`FullAccess` ochib koʻradigan) fayl huquqi bilan yopib koʻrsa boʻladi. Shunday sinalgan (0.11.2, macOS 27.0, ruscha, 2026-12-27): `~/.Trash` roʻyxati yopiq boʻlsa ham tozalash, "Qaytarish" va butunlay oʻchirish ishladi. Papka savollarining oʻzi faqat odamning Macʼida koʻrinadi.
 - Sinash (DEBUG, faqat sandbox bilan): `CHINNI_ACCESS=/fayl`, fayl paydo boʻlishi bilan ruxsat "berilgan" boʻladi. `--diary` ham `CHINNI_SANDBOX` ni tushunadi.
 
 ## Sinov nusxasi orqada turadi (`Sources/Chinni/StayBehind.swift`)
