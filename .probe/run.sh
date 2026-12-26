@@ -3,6 +3,7 @@
 [[ -n ${GITHUB_ACTIONS:-} && $HOME == /Users/runner ]] || { echo "faqat GitHub Mac'ida"; exit 1; }
 mkdir -p out in; { sw_vers; sysctl -n machdep.cpu.brand_string hw.model; csrutil status } > out/mac.txt 2>&1
 swiftc -O -o in/friend .probe/friend.swift || exit 1
+swiftc -O -o in/control .probe/control.swift || exit 1
 # Dasturchi vositalari yoʻq Mac: faqat shu bir martalik mashinada.
 sudo mkdir -p /private/var/hidden/{Applications,home}
 for f in /Applications/{Xcode*,Visual\ Studio\ Code,Android\ Studio,Docker}.app(N); do sudo mv "$f" /private/var/hidden/Applications/; done

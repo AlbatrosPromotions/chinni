@@ -173,13 +173,28 @@ if menu != 0, let extra = get(AXUIElementCreateApplication(menu), "AXExtrasMenuB
         let src = CGEventSource(stateID: .hidSystemState)
         for t in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] { let e = CGEvent(mouseEventSource: src, mouseType: t, mouseCursorPosition: at, mouseButton: .left); e?.setIntegerValueField(.mouseEventClickState, value: 1); e?.post(tap: .cghidEventTap); usleep(t == .mouseMoved ? 400_000 : hold) }
     }
-    watch("plain") { click(at) }
-    // The same click on icons of macOS itself, to know whether such a click can open anything up there.
-    for (name, x) in [("loupe", 824.0), ("switches", 860.0)] {
-        let had = Set(((CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]]) ?? []).compactMap { $0[kCGWindowNumber as String] as? Int })
-        click(CGPoint(x: x, y: 14)); nap(1.5)
-        let new = ((CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]]) ?? []).filter { !had.contains($0[kCGWindowNumber as String] as? Int ?? 0) }
-        say("click on \(name): \(new.map { "\($0[kCGWindowOwnerName as String] ?? "") \($0[kCGWindowBounds as String] ?? "")".replacingOccurrences(of: "\n", with: "") })"); shot("icon-" + name); key(53); nap(0.8)
+    // A bare icon of our own beside it, pressed the same way: does the click get lost there as well?
+    if scene == "panel" {
+        FileManager.default.createFile(atPath: out + "/hits.txt", contents: nil)
+        let other = Process(); other.executableURL = URL(filePath: FileManager.default.currentDirectoryPath + "/in/control"); other.arguments = [out + "/hits.txt"]; try? other.run(); nap(3)
+        func place(_ pid: pid_t) -> CGPoint { guard let bar = get(AXUIElementCreateApplication(pid), "AXExtrasMenuBar"), let i = (get(bar as! AXUIElement, "AXChildren") as? [AXUIElement])?.first else { return .zero }; let f = frame(i); return CGPoint(x: f.midX, y: f.midY) }
+        func good(_ p: CGPoint) {
+            let src = CGEventSource(stateID: .hidSystemState)
+            for t in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] { let e = CGEvent(mouseEventSource: src, mouseType: t, mouseCursorPosition: p, mouseButton: .left); e?.setIntegerValueField(.mouseEventClickState, value: 1); e?.post(tap: .cghidEventTap); usleep(t == .mouseMoved ? 400_000 : 90_000) }
+        }
+        func hits() -> Int { (try? Data(contentsOf: URL(filePath: out + "/hits.txt")).count) ?? -1 }
+        func open() -> Bool { !things(menu).isEmpty }
+        func round(_ name: String) {
+            for i in 1...2 {
+                let was = hits(), p = place(other.processIdentifier); good(p); nap(1); say("\(name) \(i): bare icon at \(Int(p.x)): \(hits() - was) hits")
+                let q = place(menu); good(q); nap(1.2); say("\(name) \(i): Cubeam at \(Int(q.x)): panel \(open())"); if open() { shot("round-\(name)-\(i)"); key(53); nap(1); if open() { key(53); nap(1) } }
+            }
+        }
+        say("in front: \(NSWorkspace.shared.frontmostApplication?.localizedName ?? "")"); round("first")
+        NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first?.activate(); nap(1.5)
+        say("in front: \(NSWorkspace.shared.frontmostApplication?.localizedName ?? "")"); round("finder")
+        good(CGPoint(x: 860, y: 14)); nap(1.5); shot("switches"); key(53); nap(1); round("after-switches")
+        other.terminate()
     }
     if things(menu).isEmpty { watch("counted") { real(90_000) } }
     if things(menu).isEmpty { watch("quick") { real(15_000) } }
