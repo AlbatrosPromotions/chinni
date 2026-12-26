@@ -42,7 +42,7 @@ final class ProcessTable {
     private var others: [pid_t: (cpu: Double, memory: Int64)] = [:]
     private let me = getuid()
 
-    private static let responsible: (@convention(c) (pid_t) -> pid_t)? = {
+    static let responsible: (@convention(c) (pid_t) -> pid_t)? = {
         // Not in any public header, so the table lives without it if it ever goes away.
         guard let f = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_get_pid_responsible_for_pid") else { return nil }
         return unsafeBitCast(f, to: (@convention(c) (pid_t) -> pid_t).self)

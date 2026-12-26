@@ -1,79 +1,117 @@
 import AppKit
 import ChinniCore
+import CoreWLAN
 import Observation
 import SwiftUI
 
 /// What the menu bar knows and does. While the panel is closed the recorder goes on writing down every second, and once in twenty seconds the icon is brought up to date.
 @MainActor @Observable
 final class BarModel {
-    enum Page: String, CaseIterable { case disk, memory, processor, battery, network, work, awake, gadgets, settings }
-    /// The thin rows under the tiles.
-    enum Line: String, CaseIterable { case awake, ports, gadgets, trash }
-    /// What stands next to the plate in the menu bar.
+    /// nil is the cube of the whole Mac.
+    enum Page: String, CaseIterable {
+        case processor, memory, network, disk, battery, projects, settings
+        /// The four that stand at the sides of the cube. The disk is always the pillar in front.
+        static let sides: [Page] = [.processor, .memory, .network, .battery]
+    }
+    /// What stands next to the icon in the menu bar.
     enum Beside: String, CaseIterable { case space, load, heat, none }
 
     /// Something is about to be stopped, and waits for a yes.
     struct Question: Equatable {
-        enum Work: Equatable { case quit(Program), end([Running.ID], memory: Int64), force(Program), kill([Running.ID], memory: Int64), sleep }
-        var id: String, text: String, yes: String, work: Work
+        enum Work: Equatable { case end([Running.ID], name: String), force(Program), kill([Running.ID]), sleep }
+        var title: String, line = "", yes: String, work: Work
     }
-    /// One line about what has just been done.
-    struct Word: Equatable {
+    /// What has just been done, in the place of the sentence.
+    struct Note {
         /// Still at it, done, or did not work.
         enum Sign { case busy, done, trouble }
-        var text: String, sign = Sign.done, step: Diagnosis.Step?
-        /// Asked only if the person wants to go further: what was asked politely did not close.
-        var harsher: Question?
+        var title: String, line = "", sign = Sign.done, deeds: [BarDeed] = []
     }
-    /// How far back a chart goes, in seconds.
-    enum Stretch: Double, CaseIterable { case minutes = 300, hour = 3600 }
+    /// How far back the line of time goes, in seconds.
+    enum Stretch: Double, CaseIterable { case minutes = 300, hour = 3600, week = 604_800 }
     enum Speed: Equatable { case unknown, measuring(since: Date), known(SpeedTest), failed }
+    enum Outside: Equatable { case unknown, asking, known(String), failed }
 
     private(set) var vitals: Vitals?
     private(set) var slow: Slow?
     private(set) var glance = Glance()
-    /// Goes on every second while the panel is open, and the charts with it.
+    /// Goes on every second while the panel is open, and the line of time with it.
     private(set) var now = Date.now
-    /// The past second the person is looking at, and who was at work in it. nil is the present.
+    /// The past second the person is looking at. nil is the present.
     private(set) var pin: Second?
+    /// The one under the pointer.
+    private(set) var peek: Second?
+    /// Who was at work in the one of the two that is shown.
     private(set) var past: Moment?
-    /// What the person was looking at when that second was chosen.
-    private(set) var by = Measure.processor
-    /// Who has been at work just now. Refreshed every few seconds, so that the names on the first page can be read.
+    /// Who has been at work just now. Refreshed every few seconds, so that the names can be read.
     private(set) var lately: Moment?
-    /// The last time the Mac did not answer, as far back as the charts go.
+    /// The last time the Mac did not answer, as far back as the short line goes.
     private(set) var freeze: Freeze?
-    var stretch = Stretch.minutes { didSet { beat() } }
-    /// The arrow keys move the held second by so many columns.
-    var steps = 0
+    @ObservationIgnored private var seenFreeze = Date.distantPast
+    var stretch = Stretch.minutes { didSet { if stretch != oldValue { peek = nil; if pin.map({ now.timeIntervalSince($0.at) > stretch.rawValue }) == true { hold(nil) } } } }
     private(set) var history: DiskHistory
+    /// The free space of the last eight days, and the day under the pointer.
+    var week: [DiskHistory.Day] { let from = DiskHistory.day() - 7; return history.days.filter { $0.day >= from } }
+    var day: Int?
+    /// Project copies nobody needs, as the daily look found them.
+    var pile: Int64 {
+        #if DEBUG
+        if isPretending { return 6_100_000_000 }
+        #endif
+        return store.pile
+    }
     /// Who added most to the disk in the last week.
     private(set) var growers: [DiskSum] = []
     private(set) var trash: Int64?
     /// How much of it Chinni itself moved there. Only that can be erased from here.
     private(set) var waiting: Int64 = 0
+    /// What the main window last found that can go.
+    private(set) var junk: JunkNote?
     private(set) var speed = Speed.unknown
+    private(set) var outside = Outside.unknown
+    @ObservationIgnored private var outsideOf = ""
+    private(set) var isJoining = false
     /// Disks being let go right now.
     private(set) var leaving: Set<String> = []
     private(set) var awakeUntil: Date?
     /// Set when the first full look of an opening has come in.
     private(set) var isWhole = false
+    /// The one thing worth saying now.
+    private(set) var headline = Matter.fine
+    @ObservationIgnored private var nextKind: Int?
+    /// Open apps nobody uses, and servers nobody is connected to.
+    private(set) var idle: [Idler] = []
+    /// Those the person wants to keep.
+    private(set) var kept: Set<Running.ID> = []
+    /// Shown as closed for a moment after they were.
+    private(set) var closed: [Idler]?
 
-    var page: Page?
+    private(set) var page: Page?
+    /// The page as a line of time with everybody at work, instead of its cube.
+    private(set) var isAll = false
+    /// Which piece the new cube grows out of.
+    private(set) var from: InsideFacts.Spot?
     var question: Question?
-    var word: Word?
-    /// The plate in the panel was wiped by hand. It is dusty again the next time, unless the disk really was cleaned.
-    private(set) var isWiped = false
-    /// A cloth led over the plate by something other than the pointer; only the recording does that.
-    var wipes: [CGPoint] = []
+    private(set) var note: Note?
+    /// The button of the disk page works on the Trash.
+    var picksTrash = false
+    /// The piece under the pointer.
+    var over: InsideFacts.Spot?
+    /// The row under the pointer.
+    var chosen: String?
+    private(set) var copied: String?
+    /// Projects whose parts are laid out.
+    var opened: Set<String> = []
+
     /// The place the keyboard is at.
     var cursor: String?
     /// Goes up when Return or the space bar is pressed.
     private(set) var pressed = 0
+    /// Every place the keyboard can reach, and where it is in the panel.
+    @ObservationIgnored var places: [String: CGRect] = [:]
 
-    private(set) var tiles: [Page]
-    private(set) var lines: [Line]
-    private(set) var hidden: Set<String>
+    /// Upper left, lower left, upper right, lower right.
+    private(set) var sides: [Page]
     var beside: Beside { didSet { keep { $0.beside = beside }; changed?() } }
     private(set) var startsAtLogin: Bool
     var asksAboutLogin: Bool
@@ -81,16 +119,10 @@ final class BarModel {
     /// The icon has to be drawn anew.
     @ObservationIgnored var changed: (() -> Void)?
     @ObservationIgnored let store: BarStore
-    /// Where each tile and row stands, so that its page can unfold from there.
-    @ObservationIgnored var frames: [String: CGRect] = [:]
-    private(set) var origin: CGRect?
-    /// The project whose parts are laid out when the page of projects opens.
-    @ObservationIgnored private(set) var opened: String?
-    /// Rows of the open page the keyboard can reach, top to bottom.
-    @ObservationIgnored var rows: [String] = []
     @ObservationIgnored private let monitor = Monitor()
     @ObservationIgnored private let recorder = Recorder()
     @ObservationIgnored private let stay = StayAwake()
+    @ObservationIgnored private let front = LastFront()
     @ObservationIgnored private var watching: Task<Void, Never>?
     @ObservationIgnored private var beating: Task<Void, Never>?
     @ObservationIgnored private var resting: Task<Void, Never>?
@@ -100,12 +132,14 @@ final class BarModel {
     @ObservationIgnored private var slowAt = Date.distantPast
     @ObservationIgnored private var closedAt = Date.distantPast
     @ObservationIgnored private var beats = 0
+    @ObservationIgnored private var looks = 0
+    @ObservationIgnored private var isOpen = false
+    /// Asked to close, and still open when last looked at.
+    @ObservationIgnored private var refused: Program?
     #if DEBUG
     @ObservationIgnored var isPretending = false
     @ObservationIgnored private var madeUp: (seconds: [Second], moment: (Second) -> Moment)?
     #endif
-
-    static let allTiles: [Page] = [.disk, .memory, .processor, .battery, .network, .work]
 
     init(store: BarStore = BarStore()) {
         self.store = store
@@ -113,9 +147,8 @@ final class BarModel {
         history = store.history
         startsAtLogin = store.startsAtLogin
         asksAboutLogin = !store.askedAboutLogin
-        tiles = Self.arrange(Self.allTiles, by: store.tiles)
-        lines = Self.arrange(Line.allCases, by: store.lines)
-        hidden = Set(store.hidden)
+        sides = Self.arrange(store.sides)
+        junk = store.junk
         lookForDeveloper()
     }
 
@@ -128,10 +161,14 @@ final class BarModel {
         lookForDeveloper()
     }
 
-    /// The person's order, with anything new at the end.
-    private static func arrange<T: RawRepresentable & Equatable>(_ all: [T], by names: [String]) -> [T] where T.RawValue == String {
-        let known = names.compactMap { n in all.first { $0.rawValue == n } }
-        return known + all.filter { !known.contains($0) }
+    private static func arrange(_ names: [String]) -> [Page] {
+        let known = names.compactMap(Page.init).filter(Page.sides.contains)
+        return Set(known).count == 4 && known.count == 4 ? known : Page.sides
+    }
+    func swap(_ a: Page, _ b: Page) {
+        guard let i = sides.firstIndex(of: a), let j = sides.firstIndex(of: b) else { return }
+        sides.swapAt(i, j)
+        keep { $0.sides = sides.map(\.rawValue) }
     }
 
     var disk: DiskSpace? { vitals?.disk ?? glance.disk }
@@ -139,22 +176,28 @@ final class BarModel {
     var forecast: DiskHistory.Forecast { history.forecast(total: disk?.total ?? 0) }
     var load: Double { (isWhole ? vitals?.load.total : nil) ?? glance.load }
     var forgotten: [Listener] { Diagnosis.forgotten(vitals?.listeners ?? []) }
+    var gadgets: [Gadget] { slow?.gadgets ?? [] }
     /// Projects and servers mean something only to people who code; the main app decides it the same way.
     private(set) var isForDeveloper = true
     private func lookForDeveloper() {
         let now = store.showsDeveloper ?? DeveloperScanner.isUsed(in: .live)
         if isForDeveloper != now { isForDeveloper = now }
     }
-    /// What this Mac has at all, shown or not.
-    var knownTiles: [Page] { tiles.filter { !($0 == .battery && vitals != nil && vitals?.battery == nil) && !($0 == .work && !isForDeveloper) } }
-    var knownLines: [Line] { lines.filter { !($0 == .ports && !isForDeveloper) } }
-    var shownTiles: [Page] { knownTiles.filter { !hidden.contains($0.rawValue) } }
-    var shownLines: [Line] { knownLines.filter { !hidden.contains("line-" + $0.rawValue) && !($0 == .trash && trash == nil) } }
+    /// The icon comes apart when there is something to say.
+    var hasTrouble: Bool {
+        if isOpen, isWhole { return headline.isTrouble }
+        var s = Diagnosis.Signs()
+        s.disk = glance.disk
+        s.forecast = forecast
+        return Matter.of(s, freeze: unseen).isTrouble
+    }
+    private var unseen: Freeze? { freeze.flatMap { $0.began > seenFreeze && -$0.began.timeIntervalSinceNow < Stretch.minutes.rawValue ? $0 : nil } }
 
     // MARK: Looking
 
     func rest() {
         recorder.start()
+        front.start()
         // Nobody can feel a freeze while the screen is dark.
         let center = NSWorkspace.shared.notificationCenter
         for (name, isDark) in [(NSWorkspace.screensDidSleepNotification, true), (NSWorkspace.screensDidWakeNotification, false)] {
@@ -170,15 +213,16 @@ final class BarModel {
 
     private func lookBriefly() async {
         glance = await monitor.glance(withChip: beside == .heat)
+        if !isOpen { freeze = recorder.freezes(last: Stretch.minutes.rawValue).first }
         if let free = glance.disk?.free, -notedAt.timeIntervalSinceNow > 1800 {
             notedAt = .now
             history = store.history
             history.note(free, on: DiskHistory.day())
             store.history = history
-            lookAtPlate(for: true)
+            // The big window draws this Mac's plate from it.
+            if let disk { OwnPlate.shared.look(at: disk) }
             keepDiary()
         }
-        lookAtPlate()
         changed?()
     }
 
@@ -193,21 +237,17 @@ final class BarModel {
         }
     }
 
-    /// Dust and flowers as the main window shows them.
-    private func lookAtPlate(for good: Bool = false) {
-        if good, let disk { OwnPlate.shared.look(at: disk) } else { OwnPlate.shared.catchUp() }
-        BarArt.shared.refresh()
-    }
-
     func open() {
         LanguageChoice.apply()
         lookForDeveloper()
-        lookAtPlate(for: true)
-        cursor = nil; isWiped = false; wipes = []
+        isOpen = true
+        junk = store.junk
+        cursor = nil; peek = nil; over = nil; chosen = nil
         awakeUntil = stay.isHolding ? stay.until : nil
         // A click beside the panel closes it, often by mistake. Whoever comes right back finds everything as it was.
-        if -closedAt.timeIntervalSinceNow > 60 { page = nil; question = nil; word = nil; pin = nil; past = nil; stretch = .minutes }
+        if -closedAt.timeIntervalSinceNow > 60 { page = nil; isAll = false; from = nil; question = nil; note = nil; pin = nil; past = nil; stretch = .minutes; kept = []; closed = nil; picksTrash = false }
         beats = 0
+        nextKind = nil
         beating?.cancel()
         beating = Task { [weak self] in
             while !Task.isCancelled {
@@ -223,9 +263,10 @@ final class BarModel {
             if self?.vitals == nil { self?.show(first, isWhole: false) }
             try? await Task.sleep(for: .milliseconds(700))
             while !Task.isCancelled {
-                let v = await monitor.look()
+                let v = await monitor.look(), seen = self?.front.seen ?? [:]
+                let idle = await Task.detached(priority: .userInitiated) { Self.idle(v, seen) }.value
                 guard !Task.isCancelled else { return }
-                self?.show(v, isWhole: true)
+                self?.show(v, idle: idle, isWhole: true)
                 try? await Task.sleep(for: .seconds(2))
             }
         }
@@ -240,6 +281,18 @@ final class BarModel {
                 self?.growers = await Task.detached(priority: .utility) { FillWatch.growers(DiaryWork.keeper(in: .live).load()) }.value
             }
         }
+        if page == .network { lookOutside() }
+    }
+
+    nonisolated private static func idle(_ v: Vitals, _ seen: [pid_t: Date]) -> [Idler] {
+        let all = Idle.find(v, .init(seen: seen))
+        guard !all.isEmpty else { return [] }
+        // Asking about sound and unsaved work costs a little, so only when somebody is left to ask about.
+        let sounding = Idle.sounding()
+        return all.filter { i in
+            guard case .app(let p) = i else { return true }
+            return !sounding.contains(p.id.pid) && !Idle.isUnsaved(p.id.pid)
+        }
     }
 
     func close() {
@@ -248,16 +301,14 @@ final class BarModel {
         beating?.cancel()
         beating = nil
         isWhole = false
-        frames = [:]
+        isOpen = false
+        places = [:]
         closedAt = .now
     }
 
     // MARK: Looking back
 
     /// The last seconds, oldest first. Whoever reads them is drawn anew every second.
-    /// How far back the charts of the first page go.
-    static let reach = 300.0
-
     func seconds(_ last: Double) -> [Second] {
         let now = now
         #if DEBUG
@@ -274,30 +325,43 @@ final class BarModel {
 
     private func beat() {
         #if DEBUG
-        if let madeUp { freeze = madeUp.seconds.last { $0.isFrozen }.map { Freeze(began: $0.at.addingTimeInterval(-$0.span), length: $0.span - 0.5, moment: madeUp.moment($0)) }; lately = madeUp.seconds.last.map(madeUp.moment); return }
+        if let madeUp {
+            freeze = madeUp.seconds.last { $0.isFrozen }.map { Freeze(began: $0.at.addingTimeInterval(-$0.span), length: $0.span - 0.5, moment: madeUp.moment($0)) }
+            lately = madeUp.seconds.last.map(madeUp.moment)
+            return
+        }
         #endif
         now = .now
-        freeze = recorder.freezes(last: stretch.rawValue).first
-        if beats % 4 == 0 { lately = recorder.moment(at: now) }
+        freeze = recorder.freezes(last: Stretch.minutes.rawValue).first
+        // A row does not run away from under the pointer.
+        if beats % 3 == 0, chosen == nil { lately = recorder.moment(at: now) }
         beats += 1
-        // It has wandered out of the charts.
-        if page == nil, let pin, now.timeIntervalSince(pin.at) > Self.reach { hold(nil) }
+        // It has wandered off the line.
+        if let pin, now.timeIntervalSince(pin.at) > stretch.rawValue { hold(nil) }
         // Who was at work in the last seconds may be known only a little later.
-        if let pin, -pin.at.timeIntervalSinceNow < 15 { past = recorder.moment(of: pin) }
+        if let s = pin ?? peek, -s.at.timeIntervalSinceNow < 15 { past = recorder.moment(of: s) }
     }
 
     /// Stops at a second that has passed, or goes back to the present.
-    func hold(_ s: Second?, by measure: Measure? = nil) {
+    func hold(_ s: Second?) {
         question = nil
-        if s != nil { word = nil }
-        if let measure { by = measure }
+        if s != nil { drop() }
         pin = s
+        peek = nil
         past = s.flatMap(moment)
+        // Whoever looks at the past has seen what happened there.
+        if s != nil, let freeze { seenFreeze = max(seenFreeze, freeze.began) }
+    }
+    /// The pointer is over that second. One that is held stays.
+    func point(_ s: Second?) {
+        guard peek != s else { return }
+        peek = s
+        if pin == nil { past = s.flatMap(moment) }
     }
 
     /// The app as it is now, if it is still open and may be closed from here.
     func running(_ p: Program) -> Program? {
-        guard !p.isSystem, p.tool == nil, !p.bundle.isEmpty else { return nil }
+        guard p.canClose else { return nil }
         #if DEBUG
         if isPretending { return vitals?.programs.first { $0.id == p.id } }
         #endif
@@ -305,11 +369,10 @@ final class BarModel {
         return vitals?.programs.first { $0.id == p.id } ?? p
     }
 
-    func show(_ v: Vitals, isWhole: Bool) {
-        // Room was made while the panel was open: the plate shows it.
-        if self.isWhole, let old = vitals?.disk?.free, let new = v.disk?.free, new - old >= 2_000_000_000, question == nil {
-            isWiped = true
-            say(tr("\(Format.size(new - old)) joy böşadi"))
+    func show(_ v: Vitals, idle found: [Idler] = [], isWhole: Bool) {
+        // Room was made while the panel was open.
+        if self.isWhole, let old = vitals?.disk?.free, let new = v.disk?.free, new - old >= 2_000_000_000, question == nil, note == nil {
+            say(tr("\(Format.size(new - old)) böşadi"), tr("Disk"))
         }
         // The monitor sees only this moment; how fast the disk fills is known here.
         var v = v
@@ -317,153 +380,185 @@ final class BarModel {
         v.diagnosis = .of(v.signs)
         vitals = v
         self.isWhole = isWhole
+        looks += 1
         guard isWhole else { return }
+        if idle != found { idle = found }
+        kept.formIntersection(found.map(\.id))
+        settle()
         // Asked about unsaved work, the person has answered there and the app is gone after all.
-        if let q = word?.harsher, case .force(let p) = q.work, !isOpen(p) {
-            if question == q { question = nil; cursor = nil }
-            say(BarText.freed(p.memory))
+        if let p = refused, !isStillOpen(p) {
+            refused = nil
+            if case .force = question?.work { question = nil; cursor = nil }
+            say(tr("\(BarText.name(p)) yopildi"), deeds: [reopen([p])])
         }
         if let until = awakeUntil, until < .now { awakeUntil = nil }
+        if page == .network { lookOutside() }
         changed?()
     }
 
+    /// One busy second does not change the sentence: another kind of trouble has to be there twice.
+    private func settle(atOnce: Bool = false) {
+        guard let v = vitals else { return }
+        let next = Matter.of(v.signs, freeze: unseen, idle: idle, gadgets: gadgets)
+        if atOnce || next.kind == headline.kind || nextKind == next.kind || nextKind == nil {
+            if headline != next { headline = next }
+            nextKind = next.kind
+        } else { nextKind = next.kind }
+    }
+
     #if DEBUG
-    func pose(_ v: Vitals, slow: Slow, history: DiskHistory, trash: Int64, seconds: [Second], moment: @escaping (Second) -> Moment, growers: [DiskSum]) {
+    func pose(_ v: Vitals, slow: Slow, history: DiskHistory, trash: Int64, junk: JunkNote?, idle: [Idler], seconds: [Second], moment: @escaping (Second) -> Moment, growers: [DiskSum]) {
         isPretending = true
+        isOpen = true
         self.history = history; self.growers = growers
-        show(v, isWhole: true)
-        self.slow = slow; self.trash = trash; waiting = trash / 14
+        self.slow = slow; self.trash = trash; self.junk = junk; waiting = trash / 2
         madeUp = (seconds, moment)
         now = .now
         beat()
+        show(v, idle: idle, isWhole: true)
     }
-    /// Does to the made-up Mac what the answer would do to a real one.
-    private func pretend(toDo work: Question.Work) {
+    /// Does to the made-up Mac what would be done to a real one.
+    private func pretend(without ids: [Running.ID]) {
         guard var v = vitals else { return }
-        var freed: Int64 = 0
-        switch work {
-        case .quit(let p) where ProcessInfo.processInfo.environment["CHINNI_BAR_STUCK"] != nil: stuck(p); return
-        case .quit(let p), .force(let p):
-            freed = p.memory
-            v.programs.removeAll { $0.id == p.id }
-        case .end(let ids, let memory), .kill(let ids, let memory):
-            freed = memory
-            v.listeners.removeAll { ids.contains($0.process) }
-        case .sleep: return
-        }
-        v.memory.apps -= freed
-        v.signs.programs = v.programs; v.signs.listeners = v.listeners; v.signs.memory.apps -= freed
-        v.diagnosis = .of(v.signs)
-        Task { try? await Task.sleep(for: .milliseconds(450)); withAnimation(.snappy(duration: 0.35)) { show(v, isWhole: true) }; say(BarText.freed(freed)) }
+        v.memory.apps -= v.programs.filter { ids.contains($0.id) }.reduce(0) { $0 + $1.memory } + v.listeners.filter { ids.contains($0.process) }.reduce(0) { $0 + $1.memory }
+            + idle.filter { ids.contains($0.id) }.reduce(0) { $0 + $1.memory }
+        let busiest = v.programs.max { $0.cpu < $1.cpu }
+        if let busiest, ids.contains(busiest.id), v.load.total > 0.6 { v.load = ProcessorLoad(user: 0.12, system: 0.04, cores: v.load.cores.map { $0 * 0.2 }) }
+        v.programs.removeAll { ids.contains($0.id) }
+        v.listeners.removeAll { ids.contains($0.process) }
+        v.wakers.removeAll { w in ids.contains { $0.pid == w.pid } }
+        v.signs.programs = v.programs; v.signs.listeners = v.listeners; v.signs.memory = v.memory; v.signs.load = v.load.total
+        show(v, idle: idle.filter { !ids.contains($0.id) }, isWhole: true)
     }
     #endif
 
     // MARK: Going around
 
-    /// With `second` the page opens at that moment. A second that is held already stays held.
-    func go(_ page: Page, from spot: String? = nil, at second: Second? = nil) {
-        origin = frames[spot ?? page.rawValue]
+    /// With `second` the page opens at that moment.
+    func go(_ page: Page?, all: Bool? = nil, at second: Second? = nil) {
+        from = self.page != nil || page == nil ? nil : page == .disk ? .tank : page.flatMap(sides.firstIndex).map { .part(Self.seats[$0]) }
         question = nil
-        cursor = nil
-        rows = []
-        opened = nil
-        word = nil
-        if let second { hold(second) }
+        drop()
+        cursor = nil; over = nil; chosen = nil; peek = nil; pin = nil; past = nil
+        picksTrash = false
+        if page != .disk, stretch == .week { stretch = .minutes }
+        isAll = all ?? (page == .processor || page == .projects)
         self.page = page
+        if let second { hold(second) }
+        if page == .network { lookOutside() }
     }
-    func back() {
-        question = nil
-        cursor = nil
-        page = nil
-        if let pin, now.timeIntervalSince(pin.at) > Self.reach { hold(nil) }
+    /// Which quarter of the cube each side is: `BarBody` counts them lower left, lower right, upper left, upper right.
+    static let seats = [2, 0, 3, 1]
+
+    /// One step back: from a held second to the present, from everything to the cube, from there to the cube of the Mac. False when there is nowhere left.
+    func back() -> Bool {
+        if question != nil { question = nil; cursor = nil } else if pin != nil { hold(nil) } else if page == .projects { go(.processor) } else if isAll, page != .processor { go(page, all: false) } else if page != nil { go(nil) } else { return false }
+        return true
     }
+    var backTitle: String { page == .projects ? BarText.title(.processor) : isAll && page != .processor ? page.map(BarText.title) ?? "" : tr("Kub") }
 
     // MARK: Asking first
 
-    func ask(quit p: Program) {
-        question = Question(id: "program-\(p.id.pid)", text: BarText.ask(p), yes: tr("Ha, yopilsin"), work: .quit(p))
-    }
-    func ask(stop l: [Listener], id: String? = nil) {
+    func ask(stop l: [Listener]) {
         guard let first = l.first else { return }
-        question = Question(id: id ?? "port-\(first.id)", text: BarText.ask(l), yes: tr("Ha, töxtatilsin"), work: .end(l.map(\.process), memory: l.reduce(0) { $0 + $1.memory }))
+        ask(BarText.ask(l), yes: tr("Töxtatiş"), .end(l.map(\.process), name: l.count == 1 ? BarText.name(.server(first)) : ""))
     }
-    func ask(end part: Bench.Part, of bench: Bench) {
-        question = Question(id: "part-\(bench.id)-\(part.tool.rawValue)", text: BarText.ask(part, bench), yes: tr("Ha, töxtatilsin"), work: .end(part.heads, memory: part.memory))
-    }
-    func askSleep() {
-        question = Question(id: "sleep", text: BarText.askSleep(vitals), yes: tr("Ha, uxlasin"), work: .sleep)
-    }
-
-    /// The step the sentence proposes. It asks first and then does it, without a detour.
-    func take(_ step: Diagnosis.Step) {
-        switch step {
-        case .none, .wait: break
-        case .clean: BarControl.openMain("check")
-        case .history: BarControl.openMain("history")
-        case .close(let p): ask(quit: p)
-        case .stop(let l): ask(stop: l, id: "forgotten")
-        case .look(let b): go(.work); opened = b.id
-        }
-    }
-
-    /// The word under it stays until this is answered.
-    func ask(_ harsher: Question) {
-        fading?.cancel()
-        question = harsher
+    func ask(end part: Bench.Part, of bench: Bench) { ask(BarText.ask(part, bench), yes: tr("Töxtatiş"), .end(part.heads, name: BarText.name(part))) }
+    func askSleep() { ask(BarText.askSleep(vitals), yes: tr("Uxlatiş"), .sleep) }
+    /// The question itself is the sentence, and what it would cost is the line under it.
+    private func ask(_ text: String, yes: String, _ work: Question.Work) {
+        let (title, line) = BarText.split(text)
+        cursor = nil
+        question = Question(title: title, line: line, yes: yes, work: work)
     }
 
     func answer(_ yes: Bool) {
         guard let q = question else { return }
         question = nil
         cursor = nil
-        if q == word?.harsher { word = nil }
         guard yes else { return }
-        #if DEBUG
-        if isPretending { pretend(toDo: q.work); return }
-        #endif
+        drop()
         Task {
             switch q.work {
-            case .quit(let p): await quit(p)
-            case .end(let ids, let memory): await end(ids, memory)
+            case .end(let ids, let name): await end(ids, name)
             case .force(let p): await force(p)
-            case .kill(let ids, let memory): await force(ids, memory)
-            case .sleep: await Task.detached { StayAwake.sleepNow() }.value
+            case .kill(let ids): await force(ids)
+            case .sleep:
+                #if DEBUG
+                if isPretending { return }
+                #endif
+                await Task.detached { StayAwake.sleepNow() }.value
             }
         }
     }
 
     // MARK: Doing
 
-    func say(_ text: String, _ sign: Word.Sign = .done, step: Diagnosis.Step? = nil, harsher: Question? = nil) {
-        word = Word(text: text, sign: sign, step: step, harsher: harsher)
+    func say(_ title: String, _ line: String = "", _ sign: Note.Sign = .done, deeds: [BarDeed] = [], for seconds: Double = 9) {
+        note = Note(title: title, line: line, sign: sign, deeds: deeds)
         fading?.cancel()
-        // What did not work, or asks for something, takes longer to read. What is under way is followed by its end.
-        fading = Task { try? await Task.sleep(for: .seconds(sign != .done ? 30 : step == nil ? 8 : 12)); if !Task.isCancelled { word = nil } }
+        // What is under way is followed by its end.
+        fading = Task { try? await Task.sleep(for: .seconds(sign == .busy ? 40 : sign == .trouble ? 20 : seconds)); if !Task.isCancelled { drop() } }
+    }
+    func drop() {
+        fading?.cancel()
+        if note != nil { note = nil }
+        if closed != nil { closed = nil }
     }
 
-    /// The person wiped the dust off with the pointer. The disk itself is as full as before, so that is offered next.
-    func plateIsClean() {
-        guard !isWiped else { return }
-        isWiped = true
-        if question == nil { say(tr("Lagan yaltiradi. Endi diskni ham tozalaymizmi?"), step: .clean) }
+    /// Waits until the Mac was looked at anew, twice: the first look may have begun before.
+    private func lookAgain() async {
+        #if DEBUG
+        if isPretending { return }
+        #endif
+        let n = looks
+        for _ in 0..<40 where looks < n + 2 { try? await Task.sleep(for: .milliseconds(200)) }
     }
 
-    private func quit(_ p: Program) async {
-        let name = BarText.name(p)
-        // An app is asked the way ⌘Q asks it, so it can still offer to save. If that is refused, nothing harsher follows.
-        guard let app = NSRunningApplication(processIdentifier: p.id.pid), app.bundleURL?.path == p.bundle, app.terminate() else {
-            say(tr("macOS buni töxtatişga ruxsat bermadi"), .trouble)
-            return
+    /// An app is asked the way ⌘Q asks it, so it can still offer to save. If that is refused, nothing harsher follows by itself.
+    private func send(away p: Program) -> NSRunningApplication? {
+        guard let app = NSRunningApplication(processIdentifier: p.id.pid), app.bundleURL?.path == p.bundle, app.terminate() else { return nil }
+        return app
+    }
+
+    func quit(_ p: Program) {
+        guard p.canClose else { return }
+        let name = BarText.name(p), load = load, memory = vitals?.memory.used ?? 0
+        hold(nil)
+        say(tr("\(name) yopilyapti"), "", .busy)
+        Task {
+            #if DEBUG
+            if isPretending {
+                try? await Task.sleep(for: .milliseconds(500))
+                if ProcessInfo.processInfo.environment["CHINNI_BAR_STUCK"] != nil { stuck(p); return }
+                pretend(without: [p.id])
+                tell(p, load: load, memory: memory)
+                return
+            }
+            #endif
+            guard let app = send(away: p) else { say(tr("\(name) yopilmadi"), tr("macOS ruxsat bermadi"), .trouble); return }
+            for _ in 0..<20 where !app.isTerminated { try? await Task.sleep(for: .milliseconds(250)) }
+            guard app.isTerminated else { stuck(p); return }
+            say(tr("\(name) yopildi"), deeds: [reopen([p])], for: 14)
+            await lookAgain()
+            if note?.title == tr("\(name) yopildi") { tell(p, load: load, memory: memory) }
         }
-        say(tr("\(name) yopilyapti"), .busy)
-        for _ in 0..<20 where !app.isTerminated { try? await Task.sleep(for: .milliseconds(250)) }
-        app.isTerminated ? say(BarText.freed(p.memory)) : stuck(p)
+    }
+    /// What closing it really changed, measured and never guessed.
+    private func tell(_ p: Program, load: Double, memory: Int64) {
+        settle(atOnce: true)
+        let freed = memory - (vitals?.memory.used ?? memory)
+        let line = load - self.load > 0.15 ? tr("Protsessor \(BarText.percent(load)) dan \(BarText.percent(self.load)) ga tuşdi") : freed > 50_000_000 ? tr("\(Format.memory(freed)) xotira böşadi") : ""
+        say(tr("\(BarText.name(p)) yopildi"), line, deeds: [reopen([p])], for: 14)
     }
     private func stuck(_ p: Program) {
-        say(tr("\(BarText.name(p)) hali oçiq. Balki saqlaş haqida sörayotgandir."), .trouble,
-            harsher: Question(id: "force", text: BarText.askForce(p), yes: tr("Ha, majburan yopilsin"), work: .force(p)))
+        refused = p
+        say(tr("\(BarText.name(p)) yopilmadi"), tr("Saqlaşni sörayotgandir"), .trouble, deeds: [BarDeed(tr("Majburan yopiş…")) { [weak self] in
+            self?.cursor = nil
+            self?.question = Question(title: tr("Majburan yopilsinmi?"), line: tr("Saqlanmagan iş yöqoladi"), yes: tr("Yopiş"), work: .force(p))
+        }])
     }
-    private func isOpen(_ p: Program) -> Bool {
+    private func isStillOpen(_ p: Program) -> Bool {
         #if DEBUG
         if isPretending { return vitals?.programs.contains { $0.id == p.id } ?? false }
         #endif
@@ -473,37 +568,110 @@ final class BarModel {
 
     /// Only after a second yes, which says what may be lost.
     private func force(_ p: Program) async {
-        guard isOpen(p), let app = NSRunningApplication(processIdentifier: p.id.pid) else { say(BarText.freed(p.memory)); return }
-        guard app.forceTerminate() else { say(tr("macOS buni töxtatişga ruxsat bermadi"), .trouble); return }
-        say(tr("\(BarText.name(p)) yopilyapti"), .busy)
-        for _ in 0..<20 where !app.isTerminated { try? await Task.sleep(for: .milliseconds(250)) }
-        app.isTerminated ? say(BarText.freed(p.memory)) : say(tr("\(BarText.name(p)) majburan ham yopilmadi. Macʼni qayta yoqiş yordam beradi."), .trouble)
+        let name = BarText.name(p)
+        refused = nil
+        #if DEBUG
+        if isPretending { pretend(without: [p.id]); say(tr("\(name) yopildi"), deeds: [reopen([p])]); return }
+        #endif
+        if isStillOpen(p), let app = NSRunningApplication(processIdentifier: p.id.pid) {
+            guard app.forceTerminate() else { say(tr("\(name) yopilmadi"), tr("macOS ruxsat bermadi"), .trouble); return }
+            say(tr("\(name) yopilyapti"), "", .busy)
+            for _ in 0..<20 where !app.isTerminated { try? await Task.sleep(for: .milliseconds(250)) }
+            guard app.isTerminated else { say(tr("\(name) yopilmadi"), tr("Macʼni qayta yoqiş yordam beradi"), .trouble); return }
+        }
+        say(tr("\(name) yopildi"), deeds: [reopen([p])])
     }
-    private func force(_ ids: [Running.ID], _ memory: Int64) async {
+    private func force(_ ids: [Running.ID]) async {
         await Task.detached { Stopper.force(ids) }.value
         try? await Task.sleep(for: .milliseconds(500))
-        await Task.detached { Stopper.left(ids).isEmpty }.value ? say(BarText.freed(memory)) : say(tr("macOS buni töxtatişga ruxsat bermadi"), .trouble)
+        await Task.detached { Stopper.left(ids).isEmpty }.value ? say(tr("Töxtadi")) : say(tr("Töxtamadi"), tr("macOS ruxsat bermadi"), .trouble)
     }
 
-    private func end(_ ids: [Running.ID], _ memory: Int64) async {
+    private func reopen(_ all: [Program]) -> BarDeed {
+        BarDeed(tr("Qayta oçiş"), isSoft: true) { [weak self] in
+            self?.drop()
+            #if DEBUG
+            if self?.isPretending == true { return }
+            #endif
+            for p in all where !p.bundle.isEmpty {
+                let how = NSWorkspace.OpenConfiguration()
+                how.activates = false
+                NSWorkspace.shared.openApplication(at: URL(filePath: p.bundle), configuration: how) { _, _ in }
+            }
+        }
+    }
+
+    // MARK: Memory
+
+    var chosenIdle: [Idler] { idle.filter { !kept.contains($0.id) } }
+    func toggle(_ all: [Idler]) {
+        let ids = all.map(\.id)
+        if ids.allSatisfy(kept.contains) { kept.subtract(ids) } else { kept.formUnion(ids) }
+    }
+
+    /// From the first page, where everybody is named and nobody can be unticked.
+    func relieveAll() { kept = []; relieve() }
+
+    /// Closes what is ticked, politely, and says how much memory there really is afterwards.
+    func relieve() {
+        let all = chosenIdle, before = vitals?.memory.used ?? 0
+        guard !all.isEmpty else { return }
+        let apps = all.compactMap { if case .app(let p) = $0 { p } else { nil } }, servers = all.compactMap { if case .server(let l) = $0 { l.process } else { nil } }
+        let shown = page == .memory ? idle : nil
+        say(tr("Böşatilyapti"), all.map(BarText.name).joined(separator: ", "), .busy)
+        Task {
+            var left: [Program] = []
+            #if DEBUG
+            if isPretending { try? await Task.sleep(for: .milliseconds(500)); pretend(without: all.map(\.id)) } else { left = await sendAway(apps, servers) }
+            #else
+            left = await sendAway(apps, servers)
+            #endif
+            closed = shown
+            await lookAgain()
+            settle(atOnce: true)
+            let freed = before - (vitals?.memory.used ?? before), gone = all.filter { i in !left.contains { $0.id == i.id } }
+            guard !gone.isEmpty else { return stuck(left[0]) }
+            let line = left.isEmpty ? gone.map(BarText.name).joined(separator: ", ") : tr("\(left.map(BarText.name).joined(separator: ", ")) yopilmadi, saqlaşni sörayotgandir")
+            let back = apps.filter { a in !left.contains { $0.id == a.id } }
+            say(freed > 50_000_000 ? tr("\(Format.memory(freed)) böşadi") : tr("Yopildi"), line, deeds: back.isEmpty ? [] : [reopen(back)], for: 14)
+            closed = shown
+        }
+    }
+    /// Those that would not go.
+    private func sendAway(_ apps: [Program], _ servers: [Running.ID]) async -> [Program] {
+        let asked = apps.map { ($0, send(away: $0)) }
+        if !servers.isEmpty { _ = await Task.detached { Stopper.ask(servers) }.value }
+        for _ in 0..<24 where !asked.allSatisfy({ $0.1?.isTerminated ?? true }) { try? await Task.sleep(for: .milliseconds(250)) }
+        return asked.filter { $0.1.map { !$0.isTerminated } ?? true }.map(\.0)
+    }
+
+    private func end(_ ids: [Running.ID], _ name: String) async {
+        let done = name.isEmpty ? tr("Töxtadi") : tr("\(name) töxtadi")
+        #if DEBUG
+        if isPretending { pretend(without: ids); say(done); return }
+        #endif
         let answers = await Task.detached { Stopper.ask(ids) }.value
         guard answers.contains(where: { $0 == .asked || $0 == .rested }) else {
-            say(answers.allSatisfy { $0 == .gone } ? tr("Allaqaçon yopilgan ekan") : tr("macOS buni töxtatişga ruxsat bermadi"), .trouble)
+            answers.allSatisfy { $0 == .gone } ? say(done) : say(tr("Töxtamadi"), tr("macOS ruxsat bermadi"), .trouble)
             return
         }
-        say(tr("Töxtatilyapti"), .busy)
+        say(tr("Töxtatilyapti"), name, .busy)
         for _ in 0..<12 {
             try? await Task.sleep(for: .milliseconds(250))
             if await Task.detached(operation: { Stopper.left(ids).isEmpty }).value {
-                say(answers.contains(.rested) ? tr("\(BarText.freed(memory)). Mac qayta yonganda özi yana yonadi.") : BarText.freed(memory))
+                say(done, answers.contains(.rested) ? tr("Mac qayta yonganda özi yana yonadi") : "")
                 return
             }
         }
         // A database that is cut off may lose what it was writing, so that is not offered.
         let bases = Set((vitals?.listeners ?? []).filter { $0.tool == .database }.map(\.process) + (vitals?.benches ?? []).flatMap(\.tools).filter { $0.tool == .database }.flatMap(\.heads))
-        say(tr("Töxtaşi söraldi, hali tugamadi"), .trouble,
-            harsher: ids.contains(where: bases.contains) ? nil : Question(id: "force", text: tr("Majburan töxtatilsinmi? Tugamagan işi yöqoladi."), yes: tr("Ha, majburan töxtatilsin"), work: .kill(ids, memory: memory)))
+        say(tr("Hali töxtamadi"), tr("Işini tugatayotgandir"), .trouble, deeds: ids.contains(where: bases.contains) ? [] : [BarDeed(tr("Majburan töxtatiş…")) { [weak self] in
+            self?.cursor = nil
+            self?.question = Question(title: tr("Majburan töxtatilsinmi?"), line: tr("Tugamagan işi yöqoladi"), yes: tr("Töxtatiş"), work: .kill(ids))
+        }])
     }
+
+    // MARK: Disks, the network, sleep
 
     func eject(_ g: Gadget) {
         guard let volume = g.volume, leaving.insert(g.id).inserted else { return }
@@ -512,14 +680,14 @@ final class BarModel {
             defer { leaving.remove(g.id) }
             do {
                 #if DEBUG
-                if isPretending { try await Task.sleep(for: .seconds(3)); slow?.gadgets.removeAll { $0.id == g.id } } else { try await Self.letGo(volume) }
+                if isPretending { try await Task.sleep(for: .seconds(2)); slow?.gadgets.removeAll { $0.id == g.id } } else { try await Self.letGo(volume) }
                 #else
                 try await Self.letGo(volume)
                 #endif
-                say(tr("\(g.name) uzildi, endi sugursangiz böladi"))
+                say(tr("\(g.name) uzildi"), tr("Sugursangiz böladi"))
             } catch {
                 let who = ((error as NSError).userInfo[NSFileManagerUnmountDissentingProcessIdentifierErrorKey] as? NSNumber).flatMap { NSRunningApplication(processIdentifier: $0.int32Value)?.localizedName }
-                say(who.map { tr("\(g.name) band. Undagi faylni \($0) oçib turibdi.") } ?? tr("\(g.name) band. Undagi oçiq fayllarni yoping."), .trouble)
+                say(tr("\(g.name) band"), who.map { tr("Undagi faylni \($0) oçib turibdi") } ?? tr("Undagi oçiq fayllarni yoping"), .trouble)
             }
             #if DEBUG
             if isPretending { return }
@@ -533,6 +701,7 @@ final class BarModel {
     func measureSpeed() {
         if case .measuring = speed { return }
         let before = speed
+        drop()
         speed = .measuring(since: .now)
         measuring = Task {
             var found: SpeedTest?
@@ -548,6 +717,51 @@ final class BarModel {
     func stopMeasuring() { measuring?.cancel() }
     var isMeasuring: Bool { if case .measuring = speed { true } else { false } }
 
+    /// Only while the page of the internet is open, and again only when the Mac is on another network.
+    private func lookOutside() {
+        guard let n = vitals?.network, n.link != .none else { outside = .unknown; outsideOf = ""; return }
+        let network = "\(n.link) \(n.router ?? "") \(n.address ?? "") \(n.hasTunnel)"
+        guard network != outsideOf, outside != .asking else { return }
+        outsideOf = network
+        outside = .asking
+        Task {
+            #if DEBUG
+            if isPretending { try? await Task.sleep(for: .milliseconds(600)); outside = .known("203.0.113.47"); return }
+            #endif
+            outside = await OutsideAddress.ask().map(Outside.known) ?? .failed
+        }
+    }
+
+    /// Off and on again: macOS then finds the network it knows by itself.
+    func rejoin() {
+        guard !isJoining else { return }
+        isJoining = true
+        Task {
+            defer { isJoining = false }
+            #if DEBUG
+            if isPretending { try? await Task.sleep(for: .seconds(2)); return }
+            #endif
+            guard let wifi = CWWiFiClient.shared().interface(), (try? wifi.setPower(false)) != nil else { return say(tr("Wi‑Fi qayta ulanmadi"), tr("macOS ruxsat bermadi"), .trouble) }
+            try? await Task.sleep(for: .seconds(1))
+            // It must never stay off because of this.
+            for _ in 0..<5 {
+                if (try? wifi.setPower(true)) != nil { break }
+                try? await Task.sleep(for: .seconds(1))
+            }
+            for _ in 0..<30 {
+                try? await Task.sleep(for: .milliseconds(500))
+                if vitals?.network.link == .wifi, vitals?.network.address != nil { return }
+            }
+        }
+    }
+    /// macOS tells the name only to those who may know where the Mac is. That is not worth asking for.
+    var wifiName: String? {
+        #if DEBUG
+        if isPretending { return BarDebug.word("Uy", "Дом", "Home") }
+        #endif
+        return CWWiFiClient.shared().interface()?.ssid()
+    }
+
     /// `hours` nil means until told otherwise.
     func stayAwake(_ hours: Double?) {
         stay.hold(hours.map { $0 * 3600 }, reason: "Çinni")
@@ -559,9 +773,18 @@ final class BarModel {
     }
 
     func copy(_ text: String) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
-        say(tr("Nusxa olindi: \(text)"))
+        copied = text
+        // A made-up address must not take the place of what the person has copied.
+        #if DEBUG
+        let isReal = !isPretending
+        #else
+        let isReal = true
+        #endif
+        if isReal {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
+        }
+        Task { try? await Task.sleep(for: .seconds(1.3)); if copied == text { copied = nil } }
     }
 
     func setLogin(_ on: Bool) {
@@ -574,11 +797,9 @@ final class BarModel {
             guard await !BarControl.setLogin(on) else { return }
             startsAtLogin = !on
             store.startsAtLogin = !on
-            say(tr("macOS ruxsat bermadi. Tizim sozlamalarida Kiriş obyektlariga qarang."), .trouble)
+            say(tr("macOS ruxsat bermadi"), tr("Tizim sozlamalarida Kiriş obyektlariga qarang"), .trouble)
         }
     }
-
-    // MARK: Arranging
 
     private func keep(_ write: (BarStore) -> Void) {
         #if DEBUG
@@ -587,54 +808,103 @@ final class BarModel {
         write(store)
     }
 
-    /// Puts one where the other stands.
-    func move(_ p: Page, before q: Page) {
-        guard let from = tiles.firstIndex(of: p), let to = tiles.firstIndex(of: q) else { return }
-        tiles.insert(tiles.remove(at: from), at: to)
-        keep { $0.tiles = tiles.map(\.rawValue) }
-    }
-    func move(_ l: Line, before q: Line) {
-        guard let from = lines.firstIndex(of: l), let to = lines.firstIndex(of: q) else { return }
-        lines.insert(lines.remove(at: from), at: to)
-        keep { $0.lines = lines.map(\.rawValue) }
-    }
-    func setShown(_ id: String, _ on: Bool) {
-        if on { hidden.remove(id) } else { hidden.insert(id) }
-        keep { $0.hidden = hidden.sorted() }
-    }
-
     // MARK: Keys
 
-    enum Key { case up, down, left, right, enter, space }
-
-    /// Everything on the first page in the order the keyboard walks through it.
-    private var spots: [String] { shownTiles.map(\.rawValue) + shownLines.map { "line-" + $0.rawValue } }
+    enum Key { case up, down, left, right, enter }
+    /// The big line takes left and right for itself: they move the held second.
+    static let line = "line"
+    private(set) var steps = 0
+    func move(by n: Int) { steps += n }
 
     func key(_ k: Key) {
-        if question != nil {
-            switch k {
-            case .left, .right, .up, .down: cursor = cursor == "yes" ? "no" : "yes"
-            case .enter, .space: if cursor == "yes" || cursor == "no" { answer(cursor == "yes") } else { cursor = "no" }
-            }
+        if k == .enter {
+            if let cursor, places[cursor] != nil { pressed += 1 } else { cursor = question != nil ? "deed-1" : places["deed-0"] != nil ? "deed-0" : first }
             return
         }
-        if cursor == "chart", k == .left || k == .right { steps += k == .right ? 1 : -1; return }
-        let all = page == nil ? spots : rows, tileCount = page == nil ? shownTiles.count : 0
-        guard let at = cursor.flatMap({ all.firstIndex(of: $0) }) else {
-            if k == .left, page != nil { back() } else { cursor = all.first }
-            return
+        guard let at = cursor.flatMap({ places[$0] }) else { cursor = question != nil ? "deed-1" : first; return }
+        if cursor == Self.line, k == .left || k == .right { steps += k == .right ? 1 : -1; return }
+        // The nearest place on that side; one that lies more straight ahead is nearer.
+        func way(_ r: CGRect) -> CGFloat? {
+            // What lies under or beside any part of it counts as straight ahead.
+            let x = r.midX - at.midX, y = r.midY - at.midY, offX = max(0, r.minX - at.maxX, at.minX - r.maxX), offY = max(0, r.minY - at.maxY, at.minY - r.maxY)
+            let (ahead, aside) = k == .left || k == .right ? (k == .right ? x : -x, offY) : (k == .down ? y : -y, offX)
+            return ahead > 4 && aside < ahead * 3 + 60 ? ahead + aside * 2 : nil
         }
-        switch k {
-        case .left where page != nil: back()
-        case .left: if at < tileCount, at % 2 == 1 { cursor = all[at - 1] }
-        case .right: if at + 1 < tileCount, at % 2 == 0 { cursor = all[at + 1] }
-        case .up: if at >= tileCount + 1 || tileCount == 0 { cursor = all[max(0, at - 1)] } else if at >= 2 { cursor = all[at - 2] }
-        case .down: cursor = at + 2 < tileCount ? all[at + 2] : at < tileCount ? all[min(all.count - 1, tileCount)] : all[min(all.count - 1, at + 1)]
-        case .enter, .space: isDeed = k == .space; pressed += 1
+        let next = places.filter { $0.key != cursor }.compactMap { id, r in way(r).map { (id, $0) } }.min { ($0.1, $0.0) < ($1.1, $1.0) }
+        if let next { cursor = next.0 }
+    }
+    private var first: String? { places.min { (($0.value.minY / 10).rounded(), $0.value.minX) < (($1.value.minY / 10).rounded(), $1.value.minX) }?.key }
+}
+
+/// Something that can be done right where it is told.
+struct BarDeed {
+    let title: String
+    var isSoft = false, isOff = false
+    let run: @MainActor () -> Void
+    init(_ title: String, isSoft: Bool = false, isOff: Bool = false, run: @escaping @MainActor () -> Void) { (self.title, self.isSoft, self.isOff, self.run) = (title, isSoft, isOff, run) }
+}
+
+/// What the main window last found that can go, left there for the menu bar. After two weeks nobody knows whether it still holds.
+struct JunkNote: Codable, Equatable {
+    var at: Date, bytes: Int64
+    var isStale: Bool { -at.timeIntervalSinceNow > 14 * 86_400 }
+}
+
+extension Program {
+    /// An ordinary app of the person. What belongs to macOS or to a project is not closed from a list.
+    var canClose: Bool { !isSystem && tool == nil && !bundle.isEmpty && bundle != "/System/Library/CoreServices/Finder.app" && id.pid != getpid() }
+}
+
+extension Matter {
+    var kind: Int { switch self { case .busy: 0; case .froze: 1; case .idle: 2; case .ill: 3; case .low: 4; case .fine: 5 } }
+    var isTrouble: Bool {
+        switch self {
+        case .fine: false
+        case .ill(let d): d.cause != .lowPower && d.cause != .fine
+        default: true
         }
     }
-    /// Space takes the action beside the spot, Return opens the spot.
-    @ObservationIgnored private(set) var isDeed = false
+}
+
+/// When each app was last in front. macOS keeps no such list, so it is written down from the moment the menu bar starts.
+@MainActor final class LastFront {
+    private var times: [pid_t: Date] = [:]
+    private var began = Date.now, observers: [any NSObjectProtocol] = []
+
+    func start() {
+        guard observers.isEmpty else { return }
+        began = .now
+        let center = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didActivateApplicationNotification, NSWorkspace.didDeactivateApplicationNotification] {
+            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] n in
+                let pid = (n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.processIdentifier
+                MainActor.assumeIsolated { if let pid { self?.times[pid] = .now } }
+            })
+        }
+    }
+
+    /// Ordinary apps that somebody opened to look at. Those that wait for messages are doing their work in the background, so they are left out.
+    var seen: [pid_t: Date] {
+        let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        var out: [pid_t: Date] = [:]
+        for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular && !app.isTerminated {
+            guard let url = app.bundleURL, !url.path.hasPrefix("/System/Library/"), !Self.waits(app.bundleIdentifier ?? "", url) else { continue }
+            let pid = app.processIdentifier
+            out[pid] = pid == front ? .now : times[pid] ?? max(began, app.launchDate ?? began)
+        }
+        times = times.filter { out[$0.key] != nil }
+        return out
+    }
+
+    private static var known: [URL: Bool] = [:]
+    private static func waits(_ id: String, _ url: URL) -> Bool {
+        if ["com.apple.mail", "com.apple.iCal", "com.apple.reminders", "com.microsoft.Outlook", "com.microsoft.teams2", "com.tinyspeck.slackmacgap", "com.readdle.SparkDesktop"].contains(id) { return true }
+        if let old = known[url] { return old }
+        let kind = Bundle(url: url)?.object(forInfoDictionaryKey: "LSApplicationCategoryType") as? String
+        let new = kind == "public.app-category.social-networking"
+        known[url] = new
+        return new
+    }
 }
 
 extension DiskSpace {
@@ -670,20 +940,17 @@ extension DiskSpace {
         get { d.string(forKey: "bar.beside").flatMap(BarModel.Beside.init) ?? .space }
         nonmutating set { d.set(newValue.rawValue, forKey: "bar.beside") }
     }
-    var tiles: [String] {
-        get { d.stringArray(forKey: "bar.tiles") ?? [] }
-        nonmutating set { d.set(newValue, forKey: "bar.tiles") }
+    /// Which part stands at which side of the cube.
+    var sides: [String] {
+        get { d.stringArray(forKey: "bar.sides") ?? [] }
+        nonmutating set { d.set(newValue, forKey: "bar.sides") }
     }
-    var lines: [String] {
-        get { d.stringArray(forKey: "bar.lines") ?? [] }
-        nonmutating set { d.set(newValue, forKey: "bar.lines") }
+    var junk: JunkNote? {
+        get { d.data(forKey: "bar.junk").flatMap { try? JSONDecoder().decode(JunkNote.self, from: $0) }.flatMap { $0.isStale ? nil : $0 } }
+        nonmutating set { d.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "bar.junk") }
     }
     /// Set in the main app; nil leaves it to what is on this Mac.
     var showsDeveloper: Bool? { d.object(forKey: AppModel.developerKey) as? Bool }
-    var hidden: [String] {
-        get { d.stringArray(forKey: "bar.hidden") ?? [] }
-        nonmutating set { d.set(newValue, forKey: "bar.hidden") }
-    }
     /// `BarControl.stamp` of the running menu bar, so that an updated or moved app knows to start it again.
     var version: String? {
         get { d.string(forKey: "bar.version") }

@@ -87,6 +87,7 @@ extension AppModel {
             case .part(let i): let all = shelves(p); if all.indices.contains(i), all[i].size > 0 { inside.show(.reason(all[i].id)) }
             case .rest: if rest(p).count > 0 { inside.show(.rest) }
             case .ice: inside.show(.ice)
+            case .tank: break
             case .layer(let id): if let node = map.layers.first(where: { $0.id == id })?.node { map.open(node) } else { inside.show(.all) }
             }
         }

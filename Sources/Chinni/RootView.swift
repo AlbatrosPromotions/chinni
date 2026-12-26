@@ -36,6 +36,8 @@ struct RootView: View {
         .font(.ui(.body))
         .sheet(isPresented: $updates.isShown) { UpdateSheet().presentationBackground(.dialog) }
         .sheet(isPresented: $feedback.isShown) { FeedbackSheet().presentationBackground(.dialog) }
+        .onChange(of: model.cubeStage) { model.leaveNote() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in model.leaveNote() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.refresh()
             watch.refresh()

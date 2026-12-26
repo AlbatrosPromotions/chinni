@@ -120,8 +120,8 @@ fragment float4 boxFragment(Solid in [[stage_in]], constant Box* b [[buffer(1)]]
     Skin k { o.ink.rgb, 0.42, 0, 0.35, 0.2, float3(0) };
     if (kind == 0 && inner) { k.base = mix(float3(0.0232, 0.1144, 0.7454), s.rim.rgb, edge); k.rough = 0.2; k.metal = 0.55; k.coat = 0.6; k.coatRough = 0; k.own = float3(0.737, 0.823, 1) * o.more.w * (1 - edge); }
     if (kind == 1) {
-        float y = in.p.y + 0.5, full = s.paint.w; k.base = mix(k.base, s.paint.rgb, smoothstep(full - 0.004, full + 0.004, y)); k.rough = 0.26; k.coat = 0.8; k.coatRough = 0.1;
-        k.own = float3(0.25, 0.75, 1.6) * smoothstep(0.012, 0.003, abs(y - full));
+        float y = in.p.y / (2 * o.half_.y) + 0.5, full = s.paint.w; k.base = mix(k.base, s.paint.rgb, smoothstep(full - 0.004, full + 0.004, y)); k.rough = 0.26; k.coat = 0.8; k.coatRough = 0.1;
+        k.own = float3(0.25, 0.75, 1.6) * smoothstep(0.012, 0.003, abs(y - full) * 2 * o.half_.y);
     }
     if (kind == 2) { k.rough = 0.38; k.coat = 0.5; k.coatRough = 0; k.own = float3(0.0284, 0.1746, 1) * o.more.w; }
     if (kind == 4) { k.rough = 0.26; k.coat = 0.8; k.coatRough = 0.1; k.own = float3(0.0284, 0.1746, 1) * o.more.w; }
@@ -197,6 +197,12 @@ fragment float4 brightFragment(Page in [[stage_in]], constant Scene& s [[buffer(
     float3 c = wide(t, uv); return float4(min(c, 8.0) * smoothstep(1.05, 1.30, dot(c, float3(0.299, 0.587, 0.114))), 1);
 }
 fragment float4 aroundFragment(Page in [[stage_in]], texture2d<float> around [[texture(2)]]) { return float4(around.sample(smooth_, in.uv).rgb + grain(in.pos.xy), 1); }
+// In the panel of the menu bar the cube stands on what is there already: what it hides, and the light it adds. Towards the edges of the picture that light fades.
+fragment float4 looseFragment(Page in [[stage_in]], constant Scene& s [[buffer(2)]], texture2d<float> t [[texture(0)]], texture2d<float> glow [[texture(1)]]) {
+    float2 uv = in.pos.xy / s.window.xy, e = smoothstep(0.0, 0.16, min(uv, 1 - uv)); float4 c = t.read(uint2(in.pos.xy)); float3 ground = room(s, in.pos.xy);
+    float3 all = finish(c.rgb + ground * (1 - c.a) + glow.sample(smooth_, uv).rgb * (s.window.z * s.deep.w * e.x * e.y));
+    return float4(max(0, all - finish(ground) * (1 - c.a)), c.a);
+}
 fragment float4 lastFragment(Page in [[stage_in]], constant Scene& s [[buffer(2)]], texture2d<float> t [[texture(0)]], texture2d<float> glow [[texture(1)]], texture2d<float> around [[texture(2)]]) {
     float2 uv = in.pos.xy / s.window.xy; float4 c = t.read(uint2(in.pos.xy - s.stage.xy)); if (c.a == 0) return float4(around.sample(smooth_, uv).rgb + grain(in.pos.xy), 1);
     return float4(finish(c.rgb + room(s, in.pos.xy) * (1 - c.a) + glow.sample(smooth_, uv).rgb * (s.window.z * s.deep.w)) + grain(in.pos.xy), 1);

@@ -39,6 +39,13 @@ extension AppModel {
             return asksWaiting ? .asking : .trash
         }
     }
+    /// What can go now, written down for the menu bar whenever a check or a cleaning has ended and when the person turns to something else.
+    func leaveNote() {
+        guard [.found, .trash, .free].contains(cubeStage), let at = lookedAt(.home) else { return }
+        let note = JunkNote(at: at, bytes: pendingSize), store = BarStore()
+        if store.junk != note { store.junk = note }
+    }
+
     /// The pieces that lead somewhere on this Mac.
     var cubeMenu: [CubePart] { CubePart.menu.filter { p in p.section.map { !$0.isForDevelopers || showsDeveloper } ?? false } }
 

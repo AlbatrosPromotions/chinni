@@ -71,6 +71,8 @@ public struct Program: Sendable, Equatable, Identifiable {
     public var inside: [String] = []
     /// How much more memory it held than a minute before.
     public var grown: Int64 = 0
+    /// Something that is not part of the app runs in it: a shell, a tool. Closing the app would end that too.
+    public var hasGuests = false
     public init(id: Running.ID, name: String, bundle: String = "", cpu: Double = 0, memory: Int64 = 0, power: Double = 0, processes: Int = 1, isSystem: Bool = false,
                 tool: Tool? = nil, project: String? = nil) {
         self.id = id; self.name = name; self.bundle = bundle; self.cpu = cpu; self.memory = memory; self.power = power; self.processes = processes; self.isSystem = isSystem; self.tool = tool; self.project = project
@@ -109,6 +111,7 @@ public struct Program: Sendable, Equatable, Identifiable {
             g.power += power[p.id] ?? 0
             g.memory += p.memory
             g.processes += 1
+            if !bundle.isEmpty, !g.hasGuests, p.pid != head.pid, !p.path.hasPrefix(bundle + "/"), !isSystem(p) { g.hasGuests = true }
             out[key] = g
         }
         return Array(out.values)

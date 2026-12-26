@@ -108,7 +108,7 @@ struct CubeFacts: Equatable {
     private var lean = SIMD2<Float>(), phase: Float = 0, depth: Float = 0, speed: Float = 0, fall: Float = 0, isUp = false, clock: Float = 0
 
     /// Width and depth of the light in a slit.
-    static let wide: Float = 0.88
+    nonisolated static let wide: Float = 0.88
     private static let raised: Float = 0.09
 
     subscript(p: CubePart) -> Piece {

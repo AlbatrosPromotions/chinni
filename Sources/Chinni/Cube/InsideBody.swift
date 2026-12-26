@@ -3,7 +3,8 @@ import simd
 
 /// What an opened piece has to show. It is a cube again, cut by the reasons why something could go, or on the disk by its folders.
 struct InsideFacts: Equatable {
-    enum Spot: Hashable { case part(Int), rest, ice, layer(Int) }
+    /// `tank` is only in the panel of the menu bar: the blue pillar in front, filled so far.
+    enum Spot: Hashable { case part(Int), rest, ice, layer(Int), tank }
     struct Part: Equatable {
         var sign: CubeSign
         /// Nothing is left of it when this is 0. The piece keeps its place all the same.
@@ -51,6 +52,57 @@ struct InsideFacts: Equatable {
     }
 }
 
+/// A cube of its own kind at one moment: an opened piece in the window, or the cube in the panel of the menu bar.
+struct CubeOpening {
+    let stands: [InsideBody.Stand], place: InsideBody.Frame, out: Float
+    var isLocked = false
+    var root: float4x4 { place.matrix }
+}
+
+extension InsideBody.Stand {
+    typealias Solid = InsideBody.Solid
+    /// Two halves with light between them. `all` is how much higher than 2 the whole cube is: the outline is the same on both sides, so a pillar takes
+    /// the difference into its halves, and a quarter leaves it between the rows.
+    static func halves(_ spot: InsideFacts.Spot, seat: SIMD3<Float>, open: Float, all: Float, air: Float, lift: Float, isQuarter: Bool = false, isWhole: Bool = false,
+                       act: Float, scale: Float = 1, sign: CubeSign?, isBright: Bool) -> Self {
+        let h: Float = isQuarter ? 0.25 : isWhole ? 0.5 : (2 + all - open) / 4, w: Float = isWhole ? 1 : 0.5
+        var at = isWhole ? .zero : SIMD3((seat.x - 0.5) * (air + lift), isQuarter ? (seat.y - 0.5) * air : 0, (seat.z - 0.5) * (air + lift))
+        if isQuarter, seat.y > 0 { at.y += all - open }
+        at.y -= all / 2
+        let floor = isQuarter ? -0.5 : Float(-1), slit = floor + 2 * h
+        return Self(spot: spot, seat: seat, low: Solid(at: at + [0, floor + h, 0], half: [w, h, w]), top: Solid(at: at + [0, slit + open + h, 0], half: [w, h, w]),
+                    light: Solid(at: at + [0, slit, 0], half: [w * CubeBody.wide, open, w * CubeBody.wide]), act: act, scale: scale, isWhole: isWhole, isTall: !isQuarter, sign: sign, isBright: isBright)
+    }
+    /// One block as high as the whole cube.
+    static func post(_ spot: InsideFacts.Spot?, seat: SIMD3<Float>, all: Float, air: Float, lift: Float = 0, scale: Float = 1) -> Self {
+        Self(spot: spot, seat: seat, top: Solid(at: [(seat.x - 0.5) * (air + lift), 0, (seat.z - 0.5) * (air + lift)], half: [0.5, 1 + all / 2, 0.5]), scale: scale)
+    }
+
+    /// How far it reaches in the picture.
+    func reach(in root: float4x4, _ camera: CubeCamera) -> CGRect {
+        let a = least, b = most
+        var r = CGRect.null
+        for x in [a.x, b.x] { for y in [a.y, b.y] { for z in [a.z, b.z] {
+            let w = root * SIMD4(x, y, z, 1)
+            r = r.union(CGRect(origin: camera.point(of: [w.x, w.y, w.z]), size: .zero))
+        } } }
+        return r
+    }
+}
+extension [InsideBody.Stand] {
+    /// The nearest one on that line of sight.
+    func spot(in root: float4x4, from eye: SIMD3<Float>, along ray: SIMD3<Float>) -> InsideFacts.Spot? {
+        let back = root.inverse, o4 = back * SIMD4(eye, 1), d4 = back * SIMD4(ray, 0), o = SIMD3(o4.x, o4.y, o4.z), d = SIMD3(d4.x, d4.y, d4.z)
+        var best: (InsideFacts.Spot, Float)?
+        for s in self where s.scale > 0.5 {
+            guard let spot = s.spot else { continue }
+            let a = (s.least - o) / d, b = (s.most - o) / d, near = simd_min(a, b).max(), far = simd_max(a, b).min()
+            if near <= far, far > 0, near < best?.1 ?? .infinity { best = (spot, near) }
+        }
+        return best?.0
+    }
+}
+
 /// How an opened piece stands at this moment. Everything is in one frame of its own, in which the cube is 2 wide.
 @MainActor final class InsideBody {
     typealias Spot = InsideFacts.Spot
@@ -66,12 +118,21 @@ struct InsideFacts: Equatable {
         var act: Float = 0, heat: Float = 0, scale: Float = 1
         /// Alone it is the whole cube, and all of its sides are outer ones.
         var isWhole = false, isLayer = false, isFree = false, isTall = true
+        var sign: CubeSign? = nil, isBright = false
 
         var least: SIMD3<Float> { simd_min(top.at - top.half, low.map { $0.at - $0.half } ?? top.at - top.half) }
         var most: SIMD3<Float> { top.at + top.half }
         var middle: SIMD3<Float> { (least + most) / 2 }
     }
-    struct Frame { var p = SIMD3<Float>(), q = simd_quatf(ix: 0, iy: 0, iz: 0, r: 1), size: Float = 0.5 }
+    struct Frame {
+        var p = SIMD3<Float>(), q = simd_quatf(ix: 0, iy: 0, iz: 0, r: 1), size: Float = 0.5
+        var matrix: float4x4 {
+            var m = float4x4(q)
+            for i in 0..<3 { m[i] *= size }
+            m.columns.3 = SIMD4(p, 1)
+            return m
+        }
+    }
 
     /// nil when the cube of the whole Mac is to be seen.
     var facts: InsideFacts? { didSet { if facts != oldValue { take(oldValue) } } }
@@ -89,7 +150,8 @@ struct InsideFacts: Equatable {
     private var bottom: Float = -1, tall: Float = 2, seat = Frame(), aim = Frame()
 
     nonisolated static let round: Float = 0.032
-    private static let air: Float = 1.13, gap: Float = 0.022, raised: Float = 0.09
+    static let air: Float = 1.13, raised: Float = 0.09
+    private static let gap: Float = 0.022
 
     /// Two sides, or three of them, or quarters: the largest is always the nearest to the eye.
     static func seats(_ n: Int) -> [SIMD3<Float>] {
@@ -169,13 +231,9 @@ struct InsideFacts: Equatable {
         let t = out * out * (3 - 2 * out)
         return Frame(p: simd_mix(seat.p, frame.p, SIMD3(repeating: t)), q: simd_slerp(seat.q, frame.q, t), size: seat.size + (frame.size - seat.size) * t)
     }
-    var root: float4x4 {
-        let f = place
-        var m = float4x4(f.q)
-        for i in 0..<3 { m[i] *= f.size }
-        m.columns.3 = SIMD4(f.p, 1)
-        return m
-    }
+    var root: float4x4 { place.matrix }
+    /// For whoever draws it.
+    var opening: CubeOpening? { shown.map { CubeOpening(stands: stands, place: place, out: out, isLocked: $0.isLocked) } }
     /// How far the other pieces have given way.
     var away: Float { shown == nil ? 0 : min(1, out * 1.5) }
 
@@ -204,25 +262,17 @@ struct InsideFacts: Equatable {
     private func stand() -> [Stand] {
         guard let shown else { return [] }
         if !shown.layers.isEmpty { return layers(shown.layers) }
-        let n = shown.parts.count, (low, top) = Self.sums(opens), all = low + top, shift = SIMD3<Float>(0, -all / 2, 0)
+        let n = shown.parts.count, (low, top) = Self.sums(opens), all = low + top
         // Shut, the pieces touch.
         let air = Self.air + (1 - Self.air) * heal
         func scale(_ s: Spot) -> Float { shows[s, default: 1] }
         guard n > 0 || shown.hasIce else { return [Stand(spot: nil, seat: [1, 0, 1], top: Solid(at: .zero, half: [1, 1, 1], radius: 0.034), isWhole: true)] }
         var out = zip(Self.seats(n), shown.parts.indices).map { seat, i in
             let open = opens[i], isQuarter = n > 3, isWhole = n == 1 && !shown.hasIce, lift = near[.part(i), default: 0] * Self.raised
-            // The outline is the same on both sides: a pillar takes the difference into its halves, a quarter leaves it between the rows.
-            let h: Float = isQuarter ? 0.25 : isWhole ? 0.5 : (2 + all - open) / 4, w: Float = isWhole ? 1 : 0.5
-            var at = isWhole ? .zero : SIMD3((seat.x - 0.5) * (air + lift), isQuarter ? (seat.y - 0.5) * air : 0, (seat.z - 0.5) * (air + lift))
-            if isQuarter, seat.y > 0 { at.y += all - open }
-            let floor = isQuarter ? -0.5 : Float(-1), slit = floor + 2 * h
-            at += shift
-            return Stand(spot: .part(i), seat: seat, low: Solid(at: at + [0, floor + h, 0], half: [w, h, w]), top: Solid(at: at + [0, slit + open + h, 0], half: [w, h, w]),
-                         light: Solid(at: at + [0, slit, 0], half: [w * CubeBody.wide, open, w * CubeBody.wide]), act: acts[i], scale: scale(.part(i)), isWhole: isWhole, isTall: !isQuarter)
+            return Stand.halves(.part(i), seat: seat, open: open, all: all, air: air, lift: lift, isQuarter: isQuarter, isWhole: isWhole, act: acts[i], scale: scale(.part(i)), sign: shown.parts[i].sign, isBright: shown.parts[i].gb > 0)
         }
         func post(_ seat: SIMD3<Float>, _ spot: Spot?, _ size: Float? = nil) {
-            let lift = (spot.map { near[$0, default: 0] } ?? 0) * Self.raised, half = SIMD3<Float>(0.5, 1 + all / 2, 0.5)
-            out.append(Stand(spot: spot, seat: seat, top: Solid(at: [(seat.x - 0.5) * (air + lift), 0, (seat.z - 0.5) * (air + lift)], half: half), scale: (size ?? 1) * (spot.map(scale) ?? plain)))
+            out.append(Stand.post(spot, seat: seat, all: all, air: air, lift: (spot.map { near[$0, default: 0] } ?? 0) * Self.raised, scale: (size ?? 1) * (spot.map(scale) ?? plain)))
         }
         // It is there too when nothing stays: a cube with a hole in it would look broken.
         if n > 1 || shown.hasIce { post([0, 0, 0], shown.hasRest ? .rest : nil) }
@@ -236,9 +286,8 @@ struct InsideFacts: Equatable {
     }
     /// One reason beside the ice stands at the left.
     private func alone(_ all: Float, _ air: Float) -> Stand {
-        let lift = near[.part(0), default: 0] * Self.raised, at = SIMD3<Float>(-0.5 * (Self.air + lift), -all / 2, 0.5 * (Self.air + lift)), open = opens[0], h = (2 + all - open) / 4
-        return Stand(spot: .part(0), seat: [0, 0, 1], low: Solid(at: at + [0, h - 1, 0], half: [0.5, h, 0.5]), top: Solid(at: at + [0, 3 * h - 1 + open, 0], half: [0.5, h, 0.5]),
-                     light: Solid(at: at + [0, 2 * h - 1, 0], half: [0.5 * CubeBody.wide, open, 0.5 * CubeBody.wide]), act: acts[0], scale: shows[.part(0), default: 1])
+        Stand.halves(.part(0), seat: [0, 0, 1], open: opens[0], all: all, air: Self.air, lift: near[.part(0), default: 0] * Self.raised, act: acts[0], scale: shows[.part(0), default: 1],
+                     sign: shown?.parts[0].sign, isBright: (shown?.parts[0].gb ?? 0) > 0)
     }
 
     private func layers(_ all: [InsideFacts.Layer]) -> [Stand] {
@@ -274,26 +323,11 @@ struct InsideFacts: Equatable {
     /// The piece on that line of sight.
     func spot(from eye: SIMD3<Float>, along ray: SIMD3<Float>) -> Spot? {
         guard facts != nil, out > 0.6 else { return nil }
-        let back = root.inverse, o4 = back * SIMD4(eye, 1), d4 = back * SIMD4(ray, 0), o = SIMD3(o4.x, o4.y, o4.z), d = SIMD3(d4.x, d4.y, d4.z)
-        var best: (Spot, Float)?
-        for s in stands where s.scale > 0.5 {
-            guard let spot = s.spot else { continue }
-            let a = (s.least - o) / d, b = (s.most - o) / d, near = simd_min(a, b).max(), far = simd_max(a, b).min()
-            if near <= far, far > 0, near < best?.1 ?? .infinity { best = (spot, near) }
-        }
-        return best?.0
+        return stands.spot(in: root, from: eye, along: ray)
     }
 
     /// How far a piece reaches in the window.
-    func reach(_ s: Stand, in camera: CubeCamera) -> CGRect {
-        let m = root, a = s.least, b = s.most
-        var r = CGRect.null
-        for x in [a.x, b.x] { for y in [a.y, b.y] { for z in [a.z, b.z] {
-            let w = m * SIMD4(x, y, z, 1)
-            r = r.union(CGRect(origin: camera.point(of: [w.x, w.y, w.z]), size: .zero))
-        } } }
-        return r
-    }
+    func reach(_ s: Stand, in camera: CubeCamera) -> CGRect { s.reach(in: root, camera) }
     /// The left or the right edge of a layer, at half of its height.
     func edge(_ s: Stand, isLeft: Bool, in camera: CubeCamera) -> CGPoint {
         let w = root * SIMD4(isLeft ? -1 : 1, s.middle.y, isLeft ? 1 : -1, 1)
@@ -302,7 +336,8 @@ struct InsideFacts: Equatable {
 
     /// Where a name stands, and from which side it comes to its piece.
     struct Label: Equatable {
-        enum Side { case left, right, above, below, upon }
+        /// `upon` lies on the filled part of a pillar, `clear` on the empty part above it.
+        enum Side { case left, right, above, below, upon, clear }
         let spot: Spot
         let at: CGPoint, side: Side
     }
@@ -329,7 +364,7 @@ struct InsideFacts: Equatable {
             let r = body.reach(s, in: camera)
             switch spot {
             case .rest: out.append(Label(spot: spot, at: CGPoint(x: middle, y: r.minY - 8), side: .above))
-            case .ice: out.append(Label(spot: spot, at: CGPoint(x: middle, y: r.midY + 34), side: .upon))
+            case .ice, .tank: out.append(Label(spot: spot, at: CGPoint(x: middle, y: r.midY + 34), side: .upon))
             default:
                 if s.isWhole || s.seat.x == s.seat.z { out.append(Label(spot: spot, at: CGPoint(x: middle, y: r.maxY + 14), side: .below)) } else {
                     let isLeft = s.seat.x < s.seat.z

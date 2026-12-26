@@ -17,6 +17,9 @@ public struct NetworkState: Sendable, Equatable {
     public var rate: Double?
     public var address: String?
     public var hasTunnel = false
+    /// The box this Mac reaches the internet through, and who turns names into addresses for it.
+    public var router: String?
+    public var names: [String] = []
     /// Bytes a second.
     public var down = 0.0, up = 0.0
     public init(link: Link = .none, security: Security = .unknown, securityName: String? = nil, signal: Double? = nil, rate: Double? = nil,
@@ -37,6 +40,8 @@ final class NetworkMeter {
         let primary = global?["PrimaryInterface"] as? String
         let service = (global?["PrimaryService"] as? String).flatMap { id in store.flatMap { SCDynamicStoreCopyValue($0, "State:/Network/Service/\(id)/IPv4" as CFString) as? [String: Any] } }
         s.address = (service?["Addresses"] as? [String])?.first
+        s.router = global?["Router"] as? String
+        s.names = store.flatMap { SCDynamicStoreCopyValue($0, "State:/Network/Global/DNS" as CFString) as? [String: Any] }?["ServerAddresses"] as? [String] ?? []
 
         let interfaces = SCNetworkInterfaceCopyAll() as? [SCNetworkInterface] ?? []
         let kinds = Dictionary(interfaces.compactMap { i -> (String, String)? in

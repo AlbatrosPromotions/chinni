@@ -1211,26 +1211,6 @@ Menyu qatorida tursin
 Показывать в строке меню
 Show in the menu bar
 
-%@ joy böşadi
-Освободилось %1
-%1 freed
-
-Ha, yopilsin
-Да, закрыть
-Yes, close it
-
-Ha, töxtatilsin
-Да, остановить
-Yes, stop it
-
-Ha, uxlasin
-Да, усыпить
-Yes, sleep
-
-Lagan yaltiradi. Endi diskni ham tozalaymizmi?
-Тарелка сияет. Почистим и диск?
-The plate shines. Shall we clean the disk too?
-
 %@ yopilyapti
 %1 закрывается
 %1 is closing
@@ -1239,33 +1219,13 @@ The plate shines. Shall we clean the disk too?
 %1 ещё открыто. Возможно, спрашивает о сохранении.
 %1 is still open. It may be asking about saving.
 
-Allaqaçon yopilgan ekan
-Уже закрыто
-It has already closed
-
 macOS buni töxtatişga ruxsat bermadi
 macOS не разрешила это остановить
 macOS did not allow stopping this
 
-%@. Mac qayta yonganda özi yana yonadi.
-%1. После перезагрузки запустится снова.
-%1. It starts again after a restart.
-
 Töxtaşi söraldi, hali tugamadi
 Попросили остановиться, но ещё работает
 Asked to stop, still running
-
-%@ uzildi, endi sugursangiz böladi
-%1 отключён, можно вынимать
-%1 is ejected, you can unplug it
-
-%@ band. Undagi oçiq fayllarni yoping.
-%1 занят. Закройте файлы на нём.
-%1 is busy. Close the files open on it.
-
-Nusxa olindi: %@
-Скопировано: %1
-Copied: %1
 
 macOS ruxsat bermadi. Tizim sozlamalarida Kiriş obyektlariga qarang.
 macOS не разрешила. Проверьте «Объекты входа» в Системных настройках.
@@ -1359,17 +1319,9 @@ Batareya
 Батарея
 Battery
 
-Tarmoq
-Сеть
-Network
-
 Loyihalar
 Проекты
 Projects
-
-Mac uxlaşiga xalaqit
-Не дают Mac уснуть
-Keeping the Mac awake
 
 Ulangan qurilmalar
 Устройства
@@ -1378,10 +1330,6 @@ Devices
 Sozlamalar
 Настройки
 Settings
-
-Oçiq portlar
-Открытые порты
-Open ports
 
 Savat
 Корзина
@@ -1398,10 +1346,6 @@ Processor load
 Çip harorati
 Температура чипа
 Chip temperature
-
-Heç narsa, faqat lagan
-Ничего, только тарелка
-Nothing, only the plate
 
 Qarayapman
 Проверяю
@@ -1439,81 +1383,9 @@ Quvvat tejalyapti
 Экономия энергии
 Saving power
 
-Bir soniya.
-Секунду.
-One moment.
-
 %@ ta unutilgan server
 %1 {1:забытый сервер|забытых сервера|забытых серверов}
 %1 forgotten {1:server|servers}
-
-%@ loyihasi
-проект %1
-project %1
-
-Mac yengil işlayapti, heç narsa qiliş şart emas.
-Mac работает легко, делать ничего не нужно.
-Your Mac is running smoothly. Nothing to do.
-
-%@ sekin diskka köçirilgan.
-%1 вынесено на медленный диск.
-%1 has moved to the slower disk.
-
-Ilovalar joy talaşyapti.
-Приложениям тесно в памяти.
-Apps are competing for memory.
-
-%@ %@ joyni bekorga band qilib turibdi.
-%1 Зря занимают память: %2.
-%1 Wasting memory: %2.
-
-%@ Eng köp olgani: %@.
-%1 Больше всех занимает %2.
-%1 Using the most: %2.
-
-Sovuş uçun sekinlaşdi. Eng band qilgani: %@.
-Замедлился, чтобы остыть. Больше всех грузит: %1.
-It slowed down to cool off. The heaviest load is %1.
-
-Sovuş uçun sekinlaşdi.
-Замедлился, чтобы остыть.
-It slowed down to cool off.
-
-Atigi %@ böş. macOSʼning öziga ham joy yetmayapti.
-Свободно всего %1. Места не хватает даже самой macOS.
-Only %1 left. Even macOS is short of space.
-
-Boşqa işlar navbat kutib turibdi.
-Остальное ждёт очереди.
-Other work has to wait its turn.
-
-Eng köp olgani: %@, %@.
-Больше всех берёт %1, %2.
-Used most by %1, %2.
-
-Spotlight fayllarni qidiruvga tayyorlayapti. Özi tugaydi, kutiş kifoya.
-Spotlight готовит файлы к поиску. Закончит сам, просто подождите.
-Spotlight is preparing files for search. It will finish on its own.
-
-Time Machine zaxira nusxa olyapti. Özi tugaydi, kutiş kifoya.
-Time Machine делает резервную копию. Закончит сам, просто подождите.
-Time Machine is backing up. It will finish on its own.
-
-Suratlar tahlil qilinyapti. Özi tugaydi, kutiş kifoya.
-Идёт анализ фотографий. Закончится сам, просто подождите.
-Photos are being analyzed. It will finish on its own.
-
-macOS yangilaniş ustida işlayapti. Özi tugaydi, kutiş kifoya.
-macOS готовит обновление. Закончит сама, просто подождите.
-macOS is working on an update. It will finish on its own.
-
-iCloud fayllarni moslayapti. Özi tugaydi, kutiş kifoya.
-iCloud синхронизирует файлы. Закончит сам, просто подождите.
-iCloud is syncing files. It will finish on its own.
-
-Batareya uzoqroq yetsin deb Mac sekinroq işlayapti.
-Mac работает медленнее, чтобы батареи хватило дольше.
-Your Mac runs slower to make the battery last longer.
 
 Joy böşatiş
 Освободить место
@@ -1523,81 +1395,17 @@ Free up space
 Закрыть %1
 Close %1
 
-Unutilgan dasturni töxtatiş
-Остановить забытый сервер
-Stop the forgotten server
-
-%@ ta unutilgan dasturni töxtatiş
-Остановить %1 {1:забытый сервер|забытых сервера|забытых серверов}
-Stop %1 forgotten {1:server|servers}
-
-Loyihani köriş
-Посмотреть проект
-See project
-
-%@ni köriş
-Посмотреть %1
-See %1
-
-Böşatiş…
-Освободить…
-Free up…
-
-Yopiş…
-Закрыть…
-Close…
-
-Töxtatiş…
-Стоп…
-Stop…
-
 Böşatiş
 Освободить
 Free up
-
-Körsatiş
-Показать
-Show
 
 Ölçaş
 Измерить
 Speed test
 
-Tejaş
-Экономить
-Save
-
-eng köpi %@
-в основном %1
-mostly %1
-
-köpi %@
-больше у %1
-mostly %1
-
-öqiş va yoziş %@
-обмен %1
-read and write %1
-
-sarfi %@
-расход %1
-using %1
-
-%@ yetadi
-ещё %1
-%1 left
-
-quvvat olyapti
-заряжается
-charging
-
 tokda
 от сети
 plugged in
-
-joy kam
-мало места
-low on space
 
 %@ böş
 %1 свободно
@@ -1630,14 +1438,6 @@ Not enough
 %@ band
 %1 занято
 %1 used
-
-kam qoldi
-мало
-running low
-
-yetişmayapti
-не хватает
-not enough
 
 %@da töladi
 зарядится через %1
@@ -1695,14 +1495,6 @@ macOS bu Wi‑Fi himoyasi haqida maʼlumot bermadi.
 macOS не сообщила о защите этого Wi‑Fi.
 macOS did not say how this Wi‑Fi is protected.
 
-%@ ta Claude işlayapti
-Claude за работой: %1
-%1 Claude {1:session|sessions} at work
-
-Claude işlamayapti
-Claude не работает
-Claude is not running
-
 %@ ta Claude
 Claude: %1
 %1 Claude {1:session|sessions}
@@ -1727,30 +1519,6 @@ Running for %1
 Работает %1, подключений нет
 Running for %1, no connections
 
-Çinni, siz aytgunça
-Çinni, пока не скажете
-Çinni, until you say so
-
-Çinni, %@ gaça
-Çinni, до %1
-Çinni, until %1
-
-Mac siz aytgunça uxlamaydi.
-Mac не уснёт, пока вы не скажете.
-The Mac stays awake until you say so.
-
-Mac %@ gaça uxlamaydi.
-Mac не уснёт до %1.
-The Mac stays awake until %1.
-
-%@ ta, %@ tasi bekor
-%1, без дела: %2
-%1, %2 idle
-
-%@ majburan yopilsinmi? Saqlanmagan iş yöqoladi.
-Закрыть %1 принудительно? Несохранённая работа пропадёт.
-Force %1 to quit? Unsaved work will be lost.
-
 Majburan töxtatiş…
 Остановить принудительно…
 Force stop…
@@ -1758,22 +1526,6 @@ Force stop…
 Majburan yopiş…
 Закрыть принудительно…
 Force quit…
-
-Ha, majburan yopilsin
-Да, закрыть
-Yes, force quit
-
-%@ majburan ham yopilmadi. Macʼni qayta yoqiş yordam beradi.
-%1 не закрылось даже принудительно. Поможет перезагрузка.
-Even forced, %1 did not quit. Restarting the Mac will help.
-
-Majburan töxtatilsinmi? Tugamagan işi yöqoladi.
-Остановить принудительно? Незаконченная работа пропадёт.
-Force it to stop? Unfinished work will be lost.
-
-Ha, majburan töxtatilsin
-Да, остановить
-Yes, force it
 
 Töxtatilyapti
 Останавливаю
@@ -1786,10 +1538,6 @@ Free up %1…
 Uzilmoqda
 Отключается
 Ejecting
-
-%@ band. Undagi faylni %@ oçib turibdi.
-%1 занят. Файл на нём открыт в %2.
-%1 is in use. %2 has a file open on it.
 
 %@ yopilsinmi? Saqlanmagan iş bölsa, ilova özi söraydi.
 Закрыть %1? Если что‑то не сохранено, приложение спросит само.
@@ -1835,10 +1583,6 @@ Mac hozir uxlasinmi?
 Усыпить Mac сейчас?
 Put the Mac to sleep now?
 
-Tayyor, %@ xotira böşadi
-Готово, освободилось %1 памяти
-Done, %1 of memory freed
-
 Hozir
 Сейчас
 Now
@@ -1851,81 +1595,9 @@ Now
 График за %1
 Chart of the last %1
 
-Grafikni bosing: oşa paytda kim işlagani çiqadi.
-Нажмите на график, и станет видно, что работало в тот момент.
-Click the chart to see what was running at that moment.
-
-Hozirga qaytiş
-К текущему моменту
-Back to now
-
-Oşa paytni köriş
-Показать этот момент
-Show that moment
-
-Protsessorni band qilganlar:
-Процессор занимали:
-Using the processor:
-
-Xotirani band qilganlar:
-Память занимали:
-Using the memory:
-
-Diskni band qilganlar:
-Диск нагружали:
-Using the disk:
-
-Internetni işlatganlar:
-Интернетом пользовались:
-Using the internet:
-
-Loyihalarda işlaganlar:
-Работали в проектах:
-Working in projects:
-
-Mac %@ soniya qotgan edi:
-Mac зависал на %1 {1:секунду|секунды|секунд}:
-Your Mac was frozen for %1 {1:second|seconds}:
-
 Mac %@ soniya qotdi
 Mac завис на %1 {1:секунду|секунды|секунд}
 Your Mac froze for %1 {1:second|seconds}
-
-Protsessorni %@ band qilgan edi: %@.
-Больше всего процессор занимало %1: %2.
-%1 was using most of the processor: %2.
-
-Xotira yetmay qoldi. %@ bir daqiqada yana %@ olib qöydi.
-Не хватило памяти. За минуту %1 заняло ещё %2.
-Memory ran out. %1 took another %2 within a minute.
-
-Xotira yetmay qoldi. Eng köpi %@ da edi: %@.
-Не хватило памяти. Больше всего занимало %1: %2.
-Memory ran out. %1 was holding the most: %2.
-
-Diskni eng köp %@ işlatgan edi: %@.
-Больше всего диск нагружало %1: %2.
-%1 was using the disk the most: %2.
-
-Sababi bu raqamlarda körinmaydi: protsessor ham, xotira ham yetarli edi.
-По этим цифрам причина не видна: процессора и памяти хватало.
-These figures do not show why: there was enough processor and memory.
-
-Oşa paytda hamma dastur tinç edi.
-В тот момент все программы были спокойны.
-Every app was quiet at that moment.
-
-Oşa paytda eng köp olganlar
-Кто занимал больше всего в тот момент
-Who held the most at that moment
-
-Oşa paytda eng köp işlatganlar
-Кто нагружал больше всего в тот момент
-Who used the most at that moment
-
-Oşa paytda protsessorni band qilganlar
-Кто занимал процессор в тот момент
-Who used the processor at that moment
 
 bir daqiqada +%@
 +%1 за минуту
@@ -1935,37 +1607,13 @@ hozir yopiq
 сейчас закрыто
 not open now
 
-Disk qançalik işlayapti
-Как работает диск
-How busy the disk is
-
-heç kim band qilmagan
-никто не грузит
-nobody in particular
-
 Keça
 Вчера
 Yesterday
 
-%@: %@ böş
-%1: свободно %2
-%1: %2 free
-
 %@ soniya oldin
 %1 с назад
 %1 s ago
-
-böş, jami %@
-свободно, всего %1
-free of %1
-
-Qaçon töladi
-Когда заполнится
-When it fills up
-
-Nima joy olyapti
-Что занимает место
-What takes up space
 
 Keraksiz loyiha nusxalari
 Ненужные копии проектов
@@ -1974,22 +1622,6 @@ Unneeded project copies
 Körişga ruxsat yöq
 Нет доступа
 No access
-
-SSD holati
-Состояние SSD
-SSD health
-
-Umridan işlatilgani
-Израсходовано ресурса
-Lifespan used
-
-Şu paytgaça yozilgan
-Записано за всё время
-Total written
-
-Harorati
-Температура
-Temperature
 
 Dasturçilar uçun
 Для разработчиков
@@ -2003,22 +1635,6 @@ Vaqtinça fayl
 Временный файл
 Temporary file
 
-%@ kun yetadi
-на %1 {1:день|дня|дней}
-%1 {1:day|days} left
-
-%@ hafta yetadi
-на %1 {1:неделю|недели|недель}
-%1 {1:week|weeks} left
-
-qizigan
-перегрелся
-too hot
-
-töla band
-занят
-maxed out
-
 tugayapti
 садится
 running out
@@ -2031,45 +1647,13 @@ himoyasi eski
 защита устарела
 old protection
 
-%@ tasi bekor
-без дела: %1
-%1 idle
-
-Umumiy holati
-Общее состояние
-Overall state
-
-Muammo bor, nusxa oling
-Есть проблема, сделайте копию
-There is a problem, back up now
-
 Soğlom
 Исправен
 Healthy
 
-band, jami %@. %@.
-занято из %1. %2.
-used of %1. %2.
-
 macOS özi
 Сама macOS
 macOS itself
-
-Siqib saqlangani
-Хранится сжато
-Kept compressed
-
-Kerak bölsa böşaydigani
-Освободится при необходимости
-Freed when needed
-
-Siğmay, diskka ötgani
-Не поместилось и ушло на диск
-Didn’t fit, moved to the disk
-
-Eng köp olganlar
-Больше всех занимают
-Using the most
 
 hozir
 сейчас
@@ -2087,25 +1671,9 @@ Mac power use
 Без перезагрузки
 Up for
 
-Eng köp işlatayotganlar
-Больше всех грузят
-Working the hardest
-
-band. Mac biroz iliq.
-занято. Mac немного тёплый.
-busy. The Mac is a little warm.
-
-band. Mac qizigan, özini sekinlaştirdi.
-занято. Mac горячий и замедлился.
-busy. The Mac is hot and slowed itself down.
-
 band
 занято
 busy
-
-Jim turibdi
-Не крутится
-Not spinning
 
 %@ ayl/daq
 %1 об/мин
@@ -2115,45 +1683,9 @@ Yadrolar
 Ядра
 Cores
 
-Quvvatni tejaş sozlamasi
-Настройки энергосбережения
-Power saving settings
-
-Siğimi, yangisiga nisbatan
-Ёмкость от исходной
-Capacity, compared with new
-
-macOS maslahati
-Совет macOS
-macOS advises
-
-Almaştiriş kerak
-Нужна замена
-Needs replacing
-
-Zaryad sikllari
-Циклы зарядки
-Charge cycles
-
-Kirayotgan quvvat
-Поступает
-Power coming in
-
-Sarflanayotgan quvvat
-Расходуется
-Power going out
-
 Zaryadlagiç
 Адаптер питания
 Charger
-
-Quvvatni köp yeyayotganlar
-Больше всех тратят заряд
-Using the most power
-
-yuklab olinyapti, %@ yuborilyapti
-загружается, %1 отправляется
-coming in, %1 going out
 
 Ulaniş
 Подключение
@@ -2175,177 +1707,41 @@ Kuçsiz
 Слабый
 Weak
 
-Router bilan tezlik
-Скорость до роутера
-Speed to the router
-
 %@ Mbit/s
 %1 Мбит/с
 %1 Mbit/s
-
-Ulaniş manzili
-IP‑адрес
-IP address
 
 Yoqilgan
 Включён
 On
 
-macOS himoya devori
-Брандмауэр macOS
-macOS firewall
-
 Öçiq
 Выключен
 Off
-
-Himoya devori begona kompyuterlardan keladigan ulanişlarni tösadi. Kafe yoki aeroport Wi‑Fi tarmoğida foydali.
-Брандмауэр не пускает подключения с чужих компьютеров. Полезен в Wi‑Fi кафе и аэропортов.
-The firewall blocks connections from other computers. Useful on café and airport Wi‑Fi.
-
-Internet tezligini ölçaş
-Измерить скорость интернета
-Measure internet speed
-
-20 soniyaça oladi va bir neça yuz MB yuklaydi.
-Займёт около 20 секунд и несколько сотен МБ трафика.
-Takes about 20 seconds and a few hundred MB of data.
-
-Tezlik ölçanmoqda, yana %@ soniya
-Измеряю скорость, ещё %1 сек.
-Measuring speed, %1 seconds left
-
-Tezlik ölçanmoqda, natija hisoblanyapti
-Измеряю скорость, считаю результат
-Measuring speed, almost done
-
-Bir neça yuz MB yuklaydi
-Тратит несколько сотен МБ
-Uses a few hundred MB
-
-tezlik ölçanmoqda
-измеряю скорость
-measuring speed
-
-yuklab oliş
-загрузка
-download
-
-yuboriş
-отправка
-upload
 
 ms
 мс
 ms
 
-keçikiş
-задержка
-delay
-
 Qayta ölçaş
 Измерить снова
 Measure again
-
-Ölçab bölmadi. Internet ulanganini tekşiring.
-Измерить не удалось. Проверьте подключение к интернету.
-Could not measure. Check the internet connection.
-
-Hozir heç bir loyihada iş ketmayapti.
-Сейчас ни в одном проекте ничего не запущено.
-Nothing is running in any project right now.
-
-xotira %@ ta loyihada. %@.
-памяти в %1 {1:проекте|проектах|проектах}. %2.
-of memory in %1 {1:project|projects}. %2.
-
-%@ yadro
-ядра: %1
-%1 cores
 
 Oçiş
 Открыть
 Open
 
-Endi uxlasin
-Пусть засыпает
-Let it sleep
-
-Mac uxlamay turişi kerakmi?
-Не давать Mac уснуть?
-Keep your Mac awake?
-
 1 soat
 1 час
 1 hour
-
-4 soat
-4 часа
-4 hours
-
-Özim aytgunimça
-Пока не скажу
-Until I say so
-
-Dasturlardan heç biri uxlatmay turgani yöq.
-Ни одна программа не мешает Mac уснуть.
-No program is keeping the Mac awake.
-
-Bu dasturlar oçiq ekan, Mac özi uxlamaydi. Batareyada bölsa, u tezroq tugaydi.
-Пока они открыты, Mac сам не уснёт, а батарея сядет быстрее.
-While these are open the Mac will not sleep, and the battery drains faster.
-
-Ekranni ham öçirmayapti
-Не гасит и экран
-Keeps the screen on too
-
-Ekran öçadi, Mac uxlamaydi
-Экран гаснет, Mac не спит
-Screen turns off, Mac stays awake
 
 Macʼni hozir uxlatiş
 Усыпить Mac сейчас
 Put the Mac to sleep now
 
-Qarayapman.
-Проверяю.
-Checking.
-
-Hozir heç narsa ulanmagan.
-Сейчас ничего не подключено.
-Nothing is connected right now.
-
 Uziş
 Извлечь
 Eject
-
-%@ böş, jami %@
-свободно %1 из %2
-%1 free of %2
-
-Ğilofida %@%
-В футляре %1%
-Case at %1%
-
-Quvvati oz qoldi, zaryadlab qöying
-Заряд на исходе, пора зарядить
-Running low, time to charge it
-
-Kataklar
-Плитки
-Tiles
-
-Qatorlar
-Строки
-Rows
-
-Joyini almaştiriş uçun çap çetidan uşlab torting.
-Чтобы поменять местами, потяните за левый край.
-To reorder, drag by the left edge.
-
-Lagan yonida turadigan son
-Число рядом с тарелкой
-Number next to the plate
 
 Mac yonganda özi çiqsin
 Открывать при входе
@@ -2355,33 +1751,13 @@ Menyu qatoridan olib taşlaş
 Убрать из строки меню
 Remove from the menu bar
 
-Yuqoriga
-Выше
-Move up
-
-Pastga
-Ниже
-Move down
-
 Nusxa oliş
 Скопировать
 Copy
 
-1 soat uxlatma
-Не спать 1 час
-Awake for 1 hour
-
-Diskni uziş
-Извлечь диск
-Eject disk
-
 Böş
 Пусто
 Empty
-
-Mac yonganda ham çiqib tursinmi?
-Показывать и после входа в систему?
-Show it at login too?
 
 Ha
 Да
@@ -2398,10 +1774,6 @@ Sleep
 Tezlikni ölçaş
 Измерить скорость
 Measure speed
-
-Yaşiriş
-Скрыть
-Hide
 
 Rasmlar
 Фото и картинки
@@ -3483,14 +2855,6 @@ Oxirgi 30 kun fayllar diskka tuşgan sanadan tiklanadi, keyin Çinni har kunni �
 Последние 30 дней восстановятся по датам, когда файлы попали на диск. Дальше Çinni сам записывает каждый день: кто, когда и сколько места занял. Ничего не удаляется.
 The last 30 days are restored from the dates files reached the disk. After that Çinni writes down each day by itself: who took how much, and when. Nothing is deleted.
 
-Oxirgi haftada kim qöşdi
-Кто прибавил за неделю
-Who added most this week
-
-Kim qöşganini köriş
-Кто занял место
-See who added it
-
 Disk tölişidan oldin ogohlantirsin
 Предупредить, пока диск не заполнился
 Warn me before the disk is full
@@ -4011,9 +3375,9 @@ AI agentlar, Dasturçi axlati va Muzlatgiç. Dastur yozmasangiz, kerak emas.
 ИИ-агенты, Разработка и Морозилка. Если вы не пишете программы, они не нужны.
 AI agents, Developer junk and Freezer. You don’t need them unless you write code.
 
-Ekran tepasidagi kiçik lagan: disk, xotira, protsessor va batareya holati.
-Маленькое блюдо вверху экрана: диск, память, процессор и батарея.
-A small plate at the top of the screen: disk, memory, processor and battery.
+Ekran tepasidagi kiçik kub: disk, xotira, protsessor va batareya holati.
+Маленький куб вверху экрана: диск, память, процессор и батарея.
+A small cube at the top of the screen: disk, memory, processor and battery.
 
 Menyu qatori
 Строка меню
@@ -4051,10 +3415,6 @@ Yordamçi öz Claude, OpenAI yoki Gemini kalitingiz bilan işlaydi. Kalitsiz ham
 Помощник работает с вашим ключом Claude, OpenAI или Gemini. Без ключа Çinni тоже работает полностью.
 The assistant works with your own Claude, OpenAI or Gemini key. Çinni works fully without one.
 
-Keyin Çinni sozlamalaridan qaytarsa böladi.
-Вернуть можно в настройках Çinni.
-You can bring it back in the Çinni settings.
-
 Yana joy kerakmi?
 Нужно ещё место?
 Need more room?
@@ -4082,10 +3442,6 @@ macOS will ask less often
 Harorat
 Температура
 Temperature
-
-Faqat lagan
-Только блюдо
-Plate only
 
 Yangilaniş bormi?
 Есть обновления?
@@ -4814,5 +4170,545 @@ By the day they were last opened
 Muzlatilsa, şunça joy böşaydi
 Столько места освободит заморозка
 This much room comes back by freezing
+
+%@ töxtadi
+%1: остановлено
+%1 has stopped
+
+%@ uzildi
+%1 отключён
+%1 is ejected
+
+%@ xotira böşadi
+Освободилось %1 памяти
+%1 of memory is free again
+
+%@ yopildi
+%1: закрыто
+%1 is closed
+
+%@ yopilmadi
+%1 не закрывается
+%1 did not close
+
+%@ yopilmadi, saqlaşni sörayotgandir
+%1 не закрывается: возможно, просит сохранить
+%1 did not close: it may be asking to save
+
+Böşatilyapti
+Освобождаю
+Freeing memory
+
+Hali töxtamadi
+Ещё не остановилось
+Not stopped yet
+
+Işini tugatayotgandir
+Возможно, заканчивает работу
+It may be finishing its work
+
+Mac qayta yonganda özi yana yonadi
+После перезагрузки Mac запустится снова
+It starts again when the Mac restarts
+
+Macʼni qayta yoqiş yordam beradi
+Поможет перезагрузка Mac
+Restarting the Mac helps
+
+Majburan töxtatilsinmi?
+Остановить принудительно?
+Force it to stop?
+
+Majburan yopilsinmi?
+Закрыть принудительно?
+Force it to quit?
+
+Protsessor %@ dan %@ ga tuşdi
+Процессор: было %1, стало %2
+Processor down from %1 to %2
+
+Qayta oçiş
+Открыть снова
+Open again
+
+Saqlanmagan iş yöqoladi
+Несохранённое пропадёт
+Unsaved work will be lost
+
+Saqlaşni sörayotgandir
+Возможно, просит сохранить
+It may be asking to save
+
+Sugursangiz böladi
+Можно вынимать
+You can unplug it
+
+Tizim sozlamalarida Kiriş obyektlariga qarang
+Посмотрите «Объекты входа» в Системных настройках
+See Login Items in System Settings
+
+Tugamagan işi yöqoladi
+Незаконченная работа пропадёт
+Unfinished work will be lost
+
+Töxtamadi
+Не остановилось
+Did not stop
+
+Undagi faylni %@ oçib turibdi
+Файл на нём открыт в %1
+%1 has a file on it open
+
+Undagi oçiq fayllarni yoping
+Закройте открытые на нём файлы
+Close the open files on it
+
+Wi‑Fi qayta ulanmadi
+Wi‑Fi не переподключился
+Wi‑Fi did not reconnect
+
+Doim
+Всегда
+Always
+
+Nusxalandi
+Скопировано
+Copied
+
+%@ Macʼni band qildi
+%1 нагружает Mac
+%1 is keeping the Mac busy
+
+%@ Macʼni qotirdi
+Mac завис из‑за %1
+%1 froze the Mac
+
+%@ Macʼni uxlatmayapti
+%1 не даёт Mac уснуть
+%1 keeps the Mac awake
+
+%@ bekor
+%1 без дела
+%1 idle
+
+%@ ta ilova Macʼni uxlatmayapti
+%1 {1:программа не даёт|программы не дают|программ не дают} Mac уснуть
+%1 {1:app keeps|apps keep} the Mac awake
+
+%@ ta ilova işlatilmayapti
+%1 {1:программа не используется|программы не используются|программ не используются}
+%1 {1:app is|apps are} not in use
+
+%@ ta qurilma
+%1 {1:устройство|устройства|устройств}
+%1 {1:device|devices}
+
+%@ tugayapti
+%1: садится батарея
+%1 is running low
+
+%@ xotira
+%1 памяти
+%1 of memory
+
+%@ xotira bekor
+%1 памяти без дела
+%1 of memory idle
+
+%@% qoldi, zaryadlab qöying
+Осталось %1%, поставьте на зарядку
+%1% left, time to charge
+
+Aloqa
+Связь
+Link
+
+Band
+Занято
+In use
+
+Begona kompyuterlardan keladigan ulanişlarni tösadi
+Не пускает подключения с чужих компьютеров
+Blocks connections from other computers
+
+Boşqa %@ ta
+Ещё %1
+%1 more
+
+Bu Wi‑Fi himoyasi eskirgan
+Защита этого Wi‑Fi устарела
+This Wi‑Fi uses old protection
+
+Bu Wi‑Fi himoyasiz
+Этот Wi‑Fi без защиты
+This Wi‑Fi is not protected
+
+Disk bilan almaşinyapti
+Обмен с диском
+Read and written now
+
+Disk umridan işlatilgani
+Сколько ресурса диска израсходовано
+How much of the disk’s life is used
+
+Diskka ötgani
+На диске
+Swapped
+
+Eskirgan
+Износ
+Worn
+
+Finderda oçiş
+Открыть в Finder
+Open in Finder
+
+Himoya
+Защита
+Protection
+
+Himoya devori
+Брандмауэр
+Firewall
+
+Holati
+Состояние
+State
+
+Hozir iş yöq
+Сейчас тихо
+Nothing running
+
+Internet
+Интернет
+Internet
+
+Internet ulanganini tekşiring
+Проверьте подключение к интернету
+Check the internet connection
+
+Internet yöq
+Нет интернета
+No internet
+
+Işlayotganlari
+В работе
+At work
+
+Kerak bölsa özi böşaydi
+Освободится само, когда понадобится
+Frees itself when needed
+
+Keçikiş %@ ms
+Задержка %1 мс
+Delay %1 ms
+
+Kirayotgani
+Поступает
+Coming in
+
+Lokal IP
+Локальный IP
+Local IP
+
+Mac heç qaysi tarmoqqa ulanmagan
+Mac не подключён ни к одной сети
+The Mac is on no network
+
+Mac qizigan, özini sekinlaştirdi
+Mac нагрелся и замедлил себя
+The Mac is hot and has slowed down
+
+Mac uxlamasin
+Mac не спит
+Keep awake
+
+Mac yonganda özi çiqsinmi?
+Открывать при входе?
+Open at login?
+
+Natija hisoblanyapti
+Считаю результат
+Working out the result
+
+Neça marta töla zaryadlangani
+Сколько раз заряжен полностью
+How many full charges it has had
+
+Nusxa oling
+Сделайте копию
+Back it up
+
+Nusxalar
+Копии
+Copies
+
+Ortiqça
+Лишнее
+Clutter
+
+Protsessor %@
+Процессор %1
+Processor %1
+
+Qayta ulaş
+Переподключить
+Reconnect
+
+Qurilma yöq
+Нет устройств
+No devices
+
+Qurilmalar
+Устройства
+Devices
+
+Quvvat sarfi
+Расход
+Power use
+
+Quvvatni tejaş
+Экономия
+Low power
+
+Router
+Роутер
+Router
+
+Savat böş
+Корзина пуста
+The Trash is empty
+
+Savatda %@
+В Корзине %1
+%1 in the Trash
+
+Savatni oçiş
+Открыть Корзину
+Open the Trash
+
+Sikl
+Циклы
+Cycles
+
+Siqilgan
+Сжато
+Compressed
+
+Siğim
+Ёмкость
+Capacity
+
+Taşqi IP
+Внешний IP
+Public IP
+
+Tekşirilmagan
+Не проверено
+Not checked
+
+Tizim sozlamasini oçiş
+Открыть настройки системы
+Open System Settings
+
+Ulanyapti…
+Подключаюсь…
+Connecting…
+
+Unutilganini töxtatiş
+Остановить забытый
+Stop the forgotten one
+
+Unutilganlarini töxtatiş
+Остановить забытые
+Stop the forgotten ones
+
+Xotira, %@ band
+Память, занято %1
+Memory, %1 in use
+
+Xotira, jami %@
+Память, всего %1
+Memory, %1 in all
+
+Yana %@ soniya, bir neça yuz MB yuklaydi
+Ещё %1 {1:секунда|секунды|секунд}, скачает несколько сотен МБ
+%1 more {1:second|seconds}, downloads a few hundred MB
+
+Yangisiga nisbatan
+По сравнению с новой
+Compared with a new one
+
+Yozilgan
+Записано
+Written
+
+Yuklab oliş
+Загрузка
+Download
+
+Zaxira
+Запас
+Cached
+
+disk band edi
+был занят диск
+the disk was busy
+
+ekranni ham öçirmayapti
+и экран не гаснет
+keeps the screen on too
+
+macOS almaştirişni maslahat beryapti
+macOS советует заменить
+macOS advises a replacement
+
+uxlatmayapti
+не даёт уснуть
+keeps the Mac awake
+
+xotira yetmadi
+не хватило памяти
+memory ran out
+
+Çinni şu yerda turadi
+Çinni живёт здесь
+Çinni lives up here
+
+Çiqayotgani
+Расходуется
+Going out
+
+Ölçab bölmadi
+Измерить не удалось
+Could not measure
+
+Şu paytgaça diskka yozilgani
+Записано на диск за всё время
+Written to the disk so far
+
+Şundan %@ ni Çinni köçirgan
+Из них %1 перенёс Çinni
+Çinni moved %1 of it
+
+Belgi yonidagi son
+Число рядом со значком
+Number beside the icon
+
+Endi örnini oladiganini bosing
+Теперь нажмите на вторую
+Now press the one to swap with
+
+Ikkitasini bosing, örni almaşadi
+Нажмите две, и они поменяются местами
+Press two to swap them
+
+Keyin Çinni sozlamalaridan qaytarsa böladi
+Вернуть можно в настройках Çinni
+You can bring it back in Çinni settings
+
+Kub bölaklari
+Части куба
+Parts of the cube
+
+%@ ta unutilgan server band qilib turibdi
+{1:Занимает|Занимают|Занимают} %1 {1:забытый сервер|забытых сервера|забытых серверов}
+%1 forgotten {1:server takes|servers take} it up
+
+%@, özi tugaydi
+%1, закончит сам
+%1, ends by itself
+
+1 hafta
+Неделя
+1 week
+
+5 daqiqa
+5 минут
+5 minutes
+
+Atigi %@ böş
+Свободно только %1
+Only %1 free
+
+Boşqa işlar navbat kutyapti
+Остальное ждёт очереди
+Everything else is waiting
+
+Eng köpi: %@, %@
+Больше всех: %1, %2
+Most of it: %1, %2
+
+Eng köpi: %@, haftada %@
+Больше всех: %1, %2 за неделю
+Most of it: %1, %2 a week
+
+Faqat belgi
+Только значок
+Icon only
+
+Heç narsa, faqat belgi
+Ничего, только значок
+Nothing, only the icon
+
+Jim
+Тихо
+Silent
+
+Klaviatura
+Клавиатура
+Keyboard
+
+Kuniga örtaça %@ qöşilyapti
+В среднем +%1 в день
+About %1 more a day
+
+Mac %@ gaça uxlamaydi
+Mac не уснёт до %1
+The Mac stays awake until %1
+
+Mac sekinroq işlayapti
+Mac работает медленнее
+The Mac runs slower
+
+Mac siz aytgunça uxlamaydi
+Mac не уснёт, пока вы не скажете
+The Mac stays awake until you say so
+
+Oxirgi kunlarda tölmayapti
+В последние дни не заполняется
+Not filling up lately
+
+Qaçon tölişini %@ kundan keyin aytaman
+Когда заполнится, скажу через %1 {1:день|дня|дней}
+In %1 {1:day|days} I can say when it fills up
+
+Quloqçin
+Наушники
+Headphones
+
+Siçqonça
+Мышь
+Mouse
+
+Telefon
+Телефон
+Phone
+
+Trekpad
+Трекпад
+Trackpad
+
+ğilofi %@%
+футляр %1%
+case %1%
+
+Jönatiş
+Отдача
+Upload
+
+Internetni hozir heç kim köp işlatmayapti
+Сейчас никто не нагружает интернет
+Nothing is using much internet right now
 """#
 }

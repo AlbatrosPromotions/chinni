@@ -207,7 +207,7 @@ private struct MenuBar: View {
         Scene { desk }
         Card {
             SwitchRow(symbol: "menubar.rectangle", title: tr("Menyu qatorida tursin"), isOn: Binding(get: { isWanted }, set: { BarControl.set($0); look() }),
-                      help: tr("Ekran tepasidagi kiçik lagan: disk, xotira, protsessor va batareya holati."))
+                      help: tr("Ekran tepasidagi kiçik kub: disk, xotira, protsessor va batareya holati."))
             if isWanted {
                 BesidePicker(chosen: beside, free: app.disk?.free) { BarStore().beside = $0; look(); BarControl.tellChanged() }.padding(14)
                 SwitchRow(symbol: "power", title: tr("Mac yonganda özi çiqsin"), isOn: Binding(get: { startsAtLogin }, set: { on in
@@ -222,7 +222,7 @@ private struct MenuBar: View {
         .onReceive(DistributedNotificationCenter.default().publisher(for: BarControl.changed).receive(on: DispatchQueue.main)) { _ in look() }
     }
 
-    /// The right end of the menu bar, with the plate as it will look there and the panel it opens.
+    /// The right end of the menu bar, with the icon as it will look there and the panel it opens.
     private var desk: some View {
         VStack(alignment: .trailing, spacing: 7) {
             HStack(spacing: 12) {
@@ -243,18 +243,15 @@ private struct MenuBar: View {
             .frame(height: 30)
             .background(.black.opacity(0.22))
             if isWanted {
-                Grid(horizontalSpacing: 6, verticalSpacing: 6) {
-                    ForEach([[BarModel.Page.disk, .memory, .processor], [.battery, .network, .work]], id: \.self) { row in
-                        GridRow {
-                            ForEach(row, id: \.self) { p in
-                                Image(systemName: BarText.symbol(p)).font(.system(size: 13, weight: .medium)).foregroundStyle(Palette.glaze)
-                                    .frame(width: 44, height: 29).background(.white, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                            }
-                        }
-                    }
+                // The panel in small: the sentence, the cube, the button.
+                VStack(spacing: 7) {
+                    Capsule().fill(CubeInk.strong.opacity(0.75)).frame(width: 58, height: 5)
+                    Image(nsImage: BarGlyph.image(isApart: true)).resizable().frame(width: 40, height: 40).foregroundStyle(Color(hex: 0x1c4fd6))
+                    Capsule().fill(Color(hex: 0x1c4fd6)).frame(width: 44, height: 11)
                 }
-                .padding(8)
-                .background(.white.opacity(0.55), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .frame(width: 104, height: 92)
+                .background(LinearGradient(colors: [Color(hex: 0xdfe8fb), Color(hex: 0xa9bfec)], startPoint: .top, endPoint: .bottom), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                .environment(\.colorScheme, .light)
                 .padding(.trailing, 92)
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
@@ -264,13 +261,13 @@ private struct MenuBar: View {
     }
 }
 
-/// What stands beside the plate, chosen from pictures of it.
+/// What stands beside the icon, chosen from pictures of it.
 struct BesidePicker: View {
     let chosen: BarModel.Beside
     var free: Int64?
     /// Two by two there, and within reach of its arrow keys.
     var isInPanel = false
-    let choose: (BarModel.Beside) -> Void
+    let choose: @MainActor (BarModel.Beside) -> Void
 
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: isInPanel ? 2 : 4), spacing: 8) {
@@ -281,7 +278,7 @@ struct BesidePicker: View {
     /// As in the menu bar. Only the free space is known here, the other two are examples.
     static func sample(_ b: BarModel.Beside, free: Int64?) -> some View {
         HStack(spacing: 4) {
-            Image(nsImage: PlateGlyph.image(OwnPlate.shared))
+            Image(nsImage: BarGlyph.image())
             switch b {
             case .space: Text(Format.size(free ?? 55_000_000_000))
             case .load: Text(BarText.percent(0.12))
@@ -295,7 +292,7 @@ struct BesidePicker: View {
 
     private struct One: View {
         let beside: BarModel.Beside, free: Int64?, isOn: Bool, isInPanel: Bool
-        let action: () -> Void
+        let action: @MainActor () -> Void
         @Environment(\.colorScheme) private var scheme
         @State private var hovering = false
         var body: some View {
@@ -306,7 +303,7 @@ struct BesidePicker: View {
                 }
                 .frame(maxWidth: .infinity)
                 .frame(height: 62)
-                .background(isOn ? AnyShapeStyle(Palette.mark(scheme).opacity(0.10)) : AnyShapeStyle(.primary.opacity(hovering ? 0.07 : 0.04)), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                .background(isInPanel ? AnyShapeStyle(isOn || hovering ? BarInk.lit : BarInk.cell) : isOn ? AnyShapeStyle(Palette.mark(scheme).opacity(0.10)) : AnyShapeStyle(.primary.opacity(hovering ? 0.07 : 0.04)), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                 .overlay { if isOn { RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Palette.mark(scheme), lineWidth: 2) } }
                 .contentShape(Rectangle())
             }
@@ -322,10 +319,10 @@ struct BesidePicker: View {
 
 private struct Reachable: ViewModifier {
     let id: String?
-    let action: () -> Void
+    let action: @MainActor () -> Void
     func body(content: Content) -> some View {
         // The arrow keys' mark goes around the picture: on its edge it would look like the chosen one.
-        if let id { content.spot(id, hovering: false, corner: 14, inset: CGSize(width: -3, height: -3), open: action).preference(key: Reach.self, value: [id]).id(id) } else { content }
+        if let id { content.place(id, corner: 14, run: action) } else { content }
     }
 }
 
@@ -362,7 +359,7 @@ private struct Notices: View {
 
     private func banner(_ topic: Watch.Topic, isOn: Bool) -> some View {
         HStack(spacing: 10) {
-            Image(nsImage: PlateGlyph.image(OwnPlate.shared)).resizable().frame(width: 22, height: 22).foregroundStyle(.white)
+            Image(nsImage: BarGlyph.image()).resizable().frame(width: 22, height: 22).foregroundStyle(.white)
                 .frame(width: 34, height: 34).background(Palette.glaze.gradient, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: "Çinni").font(.ui(.small)).foregroundStyle(.black.opacity(0.6))
