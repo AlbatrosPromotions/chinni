@@ -5,7 +5,7 @@ mkdir -p out in; { sw_vers; sysctl -n machdep.cpu.brand_string hw.model; csrutil
 swiftc -O -o in/friend .probe/friend.swift || exit 1
 # Dasturchi vositalari yoʻq Mac: faqat shu bir martalik mashinada.
 sudo mkdir -p /private/var/hidden/{Applications,home}
-for a in Xcode*.app "Visual Studio Code.app" "Android Studio.app" Docker.app; do for f in /Applications/${~a}(N); do sudo mv "$f" /private/var/hidden/Applications/; done; done
+for f in /Applications/{Xcode*,Visual\ Studio\ Code,Android\ Studio,Docker}.app(N); do sudo mv "$f" /private/var/hidden/Applications/; done
 sudo mv /Library/Developer/CommandLineTools /private/var/hidden/ 2>/dev/null
 for d in .npm .yarn .bun .cargo .gradle .android .docker .vscode .cursor .claude .codex .gemini .copilot .ollama .gitconfig go Library/Android Library/pnpm Library/Developer/Xcode Library/Developer/CoreSimulator; do [[ -e ~/$d ]] && sudo mv ~/$d "/private/var/hidden/home/${d//\//_}"; done
 mkdir -p /private/var/tmp/oldcaches; mv ~/Library/Caches/* /private/var/tmp/oldcaches/ 2>/dev/null
