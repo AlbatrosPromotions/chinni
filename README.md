@@ -12,7 +12,7 @@
 </a>
 
 <p align="center">
-  <a href="https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Cubeam.zip"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/tugma-yuklash-tun.webp"><img src="docs/img/tugma-yuklash.webp" height="52" alt="Yuklab oliş"></picture></a>&nbsp;
+  <a href="https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Cubeam.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/tugma-yuklash-tun.webp"><img src="docs/img/tugma-yuklash.webp" height="52" alt="Yuklab oliş"></picture></a>&nbsp;
   <a href="https://albatrospromotions.github.io/chinni/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/tugma-sayt-tun.webp"><img src="docs/img/tugma-sayt.webp" height="52" alt="Saytni oçiş"></picture></a>
 </p>
 
@@ -106,8 +106,8 @@ Bu bölimlar faqat kerak bölgan Macʼda çiqadi.
 
 ### Örnatiş
 
-1. [Cubeam.zip](https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Cubeam.zip) ni yuklab olib, oçing.
-2. `Cubeam.app` ni Applications papkasiga olib öting.
+1. [Cubeam.dmg](https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Cubeam.dmg) ni yuklab olib, oçing.
+2. Oçilgan oynada Cubeamʼni Applications papkasiga sudrang.
 3. Oçib, “Birinçi tekşiruv” tugmasini bosing.
 
 Yangi versiya çiqsa, ilova özi aytadi. Intel protsessorli Mac uçun [0.8.2 versiyasi](https://github.com/AlbatrosPromotions/chinni/releases/download/v0.8.2/Chinni.zip) bor, u endi yangilanmaydi.

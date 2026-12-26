@@ -12,7 +12,7 @@
 </a>
 
 <p align="center">
-  <a href="https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Cubeam.zip"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/tugma-yuklash-tun.webp"><img src="docs/img/ru/tugma-yuklash.webp" height="52" alt="Скачать"></picture></a>&nbsp;
+  <a href="https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Cubeam.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/tugma-yuklash-tun.webp"><img src="docs/img/ru/tugma-yuklash.webp" height="52" alt="Скачать"></picture></a>&nbsp;
   <a href="https://albatrospromotions.github.io/chinni/ru/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/ru/tugma-sayt-tun.webp"><img src="docs/img/ru/tugma-sayt.webp" height="52" alt="Открыть сайт"></picture></a>
 </p>
 
@@ -106,8 +106,8 @@
 
 ### Установка
 
-1. Скачайте и откройте [Cubeam.zip](https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Cubeam.zip).
-2. Перетащите `Cubeam.app` в папку «Программы».
+1. Скачайте и откройте [Cubeam.dmg](https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Cubeam.dmg).
+2. В открывшемся окне перетащите Cubeam на папку «Программы».
 3. Откройте и нажмите «Первая проверка».
 
 О новой версии сообщит само приложение. Для Mac с процессором Intel есть [версия 0.8.2](https://github.com/AlbatrosPromotions/chinni/releases/download/v0.8.2/Chinni.zip) без новых обновлений.
