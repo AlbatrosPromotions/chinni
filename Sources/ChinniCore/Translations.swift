@@ -1447,9 +1447,9 @@ Processor load
 Температура чипа
 Chip temperature
 
-Heç narsa, faqat lagan
-Ничего, только тарелка
-Nothing, only the plate
+Heç narsa, faqat kub
+Ничего, только куб
+Nothing, only the cube
 
 Qarayapman
 Проверяю
@@ -2395,9 +2395,9 @@ Joyini almaştiriş uçun çap çetidan uşlab torting.
 Чтобы поменять местами, потяните за левый край.
 To reorder, drag by the left edge.
 
-Lagan yonida turadigan son
-Число рядом с тарелкой
-Number next to the plate
+Kub yonida turadigan son
+Число рядом с кубом
+Number next to the cube
 
 Mac yonganda özi çiqsin
 Открывать при входе
@@ -4175,9 +4175,9 @@ AI agentlar, Dasturçi axlati va Muzlatgiç. Dastur yozmasangiz, kerak emas.
 ИИ-агенты, Разработка и Морозилка. Если вы не пишете программы, они не нужны.
 AI agents, Developer junk and Freezer. You don’t need them unless you write code.
 
-Ekran tepasidagi kiçik lagan: disk, xotira, protsessor va batareya holati.
-Маленькое блюдо вверху экрана: диск, память, процессор и батарея.
-A small plate at the top of the screen: disk, memory, processor and battery.
+Ekran tepasidagi kiçik kub: disk, xotira, protsessor va batareya holati.
+Маленький куб вверху экрана: диск, память, процессор и батарея.
+A small cube at the top of the screen: disk, memory, processor and battery.
 
 Menyu qatori
 Строка меню
@@ -4251,9 +4251,9 @@ Harorat
 Температура
 Temperature
 
-Faqat lagan
-Только блюдо
-Plate only
+Faqat kub
+Только куб
+Cube only
 
 Yangilaniş bormi?
 Есть обновления?

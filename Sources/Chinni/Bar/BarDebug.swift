@@ -32,7 +32,7 @@ enum BarDebug {
     /// `CHINNI_BAR_DEMO=calm|login|busy|full|filling|frozen|low` fills it with a made-up Mac instead of this one.
     static var isPosing: Bool { ProcessInfo.processInfo.environment["CHINNI_BAR"] != nil }
 
-    @MainActor private static var stage: NSWindow?
+    @MainActor fileprivate static var stage: NSWindow?
     @MainActor static func pose(_ app: BarApp) {
         let env = ProcessInfo.processInfo.environment, model = app.model
         if let look = env["CHINNI_LOOK"] { NSApp.appearance = NSAppearance(named: look == "dark" ? .darkAqua : .aqua) }
@@ -92,7 +92,8 @@ enum BarDebug {
     /// `CHINNI_BAR_PLAY="move 96 260; wait 1; click; key down"`, points from the top left corner of the panel.
     @MainActor final class Hand {
         private final class Arrow: NSImageView { override func hitTest(_ point: NSPoint) -> NSView? { nil } }
-        private let panel: BarPanel, model: BarModel
+        private var panel: BarPanel
+        private let model: BarModel
         private var at = CGPoint(x: 300, y: 560)
         private let arrow = Arrow(image: NSCursor.arrow.image)
         init(panel: BarPanel, model: BarModel) {
@@ -143,6 +144,13 @@ enum BarDebug {
                     let keys: [String: BarModel.Key] = ["up": .up, "down": .down, "left": .left, "right": .right, "enter": .enter, "space": .space]
                     if let k = keys[w[1]] { model.key(k) }
                 case "hide": arrow.isHidden = true
+                // As a person closes the panel and comes back to it, to see what the program costs in between.
+                case "close": panel.orderOut(nil); panel.contentView = nil; stage = nil
+                case "open":
+                    panel = BarPanel(model: model)
+                    panel.setFrameOrigin(NSPoint(x: 200, y: 200))
+                    panel.orderBack(nil)
+                    stage = panel
                 default: break
                 }
             }

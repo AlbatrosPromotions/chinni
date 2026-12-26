@@ -118,7 +118,7 @@ import Foundation
         case .space: tr("Böş joy")
         case .load: tr("Protsessor")
         case .heat: tr("Harorat")
-        case .none: tr("Faqat lagan")
+        case .none: tr("Faqat kub")
         }
     }
     static func title(_ b: BarModel.Beside) -> String {
@@ -126,7 +126,7 @@ import Foundation
         case .space: tr("Diskdagi böş joy")
         case .load: tr("Protsessor yuklamasi")
         case .heat: tr("Çip harorati")
-        case .none: tr("Heç narsa, faqat lagan")
+        case .none: tr("Heç narsa, faqat kub")
         }
     }
 

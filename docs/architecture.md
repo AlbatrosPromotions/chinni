@@ -81,7 +81,7 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - Alohida kichik ilova: `Chinni.app/Contents/Library/LoginItems/ChinniMenu.app`. Ichidagi dastur `Chinni` ning nusxasi, qaysi biri ekanini bundle id aytadi (`….menu`, `BarControl.isHelper`). Shrift va rasmlarni asosiy ilovadan oʻqiydi. Versiya yoki joy farq qilsa (`BarControl.stamp`), asosiy ilova uni qayta ochadi, kirishda ochilishni ham yangi joydan roʻyxatga oladi (`show`).
 - `unregister` macOS kirishda ochgan nusxani majburan (SIGKILL) toʻxtatadi, `register` esa darhol yangisini ochadi. Shuning uchun avval `quit`, keyin `unregister`; `register` dan keyin yana `open` qilinmaydi. Aks holda ikkinchisi chekinadi va macOS "ChinniMenu больше не открыта" deb oyna chiqaradi. Panelda "kirishda ochilsin" oʻchirilsa, oʻrniga `--take-over` bilan boshqasi ochiladi.
 - Sinashda macOS ochgan nusxa `ps` da yoʻl bilan emas, `….menu` nomi bilan koʻrinadi. Unga buyruq `defaults write <id> bar.try "wait 2; login off"` orqali beriladi (DEBUG).
-- Yopiq turganda 20 soniyada bir yengil qarash (`Monitor.glance`: belgi va boʻsh joy) va doimiy yozuv (`Recorder`, pastda), ochilganda 2 soniyada bir toʻliq (`look`), sekin narsalar (batareya salomatligi, SSD, Bluetooth) bir daqiqada koʻpi bilan bir marta (`slow`). Metal ishlatilmaydi: lagan oldindan chizilgan rasm (`Resources/Bar`). `BarFrame.size` yoki lagan joyi oʻzgarsa: `.build/debug/Chinni --bar-art Resources/Bar`.
+- Yopiq turganda 20 soniyada bir yengil qarash (`Monitor.glance`: belgi va boʻsh joy) va doimiy yozuv (`Recorder`, pastda), ochilganda 2 soniyada bir toʻliq (`look`), sekin narsalar (batareya salomatligi, SSD, Bluetooth) bir daqiqada koʻpi bilan bir marta (`slow`). Paneldagi kub bosh oynaniki (`BarCube`, `CubeCanvas(isMini:)`), faqat panel ochiq turganda chiziladi.
 - **Doimiy yozuv** (`Recorder`, `Tape`): panel yopiq boʻlsa ham har soniyada protsessor, xotira, disk, tarmoq va quvvat, ularning ortida turgan dasturlar bilan. Faqat xotirada, oxirgi bir soat. Panel `series` (grafik), `moment` (oʻsha soniyada kim) va `freezes` ni soʻraydi.
   - Kim qancha ishlatgani jarayonlardan emas, macOS yadrosining "coalition" hisobidan olinadi (`Ledger`): ilova va uning hamma yordamchilari, tugab ketganlari ham, tizim xizmatlari ham bitta hisobda, admin huquqisiz. Tuzilma hujjatsiz, shuning uchun 23-soʻzi (7) tekshiriladi, mos kelmasa nomlar chiqmaydi, grafik qoladi.
   - Hisob faqat oʻsadi, shuning uchun qotishdan keyingi birinchi qarash butun qotishni qamraydi. Qotish = navbatdagi qarash 0,5 soniyadan ortiq kechikdi. Har qarash avval ekran xizmatiga (WindowServer) savol beradi: u javob bermasa ham qotish. Uyqu qotish emas (`mach_absolute_time` va `mach_continuous_time` farqi), uygʻongandan keyingi 10 soniya hisobga kirmaydi.
@@ -301,8 +301,7 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - `NaqshPainter` naqshni CoreGraphics bilan bir marta chizadi (fon oqimida), `OwnArt` uni toʻrt teksturaga yuklaydi, shader (motiv 10) sir ostiga qoʻyadi. Shuning uchun boy naqsh har kadrda qayta hisoblanmaydi, tinch turgan oynada protsessor 0%.
 - Tekstura kanallari: asos (3 boʻyoq va zarhal), barglar (2 boʻyoq, niqob, zarhal qachon boshlanishi), gullar (3 boʻyoq, niqob), tugʻilish (barg va gul har nuqtada qachon chiqishi, oʻzi qachon boshlanishi).
 - Barg yoki gul yo bor, yo yoʻq: yarim ochilgan holda qolmaydi (`PlateRenderer.kept`, `goal`, `front`). `OwnArt.settled` chegarani ikki boshlanish oʻrtasiga suradi, aks holda kichraytirilgan teksturada qoʻshni gul chetidan nuqtalar chiqadi.
-- Boshqa boʻlimlarning lagani oʻzgarmagan. `PlateStyle.home` README va ilova bilan keladigan panel rasmlari uchun qolgan. Ilova belgisining lagani alohida tanlangan: Rişton anori, sakkiz qirrali yulduz (`DebugTools.iconPlate`).
-- Menyu qatori Metal ishlatmaydi: `BarArt` asosiy ilovadan (`--plate-art`) toʻrt rasm chizdiradi, ular `~/Library/Caches/<id>/Plate` da turadi. Ular yoʻq boʻlsa, ilova bilan kelgani koʻrsatiladi.
+- Boshqa boʻlimlarning lagani oʻzgarmagan. `PlateStyle.home` README rasmlari uchun qolgan. Ilova belgisining lagani alohida tanlangan: Rişton anori, sakkiz qirrali yulduz (`DebugTools.iconPlate`).
 - Ulashish: `PlateCard` rasm (1080×1350) va video (7,6 soniya, H.264) yasaydi. Yozuvda naqsh nomi, toza kunlar va sayt manzili bor, xolos.
 - `chinni://plate` lagan sahifasini ochadi.
 - Sinash (DEBUG): `CHINNI_PLATE=12|dusty|new` (kunlar, saqlanmaydi), `CHINNI_NAQSH=soʻz` (boshqa Macʼning lagani), `CHINNI_WALK=home:plate|share|film|ring0`, `--naqsh varaq.png` (koʻp lagan bir varaqda; `RIM`, `WALL`, `BLOOMS` va boshqalar bilan), `--card papka` (`FILM=1`, `DARK=1`), `--glyphs fayl.png`.
@@ -319,6 +318,14 @@ Tozalash paytida roʻyxatlar oxirida oʻzgaradi, shuning uchun allaqachon Savatg
 Oʻlchov (M1 Pro, 1120×740): tinch turganda protsessorning bitta yadrosidan 2–3 %, grafikadan 2–3 %; harakatda 10–13 % va 17–19 %; uxlaganda va yopiq oynada nol. Yangi effekt qoʻshsangiz, shu raqamlarni qayta oʻlchang.
 - Sirt juda tor egilgan joyda bitta nuqta yaltirab ketadi: `boxFragment` egilishga qarab sirtni xiralashtiradi.
 - Belgi rasmi shart ichida oʻqilsa, chetida ingichka chiziq chiqadi: oʻzgarish tezligi (`dfdx`) shartdan oldin olinadi.
+- Tozalanmagan narsa juda kam boʻlsa ham nur ingichka chiziqdan past tushmaydi (`rise`): diskning oʻzi uni yuqoridan qaraganda yopib qoʻymasin.
+
+**Menyu qatoridagi kub** (`Sources/Chinni/Bar/BarCube.swift`):
+- Boʻlaklarda qancha nur borligini asosiy ilova yozib ketadi (`CubeNote`, sozlamalarda `cube.note`: tekshiruv, tozalash tugaganda va ilova orqaga oʻtganda). Disk, Savat va yuklama jonli. Macʼni band qilgan dastur Disk ostida nur qatlami boʻlib turadi (`CubeFacts.weight`), nafas yuklama oshgani sari tezlashadi (`load`).
+- Boʻlak ustida turilsa, sarlavha oʻrnida uning nomi va hajmi chiqadi, bosilsa asosiy ilovada shu boʻlim ochiladi (`chinni://junk` va boshqalar).
+- Panel darrov ochiladi, kub esa keyin paydo boʻladi: yangilanishdan keyingi birinchi safar macOS shaderni 0,4 soniya tarjima qiladi, bu fon oqimida (`CubeKit`). Panel yopilgandan 20 soniya keyin chizuvchi butunlay olib tashlanadi.
+- Belgi (`CubeGlyph`): tinch, tozalanadigan narsa bor (uch tomoni ajralgan), eʼtibor kerak. Metal emas, bitta rasm.
+- Oʻlchov (M1 Pro, namuna maʼlumot, debug): ochiq turganda yadroning 0,8–0,9 %, grafikaning 1,2–1,5 %, 13–15 mW; 25 soniyadan keyin 0,07 %; yopilganda nol. Xotira ochiqda 40 MB, yopilgach 28 MB. Qaytadan oʻlchash: `CHINNI_BAR_PLAY="wait 52; close; wait 45; open"`.
 - Kub `NSView`, sichqonchani oʻzi ushlaydi (`CubeCanvas.mouseDown`). Ustidagi nomlar esa SwiftUI tugmalari, VoiceOver shularni oʻqiydi.
 
 ## Tuzoqlar

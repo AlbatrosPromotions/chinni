@@ -41,6 +41,7 @@ struct CubeView: NSViewRepresentable {
 final class CubeCanvas: NSView {
     /// Made once: whoever comes back to the cube finds it as it was left, and at once.
     private static var renderer: CubeRenderer?
+    private static var leaving: Task<Void, Never>?
     /// A breath moves a point at most, so ten pictures a second are enough for it. After this long it sleeps, and nothing is drawn at all.
     private static let calm: Float = 10, patience = 25.0
 
@@ -143,8 +144,16 @@ final class CubeCanvas: NSView {
         link = nil
         guard let window else {
             Self.renderer?.letGo()
+            if isMini {
+                // The menu bar program stays all day, the panel is open for seconds: what draws the cube goes soon after it.
+                Self.leaving = Task {
+                    try? await Task.sleep(for: .seconds(20))
+                    if !Task.isCancelled { Self.renderer = nil }
+                }
+            }
             return
         }
+        Self.leaving?.cancel()
         observer = NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.canBeSeen == true ? self?.wake() : self?.sleep() }
         }
