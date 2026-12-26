@@ -54,7 +54,7 @@ macOS `.lproj/InfoPlist.strings` dagi nomni faqat `CFBundleDisplayName` fayl nom
 
 Belgi: `Resources/Cubeam.icon` (Icon Composer: yorugʻ, qorongʻi, shaffof, boʻyalgan) `Assets.car` ga, `Cubeam.iconset` esa eski macOS uchun `Cubeam.icns` ga yigʻiladi (`scripts/make-icon.sh`). Nur ustuni (`shula`) kub ustida, `screen` aralashuvi bilan: ostida tursa xira chiqadi.
 
-Shu nom bilan birinchi versiya chiqqanda (har biri alohida ruxsat bilan): README va sayt matni hamda rasmlari, yuklash havolasi `Cubeam.zip` ga (`release.sh` eski havola uchun `Chinni.zip` nusxasini ham qoʻyadi), Telegram botining nomi va matni (`bot/` alohida joylanadi). Repo nomi oʻzgartirilsa, eski `appcast.xml` manzili ochilishini tekshir.
+Shu nom bilan birinchi versiya chiqqanda (har biri alohida ruxsat bilan): README va sayt matni hamda rasmlari, yuklash havolasi `Cubeam.zip` ga (`release.sh` eski havola uchun `Chinni.zip` nusxasini ham qoʻyadi). Telegram boti 2026-12-27 da oʻtdi: nomi, tavsifi, rasmi va yozuvlari Cubeam, manzili `@chinni_fikr_bot` va `#chinni` belgisi eskicha (chiqqan versiyalar shular orqali yozadi). Repo nomi oʻzgartirilsa, eski `appcast.xml` manzili ochilishini tekshir.
 
 ## Yangilanish
 - Sparkle har ochilganda GitHubʼdagi eng soʻnggi relizning `appcast.xml` faylini oʻqiydi. Yangisi boʻlsa yon panelda xabar chiqadi, rozilik berilmaguncha hech narsa yuklanmaydi.
@@ -256,7 +256,7 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Bot kaliti faqat Cloudflareʼning maxfiy sozlamasida. Ilovada faqat Worker manzili: `Info.plist` dagi `ChinniFeedback`. U boʻsh boʻlsa, tugma ham, menyu ham koʻrinmaydi.
 - Worker hech narsa saqlamaydi va jurnalga yozmaydi. Kimga javob berish xabarning birinchi qatoridan oʻqiladi (`Aziz · #u42`), shuning uchun ilovadan kelgan matnning birinchi qatori faqat `#chinni <tur>` boʻla oladi. Bu shart ikkala tomonda ham bor, `FeedbackTests` solishtiradi.
 - Cheklov: bir manzildan daqiqada 5 ta, hammasi birga 30 ta (`wrangler.jsonc`).
-- Joylash: `node bot/setup.mjs` (kalit almashtirish ham shu). Sinash: `node --test bot/*.test.mjs`; `node bot/pretend.mjs 8788`, keyin `CHINNI_FEEDBACK_URL=http://127.0.0.1:8788 CHINNI_WALK=home:intro CHINNI_FEEDBACK=open|typed|bare|long|send`.
+- Joylash: `node bot/setup.mjs` (kalit almashtirish ham shu). Faqat `worker.js` oʻzgarsa, `bot/` ichida `npx wrangler@4 deploy` yetadi: kalitlar Cloudflareʼda qoladi, `setup.mjs` esa yangi `HOOK_SECRET` yaratib, berilgan javob havolalarini bekor qiladi. Botning nomi, tavsifi va rasmi `profile.mjs` va `avatar.jpg` da. Sinash: `node --test bot/*.test.mjs`; `node bot/pretend.mjs 8788`, keyin `CHINNI_FEEDBACK_URL=http://127.0.0.1:8788 CHINNI_WALK=home:intro CHINNI_FEEDBACK=open|typed|bare|long|send`.
 
 ## Toʻliq disk ruxsati (`Sources/ChinniCore/FullAccess.swift`)
 - macOSʼdan soʻrab boʻlmaydi, faqat ruxsatsiz ochilmaydigan joylarni ochib koʻrish mumkin. Bitta joyga tayanma: `~/Library/Application Support/com.apple.TCC` macOS 27.3 da yoʻq boʻlib chiqdi. "Topilmadi" (`ENOENT`) rad javobi emas, faqat `EPERM`/`EACCES` rad javobi.

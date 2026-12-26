@@ -7,6 +7,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
+import { dress } from "./profile.mjs";
 
 const here = import.meta.dirname, wrangler = ["--yes", "wrangler@4"];
 const say = (s = "") => console.log(s);
@@ -38,7 +39,8 @@ function secret(question) {
 let token;
 async function telegram(method, body = {}) {
   try {
-    const r = await fetch(`https://api.telegram.org/bot${token}/${method}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const plain = !(body instanceof FormData);
+    const r = await fetch(`https://api.telegram.org/bot${token}/${method}`, { method: "POST", ...(plain && { headers: { "content-type": "application/json" } }), body: plain ? JSON.stringify(body) : body });
     return await r.json();
   } catch { return { ok: false, description: "internet" }; }
 }
@@ -52,6 +54,8 @@ const me = await telegram("getMe");
 if (!me.ok) stop(me.description === "internet" ? "Telegramga ulanib boʻlmadi." : "Telegram bu kalitni tanimadi.");
 const bot = me.result.username;
 say(`     ✓ @${bot}`);
+const refused = await dress(telegram, readFileSync(join(here, "avatar.jpg")));
+say(refused.length ? `     Nomi yoki rasmi toʻliq qoʻyilmadi (${refused.join("; ")}). Bot baribir ishlaydi.` : "     ✓ Nomi, tavsifi va rasmi qoʻyildi");
 
 say("\n2/4  Fikrlar kimga borsin");
 const code = randomBytes(9).toString("base64url"), door = `https://t.me/${bot}?start=${code}`;
