@@ -33,10 +33,11 @@ struct ProgramIcon: View {
     let program: Program
     var size: CGFloat = 26
     var body: some View {
-        if program.bundle.isEmpty { plain } else { AppPicture(path: program.bundle, size: size, needsOwn: true) { plain } }
+        let source = program.picture
+        if source.bundles.isEmpty, source.ids.isEmpty { plain(source.symbol) } else { AppPicture(source: source, size: size) { plain(source.symbol) } }
     }
-    private var plain: some View {
-        Image(systemName: program.isSystem ? "gearshape.fill" : "terminal.fill")
+    private func plain(_ symbol: String) -> some View {
+        Image(systemName: symbol)
             .font(.system(size: size * 0.5, weight: .medium)).foregroundStyle(.white)
             .frame(width: size * 0.84, height: size * 0.84)
             .background(Color(hex: program.isSystem ? 0x8a94a8 : 0x3d4657), in: RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))

@@ -36,9 +36,11 @@ public enum Tool: String, Sendable, CaseIterable {
     /// `words` are what it was started with.
     static func of(name: String, path: String, words: @autoclosure () -> [String]) -> Tool {
         let n = name.lowercased()
-        if n == "claude" || path.contains("/claude/versions/") || path.contains("/claude-code/") { return .claude }
+        // With a capital letter it is the app with windows, another program.
+        if name == "claude" || path.contains("/claude/versions/") || path.contains("/claude-code/") { return .claude }
         if n == "codex" { return .codex }
-        if n.hasPrefix("cursor") { return .cursor }
+        // macOS has a CursorUIViewService of its own.
+        if n == "cursor" || n.hasPrefix("cursor ") || n.hasPrefix("cursor-") { return .cursor }
         if ["zsh", "bash", "sh", "fish", "login", "tmux"].contains(n) { return .shell }
         if n.hasPrefix("swift") || n == "sourcekit-lsp" { return .swift }
         if n.hasPrefix("xc") || n == "xcodebuild" || n == "clang" || n == "ld" || n == "ibtoold" || n == "actool" { return .xcode }

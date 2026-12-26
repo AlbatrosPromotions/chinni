@@ -342,32 +342,11 @@ struct ItemRow: View {
 private struct OwnerIcon: View {
     let folder: String
     var body: some View {
-        Group {
-            if let app = Self.app(folder) {
-                AppPicture(path: app, size: 28)
-            } else {
-                Image(systemName: "folder").font(.system(size: 12, weight: .medium)).foregroundStyle(.soft)
-                    .frame(width: 24, height: 24)
-                    .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-            }
+        AppPicture(source: .folder(folder, home: .homeDirectory), size: 28) {
+            Image(systemName: "folder").font(.system(size: 12, weight: .medium)).foregroundStyle(.soft)
+                .frame(width: 24, height: 24)
+                .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
         }
-        .frame(width: 28, height: 28)
-        .accessibilityHidden(true)
-    }
-
-    /// Asked once per folder; a row is drawn many times while the list moves.
-    @MainActor private static var known: [String: String?] = [:]
-    @MainActor private static func app(_ folder: String) -> String? {
-        if let found = known[folder] { return found }
-        let parts = folder.split(separator: ".")
-        var app: String?
-        // "com.app.name.helper" is still that app's.
-        for n in stride(from: parts.count, through: 3, by: -1) where app == nil {
-            let id = parts.prefix(n).joined(separator: ".")
-            app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)?.path
-        }
-        known[folder] = .some(app)
-        return app
     }
 }
 

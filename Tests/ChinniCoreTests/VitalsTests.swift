@@ -135,6 +135,41 @@ import Testing
         #expect(!Tool.claude.serves && Tool.vite.serves)
     }
 
+    /// Beside a name stands the picture people know it by, or a sign of what it is. Claude Code used to stand there as a terminal.
+    @Test func everyProgramHasItsOwnPicture() {
+        let code = "/Users/x/Library/Application Support/Claude/claude-code/2.1/ab/claude.app/Contents/MacOS/claude", window = "/Applications/Claude.app/Contents/MacOS/Claude"
+        #expect(Tool.of(name: "claude", path: code, words: []) == .claude && Tool.of(name: "Claude", path: window, words: []) == .other)
+        let both = [running(21, "claude", path: code), running(22, "Claude", path: window)]
+        let all = Program.gather(both, rate: [:], power: [:], roles: [21: .init(tool: .claude)])
+        #expect(all.first { $0.tool == .claude }?.picture == PictureSource(bundles: [Program.bundle(of: code)], ids: ["com.anthropic.claudefordesktop"], symbol: "sparkles"))
+        #expect(all.first { $0.tool == nil }?.picture.bundles == ["/Applications/Claude.app"])
+        // The same in what was recorded.
+        let who = Recorder.who([both[0]], [21: both[0]])
+        #expect(who?.key == "claude" && who?.tool == .claude)
+
+        // Only a program nobody knows, without a window, looks like a terminal.
+        for t in Tool.allCases where t != .shell && t != .other { #expect(Program(id: .init(pid: 1, start: 1), name: "x", tool: t).picture.symbol != "terminal.fill") }
+        #expect(Program(id: .init(pid: 1, start: 1), name: "WindowServer", isSystem: true).picture.symbol == "gearshape.fill")
+        #expect(Program(id: .init(pid: 1, start: 1), name: "limactl").picture.symbol == "shippingbox.fill")
+
+        #expect(Tool.of(name: "CursorUIViewService", path: "", words: []) == .other && Tool.of(name: "Cursor Helper", path: "", words: []) == .cursor)
+        let service = running(23, "CoreDeviceService", path: "/Library/Developer/PrivateFrameworks/CoreDevice.framework/CoreDeviceService")
+        #expect(Program.gather([service], rate: [:], power: [:]).first?.picture.symbol == "gearshape.fill")
+        #expect(Program.name(running(24, "Chinni", path: "/Applications/Chinni.app/Contents/MacOS/Chinni")) == "Cubeam")
+
+        // Apps that lie in another app, and one whose folder does not say that it is an app.
+        let xcode = "/Applications/Xcode.app/Contents/"
+        #expect(Program.bundle(of: xcode + "Applications/DeviceHub.app/Contents/MacOS/DeviceHub") == xcode + "Applications/DeviceHub.app")
+        #expect(Program.bundle(of: xcode + "Developer/Applications/Simulator.app/Contents/MacOS/Simulator") == xcode + "Developer/Applications/Simulator.app")
+        #expect(Program.bundle(of: xcode + "Developer/usr/bin/git") == "" && Program.bundle(of: xcode + "MacOS/Xcode") == "/Applications/Xcode.app")
+        #expect(Program.bundle(of: "/Applications/A.app/Contents/Frameworks/B.app/Contents/MacOS/B") == "/Applications/A.app")
+        #expect(Program.bundle(of: "/x/Steam.AppBundle/Steam/Contents/MacOS/steam_osx") == "/x/Steam.AppBundle/Steam")
+        #expect(Program.bundle(of: "/x/Y.xpc/Contents/MacOS/Y") == "")
+
+        #expect(PictureSource.folder("md.obsidian.ShipIt", home: URL(filePath: "/u")).ids == ["md.obsidian.ShipIt", "md.obsidian"])
+        #expect(PictureSource.folder("Steam", home: URL(filePath: "/u")) == PictureSource(bundles: ["/Applications/Steam.app", "/u/Applications/Steam.app"], symbol: "folder"))
+    }
+
     @Test func gathersHelpersUnderTheirApp() {
         let app = running(10, "Brauzer", path: "/Applications/Brauzer.app/Contents/MacOS/Brauzer", memory: 5)
         let helper = running(11, "Helper", path: "/Applications/Brauzer.app/Contents/Frameworks/Helper.app/Contents/MacOS/Helper", owner: 10, memory: 7)

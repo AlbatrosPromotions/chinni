@@ -285,8 +285,8 @@ public final class Recorder: @unchecked Sendable {
         let head = byPid[first.owner] ?? first, bundle = Program.bundle(of: head.path), name = Program.name(head), isSystem = Program.isSystem(head)
         if isSimulated(head) { return Tape.Who(key: "simulator", name: "Simulator", bundle: "", head: head.id, isSystem: true, tool: nil) }
         let tool = Tool.of(name: head.name, path: head.path, words: ProcessTable.words(of: head.pid))
-        return Tape.Who(key: tool == .claude && bundle.isEmpty ? "claude" : !bundle.isEmpty ? bundle : isSystem ? "system:" + name : "\(name) \(head.pid)", name: name, bundle: bundle, head: head.id, isSystem: isSystem,
-                        tool: !bundle.isEmpty || tool == .other || tool == .shell ? nil : tool)
+        return Tape.Who(key: tool == .claude ? "claude" : !bundle.isEmpty ? bundle : isSystem ? "system:" + name : "\(name) \(head.pid)", name: name, bundle: bundle, head: head.id, isSystem: isSystem,
+                        tool: !bundle.isEmpty && tool != .claude || tool == .other || tool == .shell ? nil : tool, isOfXcode: Program.isOfXcode(head))
     }
 
     /// A telephone that runs inside this Mac, with a whole system of its own.

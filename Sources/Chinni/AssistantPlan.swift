@@ -223,7 +223,7 @@ private struct ProgramRow: View {
     var body: some View {
         ActRow(id: program.id, name: BarText.name(program), detail: nil, memory: program.memory, question: BarText.ask(program), verb: tr("Yopiş"), done: tr("Yopildi")) {
             app.assistant.quit(program)
-        } icon: { AppPicture(path: program.bundle, size: 24) }
+        } icon: { ProgramIcon(program: program, size: 24) }
     }
 }
 private struct ServerRow: View {

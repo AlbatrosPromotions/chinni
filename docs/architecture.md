@@ -325,6 +325,7 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - `CubeRenderer`, `CubeShader`: chizish. Hamma narsa bitta toʻrning nusxalari. Shader ilova ochilganda yigʻiladi. `CubeView` kadrni soʻraydi: qimirlaganda 60, tinch turganda 10, 25 soniyadan keyin va oyna koʻrinmaganda 0.
 - `CubeHome`: sarlavha, nomlar, tugmalar.
 - Kadr (`nextDrawable`) alohida navbatda soʻraladi (`NextPicture`), kelganda chiziladi: macOS uni bir soniyagacha ushlab turishi mumkin. Faqat oyna oʻlchami oʻzgarayotganda asosiy oqimda olinadi.
+- Qaysi belgi: `PictureSource` (`ChinniCore/Vitals/ProgramPicture.swift`) joylarni tartib bilan aytadi: dasturning oʻz paketi, shu vositaning ilovasi (Claude Code uchun Claude), oxirida belgi (`symbol`). Belgisi yoʻq paketga macOS oq kvadrat beradi, u rasmi solishtirib tashlab ketiladi: `Info.plist` ga ishonib boʻlmaydi. Yangi vosita qoʻshsang (`Tool`), `symbol` ini ham ber. Tekshiruv: `everyProgramHasItsOwnPicture`.
 - `AppPicture`: ilova belgisi bir marta kichik rasmga aylantiriladi va eslab qolinadi. `NSImage` ni toʻgʻridan-toʻgʻri qoʻyma: har chizishda rangi qayta hisoblanadi.
 
 Maʼnosi oʻzgarmaydi: nur faqat belgilangan narsa; katta fayllar bitta nur, belgilangan sari yorugʻroq, asosiy raqamga oʻzi qoʻshilmaydi; disk ostidagi nur joy rostdan boʻshaguncha turadi (`trashSize`). "Boʻshadi" faqat macOS koʻproq boʻsh joy sanaganda aytiladi.

@@ -62,6 +62,8 @@ public struct Program: Sendable, Equatable, Identifiable {
     public var processes: Int
     /// Belongs to macOS, so it is never offered to be closed.
     public var isSystem: Bool
+    /// Came with Xcode and serves it unseen.
+    public var isOfXcode = false
     /// A developer's tool. Closing it could throw work away, so its project is shown instead.
     public var tool: Tool?
     public var project: String?
@@ -85,14 +87,28 @@ public struct Program: Sendable, Equatable, Identifiable {
     }
 
     static func bundle(of path: String) -> String {
-        path.range(of: ".app/").map { String(path[..<$0.lowerBound]) + ".app" } ?? ""
+        guard let end = path.range(of: ".app/") else {
+            // Steam runs from a folder that is an app in all but its name.
+            guard let inside = path.range(of: "/Contents/MacOS/") else { return "" }
+            let folder = String(path[..<inside.lowerBound])
+            return (folder as NSString).pathExtension.isEmpty ? folder : ""
+        }
+        let outer = String(path[..<end.lowerBound]) + ".app", rest = String(path[end.upperBound...])
+        // Xcode carries whole apps and tools that are not Xcode to anybody: the Simulator, Instruments, Python, git.
+        guard rest.hasPrefix("Contents/Developer/") || rest.hasPrefix("Contents/Applications/") else { return outer }
+        let inner = bundle(of: rest)
+        return inner.isEmpty ? "" : outer + "/" + inner
     }
     static func isSystem(_ p: Running) -> Bool {
         !p.isMine || ["/System/", "/usr/libexec/", "/usr/sbin/", "/sbin/"].contains { p.path.hasPrefix($0) } || p.path.isEmpty
     }
+    static func isOfXcode(_ p: Running) -> Bool { p.path.hasPrefix("/Library/Developer/") }
     static func name(_ p: Running) -> String {
         let b = bundle(of: p.path)
-        return b.isEmpty ? p.name : ((b as NSString).lastPathComponent as NSString).deletingPathExtension
+        if b.isEmpty { return p.name }
+        let name = ((b as NSString).lastPathComponent as NSString).deletingPathExtension
+        // On a Mac that was updated the file still has the old name.
+        return name == "Chinni" ? "Cubeam" : name
     }
 
     static func gather(_ all: [Running], rate: [Running.ID: Double], power: [Running.ID: Double], roles: [pid_t: Workshop.Role] = [:]) -> [Program] {
@@ -107,6 +123,7 @@ public struct Program: Sendable, Equatable, Identifiable {
             let key = role?.tool == .claude ? "claude" : !bundle.isEmpty ? bundle : system ? "system:" + head.name : "\(head.pid)"
             var g = out[key] ?? Program(id: head.id, name: name(head), bundle: bundle, processes: 0, isSystem: system,
                                         tool: role?.tool, project: role?.tool == .claude ? nil : role?.project)
+            g.isOfXcode = isOfXcode(head)
             g.cpu += rate[p.id] ?? 0
             g.power += power[p.id] ?? 0
             g.memory += p.memory

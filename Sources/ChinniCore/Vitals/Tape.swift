@@ -95,7 +95,7 @@ public struct Freeze: Sendable, Equatable, Identifiable {
 struct Tape {
     /// An app or a service as a person knows it. Kept after it has ended, so that the past can still be named.
     struct Who: Hashable {
-        var key: String, name: String, bundle: String, head: Running.ID, isSystem: Bool, tool: Tool?
+        var key: String, name: String, bundle: String, head: Running.ID, isSystem: Bool, tool: Tool?, isOfXcode = false
         var isTool: Bool { tool != nil || key == "simulator" || Program.runsContainers(name, bundle) }
     }
     /// What one of them did, per second.
@@ -199,6 +199,7 @@ struct Tape {
         return shares(at: i).map { s in
             let w = people[Int(s.who)]
             var p = Program(id: w.head, name: w.name, bundle: w.bundle, cpu: Double(s.cpu), memory: Int64(s.memory), isSystem: w.isSystem, tool: w.tool)
+            p.isOfXcode = w.isOfXcode
             p.disk = Double(s.disk); p.network = Double(s.network); p.inside = s.inside
             // One that was too small to be written down a minute ago has grown by nearly all it holds, but that is a guess, so nothing is said.
             p.grown = old[s.who].map { Int64(s.memory - $0) } ?? 0
