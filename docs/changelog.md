@@ -3,6 +3,11 @@
 ## Keyingi versiya
 - "Umumiy" endi nur sochadigan kub: yetti boʻlagi yetti boʻlim, kubning oʻzi menyu. Har boʻlakdagi nur shu boʻlimda belgilangan joyni koʻrsatadi, diskdagi koʻk toʻlgan qismini. Tozalashda nur fayllar Savatga oʻtgan sari oʻchadi, disk ostidagi nur esa joy rostdan boʻshaguncha turadi. Yorugʻ va qorongʻi koʻrinishda.
 - Har boʻlim ham kub: boʻlakni bossangiz, u oldinga chiqib sabablarga boʻlinadi (tugagan ishlar, eski versiyalar, vaqtincha fayllar…). Sababni belgilasa yoki ichini ochib koʻrsa boʻladi. Diskda papkalar qavat-qavat turadi, muzlatgichda muzdagi loyihalar oldinda.
+- Menyu qatoridagi panel yangi: bitta gap, bitta kub, bitta tugma. Gap hozir eng muhimini aytadi: kim Macʼni band qildi, nega qotdi, qaysi ilovalar bekor xotira egallab turibdi. Kub boʻlagini bossangiz, oʻsha qismi ochiladi, "Hammasi" ostida vaqt chizigʻi, dasturlar va hamma raqamlar.
+- Panel bekor turgan ilovalarni bir bosishda yopadi. Nima yopilishi oldin koʻrinadi, saqlanmagan ishi bor, ovoz chiqarayotgan yoki oldinda turgan ilovaga tegilmaydi.
+- Internet sahifasida tashqi IP, router va DNS bor, bosilsa nusxalanadi. Tashqi IP faqat shu sahifa ochilganda ipify.org dan soʻraladi. Wi‑Fiʼni shu yerdan qayta ulasa boʻladi.
+- Paneldagi kartalarni yashirish va tartiblash olib tashlandi: kartalar yoʻq, kub boʻlaklarining oʻrnini almashtirsa boʻladi.
+- Menyu qatoridagi belgi ham kub: muammo boʻlsa boʻlaklari ajraladi.
 - Roʻyxatlarni uch xil boʻlib koʻrsa boʻladi: sababi, turi, eskiligi. Har roʻyxatning oʻz qidiruvi bor.
 - "Katta fayllar"da ikkita yangi guruh: ekran va Zoom yozuvlari, oʻrnatuvchi fayllar. Hech biri oʻzi belgilanmaydi.
 - Bir sabab ostida bir necha joydan kelgan narsalar ham hajmi boʻyicha turadi.

@@ -2,7 +2,7 @@ import Foundation
 
 /// The address this Mac has on the internet. Only somebody outside can tell it, so it is asked for only while the person looks at the internet page.
 public enum OutsideAddress {
-    /// Free, open source, and says that it keeps no record of who asked. It hears nothing but the question itself.
+    /// Free, open source, and says that it keeps no record of who asked. It hears nothing but the question itself: not even which app is asking.
     public static let service = URL(string: "https://api.ipify.org")!
 
     public static func ask() async -> String? {
@@ -11,7 +11,7 @@ public enum OutsideAddress {
         how.httpCookieAcceptPolicy = .never
         how.httpShouldSetCookies = false
         how.urlCache = nil
-        how.httpAdditionalHeaders = ["User-Agent": "Chinni", "Accept-Language": "en"]
+        how.httpAdditionalHeaders = ["User-Agent": "address", "Accept-Language": "en"]
         let session = URLSession(configuration: how)
         defer { session.finishTasksAndInvalidate() }
         guard let (data, answer) = try? await session.data(from: service), (answer as? HTTPURLResponse)?.statusCode == 200 else { return nil }
