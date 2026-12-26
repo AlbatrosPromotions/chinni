@@ -261,7 +261,7 @@ public struct MacFacts: Sendable, Equatable {
 
 extension Program {
     /// An app with a window of its own that ⌘Q would close. Never a part of macOS, a developer's tool in the middle of its work, or Cubeam.
-    public var canBeAskedToQuit: Bool { !isSystem && tool == nil && bundle.hasSuffix(".app") && !isOwn }
+    public var canBeAskedToQuit: Bool { !isSystem && !holdsWork && bundle.hasSuffix(".app") && !isOwn }
     /// This app, whatever its file is called: it was Chinni.app until 0.9.1, an update leaves it that name, and anybody may give it another.
     var isOwn: Bool {
         let name = (bundle as NSString).lastPathComponent

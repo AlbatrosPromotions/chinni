@@ -119,7 +119,7 @@ Shu nom bilan birinchi versiya chiqqanda (har biri alohida ruxsat bilan): README
 - `alert` (`BarText.alert`) va izoh bitta 12 pt qatorda: sigʻmasa izoh tushib qoladi, ogohlantirish qoladi. Yangi soʻzni ruschada tekshir (`BarText.brief` ruscha va inglizcha qisqaroq).
 - Hech narsa soʻramasdan toʻxtatilmaydi. Ilovaga ⌘Q kabi yopilish soʻrovi, boshqa jarayonga SIGTERM (`Stopper`); majburlab oʻldirish yoʻq. Pid boshlangan vaqti bilan birga solishtiriladi. Tizim jarayonlari va boshqa foydalanuvchiniki rad etiladi.
 - "Unutilgan" server: bir kundan beri ochiq, hech kim ulanmagan, maʼlumotlar bazasi yoki Docker emas, uni launchd yoki boshqa dastur ushlab turmaydi va Herd/Valet sayti unga yoʻnaltirilmagan (`Keepers`). launchd ushlab turganini SIGTERM toʻxtata olmaydi, qayta yonadi: unga `launchctl bootout` ishlatiladi va keyingi kirishda yana yonishi aytiladi.
-- Claude va boshqa vositalar ilova sifatida yopish uchun taklif qilinmaydi: ish yarmida qoladi. Loyiha sahifasida alohida, ogohlantirish bilan toʻxtatiladi.
+- Claude, Claude Code va boshqa vositalar ilova sifatida yopish uchun taklif qilinmaydi (`Program.holdsWork`): ish yarmida qoladi. Loyiha sahifasida alohida, ogohlantirish bilan toʻxtatiladi.
 - Paneldan fayl oʻchirilmaydi. Tozalash tugmasi asosiy ilovani ochadi (`chinni://check`, `chinni://map`), u faqat tekshiradi. `chinni://trash` Chinni oʻzi koʻchirgan narsalarni oʻchirish savolini ochadi, javob va oʻchirish ilovada (`AppModel.showWaiting`).
 - `--trash-size` ikki son beradi: butun Savat va undan Chinni koʻchirgani (`TrashLedger`).
 - Majburan yopish faqat odob bilan soʻralganidan va ikkinchi "ha"dan keyin (`Word.harsher`). Bazaga taklif qilinmaydi: yozib turgani buzilishi mumkin. Pid boshlangan vaqti bilan birga tekshiriladi.

@@ -33,7 +33,7 @@ public enum Idle {
         let places = Dictionary(before.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a })
         let awake = Set(v.wakers.map(\.pid))
         let apps = v.programs.filter { p in
-            guard !p.isSystem, p.tool == nil, !p.bundle.isEmpty, !p.hasGuests, p.id.pid != getpid(), !p.isOwn, let seen = s.seen[p.id.pid] else { return false }
+            guard !p.isSystem, !p.holdsWork, !p.bundle.isEmpty, !p.hasGuests, p.id.pid != getpid(), !p.isOwn, let seen = s.seen[p.id.pid] else { return false }
             return now.timeIntervalSince(seen) >= patience && p.cpu < (places[p.id] == nil ? still : still * 4) && !awake.contains(p.id.pid) && !s.sounding.contains(p.id.pid) && !s.unsaved.contains(p.id.pid)
         }
         // A sliver is not worth a question.

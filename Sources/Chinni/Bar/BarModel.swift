@@ -861,7 +861,7 @@ struct JunkNote: Codable, Equatable {
 
 extension Program {
     /// An ordinary app of the person. What belongs to macOS or to a project is not closed from a list.
-    var canClose: Bool { !isSystem && tool == nil && !bundle.isEmpty && bundle != "/System/Library/CoreServices/Finder.app" && id.pid != getpid() }
+    var canClose: Bool { !isSystem && !holdsWork && !bundle.isEmpty && bundle != "/System/Library/CoreServices/Finder.app" && id.pid != getpid() }
 }
 
 extension Matter {

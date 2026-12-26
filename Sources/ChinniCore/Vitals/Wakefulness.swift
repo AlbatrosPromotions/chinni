@@ -80,6 +80,8 @@ public struct Program: Sendable, Equatable, Identifiable {
         self.id = id; self.name = name; self.bundle = bundle; self.cpu = cpu; self.memory = memory; self.power = power; self.processes = processes; self.isSystem = isSystem; self.tool = tool; self.project = project
     }
 
+    /// Closing it could cut an agent off in the middle of its work: a tool, or Claude, which runs Claude Code in its own windows.
+    public var holdsWork: Bool { tool != nil || (bundle as NSString).lastPathComponent == "Claude.app" }
     /// Works for a project: a tool, or an app with tools at work inside it.
     public var isForProjects: Bool { tool != nil || !inside.isEmpty || name == "Simulator" || Self.runsContainers(name, bundle) }
     static func runsContainers(_ name: String, _ bundle: String) -> Bool {

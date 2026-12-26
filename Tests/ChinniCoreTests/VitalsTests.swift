@@ -143,6 +143,8 @@ import Testing
         let all = Program.gather(both, rate: [:], power: [:], roles: [21: .init(tool: .claude)])
         #expect(all.first { $0.tool == .claude }?.picture == PictureSource(bundles: [Program.bundle(of: code)], ids: ["com.anthropic.claudefordesktop"], symbol: "sparkles"))
         #expect(all.first { $0.tool == nil }?.picture.bundles == ["/Applications/Claude.app"])
+        // Claude runs Claude Code in its windows, so neither is ever offered to be closed.
+        #expect(all.allSatisfy { $0.holdsWork && !$0.canBeAskedToQuit })
         // The same in what was recorded.
         let who = Recorder.who([both[0]], [21: both[0]])
         #expect(who?.key == "claude" && who?.tool == .claude)
