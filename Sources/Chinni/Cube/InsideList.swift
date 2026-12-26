@@ -52,7 +52,6 @@ struct InsideList: View {
                 }
                 // The last row can be brought above the button.
                 .padding(.bottom, 64)
-                .background(ThinScroller())
             }
             .modifier(KeyWalk(rows: { stops(groups) }, press: press, look: { id in app.lists(part).contains { app[$0].look(id) } }, fold: { id, on in app.lists(part).forEach { app[$0].unfold(id, on) } }))
             .mask(ListFade())
@@ -196,17 +195,6 @@ struct GroupBar: View {
     }
 }
 
-/// A bar that shows itself only while the list moves. With a mouse macOS would draw a white track over the room.
-struct ThinScroller: NSViewRepresentable {
-    final class Finder: NSView {
-        override func viewDidMoveToWindow() { DispatchQueue.main.async { [weak self] in self?.thin() } }
-        override func layout() { super.layout(); thin() }
-        private func thin() { if let s = enclosingScrollView, s.scrollerStyle != .overlay { s.scrollerStyle = .overlay } }
-    }
-    func makeNSView(context: Context) -> Finder { Finder() }
-    func updateNSView(_ view: Finder, context: Context) {}
-}
-
 /// A folder of the disk. Nothing is ticked here: a press leads into it.
 private struct LayerRow: View {
     let node: DiskNode
@@ -263,7 +251,6 @@ private struct IceShelf: View {
             .padding(.horizontal, 12)
             .padding(.top, 14)
             .padding(.bottom, 64)
-            .background(ThinScroller())
         }
         .mask(ListFade())
         .onAppear { f.reload(app.workspace, keepingBack: true) }

@@ -34,7 +34,6 @@ struct PlanView: View {
                         }
                         .padding(.top, 6)
                         .padding(.bottom, 22)
-                        .background(ThinScroller())
                     }
                     .mask(ListFade(foot: 22))
                 } else { Spacer(minLength: 0) }

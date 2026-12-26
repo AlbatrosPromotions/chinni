@@ -54,7 +54,6 @@ struct CopiesList: View {
                 }
             }
             .padding(.bottom, 64)
-            .background(ThinScroller())
         }
         .modifier(KeyWalk(rows: { model.groups.filter { !app.inside.folded.contains("copies" + $0.title.text) }.flatMap(\.sets).flatMap { s in CopyRow.lines(s, isOpen: model.unfolded.contains(s.id)).map { KeyRow($0.id, in: s.id) } } }, press: model.press, look: model.look))
     }

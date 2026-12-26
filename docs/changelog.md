@@ -7,6 +7,9 @@
 - Yangi muzlatgich papkasi "Cubeam Muzlatgich". Oldingi "Chinni Muzlatgich" bor boʻlsa, oʻsha ishlatilaveradi, ichidagi loyihalarga tegilmaydi.
 - "Umumiy" endi nur sochadigan kub: yetti boʻlagi yetti boʻlim, kubning oʻzi menyu. Har boʻlakdagi nur shu boʻlimda belgilangan joyni koʻrsatadi, diskdagi koʻk toʻlgan qismini. Tozalashda nur fayllar Savatga oʻtgan sari oʻchadi, disk ostidagi nur esa joy rostdan boʻshaguncha turadi. Yorugʻ va qorongʻi koʻrinishda.
 - Har boʻlim ham kub: boʻlakni bossangiz, u oldinga chiqib sabablarga boʻlinadi (tugagan ishlar, eski versiyalar, vaqtincha fayllar…). Sababni belgilasa yoki ichini ochib koʻrsa boʻladi. Diskda papkalar qavat-qavat turadi, muzlatgichda muzdagi loyihalar oldinda.
+- Disk tarixi, qidiruv va AI yordamchi ham kub atrofida. Tarixda har kun bitta ustun: balandligi oʻsha kuni qancha joy olingani, ostidagi muz boʻlagi oʻchirilgani, toʻq sariq ustun disk toʻladigan kun.
+- Qidiruvda va yordamchining rejasida kubning faqat topilgan narsa yotgan boʻlaklari yonadi. Yordamchi oʻylayotganda nimani koʻrayotgani ham kubda.
+- Yordamchida nechta qator yuborilishi sarlavhaning oʻzida yozilgan, maqsadga (masalan 50 GB) qancha qolgani kub ostida.
 - Menyu qatoridagi panel yangi: bitta gap, bitta kub, bitta tugma. Gap hozir eng muhimini aytadi: kim Macʼni band qildi, nega qotdi, qaysi ilovalar bekor xotira egallab turibdi. Kub boʻlagini bossangiz, oʻsha qismi ochiladi, "Hammasi" ostida vaqt chizigʻi, dasturlar va hamma raqamlar.
 - Panel bekor turgan ilovalarni bir bosishda yopadi. Nima yopilishi oldin koʻrinadi, saqlanmagan ishi bor, ovoz chiqarayotgan yoki oldinda turgan ilovaga tegilmaydi.
 - Internet sahifasida tashqi IP, router va DNS bor, bosilsa nusxalanadi. Tashqi IP faqat shu sahifa ochilganda ipify.org dan soʻraladi. Wi‑Fiʼni shu yerdan qayta ulasa boʻladi.

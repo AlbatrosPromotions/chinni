@@ -351,7 +351,6 @@ private struct SearchResults: View {
                     }
                     // The last row can be brought above the button.
                     .padding(.bottom, 64)
-                    .background(ThinScroller())
                 }
                 .modifier(KeyWalk(rows: { rows(search) }, press: model.press, look: model.look, fold: model.unfold, leave: { search.focus += 1 }, enter: search.walk))
                 .mask(ListFade())

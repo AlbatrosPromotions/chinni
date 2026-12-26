@@ -7,7 +7,7 @@ import Testing
     @Test func everythingIsTranslated() throws {
         let sources = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Sources").standardizedFileURL
         let files = try #require(FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil)).compactMap { $0 as? URL }
-            .filter { $0.pathExtension == "swift" && !["Translations.swift", "Language.swift", "DebugTools.swift", "PlateShader.swift", "AIRules.swift"].contains($0.lastPathComponent) }
+            .filter { $0.pathExtension == "swift" && !["Translations.swift", "Language.swift", "DebugTools.swift", "AIRules.swift"].contains($0.lastPathComponent) }
         #expect(files.count > 10)
         // Not sentences: letters that are respelt, the name, and the pretend release notes.
         let known: Set<String> = ["Cubeam", "Cubeam %@", "Cubeam %@, macOS %@", "Cubeam: %@", "Ö", "Ğ", "ş", "ç", "ö", "ğ", "ʻʼ'’‘`´", "ʼ",

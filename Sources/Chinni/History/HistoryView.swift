@@ -75,7 +75,7 @@ private struct HistoryStart: View {
         .position(x: at.middle, y: at.title)
         if !isLooking {
             Text(tr("Oxirgi 30 kun fayllardan tiklanadi, keyin har kun yozib boriladi. Heç narsa öçmaydi."))
-                .font(.ui(.body)).foregroundStyle(.soft).multilineTextAlignment(.center).frame(width: 520).position(x: at.middle, y: at.line)
+                .font(.ui(.body)).foregroundStyle(.soft).multilineTextAlignment(.center).frame(width: 520, height: 60, alignment: .bottom).position(x: at.middle, y: at.button - 71)
         }
         Group {
             if isLooking { Button(tr("Töxtatiş")) { app.cancel(.history) }.keyboardShortcut(.cancelAction) }
@@ -230,7 +230,6 @@ private struct HistoryList: View {
                     }
                     .padding(.top, 6)
                     .padding(.bottom, 26)
-                    .background(ThinScroller())
                 }
                 .mask(ListFade(foot: 26))
                 .id(model.picked)

@@ -450,6 +450,15 @@ import SwiftUI
         guard step == "done", ProcessInfo.processInfo.environment["CHINNI_SANDBOX"] != nil else { return }
         try? await Task.sleep(for: .seconds(1))
         model.clean(.search)
+        await after(model, .search)
+    }
+    /// `CHINNI_THEN=asks|erase|back` presses on once the things lie in the Trash.
+    private static func after(_ model: AppModel, _ section: Section) async {
+        guard let then = ProcessInfo.processInfo.environment["CHINNI_THEN"] else { return }
+        while model[section].phase != .done { try? await Task.sleep(for: .milliseconds(50)) }
+        try? await Task.sleep(for: .seconds(1))
+        if then == "back" { model.putBack(section) } else { model.inside.asks = true }
+        if then == "erase" { try? await Task.sleep(for: .seconds(1)); model.inside.asks = false; model.eraseTrashed(section) }
     }
 
     /// `assistant:connect`, `:ask`, `:typed`, `:review`, `:send`, `:plan`, `:picked`, `:done`, `:keys`, with `scripts/pretend-ai.py` answering.
@@ -487,6 +496,7 @@ import SwiftUI
         guard step == "done", env["CHINNI_SANDBOX"] != nil else { return }
         try? await Task.sleep(for: .seconds(1))
         model.clean(.assistant)
+        await after(model, .assistant)
     }
 
     /// Sends real key events to this app's own window: ⌘F from another section, the sentence, Return, then Escape.

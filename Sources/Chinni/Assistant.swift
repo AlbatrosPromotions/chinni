@@ -436,7 +436,9 @@ private struct ReviewView: View {
 
     var body: some View {
         let a = app.assistant, going = a.going.count, list = at.list, top = at.title + 48
-        ZStack {
+        // Words stand on both sides of the button here, so the rows end above it.
+        let bottom = at.button - 32
+        return ZStack {
             CubeHeading(text: tr("\(a.provider?.name ?? "")ʼga \(going) ta qator ketadi")) {
                 Text(a.fresh > 0 ? tr("Oldin körsatilmagan \(a.fresh) ta yangi qator bor. Keraksizini belgidan çiqaring.")
                      : tr("Papka va ilova nomi, hajmi, sanasi ketadi. Fayl nomi ham, içi ham yuborilmaydi."))
@@ -455,12 +457,11 @@ private struct ReviewView: View {
                         }
                     }
                 }
-                .padding(.bottom, 64)
-                .background(ThinScroller())
+                .padding(.bottom, 30)
             }
-            .mask(ListFade())
-            .frame(width: at.size.width - list.left - list.right, height: at.button - top)
-            .position(x: (at.size.width + list.left - list.right) / 2, y: (at.button + top) / 2)
+            .mask(ListFade(foot: 30))
+            .frame(width: at.size.width - list.left - list.right, height: bottom - top)
+            .position(x: (at.size.width + list.left - list.right) / 2, y: (bottom + top) / 2)
             Button(tr("Yuboriş")) { a.send() }.buttonStyle(CubeButtonStyle()).keyboardShortcut(.defaultAction).position(x: at.middle, y: at.button)
             HStack(spacing: CubeButtonStyle.width + 24) {
                 ModelLine(price: a.estimate).frame(maxWidth: .infinity, alignment: .trailing)

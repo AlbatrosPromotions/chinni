@@ -6,6 +6,9 @@ import SwiftUI
 enum Start {
     static func main() {
         LanguageChoice.apply()
+        // With a mouse, macOS cuts a strip off every list for a wide scroller, and figures no longer stand under each other.
+        // Whoever has asked for scrollers that always show keeps them: this only fills in what was never chosen.
+        UserDefaults.standard.register(defaults: ["AppleShowScrollBars": "WhenScrolling"])
         // The daily look at the disk: no window, no Dock icon.
         if CommandLine.arguments.contains(Watch.argument) { Watch.lookOnceAndQuit() }
         // The menu bar asks the main app two small things in passing, and is itself this same program under another name.
