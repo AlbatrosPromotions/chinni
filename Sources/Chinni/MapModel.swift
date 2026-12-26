@@ -41,6 +41,9 @@ final class MapModel {
     /// Something was cleaned since the disk was read.
     var isStale = false
 
+    /// Free room at this moment. The map knows only what it was when the disk was read, and other pages would say something else.
+    var free: Int64?
+
     var isEmpty: Bool { map == nil }
     var focus: DiskNode? { path.last }
 
@@ -113,7 +116,7 @@ extension MapModel {
     var layers: [Layer] {
         let all = things, own = all.filter { $0.kind != .free && $0.kind != .small && $0.size > 0 }, top = own.prefix(7)
         let rest = own.dropFirst(7).reduce(0) { $0 + $1.size } + all.reduce(0) { $1.kind == .small ? $0 + $1.size : $0 }
-        return top.map { Layer(id: $0.id, size: $0.size, node: $0) } + (rest > 0 ? [Layer(id: Layer.others, size: rest)] : []) + all.filter { $0.kind == .free && $0.size > 0 }.map { Layer(id: $0.id, size: $0.size, node: $0) }
+        return top.map { Layer(id: $0.id, size: $0.size, node: $0) } + (rest > 0 ? [Layer(id: Layer.others, size: rest)] : []) + all.filter { $0.kind == .free && $0.size > 0 }.map { Layer(id: $0.id, size: free ?? $0.size, node: $0) }
     }
     /// One folder up. From a folder in the home folder that is the disk.
     func climb() { if path.count == 3, path[1].kind == .home { go(to: path[0]) } else { goUp() } }

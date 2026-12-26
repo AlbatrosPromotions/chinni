@@ -67,6 +67,11 @@ import SwiftUI
                 check(n.side == .left ? n.at.x > 210 : n.side == .right ? size.width - n.at.x > 210 : true, "no room for a long name beside the cube")
             }
         } }
+        // The first page and the page of the disk say one and the same free room, however long ago the disk was read.
+        let map = MapModel()
+        map.show(MapDemo.make())
+        map.free = 78_000_000_000
+        if map.layers.first(where: \.isFree)?.size != 78_000_000_000 { wrong.append("the disk says another free room than the first page") }
         print(wrong.isEmpty ? "even: \(count) cubes" : wrong.prefix(40).joined(separator: "\n") + "\n\(wrong.count) wrong")
         exit(wrong.isEmpty ? 0 : 1)
     }
@@ -400,6 +405,7 @@ import SwiftUI
             guard step != "scan" else { return }
             while model[.map].phase == .scanning { try? await Task.sleep(for: .milliseconds(50)) }
         }
+        if step == "demo" || env["CHINNI_TIMES"] != nil { model.disk = DiskSpace(total: 994_000_000_000, free: 78_000_000_000) }
         for name in (env["CHINNI_OPEN"] ?? "").split(separator: "/") {
             try? await Task.sleep(for: .seconds(1.4))
             guard let next = model.map.things.first(where: { MapText.name($0) == name }) else { break }

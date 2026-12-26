@@ -514,7 +514,7 @@ final class AppModel {
         withAnimation(.easeInOut(duration: 0.5)) { isWelcome = false }
         if looking, [.intro, .results].contains(self[.home].phase) { scan(.home) }
     }
-    var disk: DiskSpace?
+    var disk: DiskSpace? { didSet { map.free = disk?.free } }
     private(set) var fullAccess = true
     /// macOS refuses. Not the same as not having it: where nothing can be known, nobody is asked for anything.
     private(set) var asksForAccess = false
@@ -657,6 +657,12 @@ final class AppModel {
         withAnimation(.spring(duration: 0.4, bounce: 0.12)) { if current == section { inside.enter(section, forFolder: true) } else { current = section } }
         if model.phase == .done, !model.isErasing, !model.isReturning { finish(section) }
         if model.phase == .intro, !isLooking(section) { scan(section) }
+    }
+
+    /// Free room changes by itself while the window stays open. One figure for every page, and nothing is drawn again while it reads the same.
+    func lookAtRoom() {
+        guard let now = DiskSpace.current(at: workspace.home), now.total != disk?.total || Format.size(now.free) != disk.map({ Format.size($0.free) }) else { return }
+        disk = now
     }
 
     func refresh() {
@@ -883,6 +889,7 @@ final class AppModel {
         let workspace = workspace, since = history.diary.since()
         let found = try await Task.detached(priority: isQuiet ? .utility : .userInitiated) { try await scanner.read(since: since, disk: disk, isQuiet: isQuiet, progress: progress) }.value
         if section == .map { map.show(found.map) }
+        lookAtRoom()
         let kept = try await DiaryWork.write((found.reading, found.arrivals), in: workspace)
         // A look that ran behind the finished picture changes its figures, not its place.
         history.show(kept.diary, levels: kept.levels, total: disk.total, anew: !isQuiet)

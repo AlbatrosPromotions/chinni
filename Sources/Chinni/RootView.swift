@@ -40,6 +40,12 @@ struct RootView: View {
             model.refresh()
             watch.refresh()
         }
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(10))
+                if NSApp.isActive { model.lookAtRoom() }
+            }
+        }
         #if DEBUG
         .task {
             guard ProcessInfo.processInfo.environment["CHINNI_SETTINGS"] != nil else { return }

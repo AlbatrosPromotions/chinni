@@ -150,7 +150,7 @@ Worktreeʼlar boʻlimining davomi: agentlardan qolgan hamma narsa bitta boʻlimd
 - Hajm qoidasi boshqa boʻlimlar bilan bir xil (`BulkMeasure.list`), shuning uchun bitta papka ikki xil son koʻrsatmaydi. Diskning band qismidan oʻqilgani ayrilsa, "macOS va boşqalar" chiqadi: tizim, swap, ochilmagan papkalar. APFS klonlari birga ishlatadigan joy hech bir papkaniki emas, shuning uchun alohida "Umumiy nusxalar" (`ATTR_CMNEXT_CLONEID`, har guruh bir marta): sinovdagi diskda 68 GB chiqqan.
 - Toʻliq disk ruxsati boʻlmasa `Library/Containers` kabi papkalar ochilmaydi, aks holda macOS har safar soʻrardi.
 - Xarita hech narsa oʻchirmaydi. Faqat shu joyni tozalay oladigan boʻlimga havola beradi (`MapModel.cleaner`).
-- Kubda papkalar pastdan tepaga qavat boʻlib turadi (`MapModel.layers`), boʻsh joy eng tepada. Mayda papkalar bitta "Boşqa" qavatiga yigʻiladi, u toʻliq roʻyxatni ochadi. Qavatni bossa ichiga kiradi, orqaga `climb`.
+- Kubda papkalar pastdan tepaga qavat boʻlib turadi (`MapModel.layers`), boʻsh joy eng tepada: hajmi oʻqilgan paytdagi emas, `AppModel.disk` dagi (`MapModel.free`), shuning uchun hamma sahifada bitta raqam. Oyna oldinda turganda 10 soniyada bir qaraladi (`lookAtRoom`). Mayda papkalar bitta "Boşqa" qavatiga yigʻiladi, u toʻliq roʻyxatni ochadi. Qavatni bossa ichiga kiradi, orqaga `climb`.
 - `MapPaint.swift` va laganning xarita qismi chizmaydi, faqat `MapScene.glazes` ranglari disk tarixida ishlatiladi. Laganga tegilganda olib tashlasa boʻladi.
 - Sinash: `CHINNI_WALK=map:demo` (uydirma disk), `CHINNI_OPEN="Uy papkasi/Projects"`, `CHINNI_SIZE=980x660`.
 

@@ -6,6 +6,7 @@
 - Roʻyxatlarni uch xil boʻlib koʻrsa boʻladi: sababi, turi, eskiligi. Har roʻyxatning oʻz qidiruvi bor.
 - "Katta fayllar"da ikkita yangi guruh: ekran va Zoom yozuvlari, oʻrnatuvchi fayllar. Hech biri oʻzi belgilanmaydi.
 - Bir sabab ostida bir necha joydan kelgan narsalar ham hajmi boʻyicha turadi.
+- Boʻsh joy hamma sahifada bitta: Disk sahifasi ham, bosh oyna ham shu daqiqadagini koʻrsatadi. Oldin Disk sahifasi disk oʻqilgan paytdagisini aytardi.
 - Belgilanmagan narsa qolgan boʻlsa, "Hammasi toza" demaydi: qancha borligini va oʻzingiz tanlashingizni aytadi.
 - Sozlamalarda Çinni koʻrinishi: Mac kabi, yorugʻ yoki qorongʻi. Uchta kichik oynadan tanlanadi, asosiy oyna, sozlamalar va menyu qatoridagi panel darrov oʻzgaradi. Tanlanmasa, avvalgidek Mac koʻrinishiga ergashadi.
 - Oʻchiq turgan tugmalar kulrang va oʻqiladi. Oldin yorugʻ koʻrinishda oqish koʻk ustidagi oq yozuv koʻrinmasdi.
