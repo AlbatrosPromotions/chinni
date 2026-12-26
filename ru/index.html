@@ -2,12 +2,12 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<title>Çinni: бесплатная очистка для Mac</title>
-<meta name="claude:search" content="Страница загрузки Çinni, бесплатного приложения для очистки Mac. Запылённую фарфоровую тарелку можно протереть мышкой или пальцем, ниже рассказано, что умеет приложение. Download page of a free Mac cleaner app with an interactive porcelain plate.">
+<title>Cubeam: бесплатная программа для очистки Mac</title>
+<meta name="claude:search" content="Cubeam ilovasining yuklab olish sahifasi. Nur sochadigan kub ustida ilova nima qilishi koʻrsatiladi, pastda yuklab olish tugmasi bor. Download page of a free Mac cleaner app with an interactive glowing cube.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Находит лишние и большие файлы и то, что остаётся от приложений. Без вашего согласия ничего не удалится.">
-<meta name="theme-color" content="#f6f7f8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#15171b" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Бесплатная программа для очистки Mac. Находит, что занимает место, и ничего не удаляет без вашего «да».">
+<meta name="theme-color" content="#c6d4f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121c38" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://albatrospromotions.github.io/chinni/ru/">
 <link rel="alternate" hreflang="uz" href="https://albatrospromotions.github.io/chinni/">
 <link rel="alternate" hreflang="ru" href="https://albatrospromotions.github.io/chinni/ru/">
@@ -15,8 +15,8 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ru_RU">
 <meta property="og:url" content="https://albatrospromotions.github.io/chinni/ru/">
-<meta property="og:title" content="Çinni: бесплатная очистка для Mac">
-<meta property="og:description" content="Находит лишние и большие файлы и то, что остаётся от приложений. Без вашего согласия ничего не удалится.">
+<meta property="og:title" content="Cubeam: бесплатная программа для очистки Mac">
+<meta property="og:description" content="Бесплатная программа для очистки Mac. Находит, что занимает место, и ничего не удаляет без вашего «да».">
 <meta property="og:image" content="https://albatrospromotions.github.io/chinni/img/og-ru.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -30,7 +30,7 @@
 <div class="room" aria-hidden="true"></div>
 
 <header>
-  <a class="name" href="#top">Çinni</a>
+  <a class="name" href="#top"><img src="../img/icon-64.png" width="32" height="32" alt=""><span>Cubeam</span></a>
   <nav><a href="#nima">Что умеет</a><a href="#yuklab">Установка</a></nav>
   <div class="langs" role="group" aria-label="Язык">
     <a lang="uz" hreflang="uz" title="Özbekça" href="../" data-lang="uz">Öz</a>
@@ -42,110 +42,101 @@
 <main id="top">
   <section class="hero">
     <div class="words">
-      <h1>Пыль сметём, <br>фарфор цел</h1>
-      <p class="lead">«Чинни» по-узбекски значит «фарфор». Бесплатно находит лишнее на Mac и ничего не удаляет без вашего согласия.</p>
+      <h1>Ничего лишнего на вашем Mac</h1>
+      <p class="lead">Бесплатная программа для очистки. Находит, что занимает место, и ничего не удаляет без вашего «да».</p>
       <div class="get" data-get>
-        <a class="glaze" data-download href="https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Chinni.zip">Скачать</a>
+        <a class="glaze" data-download href="https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Cubeam.zip">Скачать</a>
         <button class="glaze" data-share type="button" hidden>Отправить на Mac</button>
         <p class="note" data-note>Для Mac с чипом M (M1 и новее), macOS 15 и новее</p>
       </div>
     </div>
-    <div class="dish" id="dish">
-      <div class="plate"><img src="../img/lagan.webp" alt="Фарфоровая тарелка под слоем пыли" width="1200" height="1200"><canvas data-plate="home" aria-hidden="true"></canvas></div>
-      <p class="hint" data-hint aria-live="polite">Протрите тарелку мышкой</p>
+    <div class="home" id="kub">
+      <p class="figure" aria-live="polite"><b data-figure>32,5 ГБ лишнего</b></p>
+      <div class="cube">
+        <picture><source media="(prefers-color-scheme: dark)" srcset="../img/kub-dark.webp"><img src="../img/kub-light.webp" width="1200" height="1100" alt="Светящийся куб из семи частей: каждая — место на Mac, а свет в щелях — лишние файлы"></picture>
+        <canvas data-cube="home" aria-hidden="true"></canvas>
+        <ul class="names">
+          <li data-part="ice"><a href="#freezer"><b>Морозилка</b><small>3 проекта</small></a></li>
+          <li data-part="junk"><a href="#junk"><b>Лишние файлы</b><small>6,2 ГБ</small></a></li>
+          <li data-part="agents"><a href="#agents"><b>ИИ-агенты</b><small>13,9 ГБ</small></a></li>
+          <li data-part="large"><a href="#large"><b>Большие файлы</b><small>38,3 ГБ</small></a></li>
+          <li data-part="developer"><a href="#developer"><b>Разработка</b><small>12,4 ГБ</small></a></li>
+          <li data-part="disk"><a href="#map"><b>Диск</b><small>78 ГБ свободно</small></a></li>
+          <li data-part="apps"><a href="#apps"><b>Приложения</b><small>2 программы</small></a></li>
+        </ul>
+      </div>
+      <button type="button" class="soft" data-try>Попробовать очистку</button>
     </div>
   </section>
 
   <section class="whole" id="nima">
     <div class="words">
       <h2>Сначала видите, потом очищаете</h2>
-      <p>Одна кнопка проверяет всё сразу. Сверху место, которое можно освободить безопасно, ниже то, что выбираете вы сами.</p>
+      <p>Рядом с каждым файлом написано, почему он лишний. Отмеченное уходит в Корзину, остальное не трогается.</p>
     </div>
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="../img/window/ru/home-dark.webp">
-      <img src="../img/window/ru/home-light.webp" width="1120" height="740" loading="lazy" alt="Окно Çinni: сейчас можно безопасно освободить 21,7 ГБ. Ниже лишние файлы, ИИ-агенты и разработка, затем большие файлы и приложения на ваш выбор.">
+      <source media="(prefers-color-scheme: dark)" srcset="../img/window/ru/list-dark.webp">
+      <img src="../img/window/ru/list-light.webp" width="1120" height="740" loading="lazy" alt="Окно Cubeam: список файлов, оставленных ИИ-агентами, у каждого причина, дата и размер. Внизу кнопка «В Корзину».">
     </picture>
-    <div class="panel overview" aria-hidden="true">
-      <p><b>21,7 ГБ</b><span>столько места можно безопасно освободить сейчас</span></p>
+    <div class="overview" aria-hidden="true">
       <ul>
-        <li><span>Лишние файлы</span><em>4,1 ГБ</em></li>
-        <li><span>ИИ-агенты</span><em>9,3 ГБ</em></li>
-        <li><span>Разработка</span><em>8,3 ГБ</em></li>
+        <li><span>Лишние файлы</span><em>6,2 ГБ</em></li>
+        <li><span>ИИ-агенты</span><em>13,9 ГБ</em></li>
+        <li><span>Разработка</span><em>12,4 ГБ</em></li>
       </ul>
       <h3>На ваш выбор</h3>
       <ul>
-        <li><span>Большие файлы</span><em>11,2 ГБ</em></li>
-        <li><span>Приложения</span><em>1,3 ГБ</em></li>
+        <li><span>Большие файлы</span><em>38,3 ГБ</em></li>
+        <li><span>Приложения</span><em>2 ГБ</em></li>
       </ul>
     </div>
   </section>
 
   <section class="does">
-    <div class="pin" aria-hidden="true"><div><div class="plate"><canvas data-plate="junk"></canvas></div></div></div>
+    <div class="pin" aria-hidden="true"><div><div class="cube"><canvas data-cube></canvas></div></div></div>
     <div class="steps">
 
-      <article data-step="junk">
-        <div class="plate" aria-hidden="true"><canvas data-plate="junk"></canvas></div>
+      <article data-step="junk" id="junk">
+        <div class="cube" aria-hidden="true"><canvas data-cube></canvas></div>
         <h2>Накопившиеся временные файлы</h2>
         <p>Приложения создадут их заново сами. Файлы открытых приложений остаются нетронутыми.</p>
-        <div class="panel demo">
-          <div class="rows">
-            <button type="button" class="row" aria-pressed="true" data-mb="2400"><i class="tick"></i><span><b>Telegram</b><small>Приложение создаст его заново</small></span><em>2,4 ГБ</em></button>
-            <button type="button" class="row" aria-pressed="true" data-mb="1900"><i class="tick"></i><span><b>Spotify</b><small>Приложение создаст его заново</small></span><em>1,9 ГБ</em></button>
-            <button type="button" class="row" aria-pressed="true" data-mb="320"><i class="tick"></i><span><b>Zoom</b><small>Старые записи о работе</small></span><em>320 МБ</em></button>
-            <button type="button" class="row" aria-pressed="false" data-mb="640"><i class="tick"></i><span><b>Safari</b><small class="warn">Приложение открыто, сначала закройте его</small></span><em>640 МБ</em></button>
-          </div>
-          <div class="bar"><p aria-live="polite"><b data-sum>Выбрано 4,6 ГБ</b><small data-count>3 объекта, сначала в Корзину</small></p><button type="button" class="glaze small" data-clean>Очистить</button></div>
+        <div class="demo">
+          <button type="button" class="row" aria-pressed="true" data-sign="again" data-mb="5800"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Временные файлы</b><small>Программа создаст их заново</small></span><em>5,8 ГБ</em></button>
+          <button type="button" class="row" aria-pressed="true" data-sign="lines" data-mb="360"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Старые записи о работе</b><small>Их уже никто не читает</small></span><em>360 МБ</em></button>
+          <div class="bar"><p aria-live="polite"><b data-sum>Выбрано 6,2 ГБ</b><small data-count>2, сначала в Корзину</small></p><button type="button" class="glaze small" data-clean>В Корзину</button></div>
         </div>
         <p class="aside">Это пример, строки можно отмечать.</p>
       </article>
 
-      <article data-step="large">
-        <div class="plate" aria-hidden="true"><canvas data-plate="large"></canvas></div>
+      <article data-step="large" id="large">
+        <div class="cube" aria-hidden="true"><canvas data-cube></canvas></div>
         <h2>Большие файлы, съевшие место</h2>
-        <p>Всё, что больше 100 МБ, давно не открытое показано отдельно. Сортируйте по размеру или дате, смотрите файл не открывая и решайте сами.</p>
-        <ul class="sizes">
-          <li><span>отпуск-2024.mov</span><small>9 месяцев назад</small><em>8,2 ГБ</em><i style="--w:100%"></i></li>
-          <li><span>ubuntu-24.iso</span><small>год назад</small><em>5,7 ГБ</em><i style="--w:70%"></i></li>
-          <li><span>свадьба.mp4</span><small>7 месяцев назад</small><em>3,1 ГБ</em><i style="--w:38%"></i></li>
-        </ul>
-      </article>
-
-      <article data-step="copies">
-        <div class="plate" aria-hidden="true"><canvas data-plate="copies"></canvas></div>
-        <h2>Одно и то же, но дважды</h2>
-        <p>Находит фото, видео и документы с одинаковым содержимым, даже если имена разные. Один файл всегда остаётся на месте, а какой именно, выбираете вы.</p>
-        <div class="panel same" id="same">
-          <svg viewBox="0 0 84 84" aria-hidden="true"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#2f5f8f"/><stop offset=".55" stop-color="#e0a878"/><stop offset="1" stop-color="#f3d9b1"/></linearGradient><clipPath id="photo"><rect x="4" y="16" width="64" height="64" rx="9"/></clipPath></defs>
-            <rect class="under" x="16" y="4" width="64" height="64" rx="9"/><rect class="under" x="10" y="10" width="64" height="64" rx="9"/>
-            <g clip-path="url(#photo)"><path fill="url(#sky)" d="M4 16h64v64H4z"/><circle cx="54" cy="44" r="5" fill="#fff3d6"/><path fill="#1c4f66" d="M22 58c0-8 3-10 8-16l1-4 1 4c5 6 8 8 8 16z"/><path fill="#8a5a3c" d="M4 66h12V46h4v12h22V46h4v20h22v14H4z"/><path fill="#5d3a28" d="M27 80V68c0-4 4-6 4-6s4 2 4 6v12z"/></g></svg>
-          <div><p><b>Регистан.jpg</b><small>3 копии, каждая 8 МБ</small></p><em data-freed>16 МБ</em></div>
-          <ul>
-            <li><button type="button" aria-pressed="true"><i class="tick"></i><span>~/Pictures/Регистан.jpg</span><small>остаётся</small></button></li>
-            <li><button type="button" aria-pressed="false"><i class="tick"></i><span>~/Pictures/Самарканд/IMG_2041.jpg</span><small>оставить этот</small></button></li>
-            <li><button type="button" aria-pressed="false"><i class="tick"></i><span>~/Downloads/Регистан (1).jpg</span><small>оставить этот</small></button></li>
-          </ul>
+        <p>Всё больше 100 МБ, а то, что давно не открывали, — отдельно. Файл можно посмотреть не открывая и решить самим.</p>
+        <div class="demo">
+          <button type="button" class="row" aria-pressed="false" data-sign="record" data-mb="14400"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Записи экрана и Zoom</b><small>Нужны ли они, знаете только вы</small></span><em>14,4 ГБ</em></button>
+          <button type="button" class="row" aria-pressed="false" data-sign="clock" data-mb="9600"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Давно не открывали</b><small>Не трогали 6 месяцев</small></span><em>9,6 ГБ</em></button>
+          <button type="button" class="row" aria-pressed="false" data-sign="tray" data-mb="6300"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Установщики</b><small>Программа уже установлена</small></span><em>6,3 ГБ</em></button>
+          <button type="button" class="row" aria-pressed="false" data-sign="copies" data-mb="840"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Одинаковые копии</b><small>Одна из каждых остаётся на месте</small></span><em>840 МБ</em></button>
+          <div class="bar"><p aria-live="polite"><b data-sum>Ничего не выбрано</b><small data-count>Попробуйте отметить что-нибудь</small></p><button type="button" class="glaze small" data-clean disabled>В Корзину</button></div>
         </div>
       </article>
 
-      <article data-step="apps">
-        <div class="plate" aria-hidden="true"><canvas data-plate="apps"></canvas></div>
+      <article data-step="apps" id="apps">
+        <div class="cube" aria-hidden="true"><canvas data-cube></canvas></div>
         <h2>Удаление без остатков</h2>
-        <p>Если просто бросить приложение в Корзину, его временные файлы и настройки останутся на диске. Çinni найдёт и уберёт их вместе с приложением.</p>
-        <ul class="tree">
-          <li><b>Само приложение</b><em>1,2 ГБ</em></li>
-          <li>Временные файлы<em>410 МБ</em></li>
-          <li>Данные приложения<em>205 МБ</em></li>
-          <li>Записи о работе<em>18 МБ</em></li>
-          <li>Настройки<em>12 КБ</em></li>
-        </ul>
+        <p>Если просто выбросить программу в Корзину, её временные файлы и настройки останутся на диске. Cubeam находит и убирает их вместе с программой.</p>
+        <div class="demo">
+          <button type="button" class="row" aria-pressed="false" data-sign="clock" data-mb="1300"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Полгода не открывали</b><small>Программа и её остатки</small></span><em>1,3 ГБ</em></button>
+          <button type="button" class="row" aria-pressed="false" data-sign="month" data-mb="721"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Месяц не открывали</b><small>Программа и её остатки</small></span><em>721 МБ</em></button>
+          <div class="bar"><p aria-live="polite"><b data-sum>Ничего не выбрано</b><small data-count>Попробуйте отметить что-нибудь</small></p><button type="button" class="glaze small" data-clean disabled>В Корзину</button></div>
+        </div>
       </article>
 
-      <article data-step="map">
-        <div class="plate" aria-hidden="true"><canvas data-plate="map"></canvas></div>
+      <article data-step="map" id="map">
+        <div class="cube" aria-hidden="true"><canvas data-cube></canvas></div>
         <h2>Чем занят ваш диск</h2>
-        <p>Каждая папка — часть тарелки: чем она больше, тем больше места занято. Белый фарфор пока свободен. Нажмите на папку, чтобы войти.</p>
-        <div class="hold"><div class="panel folders" id="folders">
+        <p>Каждая папка — слой куба: чем он толще, тем больше она занимает. Белый слой пока свободен. Нажмите на папку, чтобы заглянуть внутрь.</p>
+        <div class="hold"><div class="folders" id="folders">
           <nav class="crumbs" data-crumbs aria-label="Путь к папке"></nav>
           <div data-rows></div>
         </div></div>
@@ -153,15 +144,12 @@
     </div>
   </section>
 
-  <section class="history" id="tarix" data-step="history">
-    <div class="top">
-      <div class="words">
-        <h2>Кто заполнил диск?</h2>
-        <p>Каждый день вплетается в ткань кипарисом: чем он выше, тем больше места занято. Свисающий сверху — освободившееся место. А нити без узора — дни до полного диска.</p>
-      </div>
-      <div class="plate" aria-hidden="true"><canvas data-plate="history"></canvas></div>
+  <section class="history" id="tarix">
+    <div class="words">
+      <h2>Кто заполнил диск?</h2>
+      <p>Каждый столбик — один день: чем он выше, тем больше места занято. Вниз свисает то, что освободилось.</p>
     </div>
-    <div class="cloth" id="cloth" tabindex="0" role="slider" aria-label="Последние дни диска" aria-valuemin="0" aria-valuemax="29" aria-valuenow="26">
+    <div class="days" id="days" tabindex="0" role="slider" aria-label="Последние дни диска" aria-valuemin="0" aria-valuemax="29" aria-valuenow="26">
       <canvas aria-hidden="true"></canvas>
       <p class="tag" data-tag></p>
       <div class="dates" data-dates aria-hidden="true"></div>
@@ -173,34 +161,33 @@
   </section>
 
   <section class="does">
-    <div class="pin" aria-hidden="true"><div><div class="plate"><canvas data-plate="search"></canvas></div></div></div>
+    <div class="pin" aria-hidden="true"><div><div class="cube"><canvas data-cube></canvas></div></div></div>
     <div class="steps">
 
-      <article data-step="search">
-        <div class="plate" aria-hidden="true"><canvas data-plate="search"></canvas></div>
-        <h2>Поиск обычными словами</h2>
-        <p>Что искать, какого размера, как давно не нужно: пишите на русском, узбекском или английском. Поймёт и слова с опечаткой. Написанное не покидает ваш Mac.</p>
+      <article data-step="search" id="search">
+        <div class="cube" aria-hidden="true"><canvas data-cube></canvas></div>
+        <h2>Что ищем?</h2>
+        <p>Напишите обычными словами: что искать, какого размера, как давно не нужно. По-русски, по-узбекски или по-английски. Опечатки тоже поймёт.</p>
         <div class="ask" id="ask">
           <p class="line" data-line>старые видео больше 1 ГБ</p>
           <ul class="chips" data-chips><li>Больше 1 ГБ</li><li>Видео</li><li>Не трогали 6 месяцев</li></ul>
           <div class="try">
-            <button type="button" aria-pressed="true" data-parts="Больше 1 ГБ|Видео|Не трогали 6 месяцев">старые видео больше 1 ГБ</button>
-            <button type="button" aria-pressed="false" data-parts="Последняя 1 неделя|В загрузках|Изображение">картинки, скачанные за неделю</button>
-            <button type="button" aria-pressed="false" data-parts="“Акмалем”|“договор”">договор с Акмалем</button>
-            <button type="button" aria-pressed="false" data-parts="Больше 1 ГБ|Видео|Не трогали 6 месяцев" lang="ru">1 GB dan katta eski videolar</button>
+            <button type="button" aria-pressed="true" data-of="large" data-parts="Больше 1 ГБ|Видео|Не трогали 6 месяцев">старые видео больше 1 ГБ</button>
+            <button type="button" aria-pressed="false" data-of="agents" data-parts="Копия проекта|Не трогали 1 месяц">копии проектов, которые не открывали месяц</button>
+            <button type="button" aria-pressed="false" data-of="apps" data-parts="Программа|Не трогали 6 месяцев">программы, которыми не пользовались полгода</button>
+            <button type="button" aria-pressed="false" data-of="large" data-parts="Больше 1 ГБ|Видео|Не трогали 6 месяцев" lang="ru">1 GB dan katta eski videolar</button>
           </div>
         </div>
+        <p class="aside">Ваш запрос и имена файлов не покидают этот Mac.</p>
       </article>
 
-      <article data-step="assistant">
-        <div class="plate" aria-hidden="true"><canvas data-plate="assistant"></canvas></div>
-        <h2>Опишите проблему, получите план</h2>
-        <p>ИИ-помощник составит план по данным Çinni. Выбирать и подтверждать будете вы.</p>
-        <div class="panel plan" id="plan">
+      <article data-step="assistant" id="assistant">
+        <div class="cube" aria-hidden="true"><canvas data-cube></canvas></div>
+        <h2>Что сделаем?</h2>
+        <p>Опишите проблему своими словами. Помощник составит план по тому, что знает Cubeam, а выбирать и подтверждать будете вы.</p>
+        <div class="plan" id="plan">
           <p class="line" data-line>Нужно 50 ГБ для видео</p>
-          <div data-answer>
-            <p class="told">Сначала уберём то, что соберётся заново. Если просмотреть ещё и старые видео, 50 ГБ наберётся.</p>
-          </div>
+          <div data-answer></div>
         </div>
         <div class="try" data-asks>
           <button type="button" aria-pressed="true" data-ask="room">Нужно 50 ГБ для видео</button>
@@ -217,70 +204,44 @@
   </section>
 
   <section class="does">
-    <div class="pin" aria-hidden="true"><div><div class="plate"><canvas data-plate="worktrees"></canvas></div></div></div>
+    <div class="pin" aria-hidden="true"><div><div class="cube"><canvas data-cube></canvas></div></div></div>
     <div class="steps">
 
-      <article data-step="worktrees">
-        <div class="plate" aria-hidden="true"><canvas data-plate="worktrees"></canvas></div>
+      <article data-step="agents" id="agents">
+        <div class="cube" aria-hidden="true"><canvas data-cube></canvas></div>
         <h2>Что остаётся от ИИ-агентов</h2>
-        <p>Claude Code, Cursor, Codex и другие оставляют на диске копии проектов, чаты и модели. Çinni проверяет, нет ли в копиях несохранённой или неотправленной работы, и отмечает только безопасное.</p>
-        <div class="panel demo">
-          <div class="tabs" role="group" aria-label="Вид файлов">
-            <button type="button" aria-pressed="true" data-tab="trees">Копии проектов<small>10,0 ГБ</small></button>
-            <button type="button" aria-pressed="false" data-tab="chats">Чаты<small>740 МБ</small></button>
-            <button type="button" aria-pressed="false" data-tab="cache">Кэш<small>3,9 ГБ</small></button>
-            <button type="button" aria-pressed="false" data-tab="models">Модели<small>14,9 ГБ</small></button>
-          </div>
-          <div class="rows">
-            <div data-of="trees">
-              <button type="button" class="row" aria-pressed="true" data-mb="2400"><i class="tick"></i><span><b>login-page</b><small>Всё сохранено на сервере</small></span><time>12 дней назад</time><em>2,4 ГБ</em></button>
-              <button type="button" class="row" aria-pressed="true" data-mb="3100"><i class="tick"></i><span><b>old-catalog</b><small>Всё сохранено на сервере</small></span><time>2 месяца назад</time><em>3,1 ГБ</em></button>
-              <button type="button" class="row" aria-pressed="false" data-mb="1800"><i class="tick"></i><span><b>payment-bug</b><small class="warn">Несохранённые изменения: 3 файла</small></span><time>5 дней назад</time><em>1,8 ГБ</em></button>
-              <button type="button" class="row" disabled><i class="tick lock"></i><span><b>new-design</b><small class="warn">Сейчас используется</small></span><time>сегодня</time><em>2,7 ГБ</em></button>
-            </div>
-            <div data-of="cache" hidden>
-              <button type="button" class="row" aria-pressed="true" data-mb="1900"><i class="tick"></i><span><b>Кэш Cursor</b><small>Cursor создаст его заново</small></span><time>сегодня</time><em>1,9 ГБ</em></button>
-              <button type="button" class="row" aria-pressed="true" data-mb="800"><i class="tick"></i><span><b>Claude Code: 4 старые версии</b><small>Уже есть новая</small></span><time>20 дней назад</time><em>800 МБ</em></button>
-              <button type="button" class="row" aria-pressed="false" data-mb="1200"><i class="tick"></i><span><b>Кэш Claude</b><small class="warn">Приложение открыто, сначала закройте его</small></span><time>сегодня</time><em>1,2 ГБ</em></button>
-            </div>
-            <div data-of="chats" hidden>
-              <button type="button" class="row" aria-pressed="false" data-mb="520"><i class="tick"></i><span><b>Claude Code: shop</b><small>38 чатов. После удаления открыть не получится</small></span><time>2 месяца назад</time><em>520 МБ</em></button>
-              <button type="button" class="row" aria-pressed="false" data-mb="220"><i class="tick"></i><span><b>Codex</b><small>17 чатов. После удаления открыть не получится</small></span><time>месяц назад</time><em>220 МБ</em></button>
-            </div>
-            <div data-of="models" hidden>
-              <button type="button" class="row" aria-pressed="false" data-mb="5200"><i class="tick"></i><span><b>Ollama: qwen3:8b</b><small>Скачивать заново долго</small></span><time>4 месяца назад</time><em>5,2 ГБ</em></button>
-              <button type="button" class="row" aria-pressed="false" data-mb="9700"><i class="tick"></i><span><b>Среда Claude Cowork</b><small>Чаты останутся, среда скачается заново</small></span><time>месяц назад</time><em>9,7 ГБ</em></button>
-            </div>
-          </div>
-          <div class="bar"><p aria-live="polite"><b data-sum>Выбрано 8,2 ГБ</b><small data-count>4 объекта, сначала в Корзину</small></p><button type="button" class="glaze small" data-clean>Очистить</button></div>
+        <p>Файлы, которые оставляют Claude Code, Cursor, Codex и другие. Cubeam проверяет, нет ли в копиях несохранённой или неотправленной работы, и отмечает только безопасное.</p>
+        <div class="demo">
+          <button type="button" class="row" aria-pressed="true" data-sign="sand" data-mb="8100"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Временные файлы</b><small>Сами чаты останутся на месте</small></span><em>8,1 ГБ</em></button>
+          <button type="button" class="row" aria-pressed="true" data-sign="stack" data-mb="2900"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Старые версии</b><small>Уже есть новая</small></span><em>2,9 ГБ</em></button>
+          <button type="button" class="row" aria-pressed="true" data-sign="check" data-mb="2900"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Законченные работы</b><small>Всё сохранено на сервере</small></span><em>2,9 ГБ</em></button>
+          <button type="button" class="row" aria-pressed="false" data-sign="talk" data-mb="15100"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Старые чаты</b><small>После удаления не вернуть</small></span><em>15,1 ГБ</em></button>
+          <div class="bar"><p aria-live="polite"><b data-sum>Выбрано 13,9 ГБ</b><small data-count>3 объекта, сначала в Корзину</small></p><button type="button" class="glaze small" data-clean>В Корзину</button></div>
         </div>
-        <p class="aside">Ключи, настройки и память агентов никогда не попадают в список. Если копии снова накопятся, Çinni предупредит: это включаете вы сами.</p>
+        <p class="aside">Ключи, настройки и память агентов никогда не попадают в список.</p>
       </article>
 
-      <article data-step="developer">
-        <div class="plate" aria-hidden="true"><canvas data-plate="developer"></canvas></div>
+      <article data-step="developer" id="developer">
+        <div class="cube" aria-hidden="true"><canvas data-cube></canvas></div>
         <h2>Что осталось от разработки</h2>
         <p>Файлы, которые накопили Xcode, симуляторы, Docker и пакеты. Отмечается только то, что соберётся или скачается заново.</p>
-        <div class="waste">
-          <div class="strip" aria-hidden="true"><i style="flex:146"></i><i style="flex:118"></i><i style="flex:92"></i><i style="flex:65"></i></div>
-          <dl>
-            <div><dt>Кэш пакетов</dt><dd>npm, Homebrew, Gradle. Если понадобится, скачается снова</dd><em>14,6 ГБ</em></div>
-            <div><dt>Xcode</dt><dd>Результаты сборки. Xcode соберёт их заново</dd><em>11,8 ГБ</em></div>
-            <div><dt>Симуляторы</dt><dd>Какие старые убрать, решаете вы</dd><em>9,2 ГБ</em></div>
-            <div><dt>Docker</dt><dd>Образы без имени и кэш сборки, выбираете вы</dd><em>6,5 ГБ</em></div>
-          </dl>
+        <div class="demo">
+          <button type="button" class="row" aria-pressed="true" data-sign="pack" data-mb="8000"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Пакеты</b><small>При необходимости скачается заново</small></span><em>8 ГБ</em></button>
+          <button type="button" class="row" aria-pressed="true" data-sign="build" data-mb="4400"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Результаты сборки</b><small>Создастся заново при следующей сборке</small></span><em>4,4 ГБ</em></button>
+          <button type="button" class="row" aria-pressed="false" data-sign="dead" data-mb="2500"><i class="tick"></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>Нерабочие симуляторы</b><small>Их система удалена</small></span><em>2,5 ГБ</em></button>
+          <div class="bar"><p aria-live="polite"><b data-sum>Выбрано 12,4 ГБ</b><small data-count>2, сначала в Корзину</small></p><button type="button" class="glaze small" data-clean>В Корзину</button></div>
         </div>
       </article>
 
-      <article data-step="freezer">
-        <div class="plate" aria-hidden="true"><canvas data-plate="freezer"></canvas></div>
+      <article data-step="freezer" id="freezer">
+        <div class="cube" aria-hidden="true"><canvas data-cube></canvas></div>
         <h2>Старые проекты спят во льду</h2>
-        <p>Проект, который жалко удалить, Çinni сожмёт в один файл вместе с историей git и незаконченной работой. Когда он понадобится, вернётся одним нажатием.</p>
-        <div class="ice" id="ice">
-          <div class="block" data-is="frozen"><canvas aria-hidden="true"></canvas><b>site-2023</b><p>Было 1,9 ГБ, во льду 640 МБ</p><div><small>Во льду 3 месяца</small><button type="button">Вернуть</button></div></div>
-          <div class="block" data-is="whole"><canvas aria-hidden="true"></canvas><b>thesis-app</b><p>1,2 ГБ, не тронут 7 месяцев</p><div><small>во льду ~410 МБ</small><button type="button">Заморозить</button></div></div>
+        <p>Проект, который жалко удалять, Cubeam сожмёт в один файл вместе с историей git и несохранённой работой. Понадобится — вернёте одним нажатием.</p>
+        <div class="demo" id="ice">
+          <div class="row" data-is="frozen"><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>site-2023</b><small>Было 1,9 ГБ, во льду 640 МБ</small></span><button type="button" class="soft small">Вернуть</button></div>
+          <div class="row" data-is="whole"><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span><b>thesis-app</b><small>1,2 ГБ, не тронут 7 месяцев</small></span><button type="button" class="soft small">Заморозить</button></div>
         </div>
-        <p class="aside">Замороженный файл сверяется с оригиналом байт за байтом, и только если всё совпало, оригинал уходит в Корзину. Открыть его можно и без Çinni.</p>
+        <p class="aside">Замороженный файл сверяется с оригиналом байт за байтом, и только если всё совпало, оригинал уходит в Корзину. Открыть его можно и без Cubeam.</p>
       </article>
     </div>
   </section>
@@ -288,71 +249,44 @@
   <section class="menu" id="menyu">
     <div class="words">
       <h2>Почему Mac стал медленным?</h2>
-      <p>Маленькая тарелка в строке меню назовёт причину одной фразой. Нажмите на пик графика и увидите, какие программы нагружали Mac в тот момент.</p>
+      <p>Панель в строке меню называет причину одной фразой. Оранжевая черта на графике — момент, когда Mac завис: нажмите и увидите, какая программа его тогда заняла.</p>
       <dl class="kinds">
-        <div><dt>Диск, память, процессор, батарея, сеть</dt><dd>У каждого своя карточка, график за последние пять минут виден всегда. Можно вернуться на час назад</dd></div>
+        <div><dt>Процессор, память, диск, батарея, интернет</dt><dd>Каждый — часть куба. Нажмите, внутри подробности</dd></div>
         <div><dt>Забытые серверы</dt><dd>Видно, какой порт и сколько дней простаивает, остановить можно прямо здесь</dd></div>
-        <div><dt>Заряд устройств, скорость интернета</dt><dd>Показывает заряд мыши, клавиатуры и наушников, измеряет скорость и не даёт Mac уснуть, сколько нужно</dd></div>
+        <div><dt>Заряд устройств, скорость интернета</dt><dd>Показывает заряд мыши и наушников, измеряет скорость, не даёт Mac уснуть, сколько нужно</dd></div>
       </dl>
     </div>
     <div class="desk">
-      <div class="menubar" aria-hidden="true"><span><svg viewBox="0 0 18 18" width="18" height="18"><g fill="none" stroke="currentColor"><circle cx="9" cy="9" r="7.6" stroke-width="1.5"/><circle cx="9" cy="9" r="4.3" stroke-width="1.1"/></g><path fill="currentColor" d="M9 9Q10 7.9 9 6.1 8 7.9 9 9zM9 9Q10.1 10 11.9 9 10.1 8 9 9zM9 9Q8 10.1 9 11.9 10 10.1 9 9zM9 9Q7.9 8 6.1 9 7.9 10 9 9z"/></svg>78 ГБ</span></div>
       <div class="popover" id="popover">
-        <img src="../img/panel/ru/home-light.webp" width="376" height="738" loading="lazy" alt="Панель в строке меню. 20 секунд назад Mac завис на 3 секунды, процессор занимал Xcode. Ниже диск, память, процессор, батарея, сеть и проекты, у каждого свой график.">
+        <img src="../img/panel/ru/mac-light.webp" width="400" height="608" loading="lazy" alt="Панель в строке меню: 20 секунд назад Xcode подвесил Mac. В центре куб: процессор, интернет, память, батарея и диск. Внизу график последних минут и кнопка «Посмотреть».">
       </div>
-      <p class="hint" data-tip>Нажмите на оранжевую точку графика или на любую карточку</p>
+      <p class="hint" data-tip>Нажмите на любую часть куба или на кнопку «Посмотреть»</p>
     </div>
   </section>
 
-  <section class="living" id="lagan">
-    <div class="words">
-      <h2>У каждого Mac своя тарелка</h2>
-      <p>Один узор из более чем 12 миллионов — ваш. Он проступит из-под пыли при первой очистке и будет цвести, пока на диске чисто. Если диск заполнится, тарелка запылится, а цветы закроются.</p>
-      <button type="button" class="glaze" data-other>Показать другую тарелку</button>
-    </div>
-    <div class="vitrine">
-      <div class="plate"><canvas data-plate="home"></canvas></div>
-      <div class="grow" role="group" aria-label="Сколько дней чисто">
-          <button type="button" aria-pressed="false"><svg viewBox="0 0 22 22" aria-hidden="true"><path transform="translate(11 15) rotate(0)" d="M0 0Q3.4 -3.2 0 -6.4-3.4 -3.2 0 0z"/></svg><b>Росток</b><small>сегодня</small></button>
-          <button type="button" aria-pressed="false"><svg viewBox="0 0 22 22" aria-hidden="true"><path transform="translate(11 15) rotate(-23.63)" d="M0 0Q3.4 -3.5 0 -7-3.4 -3.5 0 0z"/><path transform="translate(11 15) rotate(23.63)" d="M0 0Q3.4 -3.5 0 -7-3.4 -3.5 0 0z"/></svg><b>Лист</b><small>1 день</small></button>
-          <button type="button" aria-pressed="false"><svg viewBox="0 0 22 22" aria-hidden="true"><path transform="translate(11 15) rotate(-53.29)" d="M0 0Q3.4 -3.9 0 -7.8-3.4 -3.9 0 0z"/><path transform="translate(11 15) rotate(0)" d="M0 0Q3.4 -3.9 0 -7.8-3.4 -3.9 0 0z"/><path transform="translate(11 15) rotate(53.29)" d="M0 0Q3.4 -3.9 0 -7.8-3.4 -3.9 0 0z"/></svg><b>Бутон</b><small>3 дня</small></button>
-          <button type="button" aria-pressed="false"><svg viewBox="0 0 22 22" aria-hidden="true"><path transform="translate(11 11) rotate(0)" d="M0 0Q3.4 -3.9 0 -7.8-3.4 -3.9 0 0z"/><path transform="translate(11 11) rotate(60)" d="M0 0Q3.4 -3.9 0 -7.8-3.4 -3.9 0 0z"/><path transform="translate(11 11) rotate(120)" d="M0 0Q3.4 -3.9 0 -7.8-3.4 -3.9 0 0z"/><path transform="translate(11 11) rotate(180)" d="M0 0Q3.4 -3.9 0 -7.8-3.4 -3.9 0 0z"/><path transform="translate(11 11) rotate(240)" d="M0 0Q3.4 -3.9 0 -7.8-3.4 -3.9 0 0z"/><path transform="translate(11 11) rotate(300)" d="M0 0Q3.4 -3.9 0 -7.8-3.4 -3.9 0 0z"/></svg><b>Цветок</b><small>7 дней</small></button>
-          <button type="button" aria-pressed="true"><svg viewBox="0 0 22 22" aria-hidden="true"><path transform="translate(11 11) rotate(0)" d="M0 0Q3.4 -4.2 0 -8.4-3.4 -4.2 0 0z"/><path transform="translate(11 11) rotate(45)" d="M0 0Q3.4 -4.2 0 -8.4-3.4 -4.2 0 0z"/><path transform="translate(11 11) rotate(90)" d="M0 0Q3.4 -4.2 0 -8.4-3.4 -4.2 0 0z"/><path transform="translate(11 11) rotate(135)" d="M0 0Q3.4 -4.2 0 -8.4-3.4 -4.2 0 0z"/><path transform="translate(11 11) rotate(180)" d="M0 0Q3.4 -4.2 0 -8.4-3.4 -4.2 0 0z"/><path transform="translate(11 11) rotate(225)" d="M0 0Q3.4 -4.2 0 -8.4-3.4 -4.2 0 0z"/><path transform="translate(11 11) rotate(270)" d="M0 0Q3.4 -4.2 0 -8.4-3.4 -4.2 0 0z"/><path transform="translate(11 11) rotate(315)" d="M0 0Q3.4 -4.2 0 -8.4-3.4 -4.2 0 0z"/><circle cx="11" cy="11" r="2.6"/></svg><b>Позолота</b><small>30 дней</small></button>
-      </div>
-    </div>
-    <div class="legend">
-      <h3 data-name aria-live="polite">Риштанский гранат</h3>
-      <ul data-rings>
-        <li><button type="button" aria-pressed="false"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="17"/><circle class="band" cx="18" cy="18" r="14.4" stroke-width="5.2"/></svg><span><b>Гранат</b><small>Знак изобилия</small></span></button></li>
-        <li><button type="button" aria-pressed="false"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="17"/><circle class="band" cx="18" cy="18" r="10.2" stroke-width="3.6"/></svg><span><b>Ислими</b><small>Побег, который растёт без конца</small></span></button></li>
-        <li><button type="button" aria-pressed="false"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="17"/><circle class="band" cx="18" cy="18" r="3.6" stroke-width="7.2"/></svg><span><b>Звезда</b><small>Самая яркая точка неба</small></span></button></li>
-      </ul>
-      <p class="aside">Тарелку можно отправить друзьям картинкой или коротким видео. Внутри только тарелка и её название.</p>
-    </div>
-  </section>
-
-  <div class="night">
+  <div class="night dark-room">
     <section class="safe">
       <h2>Ошибиться не страшно</h2>
       <dl>
         <div><dt>Сомнительное не отмечается</dt><dd>Если внутри есть несохранённая работа или единственный экземпляр файла, рядом написана причина. Выбор остаётся за вами.</dd></div>
         <div><dt>Всё сначала попадает в Корзину</dt><dd>Очистку можно остановить на полпути. Передумали? Кнопка «Вернуть» положит всё на место.</dd></div>
-        <div><dt>Удаление навсегда подтверждается отдельно</dt><dd>Но и тогда удалится только то, что перенесено туда через Çinni. Другие ваши файлы в Корзине останутся нетронутыми.</dd></div>
+        <div><dt>Удаление навсегда подтверждается отдельно</dt><dd>И даже тогда удаляется только то, что переместил Cubeam. Остальные файлы в Корзине не трогаются.</dd></div>
+        <div><dt>Файлы остаются на Mac</dt><dd>В интернет выходит только в этих случаях: проверяет новую версию, вы открыли раздел «Интернет» в панели, пользуетесь помощником со своим ключом или пишете нам отзыв.</dd></div>
       </dl>
     </section>
 
     <section class="last" id="yuklab">
-      <div class="plate" aria-hidden="true"><canvas data-plate="home" data-dark></canvas></div>
+      <div class="cube" aria-hidden="true"><picture><img src="../img/kub-toza.webp" width="1200" height="1200" loading="lazy" alt=""></picture><canvas data-cube="last"></canvas></div>
       <div class="words">
-        <h2>Пусть и ваш Mac будет чистым, как фарфор</h2>
+        <h2>Проверьте свой Mac</h2>
         <div class="get" data-get>
-          <a class="glaze" data-download href="https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Chinni.zip">Скачать</a>
-          <button class="glaze" data-share type="button" hidden>Отправить на Mac</button>
-          <p class="note" data-note>Для Mac с чипом M (M1 и новее), macOS 15 и новее</p>
-        </div>
+        <a class="glaze" data-download href="https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Cubeam.zip">Скачать</a>
+        <button class="glaze" data-share type="button" hidden>Отправить на Mac</button>
+        <p class="note" data-note>Для Mac с чипом M (M1 и новее), macOS 15 и новее</p>
+      </div>
         <ol>
           <li>Откройте скачанный zip.</li>
-          <li>Перенесите Çinni в папку «Программы».</li>
+          <li>Перетащите Cubeam в папку «Программы».</li>
           <li>Откройте и нажмите «Первая проверка».</li>
         </ol>
         <p class="small">Прошло проверку Apple. Работает на узбекском, русском и английском. О новой версии сообщит само приложение. Для Mac с процессором Intel есть <a href="https://github.com/AlbatrosPromotions/chinni/releases/download/v0.8.2/Chinni.zip">версия 0.8.2</a> без новых обновлений.</p>
@@ -360,7 +294,7 @@
     </section>
 
     <footer>
-      <span>Çinni</span>
+      <span>Cubeam</span>
       <a href="https://github.com/AlbatrosPromotions/chinni">Код открыт на GitHub</a>
       <a href="https://github.com/AlbatrosPromotions/chinni/releases">Версии</a>
       <div class="langs" role="group" aria-label="Язык">

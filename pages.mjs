@@ -4,7 +4,7 @@
 // %1 birinchi qiymat, {1:файл|файла|файлов} unga mos shakl. Hajmlar (2,4 GB) oʻzi oʻgiriladi.
 import fs from 'fs';
 
-const SITE = 'https://albatrospromotions.github.io/chinni/', MODULES = ['page.js', 'map.js', 'ribbon.js', 'naqsh.js'];
+const SITE = 'https://albatrospromotions.github.io/chinni/', MODULES = ['page.js', 'disk.js', 'month.js'];
 const words = new Map(), used = new Set(), missing = new Set();
 for (const block of fs.readFileSync('words.txt', 'utf8').trim().split('\n\n')) {
   const [uz, ru = uz, en = uz, extra] = block.split('\n');
@@ -50,7 +50,7 @@ for (const text of spoken) { used.add(text); if (!words.has(text)) missing.add(t
 const table = [...spoken].filter(t => words.has(t) && (words.get(t).ru !== t || words.get(t).en !== t)).map(t => `  ${JSON.stringify(t)}: [${JSON.stringify(tidy(words.get(t).ru))}, ${JSON.stringify(tidy(words.get(t).en))}],`).join('\n');
 fs.writeFileSync('words.js', `// pages.mjs yozadi, words.txt dan. Qoʻlda oʻzgartirma.
 export const lang = ['ru', 'en'].includes(document.documentElement.lang) ? document.documentElement.lang : 'uz';
-/** Lagandagi yozuvlar uchun, site.css dagi --font bilan bir xil. */
+/** site.css dagi --font bilan bir xil. */
 export const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const WORDS = {
 ${table}
