@@ -4250,5 +4250,29 @@ Upload
 Internetni hozir heç kim köp işlatmayapti
 Сейчас никто не нагружает интернет
 Nothing is using much internet right now
+
+Musiqa
+Музыка
+Music
+
+Musiqa balandligi
+Громкость музыки
+Music volume
+
+Musiqani töxtatiş
+Выключить музыку
+Turn the music off
+
+Musiqani yoqiş
+Включить музыку
+Turn the music on
+
+Faqat Cubeam oldinda turganda çalinadi. Boşqa ilovada ovoz bölsa, kutib turadi.
+Играет, только когда Cubeam на переднем плане. Если звук идёт из другой программы, ждёт.
+Plays only while Cubeam is in front. When another app is using sound, it waits.
+
+Boşqa ilovada ovoz bor, musiqa kutib turibdi
+Звук идёт из другой программы, музыка ждёт
+Another app is using sound, so the music is waiting
 """#
 }

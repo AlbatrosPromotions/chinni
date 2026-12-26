@@ -1,5 +1,9 @@
 # Tarix
 
+## Keyingi versiya: musiqa
+- Cubeamʼning oʻz musiqasi bor. Tinch paytda sokin qismi, tekshirishda koʻtariluvchi, tozalashda kuchli qismi chalinadi, joy rostdan boʻshaganda yorugʻ oxiri. Bosh sahifadagi karnay belgisi yoki Sozlamalardan oʻchiriladi, balandligi ham oʻsha yerda.
+- Faqat Cubeam oldinda turganda chalinadi. Boshqa dasturda ovoz boʻlsa yoki qoʻngʻiroq ketayotgan boʻlsa, kutib turadi.
+
 ## 0.10.0 (2026-12-26)
 - Ilovaning yangi nomi: Cubeam. Belgisi ham yangi, qorongʻi va shaffof koʻrinishi bor. Sozlamalar, ruxsatlar va yozuvlar joyida qoladi, yangilanish odatdagidek keladi.
 - Yangilangan Macʼda fayl nomi `Chinni.app` boʻlib qoladi. Ilovani yopib, uni `Cubeam.app` deb nomlasa boʻladi.

@@ -143,10 +143,16 @@ private struct General: View {
     @Environment(\.openWindow) private var openWindow
     @Environment(\.colorScheme) private var scheme
     @AppStorage(DiaryWork.off) private var isOff = false
+    @State private var music = Music.shared
     var body: some View {
         Card {
             LookPicker(chosen: app.look) { app.wear($0) }.padding(12)
             Row(symbol: "globe", title: tr("Til")) { Capsules(items: Language.allCases, chosen: app.language, title: \.name) { app.speak($0) } }
+            Row(symbol: music.isOn ? "speaker.wave.2" : "speaker.slash", title: tr("Musiqa"), isOn: music.isOn, help: tr("Faqat Cubeam oldinda turganda çalinadi. Boşqa ilovada ovoz bölsa, kutib turadi.")) {
+                Slider(value: $music.level, in: 0.2...1).controlSize(.small).frame(width: 130).disabled(!music.isOn).accessibilityLabel(tr("Musiqa balandligi"))
+                Toggle(tr("Musiqa"), isOn: $music.isOn).labelsHidden()
+            }
+            if music.isOn, music.isWaiting { Text(tr("Boşqa ilovada ovoz bor, musiqa kutib turibdi")).font(.ui(.note)).foregroundStyle(.soft).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 56).padding(.vertical, 12) }
         }
         Card {
             VStack(spacing: 0) {
