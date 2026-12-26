@@ -1,0 +1,10 @@
+Cubeamʼning öz musiqasi bor: tinç paytda sokin, tozalaşda kuçli, joy boşaganda yoruğ. Boş sahifadagi karnay belgisi yoki Sozlamalardan öçiriladi
+Musiqa faqat Cubeam oldinda turganda çalinadi. Boşqa dasturda ovoz bölsa yoki qönğiroq ketayotgan bölsa, kutib turadi
+Menyu qatoridagi panel sahifadan sahifaga ötganda qotmaydi
+"Cubeamʼni oçiş" kiçraytirilgan oynani ham qaytaradi
+Yangilangan Macʼda ham ilova nomi endi Cubeam, eski nom körinmaydi
+Panelda har dastur öz belgisi bilan: Claude Code endi terminal bölib körinmaydi
+Savatdan köp mayda faylni öçiriş taxminan ikki baravar tez
+Wi‑Fiʼni qayta ulaşdan oldin söraydi, çunki internet bir neça soniya uziladi
+Qidiruvga juda katta son yozilsa ham ilova yopilib qolmaydi
+Yangi odamlar uçun çiroyli örnatiş oynasi: Cubeam belgisini papkaga sudrab ötkazsangiz, tayyor

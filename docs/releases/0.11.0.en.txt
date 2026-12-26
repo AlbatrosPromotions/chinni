@@ -1,0 +1,10 @@
+Cubeam has its own music: calm at rest, strong while cleaning, bright when space is freed. Turn it off with the speaker icon on the home page or in the settings
+It plays only while Cubeam is in front, and waits when another app makes sound or you are on a call
+The menu bar panel no longer freezes when you move between its pages
+"Open Cubeam" also brings back a minimised window
+After the update the app is called Cubeam everywhere, and the old name is gone
+Every program in the panel has its own icon: Claude Code no longer looks like a terminal
+Erasing many small files from the Trash is about twice as fast
+The panel asks before it reconnects Wi‑Fi, because the internet drops for a few seconds
+A very large number in the search no longer closes the app
+New people get a proper install window: drag the Cubeam icon into the folder and it is done
