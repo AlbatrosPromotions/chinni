@@ -20,9 +20,11 @@ final class Music {
     private(set) var isWaiting = false
 
     @ObservationIgnored private var moment: MusicMoment?
-    @ObservationIgnored private var earned: Outcome.ClosedSpace?
+    /// The light is for one clean-up: coming back to a page that still says so does not earn it twice.
+    @ObservationIgnored private var isLit = false
     @ObservationIgnored private var isAlone = false
     @ObservationIgnored private var isAway = false
+    @ObservationIgnored private var changed = 0.0
     @ObservationIgnored private var watch: Task<Void, Never>?
     @ObservationIgnored private let player = MusicPlayer()
 
@@ -32,11 +34,18 @@ final class Music {
         }
     }
 
-    /// nil where there is to be none. `room` tells one light from another: coming back to a page that still says so does not earn it twice.
-    func follow(_ moment: MusicMoment?, room: Outcome.ClosedSpace?) {
-        var now = moment
-        if moment == .free { if earned == room { now = .rest } else { earned = room } }
-        self.moment = now
+    /// nil where there is to be none.
+    func follow(_ moment: MusicMoment?) {
+        switch moment {
+        case .looking, .cleaning, .erasing: isLit = false
+        case .free where isLit: return follow(.rest)
+        case .free: isLit = true
+        default: break
+        }
+        self.moment = moment
+        // Whoever has only watched the erasing is there to hear how it ends.
+        (changed, isAway) = (ProcessInfo.processInfo.systemUptime, false)
+        player.follow(moment ?? .rest)
         settle()
     }
 
@@ -60,7 +69,7 @@ final class Music {
         let isWork = [.looking, .cleaning, .erasing].contains(moment)
         let plays = wanted && isAlone && (!isAway || isWork)
         // As it is heard, not as it is reckoned: half way up is about half as loud.
-        player.play(moment ?? .rest, loud: plays ? Float(level * level) : 0, leaving: !wanted ? 0.5 : 2.5)
+        player.play(plays ? Float(level * level) : 0, leaving: !wanted ? 0.5 : 2.5)
     }
 
     /// Asked every two seconds, and only while there is something to play.
@@ -72,19 +81,23 @@ final class Music {
         isAlone = !isSilent && (!isBusy || wasAlone && !hadOthers)
         hadOthers = isBusy
         if isWaiting != (isBusy && !isAlone) { isWaiting.toggle() }
-        isAway = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .init(rawValue: ~0)!) > Self.patience
+        let wasAway = isAway
+        isAway = min(ProcessInfo.processInfo.systemUptime - changed, CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .init(rawValue: ~0)!)) > Self.patience
+        #if DEBUG
+        if MusicPlayer.isMute, wasAlone != isAlone || wasAway != isAway { MusicPlayer.say("alone: \(isAlone), others: \(others), silent: \(isSilent), away: \(isAway)") }
+        #endif
         settle()
     }
     @ObservationIgnored private var hadOthers = false
 }
 
 extension AppModel {
-    /// What the music tells of now, and the room that was won. The page decides, and where it has nothing to say, whatever is being cleaned elsewhere.
-    var moment: (MusicMoment?, Outcome.ClosedSpace?) {
+    /// What the music tells of now. The page decides, and where it has nothing to say, whatever is being cleaned elsewhere.
+    var moment: MusicMoment? {
         let model: SectionModel, stage: CubeStage
         switch page {
         // Nobody is greeted with music: here there is no button yet to turn it off.
-        case .welcome: return (nil, nil)
+        case .welcome: return nil
         case .home: (model, stage) = (self[.home], cubeStage)
         case .part(let p): (model, stage) = (main(p), self.stage(p))
         case .search, .assistant, .history:
@@ -92,16 +105,16 @@ extension AppModel {
             stage = work(of: model) ?? (model.phase == .scanning ? .scanning : .found)
         }
         switch stage {
-        case .scanning: return (.looking, nil)
-        case .cleaning: return (.cleaning, nil)
-        case .erasing: return (.erasing, nil)
-        case .asking: return (.waiting, nil)
-        case .trash: return (model.outcome.removed.isEmpty ? .rest : .waiting, nil)
+        case .scanning: return .looking
+        case .cleaning: return .cleaning
+        case .erasing: return .erasing
+        case .asking: return .waiting
+        case .trash: return model.outcome.removed.isEmpty ? .rest : .waiting
         // The light is for room that macOS really counts, as the words are.
-        case .free: return model.outcome.room.flatMap { $0.after > $0.before ? (.free, $0) : nil } ?? (.rest, nil)
+        case .free: return model.outcome.room.map { $0.after > $0.before } == true ? .free : .rest
         case .start, .found:
-            if sections.values.contains(where: { $0.phase == .cleaning }) { return (.cleaning, nil) }
-            return (sections.values.contains(where: \.isErasing) ? .erasing : .rest, nil)
+            if sections.values.contains(where: { $0.phase == .cleaning }) { return .cleaning }
+            return sections.values.contains(where: \.isErasing) ? .erasing : .rest
         }
     }
 }
@@ -109,7 +122,7 @@ extension AppModel {
 struct FollowedByMusic: ViewModifier {
     @Environment(AppModel.self) private var app
     func body(content: Content) -> some View {
-        content.onChange(of: app.moment.0, initial: true) { let (moment, room) = app.moment; Music.shared.follow(moment, room: room) }
+        content.onChange(of: app.moment, initial: true) { Music.shared.follow(app.moment) }
     }
 }
 
@@ -134,12 +147,17 @@ final class MusicPlayer: @unchecked Sendable {
     #if DEBUG
     /// `CHINNI_MUSIC=mute`: everything works, and nothing is heard. Without it a debug build has no music at all.
     static let isMute = ProcessInfo.processInfo.environment["CHINNI_MUSIC"] == "mute"
-    private static func say(_ s: String) { FileHandle.standardError.write(Data("Music \(String(format: "%.1f", ProcessInfo.processInfo.systemUptime)): \(s)\n".utf8)) }
+    fileprivate static func say(_ s: String) { FileHandle.standardError.write(Data("Music \(String(format: "%.1f", ProcessInfo.processInfo.systemUptime)): \(s)\n".utf8)) }
     #endif
 
-    func play(_ moment: MusicMoment, loud: Float, leaving seconds: Double) {
+    /// Told once for each change: the light would begin again if it were asked for again.
+    func follow(_ moment: MusicMoment) {
+        // What nobody could hear counts only as long as it is true.
+        queue.async { [self] in if engine == nil { walk = MusicWalk(moment) } else { walk.want(moment) } }
+    }
+
+    func play(_ loud: Float, leaving seconds: Double) {
         queue.async { [self] in
-            walk.want(moment)
             let goal = isBroken ? 0 : loud
             guard goal != aim else { return }
             pace = abs(goal - self.loud) / Float(max(1, (goal > 0 ? 1 : seconds) / Self.piece))
