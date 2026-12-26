@@ -12,6 +12,8 @@ struct BarName {
     /// A piece that can be chosen has a tick.
     var tick: Bool?
     var isLit = false
+    /// A number and its unit stay on one line, a little smaller where there is no room.
+    var isFigure = false
     var run: (@MainActor () -> Void)?
 }
 /// One small fact.
@@ -160,13 +162,14 @@ extension BarModel {
         if isAll { return now }
         func bits(_ b: Double) -> String { let p = BarText.bits(b); return p.number + " " + p.unit }
         let start: @MainActor @Sendable () -> Void = { [weak self] in self?.measureSpeed() }
+        let cost = tr("Bir neça yuz MB yuklaydi")
         switch speed {
-        case .unknown: return BarWords(title: now.title, line: now.line, deeds: [BarDeed(BarText.measureSpeed, run: start)])
-        case .measuring(let since):
-            let left = SpeedTest.limit - Int(self.now.timeIntervalSince(since))
-            return BarWords(title: bits(max(n.down, n.up) * 8), line: left > 0 ? tr("Yana \(left) soniya, bir neça yuz MB yuklaydi") : tr("Natija hisoblanyapti"), deeds: [BarDeed(tr("Töxtatiş"), isSoft: true) { [weak self] in self?.stopMeasuring() }])
-        case .known(let s): return BarWords(title: bits(s.down), line: s.delay.map { tr("Keçikiş \(Int($0.rounded())) ms") } ?? tr("Internet"), deeds: [BarDeed(tr("Qayta ölçaş"), run: start)])
-        case .failed: return BarWords(title: tr("Ölçab bölmadi"), line: tr("Internet ulanganini tekşiring"), deeds: [BarDeed(tr("Qayta ölçaş"), run: start)])
+        case .unknown: return BarWords(title: now.title, line: now.line, deeds: [BarDeed(BarText.measureSpeed, help: cost, run: start)])
+        case .measuring(let run):
+            let way = BarText.name(run.way)
+            return BarWords(title: BarText.arrow(run.way) + bits(live), line: run.left(at: self.now).map { tr("\(way), yana \($0) soniya") } ?? way, deeds: [BarDeed(tr("Töxtatiş"), isSoft: true) { [weak self] in self?.stopMeasuring() }])
+        case .known(let s): return BarWords(title: BarText.arrow(.down) + (s.up.map { BarText.bits(s.down).number + "  " + BarText.arrow(.up) + bits($0) } ?? bits(s.down)), line: s.delay.map { tr("Keçikiş \(Int($0.rounded())) ms") } ?? tr("Internet"), deeds: [BarDeed(tr("Qayta ölçaş"), help: cost, run: start)])
+        case .failed: return BarWords(title: tr("Ölçab bölmadi"), line: tr("Internet ulanganini tekşiring"), deeds: [BarDeed(tr("Qayta ölçaş"), help: cost, run: start)])
         }
     }
 
@@ -251,7 +254,8 @@ extension BarModel {
             (c.y, c.width) = (184, 195)
         case .network:
             let (down, up) = streams
-            c.parts = [.init(id: "down", sign: .down, gap: down, isLit: isMeasuring), .init(id: "up", sign: .up, gap: up, isLit: isMeasuring)]
+            // The one that is through carries a tick until the other is through as well.
+            c.parts = [.init(id: "down", sign: isThrough ? .check : .down, gap: down, isLit: step(.down) == .now), .init(id: "up", sign: .up, gap: up, isLit: step(.up) == .now)]
             (c.y, c.width) = (156, 205)
         case .disk:
             func share(_ bytes: Int64?, unknown: Float, _ low: Float, _ more: Float) -> Float {
@@ -269,12 +273,16 @@ extension BarModel {
         }
         return c
     }
-    /// How wide the two streams stand open. While the speed is measured the scale is that of a fast line.
+    /// Where a direction stands in the test that is going on.
+    private func step(_ way: SpeedTest.Way) -> SpeedTest.Run.Step? { if case .measuring(let run) = speed { run.step(way) } else { nil } }
+    private var isThrough: Bool { if case .done? = step(.down) { true } else { false } }
+    /// How wide the two streams stand open. While the speed is measured the scale is that of a fast line, and the direction that waits for its turn is shut.
     private var streams: (Float, Float) {
         guard let n = vitals?.network, n.link != .none else { return (0, 0) }
         func gap(_ v: Double, _ full: Double) -> Float { Float(min(1, max(0.02, v / full))) }
-        if case .known(let s) = speed, page == .network { return (gap(s.down, 240e6), gap(s.up, 240e6)) }
-        return isMeasuring ? (gap(n.down * 8, 240e6), gap(n.up * 8, 240e6)) : (gap(n.down, 9e6), gap(n.up, 30e6))
+        func gap(_ way: SpeedTest.Way) -> Float { switch step(way) { case .now: max(0.16, gap(live, 240e6)); case .done(let b): gap(b, 240e6); case .next, nil: 0 } }
+        if case .known(let s) = speed, page == .network { return (gap(s.down, 240e6), s.up.map { gap($0, 240e6) } ?? 0) }
+        return isMeasuring ? (gap(.down), gap(.up)) : (gap(n.down, 9e6), gap(n.up, 30e6))
     }
 
     func name(of spot: InsideFacts.Spot) -> BarName? {
@@ -303,11 +311,18 @@ extension BarModel {
             return BarName(title: tr("Işlayotganlari"), value: Format.memory(max(0, m - spare)))
         case (.memory, .tank): return BarName(title: tr("Band"), value: Format.memory(vitals?.memory.used ?? 0))
         case (.network, .part(let i)):
-            let n = vitals?.network, value: String
-            if case .known(let s) = speed { let p = BarText.bits(i == 0 ? s.down : s.up); value = p.number + " " + p.unit }
-            else if isMeasuring { let p = BarText.bits((i == 0 ? n?.down ?? 0 : n?.up ?? 0) * 8); value = p.number + " " + p.unit }
-            else { value = n.map { BarText.speed(i == 0 ? $0.down : $0.up) } ?? BarText.none }
-            return BarName(title: i == 0 ? tr("Yuklab oliş") : tr("Jönatiş"), value: value, isLit: isMeasuring)
+            let n = vitals?.network, way: SpeedTest.Way = i == 0 ? .down : .up
+            func bits(_ b: Double?) -> String { b.map { let p = BarText.bits($0); return p.number + " " + p.unit } ?? BarText.none }
+            var name = BarName(title: BarText.name(way), value: n.map { BarText.speed(i == 0 ? $0.down : $0.up) } ?? BarText.none, isFigure: true)
+            if case .known(let s) = speed { name.value = bits(i == 0 ? s.down : s.up) }
+            // Its number is the large one above.
+            switch step(way) {
+            case .now: (name.value, name.isLit) = (tr("Ölçanyapti"), true)
+            case .next: name.value = tr("Navbatda")
+            case .done(let b): name.value = bits(b)
+            case nil: break
+            }
+            return name
         case (.disk, .part(0)):
             return BarName(title: tr("Ortiqça"), value: junk.map { $0.bytes > 0 ? Format.size($0.bytes) : tr("Toza") } ?? tr("Tekşirilmagan"), isLit: !picksTrash) { [weak self] in self?.picksTrash = false }
         case (.disk, .part):

@@ -85,7 +85,7 @@ struct BarRoot: View {
     }
 
     private func deed(_ d: BarDeed, _ id: String) -> some View {
-        Button { d.run() } label: { Text(d.title) }.buttonStyle(BarDeedStyle(isSoft: d.isSoft)).disabled(d.isOff).place(id, corner: 22, run: d.isOff ? nil : d.run)
+        Button { d.run() } label: { Text(d.title) }.buttonStyle(BarDeedStyle(isSoft: d.isSoft)).disabled(d.isOff).help(d.help).place(id, corner: 22, run: d.isOff ? nil : d.run)
     }
 
     private var foot: some View {
@@ -193,7 +193,7 @@ private struct Names: View {
                 Text(n.title).font(.ui(fitting: 13, .medium)).lineLimit(1).fixedSize()
                 Text(n.title).font(.ui(fitting: 13, .medium)).lineLimit(2).minimumScaleFactor(0.85).multilineTextAlignment(side == .left ? .trailing : side == .right ? .leading : .center)
             }
-            Text(n.value).font(.ui(.body, digits: true)).foregroundStyle(side == .upon ? AnyShapeStyle(.white) : AnyShapeStyle(isLit || side == .clear ? CubeInk.strong : CubeInk.soft)).lineLimit(side == .upon || side == .clear ? 1 : 2).minimumScaleFactor(0.75)
+            Text(n.value).font(.ui(.body, digits: true)).foregroundStyle(side == .upon ? AnyShapeStyle(.white) : AnyShapeStyle(isLit || side == .clear ? CubeInk.strong : CubeInk.soft)).lineLimit(n.isFigure || side == .upon || side == .clear ? 1 : 2).minimumScaleFactor(0.75)
                 .multilineTextAlignment(side == .left ? .trailing : side == .right ? .leading : .center)
                 .contentTransition(.numericText())
         }

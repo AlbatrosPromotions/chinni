@@ -31,6 +31,30 @@ public struct NetworkState: Sendable, Equatable {
     }
 }
 
+/// What passes through the links just now, for a number that has to follow at once: the whole look at the Mac comes only every two seconds.
+public struct Flow: Sendable {
+    private let links: Set<UInt32>
+    private var looks: [(at: Double, down: Double, up: Double)] = []
+    /// Asking macOS for its links takes a moment, so not on the main thread.
+    public init() {
+        links = Set(NetworkMeter.links().map { if_nametoindex($0) }.filter { $0 > 0 })
+        _ = read()
+    }
+    /// Bytes a second over about the last second.
+    public mutating func read() -> (down: Double, up: Double) {
+        let now = Clock.awake, passed = NetworkMeter.passed(through: links)
+        return add(now, passed.down, passed.up)
+    }
+    init(links: Set<UInt32>) { self.links = links }
+    mutating func add(_ at: Double, _ down: Double, _ up: Double) -> (down: Double, up: Double) {
+        looks.append((at, down, up))
+        while looks.count > 2, at - looks[1].at > 0.95 { looks.removeFirst() }
+        guard let first = looks.first, at - first.at > 0.05 else { return (0, 0) }
+        // A link that went away takes its count with it.
+        return (max(0, down - first.down) / (at - first.at), max(0, up - first.up) / (at - first.at))
+    }
+}
+
 /// One queue owns it.
 final class NetworkMeter {
     private var last: (at: Double, received: UInt64, sent: UInt64)?

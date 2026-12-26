@@ -38,7 +38,8 @@ enum BarDebug {
         if let look = env["CHINNI_LOOK"] { NSApp.appearance = NSAppearance(named: look == "dark" ? .darkAqua : .aqua) }
         let panel = BarPanel(model: model)
         panel.level = .normal
-        panel.setFrameOrigin(NSPoint(x: 200, y: 200))
+        // All but its last point beyond the edge of the screens: nobody has to look at it, and `screencapture -l` still takes the whole of it.
+        panel.setFrameOrigin(NSPoint(x: (NSScreen.screens.map(\.frame.minX).min() ?? 0) - BarFrame.size.width + 1, y: 200))
         // The real pointer may be resting there and would light up a row in the picture.
         panel.ignoresMouseEvents = env["CHINNI_BAR_PLAY"] == nil
         panel.pretended = NSPoint(x: -100, y: -100)

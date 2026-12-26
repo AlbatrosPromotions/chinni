@@ -19,6 +19,9 @@ import Foundation
     static func bits(_ b: Double) -> (number: String, unit: String) {
         ((b / 1e6).formatted(.number.precision(.fractionLength(0...(b < 10e6 ? 1 : 0))).locale(Format.locale)), tr("Mbit/s"))
     }
+    static func name(_ way: SpeedTest.Way) -> String { way == .down ? tr("Yuklab oliş") : tr("Jönatiş") }
+    /// The sign of its piece of the cube, before its number.
+    static func arrow(_ way: SpeedTest.Way) -> String { way == .down ? "↓\u{2009}" : "↑\u{2009}" }
     static func cores(_ cpu: Double) -> String { cpu.formatted(.number.precision(.fractionLength(cpu < 10 ? 1 : 0)).locale(Format.locale)) }
 
     /// "3 kun", "5 soat", "12 daqiqa".
