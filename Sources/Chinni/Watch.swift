@@ -56,7 +56,7 @@ final class Watch: NSObject {
     /// Registering again is not enough: the old record has to go first.
     private static func registerIfMoved() async {
         let here = Bundle.main.bundlePath
-        guard !isRegistering, !here.contains("/AppTranslocation/"), Store.place != here || [.notRegistered, .notFound].contains(service.status) else { return }
+        guard !isRegistering, !InstallWindow.isTemporary(Bundle.main.bundleURL), Store.place != here || [.notRegistered, .notFound].contains(service.status) else { return }
         isRegistering = true
         defer { isRegistering = false }
         try? await service.unregister()
@@ -75,7 +75,7 @@ final class Watch: NSObject {
 
     private func start() async {
         // macOS runs a freshly downloaded app from a hidden copy until it is moved.
-        guard !Bundle.main.bundlePath.contains("/AppTranslocation/") else { return fail(.place) }
+        guard !InstallWindow.isTemporary(Bundle.main.bundleURL) else { return fail(.place) }
         guard (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert])) == true else { return fail(.notifications) }
         await Self.registerIfMoved()
         if Self.service.status != .enabled { fail(.background) }

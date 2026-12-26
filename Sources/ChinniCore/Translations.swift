@@ -511,6 +511,30 @@ macOS sozlamalarida Cubeamʼga fonda işlaş taqiqlangan.
 В настройках macOS для Cubeam запрещена работа в фоне.
 macOS settings do not allow Cubeam to run in the background.
 
+Cubeamʼni Applicationsʼga köçiring
+Перенесите Cubeam в «Программы»
+Move Cubeam to Applications
+
+Hozir u örnatiş oynasining özidan oçildi. Bu yerda ekran tepasidagi belgisi çiqmaydi va yangilana olmaydi. Örnatiş oynasida Cubeamʼni Applications ustiga sudrang, keyin öşa papkadan oçing.
+Сейчас он открыт прямо из окна установки. Так у него не будет значка вверху экрана, и он не сможет обновляться. В окне установки перетащите Cubeam на папку Applications, потом откройте его в «Программах».
+It was opened right from the install window. There it has no icon at the top of the screen and cannot update. In the install window, drag Cubeam onto Applications, then open it from that folder.
+
+Örnatiş oynasini oçiş
+Открыть окно установки
+Open the install window
+
+Cubeam allaqaçon örnatilgan
+Cubeam уже установлен
+Cubeam is already installed
+
+Hozir u örnatiş oynasining özidan oçildi. Applications papkasidagisini oçing: uning ekran tepasida belgisi bor va yangilana oladi.
+Сейчас он открыт прямо из окна установки. Откройте тот, что в «Программах»: у него есть значок вверху экрана, и он может обновляться.
+This one was opened right from the install window. Open the one in Applications: it has an icon at the top of the screen and can update.
+
+Örnatilganini oçiş
+Открыть установленный
+Open the installed one
+
 Avval Cubeamʼni Applications papkasiga köçirib, qayta oçing.
 Сначала переместите Cubeam в папку «Программы» и откройте снова.
 First move Cubeam to the Applications folder and open it again.
