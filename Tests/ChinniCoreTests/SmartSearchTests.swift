@@ -175,6 +175,9 @@ import Testing
         #expect(Self.index.query("eng katta 2 ta fayl").parts.map(\.label) == ["Kattasidan boşlab", "2 ta", "Fayllar"])
     }
 
+    @Test(arguments: ["99999999999 gb dan katta", "10000000 tb", "20261226123456789 mb atrofida", "1-99999999999999999999999 gb", String(repeating: "9", count: 400) + " kb gacha", String(repeating: "9", count: 400) + " kundan beri ochilmagan"])
+    func aNumberTooLargeForAnyDiskIsStillOnlyANumber(_ sentence: String) { #expect(!SmartQuery(sentence).isEmpty) }
+
     @Test func emptyOrMeaninglessFindsNothing() {
         #expect(find("").isEmpty)
         #expect(find("menga topib ber").isEmpty)

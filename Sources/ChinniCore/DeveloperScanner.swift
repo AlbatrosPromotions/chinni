@@ -46,7 +46,7 @@ public struct DeveloperScanner: Sendable {
             Place(url: h("Library/Developer/Xcode/Archives"), group: xcode, note: "Çiqarilgan ilova nusxalari, qayta tiklanmaydi", verdict: .review, label: tr("Arxiv"), each: true, owners: ide),
             Place(url: h("Library/Developer/Xcode/iOS DeviceSupport"), group: xcode, note: "Şu versiyali iPhone ulansa, qayta köçiriladi", verdict: .review, label: tr("iPhone fayllari"), each: true, owners: ide),
             Place(url: h("Library/Developer/Xcode/watchOS DeviceSupport"), group: xcode, note: "Şu versiyali soat ulansa, qayta köçiriladi", verdict: .review, label: tr("Apple Watch fayllari"), each: true, owners: ide),
-            Place(url: h("Library/Developer/CoreSimulator/Caches"), group: simulators, note: "Simulyator oçilganda qayta yaratiladi", verdict: .safe, label: tr("Simulyator keşi"), each: true, owners: ["com.apple.iphonesimulator"]),
+            Place(url: h("Library/Developer/CoreSimulator/Caches"), group: simulators, note: "Simulyator oçilganda qayta yaratiladi", verdict: .safe, label: tr("Simulyator keşi"), each: true, owners: ["com.apple.iphonesimulator", "com.apple.dt.Devices"]),
             Place(url: h("Library/Developer/XCTestDevices"), group: simulators, note: "Avtomatik sinovdan qolgan simulyator nusxasi", verdict: .review, label: tr("Sinov nusxasi"), each: true, owners: ide),
 
             cache(".npm/_cacache", "npm"),

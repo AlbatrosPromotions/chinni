@@ -83,7 +83,7 @@ public struct Program: Sendable, Equatable, Identifiable {
     /// Closing it could cut an agent off in the middle of its work: a tool, or Claude, which runs Claude Code in its own windows.
     public var holdsWork: Bool { tool != nil || (bundle as NSString).lastPathComponent == "Claude.app" }
     /// Works for a project: a tool, or an app with tools at work inside it.
-    public var isForProjects: Bool { tool != nil || !inside.isEmpty || name == "Simulator" || Self.runsContainers(name, bundle) }
+    public var isForProjects: Bool { tool != nil || !inside.isEmpty || Self.showsSimulators(name) || Self.runsContainers(name, bundle) }
     static func runsContainers(_ name: String, _ bundle: String) -> Bool {
         bundle.hasSuffix("/Docker.app") || ["limactl", "com.docker.backend", "com.apple.Virtualization.VirtualMachine"].contains(name)
     }
@@ -104,6 +104,8 @@ public struct Program: Sendable, Equatable, Identifiable {
     static func isSystem(_ p: Running) -> Bool {
         !p.isMine || ["/System/", "/usr/libexec/", "/usr/sbin/", "/sbin/"].contains { p.path.hasPrefix($0) } || p.path.isEmpty
     }
+    /// Xcode 27 shows them in DeviceHub.
+    static func showsSimulators(_ name: String) -> Bool { name == "Simulator" || name == "DeviceHub" }
     static func isOfXcode(_ p: Running) -> Bool { p.path.hasPrefix("/Library/Developer/") }
     static func name(_ p: Running) -> String {
         let b = bundle(of: p.path)

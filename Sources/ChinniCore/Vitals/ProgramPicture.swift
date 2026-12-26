@@ -16,6 +16,8 @@ extension Program {
         let own = bundle.isEmpty ? [] : [bundle]
         // Claude Code comes packed as an app without a picture, and a terminal beside its name says something else.
         if let tool, tool != .other { return PictureSource(bundles: own, ids: tool.apps, symbol: tool.symbol) }
+        // What runs inside a simulator goes under one name in the record.
+        if name == "Simulator", bundle.isEmpty { return PictureSource(bundles: [], symbol: "iphone") }
         let symbol = isSystem || isOfXcode ? "gearshape.fill" : Self.runsContainers(name, bundle) ? Tool.docker.symbol : bundle.isEmpty ? "terminal.fill" : "macwindow"
         return PictureSource(bundles: own, symbol: symbol)
     }

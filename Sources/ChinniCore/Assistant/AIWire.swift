@@ -154,7 +154,7 @@ extension AIProvider {
     /// What one message of the stream says. Kinds nobody knows yet are skipped, as all three ask.
     func events(_ data: String) -> [AIEvent] {
         guard let m = JSON(data) else { return [] }
-        func count(_ j: JSON?, _ key: String) -> Int? { j?[key]?.number.map { Int($0) } }
+        func count(_ j: JSON?, _ key: String) -> Int? { j?[key]?.number.flatMap { Int(exactly: $0.rounded()) } }
         switch self {
         case .claude:
             switch m["type"]?.string {
