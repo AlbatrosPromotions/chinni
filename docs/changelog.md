@@ -2,6 +2,10 @@
 
 ## Keyingi versiya
 - Fikr boti ham endi Cubeam: Telegramdagi nomi, rasmi, tavsifi va yozuvlari uch tilda. Manzili oʻsha, eski versiyalardan yozilgan fikrlar ham keladi.
+- macOS papkaga ruxsat soʻraganda sababi oddiy tilda: "Katta fayllarni topiş uçun. Sizdan söramay heç narsa öçirilmaydi." Oldin "worktree" soʻzi bor edi.
+- Toʻliq disk ruxsati berilmagan Macʼda tozalangan "Keraksiz fayllar" va boʻsh "Ilovalar" ichida qulf va "Körişga ruxsat yöq" chiqmaydi: u papkalar ruxsatsiz ham oʻqiladi, demak "Toza". Bu yozuv faqat hech narsa topilmagan katta fayllarda qoladi.
+- Tozalangan joy boʻsh joyga nisbatan kichik boʻlsa, "102 GB edi, endi 102 GB" deyilmaydi, faqat hozirgi boʻsh joy yoziladi.
+- Ruscha matnlar aniqroq: "Программы" papkasi, "Весь список", "3 объекта нельзя будет вернуть", "Запускать вместе с Mac", "Записи о работе".
 
 ## 0.11.2 (2026-12-27)
 - Internet tezligi oʻlchanayotganda qaysi yoʻnalish ketayotgani bir qarashda koʻrinadi: avval yuklab olish, keyin joʻnatish oʻlchanadi. Tepada strelka va jonli raqam, kubda oʻlchanayotgan boʻlak yorugʻ, navbatdagisi yopiq, tugaganida belgi va natijasi. Oldin ikkalasi birga oʻlchanib, tepadagi raqam qaysinikiligi yozilmasdi.

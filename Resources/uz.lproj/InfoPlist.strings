@@ -1,7 +1,7 @@
 /* The name is the same in every language. */
 CFBundleDisplayName = "Cubeam";
 CFBundleName = "Cubeam";
-NSDesktopFolderUsageDescription = "Katta fayllar va worktreeʼlarni topiş uçun.";
-NSDocumentsFolderUsageDescription = "Katta fayllar va worktreeʼlarni topiş uçun.";
-NSDownloadsFolderUsageDescription = "Katta fayllarni topiş uçun.";
-NSRemovableVolumesUsageDescription = "Katta fayllarni topiş uçun.";
+NSDesktopFolderUsageDescription = "Katta fayllarni topiş uçun. Sizdan söramay heç narsa öçirilmaydi.";
+NSDocumentsFolderUsageDescription = "Katta fayllarni topiş uçun. Sizdan söramay heç narsa öçirilmaydi.";
+NSDownloadsFolderUsageDescription = "Katta fayllarni topiş uçun. Sizdan söramay heç narsa öçirilmaydi.";
+NSRemovableVolumesUsageDescription = "Katta fayllarni topiş uçun. Sizdan söramay heç narsa öçirilmaydi.";

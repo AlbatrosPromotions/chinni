@@ -198,8 +198,9 @@ extension AppModel {
         }
         return f
     }
-    /// macOS lets nobody look there, so an empty list says nothing.
-    func isRefused(_ p: CubePart) -> Bool { asksForAccess && stage(p) == .found && p != .disk && p != .ice && lists(p).allSatisfy { self[$0].items.isEmpty } }
+    /// macOS lets nobody look into Desktop, Documents and Downloads, so an empty list of large files says nothing.
+    /// The other lists read only open places: there an empty one means clean. So does one that was emptied here.
+    func isRefused(_ p: CubePart) -> Bool { asksForAccess && stage(p) == .found && p == .large && lists(p).allSatisfy { self[$0].items.isEmpty && self[$0].piles.isEmpty } }
 
     /// Every name beside the cube, with what is said under it.
     func names(_ p: CubePart, _ facts: InsideFacts) -> [InsideFacts.Spot: InsideName.Words] {
