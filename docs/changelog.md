@@ -1,6 +1,7 @@
 # Tarix
 
 ## Keyingi versiya
+- Biror dastur yoki xizmat hali yozayotgan jurnal va vaqtincha fayl oldindan belgilanmaydi va Savatga olinmaydi. Oldin faqat ochiq ilovaning nomi tekshirilardi, oynasi yoʻq xizmatning jurnali esa Savatda ham oʻsib borardi va Savat boʻshatilganda joy boʻshamasdi.
 - Fikr boti ham endi Cubeam: Telegramdagi nomi, rasmi, tavsifi va yozuvlari uch tilda. Manzili oʻsha, eski versiyalardan yozilgan fikrlar ham keladi.
 - macOS papkaga ruxsat soʻraganda sababi oddiy tilda: "Katta fayllarni topiş uçun. Sizdan söramay heç narsa öçirilmaydi." Oldin "worktree" soʻzi bor edi.
 - Toʻliq disk ruxsati berilmagan Macʼda tozalangan "Keraksiz fayllar" va boʻsh "Ilovalar" ichida qulf va "Körişga ruxsat yöq" chiqmaydi: u papkalar ruxsatsiz ham oʻqiladi, demak "Toza". Bu yozuv faqat hech narsa topilmagan katta fayllarda qoladi.

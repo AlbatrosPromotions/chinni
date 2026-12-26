@@ -31,6 +31,20 @@ import Testing
         #expect(s.exists(try await s.remover(running: ["com.foobar"]).moveToTrash(cache).trashed))
     }
 
+    /// A log moved while a service writes into it goes on growing in the Trash, and emptying the Trash frees nothing.
+    @Test func aLogStillBeingWrittenStays() async throws {
+        let s = try Sandbox()
+        try s.file("Library/Logs/quiet/a.log", bytes: 1_500_000)
+        let log = try s.file("Library/Logs/service/web.log", bytes: 1_500_000), service = try FileHandle(forUpdating: log)
+        let items = try await JunkScanner(s.workspace, runningApps: []).scan { _ in }
+        let quiet = try #require(items.first { $0.url.lastPathComponent == "quiet" }), busy = try #require(items.first { $0.url.lastPathComponent == "service" })
+        #expect(quiet.preselected && !busy.preselected && busy.verdict == .review)
+        await #expect(throws: SafetyError.inUse) { try await s.remover().moveToTrash(busy) }
+        #expect(s.exists(log))
+        #expect(s.exists(try await s.remover().moveToTrash(quiet).trashed))
+        try service.close()
+    }
+
     @Test func itsOwnFilesAreNotOffered() async throws {
         let s = try Sandbox()
         for n in ["uz.sinov.app", "uz.sinov.app.menu", "uz.sinov.apple"] { try s.file("Library/Caches/\(n)/d", bytes: 1_500_000) }

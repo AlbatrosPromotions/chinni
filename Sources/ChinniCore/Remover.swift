@@ -109,7 +109,9 @@ public struct Remover: Sendable {
             return Removed(item: item, trashed: trashed)
         case .thawed(let proof): try Freezer(workspace).confirm(proof, of: item.url)
         // The list may be some days old, and the app open by now.
-        case .junk: if JunkScanner.isOpen(item.url, runningApps()) { throw SafetyError.appIsRunning }
+        case .junk:
+            if JunkScanner.isOpen(item.url, runningApps()) { throw SafetyError.appIsRunning }
+            if OpenFiles.recent().workOn(item.url) { throw SafetyError.inUse }
         case .largeFile: if OpenFiles.recent().workOn(item.url) { throw SafetyError.inUse }
         }
 

@@ -51,7 +51,7 @@ public struct JunkScanner: Sendable {
                 return rest.count == inside.count ? [url] : rest
             }.map { ($0, root) }
         }
-        let running = runningApps, names = AppNames(workspace), own = ownBundleID.map { Set([$0]) } ?? []
+        let running = runningApps, names = AppNames(workspace), own = ownBundleID.map { Set([$0]) } ?? [], open = OpenFiles.recent()
         let items = try await concurrentMap(jobs) { url, root -> CleanItem? in
             let name = url.lastPathComponent
             // Apple's own caches are managed by the system.
@@ -63,7 +63,8 @@ public struct JunkScanner: Sendable {
             let measure = try TreeWalker.measure(url), size = measure.size
             guard size >= 1_000_000 else { return nil }
             var verdict = root.verdict, note = root.note
-            if Self.isOpen(url, running) {
+            // Also a service without a window: it would go on writing in the Trash, and the space would never come free.
+            if Self.isOpen(url, running) || open.workOn(url) {
                 verdict = .review; note = "Ilova hozir oçiq, avval yoping"
             }
             meter.note(path: url.path, bytes: size, items: 1)
