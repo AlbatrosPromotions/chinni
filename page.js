@@ -51,6 +51,7 @@ const calm = () => ({ strips: {}, holding: new Set(), apps: APPS, full: 0.92, wa
 const cubes = new Map();
 if (stage) for (const c of $$('[data-cube]')) {
   const cube = stage.add(new Cube(c, { tall: { home: innerWidth < 700 ? 5.6 : 4.9, last: 4 }[c.dataset.cube] ?? 4.7, facts: c.dataset.cube === 'last' ? { ...calm(), full: 0.62 } : whole() }));
+  cube.whole.full = cube.whole.facts.full;
   if (c.dataset.cube === 'last') cube.dark = true;
   cubes.set(c, cube);
 }
