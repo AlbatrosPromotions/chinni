@@ -11,7 +11,7 @@ trap '[[ -z "$disk" ]] || hdiutil detach -quiet -force "$disk"; rm -rf "$work"' 
 mkdir -p "$work/in/.background"
 ditto "$app" "$work/in/Cubeam.app"
 ln -s /Applications "$work/in/Applications"
-cp "${PICTURE:-Resources/dmg.tiff}" "$work/in/.background/dmg.tiff"
+cp Resources/dmg.tiff "$work/in/.background/dmg.tiff"
 cp Resources/Cubeam.icns "$work/in/.VolumeIcon.icns"
 
 # Mac OS Extended: Finder keeps a window's picture there most reliably.
@@ -20,7 +20,8 @@ hdiutil create -quiet -srcfolder "$work/in" -volname Cubeam -fs HFS+ -format UDR
 mount="$(hdiutil attach -nobrowse -noautoopen -noverify -plist "$work/open.dmg" | plutil -convert json -o - - \
   | /usr/bin/python3 -c 'import json,sys; print(next(e["dev-entry"]+"\t"+e["mount-point"] for e in json.load(sys.stdin)["system-entities"] if "mount-point" in e))')"
 disk="${mount%%$'\t'*}"; volume="${mount#*$'\t'}"
-/usr/bin/python3 scripts/dmg-layout.py "$volume" .background/dmg.tiff ${=LAYOUT:-640 400 128 13 Cubeam.app=170,200 Applications=470,200}
+# The places are those of docs/dmg/art.html, which draws the picture.
+/usr/bin/python3 scripts/dmg-layout.py "$volume" .background/dmg.tiff 680 380 128 13 Cubeam.app=170,138 Applications=510,138
 # "This volume has its own icon."
 xattr -wx com.apple.FinderInfo "0000000000000000040000000000000000000000000000000000000000000000" "$volume"
 rm -rf "$volume/.fseventsd" "$volume/.Trashes"

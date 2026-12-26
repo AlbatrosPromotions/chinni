@@ -4,7 +4,7 @@ Finder itself is not asked, so no window opens on this Mac while a release is be
 
   dmg-layout.py <volume> <picture inside it> <width> <height> <icon size> <text size> <name=x,y> ...
 
-Width and height are those of the picture; x and y are the middle of an icon in it."""
+Width and height are what is seen of the picture; x and y are the middle of an icon in it."""
 import ctypes, plistlib, struct, sys
 
 core = ctypes.CDLL("/System/Library/Frameworks/CoreServices.framework/CoreServices")
@@ -58,15 +58,15 @@ def store(records):
     for power in range(32):
         root += struct.pack(">II", 1, free[power]) if power in free else struct.pack(">I", 0)
     file = bytearray(4 + 8192)
-    file[0:36] = struct.pack(">I4sIII", 1, b"Bud1", 2048, 2048, 2048) + bytes.fromhex("0000100c00000087000020 0b00000000".replace(" ", ""))
+    file[0:36] = struct.pack(">I4sIII", 1, b"Bud1", 2048, 2048, 2048) + bytes.fromhex("0000100c000000870000200b00000000")
     for place, data in ((32, tree), (2048, root), (4096, page)):
         file[4 + place:4 + place + len(data)] = data
     return bytes(file)
 
 
 volume, picture, width, height, icon, text = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:7])
-# The title bar belongs to the window but not to the picture.
-bounds = f"{{{{400, 300}}, {{{width}, {height + 28}}}}}"
+# The title bar belongs to the window too: 32 points since macOS 26. Before that it was 28, so the picture is a little taller than what is seen.
+bounds = f"{{{{400, 300}}, {{{width}, {height + 32}}}}}"
 window = dict(WindowBounds=bounds, ShowSidebar=False, ContainerShowSidebar=False, ShowToolbar=False, ShowTabView=False,
               ShowStatusBar=False, ShowPathbar=False, PreviewPaneVisibility=False, SidebarWidth=0)
 view = dict(viewOptionsVersion=1, arrangeBy="none", iconSize=float(icon), textSize=float(text), labelOnBottom=True,
