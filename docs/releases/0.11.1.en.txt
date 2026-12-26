@@ -1,0 +1,9 @@
+Something ticked in two sections is now counted once, so the total shows the real size
+Temporary files of an app you opened after the scan are left alone
+A large file that a program is writing to stays where it is too
+The history of your code changes in Android Studio and JetBrains is no longer ticked in advance
+It says space was freed only when it really was. If macOS has not counted it yet, it tells you so
+Large files that would free nothing no longer appear in the list
+"Today" and "yesterday" now follow the calendar
+Ask the assistant to free 20 GB more, and it adds them to the space you have now
+Cubeam no longer offers its own files for cleaning

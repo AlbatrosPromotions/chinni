@@ -1,6 +1,6 @@
 # Tarix
 
-## Keyingi versiya
+## 0.11.1 (2026-12-26)
 - Bir narsa ikki boʻlimda belgilangan boʻlsa, "Umumiy"da bir marta sanaladi va bir marta soʻraladi. Oldin jami koʻproq chiqardi, tozalashdan keyin esa "Qolgan 1 ta narsa joyida turibdi" deyilardi.
 - Ilova oʻchirilgach, uning koʻrinmay qolgan qoldiqlari belgilangan holda turib qolmaydi.
 - Roʻyxat tuzilgandan keyin ochilgan ilovaning vaqtincha fayllariga tegilmaydi. Biror dastur yozayotgan yoki yurgizayotgan katta fayl ham joyida qoladi.

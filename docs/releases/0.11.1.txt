@@ -1,0 +1,9 @@
+Bir narsa ikki bölimda belgilangan bölsa, endi bir marta sanaladi: jami haqiqiy hajmni körsatadi
+Röyxat tuzilgandan keyin oçilgan ilovaning vaqtinça fayllariga tegilmaydi
+Biror dastur yozayotgan katta fayl ham joyida qoladi
+Android Studio va JetBrainsʼdagi kod özgarişlari tarixi oldindan belgilanmaydi
+"Böşadi" faqat joy rostdan böşaganda yoziladi. macOS hali sanamagan bölsa, şuni aytadi
+Joy böşatmaydigan katta fayllar röyxatga çiqmaydi
+"Bugun" va "keça" endi kalendar kuni böyiça
+Yordamçidan "yana 20 GB böşat" deb söralsa, hozirgi böş joyga qöşib hisoblaydi
+Cubeam öz fayllarini tozalaşga taklif qilmaydi
