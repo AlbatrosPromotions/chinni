@@ -38,89 +38,40 @@ struct CubeView: NSViewRepresentable {
     func point(at p: CGPoint?) -> CubeHit? { canvas?.point(at: p) }
 }
 
-final class CubeCanvas: NSView {
-    /// Made once: whoever comes back to the cube finds it as it was left, and at once.
-    private static let renderer = MTLCreateSystemDefaultDevice().flatMap { CubeRenderer(device: $0) }
+/// A cube on the screen, drawn no more often than something in it moves.
+class CubeSurface: NSView {
     /// A breath moves a point at most, so ten pictures a second are enough for it. After this long it sleeps, and nothing is drawn at all.
-    private static let calm: Float = 10, patience = 25.0
+    private static let calm: Float = 10
+    static let patience = 25.0
 
-    private let metal = CAMetalLayer()
-    private var link: CADisplayLink?, last = 0.0, touched = 0.0, isQuick = true
+    let metal = CAMetalLayer()
+    private var link: CADisplayLink?, last = 0.0, isQuick = true
+    private(set) var touched = 0.0
     private var observer: (any NSObjectProtocol)?
-    private var hasShown = false
 
-    init() {
+    init(isOpaque: Bool) {
         super.init(frame: .zero)
         wantsLayer = true
         layerContentsRedrawPolicy = .never
-        metal.device = Self.renderer?.device
         metal.pixelFormat = .bgra8Unorm
         metal.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
         metal.maximumDrawableCount = 2
-        metal.isOpaque = true
+        metal.isOpaque = isOpaque
         setAccessibilityElement(false)
     }
     required init?(coder: NSCoder) { nil }
-
     override func makeBackingLayer() -> CALayer { metal }
-    override var isOpaque: Bool { true }
+    override var isOpaque: Bool { metal.isOpaque }
 
-    /// A press goes to the piece it began on.
-    var press: (@MainActor (CubeHit) -> Void)?
-    private var pressed: CubeHit?
-    private func part(_ e: NSEvent) -> CubeHit? {
-        let p = convert(e.locationInWindow, from: nil)
-        return point(at: CGPoint(x: p.x, y: isFlipped ? p.y : bounds.height - p.y))
-    }
-    /// A click that only brings the window forward opens nothing. A test copy never comes forward, so there it has to.
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { PlateRenderer.drawsWhenCovered }
-    override func mouseDown(with event: NSEvent) { pressed = part(event) }
-    override func mouseUp(with event: NSEvent) {
-        defer { pressed = nil }
-        if let pressed, part(event) == pressed { press?(pressed) }
-    }
-
-    // MARK: What it shows
-
-    func show(_ facts: CubeFacts, inside open: InsideFacts?, hover: CubeHit?, isDark: Bool, isStill: Bool) {
-        guard let r = Self.renderer else { return }
-        let body = r.body, inside = r.inside
-        var part: CubePart?, spot: InsideFacts.Spot?
-        switch hover { case .piece(let p): part = p; case .spot(let s): spot = s; case nil: break }
-        guard !hasShown || body.facts != facts || inside.facts != open || body.hover != part || inside.hover != spot || r.isDark != isDark || body.isStill != isStill else { return }
-        body.facts = facts
-        // A layer that is pressed grows from where it lies, so it is asked before the pointer is forgotten.
-        inside.facts = open
-        body.hover = open == nil ? part : nil
-        inside.hover = spot
-        body.isStill = isStill
-        r.isDark = isDark
-        if !hasShown || isStill { step(0, snap: true) }
-        hasShown = true
-        wake()
-    }
-
-    /// The opened piece is told where its place among the others is, because it comes from there and goes back to it.
-    private func step(_ dt: Float, snap: Bool) {
-        guard let r = Self.renderer else { return }
-        r.body.step(dt, snap: snap)
-        let root = r.body.root, at = r.inside.shown.map { r.body[$0.from].at } ?? .zero, p = root * SIMD4(at, 1)
-        r.inside.size = bounds.size
-        r.inside.step(dt, home: .init(p: [p.x, p.y, p.z], q: r.body.pose, size: 0.5), snap: snap)
-    }
-
-    func point(at p: CGPoint?) -> CubeHit? {
-        guard let body = Self.renderer?.body, let p, bounds.width > 0 else {
-            Self.renderer?.body.pointer = .zero
-            wake()
-            return nil
-        }
-        body.pointer = [Float(p.x / bounds.width) * 2 - 1, Float(p.y / bounds.height) * 2 - 1]
-        wake()
-        let camera = CubeCamera(size: bounds.size)
-        if let inside = Self.renderer?.inside, inside.shown != nil { return inside.spot(from: camera.eye, along: camera.ray(at: p)).map(CubeHit.spot) }
-        return body.part(from: camera.eye, along: camera.ray(at: p)).map(CubeHit.piece)
-    }
+    /// What draws it, once there is one.
+    var renderer: CubeRenderer? { nil }
+    enum Motion { case moving, breathing, still }
+    /// Moves everything on by so many seconds.
+    func advance(_ dt: Float) -> Motion { .still }
+    /// Somebody touched it, or something in it changed.
+    func stir() {}
+    func hasLeft() {}
+    func hasCome() {}
 
     // MARK: When it draws
 
@@ -131,9 +82,11 @@ final class CubeCanvas: NSView {
         link?.invalidate()
         link = nil
         guard let window else {
-            Self.renderer?.letGo()
+            renderer?.letGo()
+            hasLeft()
             return
         }
+        hasCome()
         observer = NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.canBeSeen == true ? self?.wake() : self?.sleep() }
         }
@@ -163,16 +116,16 @@ final class CubeCanvas: NSView {
         wake()
     }
 
-    private var canBeSeen: Bool { PlateRenderer.drawsWhenCovered || window?.occlusionState.contains(.visible) == true }
+    var canBeSeen: Bool { PlateRenderer.drawsWhenCovered || window?.occlusionState.contains(.visible) == true }
 
-    private func wake() {
+    final func wake() {
         touched = CACurrentMediaTime()
-        Self.renderer?.body.isAsleep = false
+        stir()
         guard let link, canBeSeen else { return }
         hurry(true)
         if link.isPaused { last = 0; link.isPaused = false }
     }
-    private func sleep() { link?.isPaused = true }
+    final func sleep() { link?.isPaused = true }
 
     private func hurry(_ on: Bool) {
         guard on != isQuick || link?.preferredFrameRateRange.preferred == 0 else { return }
@@ -181,24 +134,202 @@ final class CubeCanvas: NSView {
     }
 
     @objc private func tick(_ link: CADisplayLink) {
-        guard let body = Self.renderer?.body, let inside = Self.renderer?.inside else { return sleep() }
+        guard renderer != nil else { return sleep() }
         let now = CACurrentMediaTime(), dt = last == 0 ? 1 / 60 : min(0.1, now - last)
         last = now
-        // Two short steps instead of a long one, so that what falls does not fall through.
-        for _ in 0..<2 { step(Float(dt / 2), snap: body.isStill) }
+        let motion = advance(Float(dt))
         draw()
-        let isResting = body.isResting && inside.isResting
-        body.isAsleep = isResting && now - touched > Self.patience
-        if body.isStanding, inside.isResting { return sleep() }
-        hurry(!isResting)
+        if motion == .still { return sleep() }
+        hurry(motion == .moving)
     }
 
-    private func draw(isResizing: Bool = false) {
-        guard let r = Self.renderer, metal.drawableSize.width > 0 else { return }
+    final func draw(isResizing: Bool = false) {
+        guard let r = renderer, metal.drawableSize.width > 0 else { return }
         autoreleasepool {
             metal.presentsWithTransaction = isResizing
             guard let drawable = metal.nextDrawable() else { return }
             r.draw(to: drawable.texture, size: bounds.size, drawable: drawable, isResizing: isResizing)
         }
     }
+
+    /// From the top left corner.
+    final func place(_ e: NSEvent) -> CGPoint {
+        let p = convert(e.locationInWindow, from: nil)
+        return CGPoint(x: p.x, y: isFlipped ? p.y : bounds.height - p.y)
+    }
+}
+
+/// The cube of the main window.
+final class CubeCanvas: CubeSurface {
+    /// Made once: whoever comes back to the cube finds it as it was left, and at once.
+    private static let shared = CubeRenderer(kit: CubeKit())
+    override var renderer: CubeRenderer? { Self.shared }
+    private var hasShown = false
+
+    init() {
+        super.init(isOpaque: true)
+        metal.device = renderer?.device
+    }
+    required init?(coder: NSCoder) { nil }
+
+    /// A press goes to the piece it began on.
+    var press: (@MainActor (CubeHit) -> Void)?
+    private var pressed: CubeHit?
+    /// A click that only brings the window forward opens nothing. A test copy never comes forward, so there it has to.
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { PlateRenderer.drawsWhenCovered }
+    override func mouseDown(with event: NSEvent) { pressed = point(at: place(event)) }
+    override func mouseUp(with event: NSEvent) {
+        defer { pressed = nil }
+        if let pressed, point(at: place(event)) == pressed { press?(pressed) }
+    }
+
+    func show(_ facts: CubeFacts, inside open: InsideFacts?, hover: CubeHit?, isDark: Bool, isStill: Bool) {
+        guard let r = renderer else { return }
+        let body = r.body, inside = r.inside
+        var part: CubePart?, spot: InsideFacts.Spot?
+        switch hover { case .piece(let p): part = p; case .spot(let s): spot = s; case nil: break }
+        guard !hasShown || body.facts != facts || inside.facts != open || body.hover != part || inside.hover != spot || r.isDark != isDark || body.isStill != isStill else { return }
+        body.facts = facts
+        // A layer that is pressed grows from where it lies, so it is asked before the pointer is forgotten.
+        inside.facts = open
+        body.hover = open == nil ? part : nil
+        inside.hover = spot
+        body.isStill = isStill
+        r.isDark = isDark
+        if !hasShown || isStill { step(0, snap: true) }
+        hasShown = true
+        wake()
+    }
+
+    /// The opened piece is told where its place among the others is, because it comes from there and goes back to it.
+    private func step(_ dt: Float, snap: Bool) {
+        guard let r = renderer else { return }
+        r.body.step(dt, snap: snap)
+        let root = r.body.root, at = r.inside.shown.map { r.body[$0.from].at } ?? .zero, p = root * SIMD4(at, 1)
+        r.inside.size = bounds.size
+        r.inside.step(dt, home: .init(p: [p.x, p.y, p.z], q: r.body.pose, size: 0.5), snap: snap)
+    }
+
+    func point(at p: CGPoint?) -> CubeHit? {
+        guard let r = renderer else { return nil }
+        guard let p, bounds.width > 0 else {
+            r.body.pointer = .zero
+            wake()
+            return nil
+        }
+        r.body.pointer = [Float(p.x / bounds.width) * 2 - 1, Float(p.y / bounds.height) * 2 - 1]
+        wake()
+        let camera = CubeCamera(size: bounds.size)
+        if r.inside.shown != nil { return r.inside.spot(from: camera.eye, along: camera.ray(at: p)).map(CubeHit.spot) }
+        return r.body.part(from: camera.eye, along: camera.ray(at: p)).map(CubeHit.piece)
+    }
+
+    override func stir() { renderer?.body.isAsleep = false }
+    override func advance(_ dt: Float) -> Motion {
+        guard let body = renderer?.body, let inside = renderer?.inside else { return .still }
+        // Two short steps instead of a long one, so that what falls does not fall through.
+        for _ in 0..<2 { step(dt / 2, snap: body.isStill) }
+        let isResting = body.isResting && inside.isResting
+        body.isAsleep = isResting && CACurrentMediaTime() - touched > Self.patience
+        return body.isStanding && inside.isResting ? .still : isResting ? .breathing : .moving
+    }
+}
+
+/// The small cube in the panel of the menu bar, standing on whatever is behind it.
+final class BarCanvas: CubeSurface {
+    private static var shared: CubeRenderer?
+    private static var leaving: Task<Void, Never>?
+    override var renderer: CubeRenderer? { Self.shared }
+    /// Another page is on top of it, so nothing needs to be drawn.
+    var isCovered = false { didSet { if isCovered != oldValue { isCovered ? sleep() : wake() } } }
+    override var canBeSeen: Bool { !isCovered && super.canBeSeen }
+
+    init() {
+        super.init(isOpaque: false)
+        if Self.shared != nil { metal.device = renderer?.device; return }
+        // The panel opens at once, and the cube comes up in it as soon as it can be drawn.
+        alphaValue = 0
+        Task { [weak self] in
+            let kit = await Task.detached(priority: .userInitiated) { CubeKit() }.value
+            if Self.shared == nil { Self.shared = CubeRenderer(kit: kit, panel: BarBody()) }
+            self?.comeUp()
+        }
+    }
+    private func comeUp() {
+        metal.device = renderer?.device
+        if let a = asked { show(a.facts, hover: a.hover, isDark: a.isDark, isStill: a.isStill) }
+        draw()
+        NSAnimationContext.runAnimationGroup { c in
+            c.duration = 0.25
+            animator().alphaValue = 1
+        }
+    }
+    required init?(coder: NSCoder) { nil }
+    /// Asked for before there was anything to draw it with.
+    private var asked: (facts: BarCube, hover: InsideFacts.Spot?, isDark: Bool, isStill: Bool)?
+
+    func show(_ facts: BarCube, hover: InsideFacts.Spot?, isDark: Bool, isStill: Bool) {
+        asked = (facts, hover, isDark, isStill)
+        guard let r = renderer, let body = r.panel else { return }
+        let isFirst = body.stands.isEmpty
+        guard isFirst || body.facts != facts || body.hover != hover || r.isDark != isDark || body.isStill != isStill else { return }
+        body.size = bounds.width > 0 ? bounds.size : body.size
+        body.isStill = isStill
+        body.facts = facts
+        body.hover = hover
+        r.isDark = isDark
+        if isFirst || isStill { body.step(0, snap: true) }
+        wake()
+    }
+    func point(at p: CGPoint?) -> InsideFacts.Spot? {
+        guard let body = renderer?.panel else { return nil }
+        body.pointer = p.map { [Float($0.x / max(1, bounds.width)) * 2 - 1, Float($0.y / max(1, bounds.height)) * 2 - 1] } ?? .zero
+        wake()
+        return p.flatMap(body.spot)
+    }
+
+    override func stir() { renderer?.panel?.isAsleep = false }
+    override func advance(_ dt: Float) -> Motion {
+        guard let body = renderer?.panel else { return .still }
+        for _ in 0..<2 { body.step(dt / 2, snap: body.isStill) }
+        let isResting = body.isResting
+        body.isAsleep = isResting && CACurrentMediaTime() - touched > Self.patience
+        return body.isStanding ? .still : isResting ? .breathing : .moving
+    }
+
+    override func hasCome() { Self.leaving?.cancel() }
+    /// The menu bar program stays all day, the panel is open for seconds: what draws the cube goes soon after it.
+    override func hasLeft() {
+        Self.leaving = Task {
+            try? await Task.sleep(for: .seconds(20))
+            if !Task.isCancelled { Self.shared = nil }
+        }
+    }
+    /// The words above and the names beside it take the pointer themselves.
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
+struct BarCubeView: NSViewRepresentable {
+    let facts: BarCube
+    let hover: InsideFacts.Spot?
+    let hand: BarCubeHand
+    var isCovered = false
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeNSView(context: Context) -> BarCanvas {
+        let view = BarCanvas()
+        hand.canvas = view
+        return view
+    }
+    func updateNSView(_ view: BarCanvas, context: Context) {
+        view.isCovered = isCovered
+        view.show(facts, hover: hover, isDark: scheme == .dark, isStill: reduceMotion)
+    }
+}
+
+/// Between the pointer over the panel and its cube.
+@MainActor final class BarCubeHand {
+    fileprivate(set) weak var canvas: BarCanvas?
+    func point(at p: CGPoint?) -> InsideFacts.Spot? { canvas?.point(at: p) }
 }
