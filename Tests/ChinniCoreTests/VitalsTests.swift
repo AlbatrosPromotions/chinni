@@ -146,6 +146,9 @@ import Testing
         // The same in what was recorded.
         let who = Recorder.who([both[0]], [21: both[0]])
         #expect(who?.key == "claude" && who?.tool == .claude)
+        // Opened by the app with windows, it is a part of that app there.
+        let opener = running(20, "Claude", path: window)
+        #expect(Recorder.who([both[0], opener], [21: both[0], 20: opener])?.bundle == "/Applications/Claude.app")
 
         // Only a program nobody knows, without a window, looks like a terminal.
         for t in Tool.allCases where t != .shell && t != .other { #expect(Program(id: .init(pid: 1, start: 1), name: "x", tool: t).picture.symbol != "terminal.fill") }

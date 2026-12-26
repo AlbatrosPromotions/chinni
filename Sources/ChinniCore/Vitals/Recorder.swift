@@ -280,8 +280,8 @@ public final class Recorder: @unchecked Sendable {
     static func who(_ list: [Running], _ byPid: [pid_t: Running]) -> Tape.Who? {
         // The heart of macOS keeps its account together with the very first process.
         if let first = list.first(where: { $0.pid == 1 }) { return Tape.Who(key: "system:kernel_task", name: "kernel_task", bundle: "", head: first.id, isSystem: true, tool: nil) }
-        // The app that answers for the others, else whoever was there first.
-        guard let first = list.first(where: { $0.owner == $0.pid && !Program.bundle(of: $0.path).isEmpty }) ?? list.min(by: { $0.id.start < $1.id.start }) else { return nil }
+        // The app that answers for the others, else whoever was there first. Claude opens Claude Code, which is packed as an app too: the older one opened the other.
+        guard let first = list.filter({ $0.owner == $0.pid && !Program.bundle(of: $0.path).isEmpty }).min(by: { $0.id.start < $1.id.start }) ?? list.min(by: { $0.id.start < $1.id.start }) else { return nil }
         let head = byPid[first.owner] ?? first, bundle = Program.bundle(of: head.path), name = Program.name(head), isSystem = Program.isSystem(head)
         if isSimulated(head) { return Tape.Who(key: "simulator", name: "Simulator", bundle: "", head: head.id, isSystem: true, tool: nil) }
         let tool = Tool.of(name: head.name, path: head.path, words: ProcessTable.words(of: head.pid))
