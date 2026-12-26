@@ -9,6 +9,7 @@ struct TimeLine: View {
     /// The share of the row under the pointer.
     @State private var portion: [Double] = []
     @State private var isDragging = false
+    @State private var kept = Kept()
 
     private var size: CGSize { isThin ? CGSize(width: 300, height: 62) : CGSize(width: 372, height: 140) }
     private var icon: CGFloat { isThin ? 18 : 24 }
@@ -16,10 +17,10 @@ struct TimeLine: View {
 
     var body: some View {
         let m = model.measure, time = isThin ? BarModel.Stretch.minutes.rawValue : model.stretch.rawValue
-        let strip = Strip(model.seconds(time), m, over: time, now: model.now, count: isThin ? 138 : 174), shape = Shape(strip: strip, size: size, head: icon + 8), at = strip.place(of: model.second)
+        let line = line(m, time), strip = line.strip, shape = line.shape, at = strip.place(of: model.second)
         ZStack(alignment: .topLeading) {
             LineOfLight(shape: shape, at: at, portion: portion).frame(width: size.width, height: size.height)
-            ForEach(flags(strip, shape), id: \.at) { f in Flag(program: f.program, isFrozen: f.isFrozen, size: icon).offset(x: f.x - icon / 2, y: f.y) }
+            ForEach(line.flags, id: \.at) { f in Flag(program: f.program, isFrozen: f.isFrozen, size: icon).offset(x: f.x - icon / 2, y: f.y) }
                 .allowsHitTesting(false)
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
@@ -60,6 +61,16 @@ struct TimeLine: View {
         .accessibilityLabel(tr("\(BarText.span(time)) grafigi"))
         .accessibilityValue(model.second.map { "\(BarText.ago($0.at)), \(m.text(m.value($0)))" } ?? tr("hozir"))
         .accessibilityAdjustableAction { model.cursor = BarModel.line; model.move(by: $0 == .increment ? 1 : -1) }
+    }
+    /// An hour is 3600 seconds to go through. The pointer moves sixty times in one of them, and nothing in the line changes by that.
+    @MainActor private final class Kept { var made: (now: Date, measure: Measure, time: Double, line: Line)? }
+    private struct Line { let strip: Strip, shape: Shape, flags: [Mark] }
+    private func line(_ m: Measure, _ time: Double) -> Line {
+        let now = model.now
+        if let k = kept.made, k.now == now, k.measure == m, k.time == time { return k.line }
+        let strip = Strip(model.seconds(time), m, over: time, now: now, count: isThin ? 138 : 174), shape = Shape(strip: strip, size: size, head: icon + 8), line = Line(strip: strip, shape: shape, flags: flags(strip, shape))
+        kept.made = (now, m, time, line)
+        return line
     }
     private func rank(_ s: Second, _ m: Measure) -> Double { (s.isFrozen ? 1e15 : 0) + m.value(s) }
 

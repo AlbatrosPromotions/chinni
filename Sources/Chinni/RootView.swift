@@ -139,12 +139,7 @@ struct AccessNote: View {
             .accessibilityLabel(tr("Yopiş"))
         }
         // Whoever comes back from the settings sees it go, without a restart when macOS allows that.
-        .task(id: hasAsked) {
-            while hasAsked, !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(2))
-                model.lookAtAccess()
-            }
-        }
+        .task(id: hasAsked) { if hasAsked { await model.waitForAccess() } }
         .padding(.bottom, 14)
     }
 }

@@ -3807,6 +3807,22 @@ Wi‑Fi qayta ulanmadi
 Wi‑Fi не переподключился
 Wi‑Fi did not reconnect
 
+Wi‑Fi qayta ulansinmi?
+Переподключить Wi‑Fi?
+Reconnect Wi‑Fi?
+
+Internet bir neça soniyaga uziladi
+Интернет пропадёт на несколько секунд
+The internet will drop for a few seconds
+
+Menyudagi Wi‑Fi belgisidan tarmoqni tanlang
+Выберите сеть в значке Wi‑Fi в строке меню
+Choose a network from the Wi‑Fi icon in the menu bar
+
+Cubeam oçilmadi
+Cubeam не открылся
+Cubeam did not open
+
 Doim
 Всегда
 Always

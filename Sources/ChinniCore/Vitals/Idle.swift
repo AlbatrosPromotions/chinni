@@ -27,15 +27,24 @@ public enum Idle {
         public init(seen: [pid_t: Date] = [:], sounding: Set<pid_t> = [], unsaved: Set<pid_t> = []) { self.seen = seen; self.sounding = sounding; self.unsaved = unsaved }
     }
 
-    /// The heaviest first.
-    public static func find(_ v: Vitals, _ s: Signs, now: Date = .now) -> [Idler] {
+    /// The heaviest first. Those that were found the time `before` keep their places, and a short stir does not throw them out:
+    /// on the page of the memory each has a piece of the cube, and a new order would cut the whole cube anew every two seconds.
+    public static func find(_ v: Vitals, _ s: Signs, after before: [Idler] = [], now: Date = .now) -> [Idler] {
+        let places = Dictionary(before.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a })
         let awake = Set(v.wakers.map(\.pid))
         let apps = v.programs.filter { p in
-            guard !p.isSystem, p.tool == nil, !p.bundle.isEmpty, !p.hasGuests, p.id.pid != getpid(), !p.isOwn, let seen = s.seen[p.id.pid] else { return false }
-            return now.timeIntervalSince(seen) >= patience && p.cpu < still && !awake.contains(p.id.pid) && !s.sounding.contains(p.id.pid) && !s.unsaved.contains(p.id.pid)
+            guard !p.isSystem, !p.holdsWork, !p.bundle.isEmpty, !p.hasGuests, p.id.pid != getpid(), !p.isOwn, let seen = s.seen[p.id.pid] else { return false }
+            return now.timeIntervalSince(seen) >= patience && p.cpu < (places[p.id] == nil ? still : still * 4) && !awake.contains(p.id.pid) && !s.sounding.contains(p.id.pid) && !s.unsaved.contains(p.id.pid)
         }
         // A sliver is not worth a question.
-        return (apps.map(Idler.app) + Diagnosis.forgotten(v.listeners, now: now).map(Idler.server)).filter { $0.memory >= 100_000_000 }.sorted { $0.memory > $1.memory }
+        return (apps.map(Idler.app) + Diagnosis.forgotten(v.listeners, now: now).map(Idler.server)).filter { $0.memory >= (places[$0.id] == nil ? 100_000_000 : 80_000_000) }
+            .sorted { a, b in
+                switch (places[a.id], places[b.id]) {
+                case (let x?, let y?): x < y
+                case (nil, nil): a.memory > b.memory
+                case (let x, _): x != nil
+                }
+            }
     }
 
     /// Whether it is worth a sentence of its own.

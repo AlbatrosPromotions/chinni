@@ -33,33 +33,16 @@ struct ProgramIcon: View {
     let program: Program
     var size: CGFloat = 26
     var body: some View {
-        Group {
-            if program.bundle.isEmpty || !Self.hasIcon(program.bundle) {
-                Image(systemName: program.isSystem ? "gearshape.fill" : "terminal.fill")
-                    .font(.system(size: size * 0.5, weight: .medium)).foregroundStyle(.white)
-                    .frame(width: size * 0.84, height: size * 0.84)
-                    .background(Color(hex: program.isSystem ? 0x8a94a8 : 0x3d4657), in: RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
-                    .frame(width: size, height: size)
-            } else {
-                Image(nsImage: Self.icon(program.bundle)).resizable().interpolation(.high).frame(width: size, height: size)
-            }
-        }
-        .accessibilityHidden(true)
+        let source = program.picture
+        if source.bundles.isEmpty, source.ids.isEmpty { plain(source.symbol) } else { AppPicture(source: source, size: size) { plain(source.symbol) } }
     }
-    /// Tools packed as an app without a picture would all get the same white square of macOS.
-    private static func hasIcon(_ path: String) -> Bool {
-        if let known = pictured[path] { return known }
-        let info = Bundle(path: path)?.infoDictionary, has = info?["CFBundleIconFile"] != nil || info?["CFBundleIconName"] != nil || info?["CFBundleIcons"] != nil
-        pictured[path] = has
-        return has
-    }
-    private static var pictured: [String: Bool] = [:]
-    private static let cache = NSCache<NSString, NSImage>()
-    private static func icon(_ path: String) -> NSImage {
-        if let i = cache.object(forKey: path as NSString) { return i }
-        let i = NSWorkspace.shared.icon(forFile: path)
-        cache.setObject(i, forKey: path as NSString)
-        return i
+    private func plain(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: size * 0.5, weight: .medium)).foregroundStyle(.white)
+            .frame(width: size * 0.84, height: size * 0.84)
+            .background(Color(hex: program.isSystem ? 0x8a94a8 : 0x3d4657), in: RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
     }
 }
 

@@ -192,7 +192,7 @@ extension BarModel {
         if let until = awakeUntil { w.line = BarText.holding(until); return w }
         let all = wakers
         if all.count == 1, let one = all.first {
-            w.line = tr("\(one.name) Macʼni uxlatmayapti")
+            w.line = tr("\(program(one).map(BarText.name) ?? one.name) Macʼni uxlatmayapti")
             if let p = program(one) { w.deeds = [BarDeed(tr("\(BarText.name(p))ni yopiş")) { [weak self] in self?.quit(p) }] }
         } else if all.count > 1 {
             w.line = tr("\(all.count) ta ilova Macʼni uxlatmayapti")
@@ -377,7 +377,7 @@ extension BarModel {
             case .unknown, .failed: out.append(BarCell(name: tr("Taşqi IP"), value: BarText.none))
             }
             if n.link == .cable { out.append(BarCell(name: tr("Ulaniş"), value: tr("Kabel"))) } else {
-                out.append(BarCell(name: "Wi‑Fi", value: isJoining ? tr("Ulanyapti…") : n.link == .wifi ? wifiName ?? tr("Ulangan") : BarText.no, kind: .again, help: tr("Qayta ulaş")) { [weak self] in self?.rejoin() })
+                out.append(BarCell(name: "Wi‑Fi", value: isJoining ? tr("Ulanyapti…") : n.link == .wifi ? wifiName ?? tr("Ulangan") : BarText.no, kind: .again, help: tr("Qayta ulaş")) { [weak self] in self?.askRejoin() })
             }
             out.append(BarCell(name: "VPN", value: n.hasTunnel ? tr("Yoqilgan") : BarText.no))
             return out
@@ -433,7 +433,7 @@ extension BarModel {
         if pin == nil, page == .battery {
             out = wakers.prefix(2).map { w in
                 let p = program(w)
-                return BarRow(id: "waker-\(w.pid)", icon: p.map(BarRow.Icon.program) ?? .symbol("moon.zzz"), name: w.name, detail: w.keepsScreen ? tr("ekranni ham öçirmayapti") : tr("uxlatmayapti"), value: BarText.span(-w.since.timeIntervalSinceNow),
+                return BarRow(id: "waker-\(w.pid)", icon: p.map(BarRow.Icon.program) ?? .symbol("moon.zzz"), name: p.map(BarText.name) ?? w.name, detail: w.keepsScreen ? tr("ekranni ham öçirmayapti") : tr("uxlatmayapti"), value: BarText.span(-w.since.timeIntervalSinceNow),
                               close: closing(p))
             }
         }

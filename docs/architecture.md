@@ -48,7 +48,7 @@ Ekranda hamma tilda "Cubeam", fayl `Cubeam.app`. 2026-12-26 gacha "Çinni" edi. 
 
 Fayl nomi: Sparkle yangi versiyani eski joyga, eski nom bilan qoʻyadi, yaʼni 0.9.1 dan oʻtgan odamda fayl `Chinni.app` boʻlib qoladi, ichida va menyuda "Cubeam". Uni ilova yopiq paytda qoʻlda qayta nomlasa boʻladi: menyu qatori (`BarControl.show`) va kunlik qarash (`Watch.registerIfMoved`) yangi joydan qayta roʻyxatga olinadi.
 Ilova oʻzini fayl nomidan yoki bundle id dan taniydi (`Program.isOwn`): oʻzini "band dastur" deb koʻrsatmaydi va yopishni taklif qilmaydi.
-`CFBundleDisplayName` fayl nomi bilan bir xil boʻlsagina Finder uni koʻrsatadi (`LSHasLocalizedDisplayName`, `.lproj/InfoPlist.strings`).
+macOS `.lproj/InfoPlist.strings` dagi nomni faqat `CFBundleDisplayName` fayl nomi bilan bir xil boʻlsa koʻrsatadi (`LSHasLocalizedDisplayName`). Yangilangan Macʼda fayl `Chinni.app` boʻlib qoladi, shuning uchun `Info.plist` da `Chinni` turadi: u yerda ham "Cubeam" chiqadi. `Cubeam.app` da ham nom toʻgʻri. Ikkalasi sinov nusxasida tekshirilgan, "Cubeam" ga qaytarma.
 
 Belgi: `Resources/Cubeam.icon` (Icon Composer: yorugʻ, qorongʻi, shaffof, boʻyalgan) `Assets.car` ga, `Cubeam.iconset` esa eski macOS uchun `Cubeam.icns` ga yigʻiladi (`scripts/make-icon.sh`). Nur ustuni (`shula`) kub ustida, `screen` aralashuvi bilan: ostida tursa xira chiqadi.
 
@@ -98,6 +98,8 @@ Shu nom bilan birinchi versiya chiqqanda (har biri alohida ruxsat bilan): README
 - Sinashda macOS ochgan nusxa `ps` da yoʻl bilan emas, `….menu` nomi bilan koʻrinadi. Unga buyruq `defaults write <id> bar.try "wait 2; login off"` orqali beriladi (DEBUG).
 - Yopiq turganda 20 soniyada bir yengil qarash (`Monitor.glance`: belgi va boʻsh joy) va doimiy yozuv (`Recorder`, pastda), ochilganda 2 soniyada bir toʻliq (`look`), sekin narsalar (batareya salomatligi, SSD, Bluetooth) bir daqiqada koʻpi bilan bir marta (`slow`). Panel yopiq boʻlsa kub chizilmaydi.
 - **Koʻrinishi**: tepada bitta gap, oʻrtada bitta kub, pastda bitta tugma. Hech narsa faqat kursor ostida koʻrinmaydi. `Matter` eng muhim bitta narsani tanlaydi (band dastur, qotish, muammo, bekor ilovalar), `BarScene` har sahifaning gapi, kubi, kataklari va qatorlarini beradi (chizish yoʻq), `BarRoot` ularni chizadi, `BarModel` sahifa, savol, javob va klaviaturani yuritadi. Har boʻlakning toʻliq sahifasi "Hammasi" ostida: vaqt chizigʻi, dasturlar, raqamlar.
+- **Asosiy oqim kutmaydi**: panel shu yerda qotardi. Tizimdan sekin javob oladigan narsa boshqa oqimda soʻraladi: kub uchun kadr (`NextPicture`), Wi‑Fi (`WiFi.turn`, nomi `NetworkState.wifiName`), ilova turi (`App.waits`), dasturchi papkalari, ilova belgilari (`AppPicture`). Yangi narsa qoʻshsang, `body` ichida va bosilganda `CoreWLAN`, `NSWorkspace.icon`, `Bundle(url:)` yoki fayl oʻqish boʻlmasin.
+- Wi‑Fiʼni qayta ulash avval soʻraydi: bir necha soniya internet uziladi. Oʻchirib yoqqandan keyin yonmasa, besh martagacha qayta urinadi. Haqiqiy Wi‑Fiʼda sinalmagan.
 - Kub asosiy oynaniki bilan bitta chizgichda (`CubeView`), boʻlaklari `Cube/BarBody.swift` da. Ekrandagi nomlar joyini ham oʻsha aytadi.
 - **Bekor turgan ilova** (`Idler`): oldingi oynada emas, ovoz chiqarmayapti, Macʼni uxlatmay turgani yoʻq, 3 soatdan beri oldinda boʻlmagan, saqlanmagan ishi yoʻq. "Böşatiş" faqat oddiy yopish soʻrovini yuboradi, majburlamaydi. Nima yopilishi oldin nomi bilan koʻrinadi, belgisini olib qoldirsa boʻladi.
 - **Tashqi manzil** (`Outside`): faqat Internet sahifasi ochilganda `api.ipify.org` dan soʻraladi, tarmoq oʻzgarmaguncha qayta soʻralmaydi. Soʻrovda Mac yoki ilova haqida hech narsa yoʻq.
@@ -117,7 +119,7 @@ Shu nom bilan birinchi versiya chiqqanda (har biri alohida ruxsat bilan): README
 - `alert` (`BarText.alert`) va izoh bitta 12 pt qatorda: sigʻmasa izoh tushib qoladi, ogohlantirish qoladi. Yangi soʻzni ruschada tekshir (`BarText.brief` ruscha va inglizcha qisqaroq).
 - Hech narsa soʻramasdan toʻxtatilmaydi. Ilovaga ⌘Q kabi yopilish soʻrovi, boshqa jarayonga SIGTERM (`Stopper`); majburlab oʻldirish yoʻq. Pid boshlangan vaqti bilan birga solishtiriladi. Tizim jarayonlari va boshqa foydalanuvchiniki rad etiladi.
 - "Unutilgan" server: bir kundan beri ochiq, hech kim ulanmagan, maʼlumotlar bazasi yoki Docker emas, uni launchd yoki boshqa dastur ushlab turmaydi va Herd/Valet sayti unga yoʻnaltirilmagan (`Keepers`). launchd ushlab turganini SIGTERM toʻxtata olmaydi, qayta yonadi: unga `launchctl bootout` ishlatiladi va keyingi kirishda yana yonishi aytiladi.
-- Claude va boshqa vositalar ilova sifatida yopish uchun taklif qilinmaydi: ish yarmida qoladi. Loyiha sahifasida alohida, ogohlantirish bilan toʻxtatiladi.
+- Claude, Claude Code va boshqa vositalar ilova sifatida yopish uchun taklif qilinmaydi (`Program.holdsWork`): ish yarmida qoladi. Loyiha sahifasida alohida, ogohlantirish bilan toʻxtatiladi.
 - Paneldan fayl oʻchirilmaydi. Tozalash tugmasi asosiy ilovani ochadi (`chinni://check`, `chinni://map`), u faqat tekshiradi. `chinni://trash` Chinni oʻzi koʻchirgan narsalarni oʻchirish savolini ochadi, javob va oʻchirish ilovada (`AppModel.showWaiting`).
 - `--trash-size` ikki son beradi: butun Savat va undan Chinni koʻchirgani (`TrashLedger`).
 - Majburan yopish faqat odob bilan soʻralganidan va ikkinchi "ha"dan keyin (`Word.harsher`). Bazaga taklif qilinmaydi: yozib turgani buzilishi mumkin. Pid boshlangan vaqti bilan birga tekshiriladi.
@@ -236,6 +238,7 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Hech qaysi joy boʻlmasa `.unknown`: odam bezovta qilinmaydi, lekin savol chiqaradigan papkalar ham kezilmaydi.
 - Ruxsat bor-yoʻqligini oʻrnatilgan nusxadan bilish: `OwnName` orqali `--trash-size` (Savat oʻqilsa, ruxsat bor). tccd jurnalida `authValue=2` ruxsat, `0` rad.
 - Yon menyudagi yozuv (`AccessNote`) ikki holatli: "Ruxsat berish" sozlamani ochadi. Odam sozlamaga borib kelgan (`access.asked`), ruxsat esa hali koʻrinmasa, "Nima qilay?" ikki qadamni (`AccessSteps`) koʻrsatadi, chunki eski imzoga berilgan ruxsatni faqat roʻyxatdan olib, qayta qoʻshish yangilaydi.
+- Ruxsatni kutish bitta joyda (`AppModel.waitForAccess`): faqat oyna koʻrinib turganda, 2 soniyadan 1 daqiqagacha siyraklashib.
 - Sinash (DEBUG, faqat sandbox bilan): `CHINNI_ACCESS=/fayl`, fayl paydo boʻlishi bilan ruxsat "berilgan" boʻladi. `--diary` ham `CHINNI_SANDBOX` ni tushunadi.
 
 ## Sinov nusxasi orqada turadi (`Sources/Chinni/StayBehind.swift`)
@@ -253,7 +256,7 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 
 ## Tozalash va oʻchirishning borishi (`Sources/ChinniCore/EraseProgress.swift`)
 - Savatga koʻchirish ham, Savatdan oʻchirish ham bitta `EraseMeter` dan foydalanadi (`SectionModel.meter`), ekrani ham bitta (`WorkProgress`). Koʻchirish narsama-narsa sanaladi, oʻchirish fayl-fayl. Toʻxtatish faqat `meter.stop()` orqali, `Task.cancel()` emas.
-- `Eraser` `removefile` bilan oʻchiradi va har fayldan keyin `EraseMeter` ga xabar beradi. Boshqa nomi (hard link) bor fayl sanalmaydi: joyi boʻshamaydi.
+- `Eraser` `removefile` bilan oʻchiradi. Katta papkaning ichki papkalari `Readers.most` ta oqimga boʻlinadi (`parts`: bir-birining ichida emas, havola va boshqa diskka oʻtmaydi), oxirida qolgani bitta chaqiruv bilan ketadi va xatoni faqat shu aytadi. Oʻlchov (M1 Pro, 53 ming mayda fayl): 1 oqim 3,0 s va 9,3 J, 4 oqim 1,3–1,6 s va 11–11,6 J, 6 oqim foyda bermaydi. Har fayldan keyin `EraseMeter` ga xabar beradi. Boshqa nomi (hard link) bor fayl sanalmaydi: joyi boʻshamaydi.
 - Narsa toʻliq faqat oʻchib boʻlgach sanaladi, chiziq ishdan oldinga oʻtib ketmaydi.
 - "Töxtatiş" hozirgi narsani oxirigacha oʻchiradi: yarmi oʻchgan papka Savatda butundek koʻrinmasin.
 - Qolgan vaqt (`EraseGuess`) taxmin bir necha soniya barqaror tursagina chiqadi.
@@ -321,6 +324,9 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - `CubeBody`: harakat (ochilish, tushish, nafas, aylanish) va qaysi boʻlak bosilgani. Ekranga bogʻliq emas. `CubeCamera` nomlarning joyini ham beradi.
 - `CubeRenderer`, `CubeShader`: chizish. Hamma narsa bitta toʻrning nusxalari. Shader ilova ochilganda yigʻiladi. `CubeView` kadrni soʻraydi: qimirlaganda 60, tinch turganda 10, 25 soniyadan keyin va oyna koʻrinmaganda 0.
 - `CubeHome`: sarlavha, nomlar, tugmalar.
+- Kadr (`nextDrawable`) alohida navbatda soʻraladi (`NextPicture`), kelganda chiziladi: macOS uni bir soniyagacha ushlab turishi mumkin. Faqat oyna oʻlchami oʻzgarayotganda asosiy oqimda olinadi.
+- Qaysi belgi: `PictureSource` (`ChinniCore/Vitals/ProgramPicture.swift`) joylarni tartib bilan aytadi: dasturning oʻz paketi, shu vositaning ilovasi (Claude Code uchun Claude), oxirida belgi (`symbol`). Belgisi yoʻq paketga macOS oq kvadrat beradi, u rasmi solishtirib tashlab ketiladi: `Info.plist` ga ishonib boʻlmaydi. Yangi vosita qoʻshsang (`Tool`), `symbol` ini ham ber. Tekshiruv: `everyProgramHasItsOwnPicture`.
+- `AppPicture`: ilova belgisi bir marta kichik rasmga aylantiriladi va eslab qolinadi. `NSImage` ni toʻgʻridan-toʻgʻri qoʻyma: har chizishda rangi qayta hisoblanadi.
 
 Maʼnosi oʻzgarmaydi: nur faqat belgilangan narsa; katta fayllar bitta nur, belgilangan sari yorugʻroq, asosiy raqamga oʻzi qoʻshilmaydi; disk ostidagi nur joy rostdan boʻshaguncha turadi (`trashSize`). "Boʻshadi" faqat macOS koʻproq boʻsh joy sanaganda aytiladi.
 Tozalash paytida roʻyxatlar oxirida oʻzgaradi, shuning uchun allaqachon Savatga oʻtganlar `AppModel.leaving` da turadi, sekundiga koʻpi bilan 8 marta yangilanadi.
@@ -350,6 +356,9 @@ Boʻlak ochilganda u oldinga chiqib, sabablari boʻyicha yana kubga boʻlinadi. 
 - Kub `NSView`, sichqonchani oʻzi ushlaydi (`CubeCanvas.mouseDown`). Ustidagi nomlar esa SwiftUI tugmalari, VoiceOver shularni oʻqiydi.
 
 ## Tuzoqlar
+- Yigʻilgan `Chinni` dasturini `.app` siz ishga tushirsang, id si `uz.chinni.app` boʻladi va odamning haqiqiy sozlamalariga yozadi. Oʻz id si bor paketda ishlat.
+- `sample` ulanganda dasturni oʻzi 0,6 soniyacha toʻxtatadi: bu qotish ilovaniki emas.
+- macOS 27 da asosiy ilova yopilsa ham, menyu qatori ishlab tursa, Dockʼda nuqta bilan qolishi mumkin. U yerdan "Majburan yopish" panelni ham toʻxtatadi, asosiy ilova ochilganda panel qaytadi.
 - Ilova koʻchirilsa, launchd uni eski joydan ochmoqchi boʻladi (`EX_CONFIG`), holati esa `enabled` koʻrinadi. Qayta `register` yetmaydi, avval `unregister` kerak: `Watch.registerIfMoved`.
 - Bloklovchi ishni `DispatchQueue` ga berib Swift task ichida kutma: testlar qotib qolgan. `BulkMeasure` oddiy `Thread` ishlatadi.
 - `resolvingSymlinksInPath` `/private` ni yashiradi, yoʻl solishtirish buziladi. `Workspace.real` ishlat.

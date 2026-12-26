@@ -53,6 +53,7 @@ final class BarApp: NSObject, NSApplicationDelegate {
         item.button?.sendAction(on: [.leftMouseDown, .rightMouseDown])
         self.item = item
         model.changed = { [weak self] in self?.draw() }
+        BarControl.hasFailed = { [weak self] why in self?.model.say(tr("Cubeam oçilmadi"), why, .trouble) }
         draw()
         model.rest()
         DistributedNotificationCenter.default().addObserver(forName: BarControl.changed, object: nil, queue: .main) { [weak self] _ in
