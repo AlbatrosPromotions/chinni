@@ -229,10 +229,12 @@ final class BarModel {
     }
 
     @ObservationIgnored private var isKeeping = false
+    @ObservationIgnored private var keptAt = Date.distantPast
     /// Once a day the main app is asked to write down who took the space. It reads quietly, so nobody notices.
+    /// On a busy Mac a reading can run out of its quarter of an hour: the next one waits, or it would work all day long.
     private func keepDiary() {
-        guard !isKeeping, store.isDiaryDue else { return }
-        isKeeping = true
+        guard !isKeeping, -keptAt.timeIntervalSinceNow > 6 * 3600, store.isDiaryDue else { return }
+        (isKeeping, keptAt) = (true, .now)
         Task {
             await BarControl.keepDiary()
             isKeeping = false

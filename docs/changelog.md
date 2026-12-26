@@ -1,5 +1,16 @@
 # Tarix
 
+## Keyingi versiya
+- Bir narsa ikki boʻlimda belgilangan boʻlsa, "Umumiy"da bir marta sanaladi va bir marta soʻraladi. Oldin jami koʻproq chiqardi, tozalashdan keyin esa "Qolgan 1 ta narsa joyida turibdi" deyilardi.
+- Ilova oʻchirilgach, uning koʻrinmay qolgan qoldiqlari belgilangan holda turib qolmaydi.
+- Roʻyxat tuzilgandan keyin ochilgan ilovaning vaqtincha fayllariga tegilmaydi. Biror dastur yozayotgan yoki yurgizayotgan katta fayl ham joyida qoladi.
+- JetBrains va Android Studioʼning kod oʻzgarishlari tarixi (Local History) va Poetry kutubxonalari oldindan belgilanmaydi.
+- Cubeam oʻz fayllarini tozalashga taklif qilmaydi. Boshqa nomi ham bor katta fayl chiqmaydi: uni oʻchirish joy boʻshatmaydi.
+- "Böşadi" faqat macOS joyni rostdan sanaganda yoziladi. Hali sanamagan boʻlsa, shuni aytadi.
+- "Bugun" va "kecha" kalendar kuni boʻyicha: kechqurun koʻrilgan roʻyxat ertalab "bugun" boʻlib turmaydi.
+- Yordamchidan "yana 20 GB boʻshat" deb soʻralsa, maqsad hozirgi boʻsh joyga qoʻshiladi.
+- Disk tarixining kunlik oʻqishi juda band Macʼda ulgurmasa, har yarim soatda emas, 6 soatdan keyin qayta urinadi.
+
 ## 0.11.0 (2026-12-26)
 - Cubeamʼning oʻz musiqasi bor. Tinch paytda sokin qismi, tekshirishda koʻtariluvchi, tozalashda kuchli qismi chalinadi, joy rostdan boʻshaganda yorugʻ oxiri. Bosh sahifadagi karnay belgisi yoki Sozlamalardan oʻchiriladi, balandligi ham oʻsha yerda.
 - Faqat Cubeam oldinda turganda chalinadi. Boshqa dasturda ovoz boʻlsa yoki qoʻngʻiroq ketayotgan boʻlsa, kutib turadi.

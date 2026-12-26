@@ -14,6 +14,8 @@ public struct DeveloperScanner: Sendable {
         var label: String?
         /// The folder stays and every item inside it is a row of its own.
         var each = false
+        /// Then only those whose names begin like this.
+        var prefix = ""
         /// Not touched while one of these apps is open.
         var owners: [String] = []
         /// Better explanations for folders known by name.
@@ -30,6 +32,7 @@ public struct DeveloperScanner: Sendable {
     static func places(in w: Workspace) -> [Place] {
         func h(_ p: String) -> URL { w.home.appending(path: p) }
         let ide = ["com.apple.dt.Xcode"], again: Phrase = "Kerak bölsa, özi qayta yuklaydi"
+        let history: Phrase = "Kodingiz özgarişlari tarixi (Local History) ham şu yerda"
         let browsers: Phrase = "Sinov brauzerlari, keyin qölda qayta yuklanadi"
         func cache(_ path: String, _ label: String, _ note: Phrase? = nil, _ verdict: Verdict = .safe) -> Place {
             Place(url: h(path), group: packages, note: note ?? again, verdict: verdict, label: label)
@@ -58,6 +61,7 @@ public struct DeveloperScanner: Sendable {
             cache(".bun/install/cache", "Bun"),
             cache("Library/Caches/Homebrew", "Homebrew"),
             cache("Library/Caches/pip", "pip"),
+            cache("Library/Caches/pypoetry", "Poetry", "Python loyihalarining kutubxonalari ham şu yerda", .review),
             cache("Library/Caches/composer", "Composer"),
             cache(".composer/cache", tr("Composer (eski joyi)")),
             cache("Library/Caches/org.swift.swiftpm", tr("Swift paketlari")),
@@ -84,6 +88,9 @@ public struct DeveloperScanner: Sendable {
             Place(url: h(".android/avd"), group: android, note: "Emulyator, içida ilovalari va maʼlumotlari bor", verdict: .review, label: tr("Emulyator"), each: true, owners: ["com.google.android.studio"]),
             Place(url: h("Library/Android/sdk/system-images"), group: android, note: "Emulyatorlar şu tizim bilan işlaydi, qayta yuklanadi", verdict: .review, label: tr("Tizim fayli"), each: true, owners: ["com.google.android.studio"]),
         ] + editor("Code", "VS Code", "com.microsoft.VSCode") + [
+            // The history of the person's code lies among their caches, and nothing makes that anew.
+            Place(url: h("Library/Caches/JetBrains"), group: editors, note: history, verdict: .review, each: true),
+            Place(url: h("Library/Caches/Google"), group: editors, note: history, verdict: .review, each: true, prefix: "AndroidStudio", owners: ["com.google.android.studio"]),
             Place(url: h(".cache"), group: other, note: "Nima ekanini bilsangiz, tanlang", verdict: .review, each: true, notes: [
                 "puppeteer": browsers, "uv": "uvx vositalari şu yerdan oçilgan bölişi mumkin",
             ], except: AgentScanner.claimed(in: ".cache")),
@@ -94,7 +101,7 @@ public struct DeveloperScanner: Sendable {
     static func place(of url: URL, in w: Workspace) -> Place? {
         let path = SafetyGuard.canonical(url).path, parent = SafetyGuard.canonical(url).deletingLastPathComponent().path
         return places(in: w).first {
-            $0.each ? Workspace.real($0.url).path == parent && !url.lastPathComponent.hasPrefix(".") && !$0.except.contains(url.lastPathComponent) : SafetyGuard.canonical($0.url).path == path
+            $0.each ? Workspace.real($0.url).path == parent && !url.lastPathComponent.hasPrefix(".") && !$0.except.contains(url.lastPathComponent) && url.lastPathComponent.hasPrefix($0.prefix) : SafetyGuard.canonical($0.url).path == path
         }
     }
 
@@ -131,7 +138,7 @@ public struct DeveloperScanner: Sendable {
         for place in Self.places(in: workspace) {
             if place.each {
                 let children = (try? FileManager.default.contentsOfDirectory(at: place.url, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? []
-                jobs += children.filter { !place.except.contains($0.lastPathComponent) }.map { ($0, place) }
+                jobs += children.filter { !place.except.contains($0.lastPathComponent) && $0.lastPathComponent.hasPrefix(place.prefix) }.map { ($0, place) }
             } else { jobs.append((place.url, place)) }
         }
         let running = runningApps, open = OpenFiles.now()

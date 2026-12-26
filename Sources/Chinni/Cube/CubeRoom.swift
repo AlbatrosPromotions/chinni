@@ -136,10 +136,11 @@ enum CubeWords {
         return o.bytes > trash ? tr("\(Format.size(o.bytes - trash)) darhol öçdi. \(rest)") : rest
     }
     static func room(_ o: Outcome) -> String {
-        o.room.flatMap { $0.after > $0.before ? tr("Böş joy: \(Format.size($0.before)) edi, endi \(Format.size($0.after)).") : nil } ?? " "
+        guard let r = o.room else { return " " }
+        return o.hasMadeRoom ? tr("Böş joy: \(Format.size(r.before)) edi, endi \(Format.size(r.after)).") : tr("macOS bu joyni hali böş deb hisoblamayapti")
     }
     /// "Free" is said only when macOS really counts more room than before.
-    static func free(_ o: Outcome) -> String { o.room.map { $0.after > $0.before } == true ? tr("\(Format.size(o.bytes)) böşadi") : tr("\(Format.size(o.bytes)) öçirildi") }
+    static func free(_ o: Outcome) -> String { o.hasMadeRoom ? tr("\(Format.size(o.bytes)) böşadi") : tr("\(Format.size(o.bytes)) öçirildi") }
 }
 
 /// The figure above the cube.
