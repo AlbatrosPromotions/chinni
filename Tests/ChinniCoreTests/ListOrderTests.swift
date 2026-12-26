@@ -11,7 +11,7 @@ import Testing
     @Test func putsTheOldestFirstAndTheUndatedLast() {
         let all = [item("a", 9), item("b", 5, days: 1), item("c", 3, days: 400), item("d", 7, days: 400)]
         #expect(ListOrder.date.sorted(all).map(\.name) == ["d", "c", "b", "a"])
-        #expect(ListOrder.size.sorted(all).map(\.name) == ["a", "b", "c", "d"], "as the scanner gave them")
+        #expect(ListOrder.size.sorted(all).map(\.name) == ["a", "d", "b", "c"])
     }
 
     @Test func numbersInNamesCountAsNumbers() {

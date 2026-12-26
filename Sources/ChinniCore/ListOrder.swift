@@ -39,18 +39,17 @@ public enum FileSort: CaseIterable, Sendable {
 
 /// How a list is laid out. What the person chose stays for that section.
 public enum ListOrder: String, CaseIterable, Sendable {
-    case size, date, name, kind
+    case size, date, name
 
-    /// Caches stay under the worktree they belong to. The scanners give everything by size already.
+    /// Caches stay under the worktree they belong to. The scanners give things by size, but one reason can hold what several of them found.
     public func sorted(_ items: [CleanItem]) -> [CleanItem] {
-        guard self == .date || self == .name else { return items }
         let ids = Set(items.map(\.id)), isUnder = { (i: CleanItem) in i.parentID.map(ids.contains) == true }
         let under = Dictionary(grouping: items.filter(isUnder), by: { $0.parentID! })
         return items.filter { !isUnder($0) }.sorted(by: comes).flatMap { [$0] + (under[$0.id] ?? []) }
     }
     public func comes(_ a: CleanItem, _ b: CleanItem) -> Bool {
         switch self {
-        case .size, .kind: a.size > b.size
+        case .size: a.size > b.size
         // Without a date nobody can say that it is old.
         case .date: (a.lastUsed ?? .distantFuture, b.size) < (b.lastUsed ?? .distantFuture, a.size)
         case .name: a.name.localizedStandardCompare(b.name) == .orderedAscending

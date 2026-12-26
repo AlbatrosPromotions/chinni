@@ -13,17 +13,18 @@ struct RootView: View {
     var body: some View {
         @Bindable var updates = updates
         @Bindable var feedback = model.feedback
+        let hasCube = model.isAtCube || model.isInside
         GeometryReader { geo in
             ZStack(alignment: .topLeading) {
                 // One of the two draws, never both.
-                if model.isAtCube { CubeHome().id(model.language).transition(.opacity) } else {
+                if hasCube { CubeRoom().transition(.opacity) } else {
                     PlateView(target: model.plate(for: geo.size), pointer: pointer)
                         .accessibilityHidden(true)
                         .transition(.opacity)
                     if model.isWelcome { WelcomeView().id(model.language).transition(.opacity) } else { rooms(geo.size) }
                 }
             }
-            .animation(.easeInOut(duration: 0.35), value: model.isAtCube)
+            .animation(.easeInOut(duration: 0.35), value: hasCube)
             .onContinuousHover { phase in
                 if case .active(let p) = phase {
                     pointer = CGPoint(x: p.x / max(1, geo.size.width), y: p.y / max(1, geo.size.height))

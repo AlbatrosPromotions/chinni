@@ -32,6 +32,12 @@ public struct OldProject: Identifiable, Sendable, Equatable {
         let days = -lastUsed.timeIntervalSinceNow / 86_400
         return days >= 180 ? .halfYear : days >= 60 ? .months : .recent
     }
+    #if DEBUG
+    /// For pictures: a small pretend project as large as a real one.
+    package func grown(_ times: Double) -> OldProject {
+        OldProject(url: url, name: name, place: place, kind: kind, size: Int64(Double(size) * times), frozenSize: Int64(Double(frozenSize) * times), lastUsed: lastUsed, blocked: blocked)
+    }
+    #endif
 }
 
 /// Finds projects in the home folder and tells how long nobody has worked on them.

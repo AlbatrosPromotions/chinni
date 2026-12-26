@@ -18,15 +18,10 @@ struct SectionScreen: View {
                 switch model.phase {
                 case .intro: IntroView(model: model).transition(.phase)
                 case .scanning: ScanningView(model: model).transition(.phase)
-                case .results:
-                    Group {
-                        if model.section == .home { HomeResults() } else if model.section == .map { MapView() } else if model.section == .history { HistoryView() } else if model.section == .freezer { FreezerView() } else { ResultsView(model: model) }
-                    }
-                    .transition(.phase)
-                case .cleaning:
-                    Group { if model.section == .freezer { FreezingView() } else { CleaningView(model: model) } }.transition(.phase)
-                case .done:
-                    Group { if model.section == .freezer { FrozenView(model: model) } else { DoneView(model: model) } }.transition(.phase)
+                // Everything else has its page in the room of the cube.
+                case .results: HistoryView().transition(.phase)
+                case .cleaning: CleaningView(model: model).transition(.phase)
+                case .done: DoneView(model: model).transition(.phase)
                 }
             }
         }
@@ -42,13 +37,7 @@ private struct PairSwitch: View {
     let section: Section
     @Environment(AppModel.self) private var app
     var body: some View {
-        Capsules(items: section.pair, chosen: section, title: title) { one in withAnimation(.spring(duration: 0.4, bounce: 0.12)) { app.current = one } }
-    }
-
-    /// With what each holds, because the row on the left shows both together.
-    private func title(_ one: Section) -> String {
-        let m = app[one]
-        return [.large, .copies].contains(one) && m.found > 0 ? one.title + "  " + Format.size(m.found) : one.title
+        Capsules(items: section.pair, chosen: section, title: \.title) { one in withAnimation(.spring(duration: 0.4, bounce: 0.12)) { app.current = one } }
     }
 }
 
@@ -103,7 +92,7 @@ struct IntroView: View {
     var body: some View {
         GeometryReader { geo in
             VStack(alignment: .leading, spacing: 0) {
-                Headline(text: model.section == .home && app.own.life.isFresh ? tr("Çinni toza,\nnaqşi ösyapti") : model.section.headline, size: min(42, geo.size.width * 0.046))
+                Headline(text: model.section.headline, size: min(42, geo.size.width * 0.046))
                 Text(model.section.intro)
                     .font(.ui(.strong))
                     .lineSpacing(4)
@@ -122,17 +111,6 @@ struct IntroView: View {
                         .keyboardShortcut(.defaultAction)
                         .padding(.top, 28)
                 }
-                if model.section == .home {
-                    if let at = app.lookedAt(.home) {
-                        VStack(alignment: .leading, spacing: 5) {
-                            Button(tr("Oxirgi natijani köriş")) { app.showLastLook() }.buttonStyle(.words).font(.ui(.body, .medium))
-                            Text(Format.looked(at)).font(.ui(.note)).foregroundStyle(.soft)
-                        }
-                        .padding(.top, 24)
-                    }
-                    TrashWaiting(isNarrow: true).padding(.top, 20)
-                }
-                if model.section == .agents { WatchSwitch().padding(.top, 34) }
             }
             .frame(width: max(250, geo.size.width * 0.37), alignment: .leading)
             .padding(.leading, Metrics.gutter)
@@ -431,34 +409,5 @@ struct FailureSheet: View {
         }
         .padding(28)
         .frame(width: 520)
-    }
-}
-
-/// What earlier clean-ups left in the Trash still takes up room. Said on "Umumiy" until it is erased or taken out in Finder.
-struct TrashWaiting: View {
-    /// Beside the big plate there is no room for one long line.
-    var isNarrow = false
-    @Environment(AppModel.self) private var app
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        @Bindable var app = app
-        if !app.waiting.isEmpty {
-            let size = Format.size(app.waitingSize)
-            let layout = isNarrow ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5)) : AnyLayout(HStackLayout(spacing: 12))
-            HStack(alignment: isNarrow ? .firstTextBaseline : .center, spacing: 10) {
-                Image(systemName: "trash").font(.system(size: 13, weight: .medium)).foregroundStyle(Palette.mark(scheme)).accessibilityHidden(true)
-                layout {
-                    Text(tr("\(size) Savatda turibdi, joyi hali böşamagan")).font(.ui(.body)).fixedSize(horizontal: false, vertical: true)
-                    Button(tr("Savatdan öçiriş…")) { app.asksWaiting = true }.buttonStyle(.words).font(.ui(.body, .medium))
-                }
-            }
-            .confirmationDialog(tr("\(size) butunlay öçirilsinmi?"), isPresented: $app.asksWaiting) {
-                Button(tr("Butunlay öçiriş"), role: .destructive) { app.eraseWaiting() }
-                Button(tr("Bekor qiliş"), role: .cancel) {}
-            } message: {
-                Text(tr("Çinni oldin Savatga köçirgan \(app.waiting.count) ta narsa qaytarib bölmaydigan qilib öçiriladi. Savatdagi boşqa fayllaringizga tegilmaydi."))
-            }
-        }
     }
 }

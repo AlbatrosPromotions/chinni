@@ -9,6 +9,10 @@ for a in com.spotify.client:42 com.figma.Desktop:31 com.tinyspeck.slackmacgap:18
 fill $h/Library/Logs/OldApp/run.txt 6000000
 fill $h/Movies/sayohat-2024.mov 160000000; fill $h/Downloads/arxiv.dmg 120000000
 touch -a -m -t 202501010000 $h/Movies/sayohat-2024.mov
+# A film of the screen, a call, and an installer that came before its app
+fill "$h/Desktop/Screen Recording 2026-08-01 at 10.12.40.mov" 130000000; fill "$h/Documents/Zoom/2026-07-10 15.00.02 Dars/video1390451.mp4" 110000000
+touch -a -m -t 202608010000 "$h/Desktop/Screen Recording 2026-08-01 at 10.12.40.mov" "$h/Documents/Zoom/2026-07-10 15.00.02 Dars/video1390451.mp4"
+fill $h/Downloads/Eskiz-2.1.dmg 105000000; xattr -w com.apple.quarantine "0083;00000000;Safari;" $h/Downloads/Eskiz-2.1.dmg
 # Everyday files, for search
 fill "$h/Documents/Shartnoma Akmal 2026.docx" 300000; fill "$h/Documents/shartnoma eski.pdf" 1200000; fill "$h/Documents/Договор аренды.docx" 200000; fill "$h/Documents/Diplom ishi.docx" 4000000
 fill "$h/Documents/hisobot-noyabr.xlsx" 500000; fill "$h/Documents/Ҳисобот 2025.xlsx" 900000; fill "$h/Pictures/Tugʻilgan kun.jpg" 5000000; fill "$h/Desktop/Screenshot 2026-12-23.png" 1000000

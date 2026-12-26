@@ -6,12 +6,10 @@ import simd
 /// The same layout as `Scene` in `CubeShader`.
 private struct Scene {
     typealias F4 = SIMD4<Float>
-    var view = matrix_identity_float4x4, sunView = matrix_identity_float4x4, toRoot = matrix_identity_float4x4
+    var view = matrix_identity_float4x4, sunView = matrix_identity_float4x4, toRoot = matrix_identity_float4x4, toInside = matrix_identity_float4x4
     var eye = F4(), sun = F4(), sunColor = F4(), rim = F4(), paint = F4(), deep = F4(), hot = F4()
     var sky = (F4(), F4(), F4(), F4(), F4(), F4(), F4(), F4(), F4())
     var lampAt = (F4(), F4(), F4(), F4()), lampX = (F4(), F4(), F4(), F4()), lampY = (F4(), F4(), F4(), F4()), lampInk = (F4(), F4(), F4(), F4())
-    var boxAt = (F4(), F4(), F4(), F4(), F4(), F4(), F4(), F4(), F4(), F4(), F4(), F4(), F4(), F4())
-    var boxHalf = (F4(), F4(), F4(), F4(), F4(), F4(), F4(), F4(), F4(), F4(), F4(), F4(), F4(), F4())
     var stage = F4(), window = F4(), skyTop = F4(), skyLow = F4(), skyGlow = F4()
 }
 private struct Box {
@@ -23,13 +21,19 @@ private struct Box {
     var more = SIMD4<Float>()
     /// Which sign is cut into it, or -1, and in what colour.
     var mark = SIMD4<Float>(-1, 0, 0, 0)
+    /// How large the sign is and how far from the middle, which of the boxes stand near it, counted from where, and how many.
+    var cut = SIMD4<Float>(0.4, 0.13, 0, 0)
+    /// 1 for a piece of the opened cube, which has a frame of its own.
+    var frame = SIMD4<Float>()
 }
+/// A box as the contact shade sees it, in the frame of its cube.
+private struct Near { var at = SIMD4<Float>(), half = SIMD4<Float>() }
 private struct Lamp {
     var place = matrix_identity_float4x4
     var size = SIMD4<Float>(), at = SIMD4<Float>(), act = SIMD4<Float>()
 }
 /// What a box is made of, and what a strip of light looks like. The numbers are those in the shader.
-private enum Stuff { static let shell: Float = 0, disk: Float = 1, tile: Float = 2, ice: Float = 3 }
+private enum Stuff { static let shell: Float = 0, disk: Float = 1, tile: Float = 2, ice: Float = 3, layer: Float = 4 }
 private enum Light { static let even: Float = 0, points: Float = 1, layer: Float = 2 }
 
 /// From `0xrrggbb`: as written, and as light adds up.
@@ -48,6 +52,8 @@ private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutab
 @MainActor final class CubeRenderer {
     let device: MTLDevice
     let body = CubeBody()
+    /// The piece that is open, if one is.
+    let inside = InsideBody()
     var isDark = false { didSet { if isDark != oldValue { wear() } } }
 
     private let queue: MTLCommandQueue
@@ -63,7 +69,7 @@ private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutab
     private var glow: [MTLTexture] = []
     /// How everything stood when the shadow and the glow were drawn last.
     private var stood: [SIMD4<Float>] = []
-    private var scene = Scene()
+    private var scene = Scene(), sunView = matrix_identity_float4x4
 
     private static let samples = 4, solidFormat = MTLPixelFormat.rgba16Float, hdr = MTLPixelFormat.rg11b10Float, screen = MTLPixelFormat.bgra8Unorm
 
@@ -209,7 +215,7 @@ private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutab
 
         let to = simd_normalize(SIMD3<Float>(2.4, 10.5, 6.3)), x = simd_normalize(simd_cross([0, 1, 0], to)), y = simd_cross(to, x), s: Float = 1 / 2.3, far: Float = 7
         scene.sun = SIMD4(to, scene.sun.w)
-        scene.sunView = float4x4(rows: [SIMD4(x * s, 0), SIMD4(y * s, 0), SIMD4(-to / far, 0.5), [0, 0, 0, 1]])
+        sunView = float4x4(rows: [SIMD4(x * s, 0), SIMD4(y * s, 0), SIMD4(-to / far, 0.5), [0, 0, 0, 1]])
     }
 
     // MARK: One picture
@@ -235,6 +241,13 @@ private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutab
         let sw = min(w, Int(Double(h) * 0.757)) & ~1, sh = min(h, Int(Double(h) * 0.92)) & ~1
         return ((w - sw) / 2, (h - sh) / 2, sw, sh)
     }
+    /// Beside a list the cube stands at the edge of the window, and its part of the picture goes there with it.
+    private func follow(_ stage: inout (x: Int, y: Int, w: Int, h: Int), _ camera: CubeCamera, _ scale: Double) {
+        guard inside.shown != nil else { return }
+        let from = camera.point(of: .zero), to = camera.point(of: inside.place.p)
+        stage.x += Int((to.x - from.x) * scale)
+        stage.y += Int((to.y - from.y) * scale)
+    }
 
     private func fit(_ w: Int, _ h: Int, _ stage: (x: Int, y: Int, w: Int, h: Int), isMini: Bool) {
         if resolve?.width != stage.w || resolve?.height != stage.h {
@@ -252,11 +265,21 @@ private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutab
 
     /// `drawable` is shown as soon as the picture is ready; `isResizing` ties it to the edge of the window that is being pulled.
     func draw(to target: MTLTexture, size: CGSize, isMini: Bool = false, drawable: CAMetalDrawable? = nil, isResizing: Bool = false, waits: Bool = false) {
-        let w = target.width, h = target.height, stage = stage(w, h, isMini: isMini), camera = CubeCamera(size: size, isMini: isMini)
+        let w = target.width, h = target.height, camera = CubeCamera(size: size, isMini: isMini)
+        var stage = stage(w, h, isMini: isMini)
+        if !isMini { follow(&stage, camera, Double(w) / max(1, size.width)) }
         fit(w, h, stage, isMini: isMini)
         scene.view = camera.view
         scene.eye = SIMD4(camera.eye, 1)
         scene.toRoot = body.root.inverse
+        scene.sunView = sunView
+        if inside.shown != nil {
+            scene.toInside = inside.root.inverse
+            // The shadow is cast where the cube is.
+            var m = matrix_identity_float4x4
+            m.columns.3 = SIMD4(-inside.place.p, 1)
+            scene.sunView = sunView * m
+        }
         scene.stage = [Float(stage.x), Float(stage.y), Float(stage.w), Float(stage.h)]
         scene.window = [Float(w), Float(h), isDark ? 0.36 : 0.27, 0]
         scene.deep.w = 1 + 0.024 * body.breath
@@ -275,7 +298,7 @@ private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutab
             }
             return at
         }
-        let sceneAt = keep([scene]), boxesAt = keep(things.boxes), clearAt = keep(things.clear), lampsAt = keep(things.lamps)
+        let sceneAt = keep([scene]), boxesAt = keep(things.boxes), clearAt = keep(things.clear), lampsAt = keep(things.lamps), nearAt = keep(things.near)
         func box(_ e: MTLRenderCommandEncoder, _ count: Int) {
             e.drawIndexedPrimitives(type: .triangle, indexCount: indexCount, indexType: .uint16, indexBuffer: index, indexBufferOffset: 0, instanceCount: count)
         }
@@ -331,6 +354,7 @@ private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutab
             e.setFragmentBuffer(ring, offset: boxesAt, index: 1)
             e.setVertexBuffer(ring, offset: sceneAt, index: 2)
             e.setFragmentBuffer(ring, offset: sceneAt, index: 2)
+            e.setFragmentBuffer(ring, offset: nearAt, index: 3)
             e.setFragmentTexture(shade, index: 0)
             e.setFragmentTexture(signs, index: 1)
             e.setRenderPipelineState(solid)
@@ -376,7 +400,9 @@ private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutab
             e.setFragmentTexture(first, index: 1)
             e.setFragmentTexture(page, index: 2)
             if !isMini { e.setRenderPipelineState(around); fill(e) }
-            e.setScissorRect(MTLScissorRect(x: stage.x, y: stage.y, width: stage.w, height: stage.h))
+            let left = max(0, stage.x), top = max(0, stage.y), right = min(w, stage.x + stage.w), bottom = min(h, stage.y + stage.h)
+            guard right > left, bottom > top else { return }
+            e.setScissorRect(MTLScissorRect(x: left, y: top, width: right - left, height: bottom - top))
             e.setRenderPipelineState(last)
             fill(e)
         }
@@ -388,6 +414,16 @@ private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutab
 
     /// Everything the shadow and the glow depend on, without the breath.
     private func standing(lamps: Int) -> [SIMD4<Float>] {
+        if inside.shown != nil {
+            let f = inside.place
+            var all = [SIMD4(f.p, f.size), f.q.vector, [inside.out, Float(lamps), Float(inside.stands.count), 0]]
+            for s in inside.stands {
+                all.append(SIMD4(s.top.at, s.scale))
+                all.append(SIMD4(s.top.half, s.act + s.heat))
+                if let low = s.low { all.append(SIMD4(low.at, low.half.y)) }
+            }
+            return all
+        }
         var all = CubePart.allCases.map { p in let g = body[p]; return SIMD4(g.at / (1 + body.breath * 0.014), g.open) }
         all += CubePart.mouths.map { SIMD4(body[$0].glow, body[$0].sign, 0, 0) }
         all.append(SIMD4(body.pose.vector))
@@ -397,28 +433,45 @@ private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutab
 
     // MARK: What stands there
 
-    private func things() -> (boxes: [Box], clear: [Box], lamps: [Lamp]) {
-        var boxes: [Box] = [], clear: [Box] = [], lamps: [Lamp] = [], near = 0
-        boxes.reserveCapacity(32)
-        let root = body.root, h: Float = 0.5, round: Float = 0.032, shell = SIMD3(scene.rim.x, scene.rim.y, scene.rim.z), whole = SIMD4<Float>(h, h, h, round)
+    private func things() -> (boxes: [Box], clear: [Box], lamps: [Lamp], near: [Near]) {
+        var boxes: [Box] = [], clear: [Box] = [], lamps: [Lamp] = [], near: [Near] = []
+        boxes.reserveCapacity(40)
+        if inside.away < 0.999 { pieces(&boxes, &clear, &lamps, &near) }
+        if inside.shown != nil {
+            let own = (boxes.count, clear.count, near.count)
+            open(&boxes, &clear, &lamps, &near)
+            for i in own.0..<boxes.count { boxes[i].frame.x = 1 }
+            for i in own.1..<clear.count { clear[i].frame.x = 1 }
+            let count = SIMD2(Float(own.2), Float(near.count - own.2))
+            for i in own.0..<boxes.count { (boxes[i].cut.z, boxes[i].cut.w) = (count.x, count.y) }
+            for i in own.1..<clear.count { (clear[i].cut.z, clear[i].cut.w) = (count.x, count.y) }
+        }
+        // Metal wants a buffer even when nothing reads it.
+        if near.isEmpty { near.append(Near()) }
+        return (boxes, clear, lamps, near)
+    }
+
+    /// The cube of the Mac. While one piece opens, the others give way to it.
+    private func pieces(_ boxes: inout [Box], _ clear: inout [Box], _ lamps: inout [Lamp], _ near: inout [Near]) {
+        let root = body.root, h: Float = 0.5, round: Float = 0.032, shell = SIMD3(scene.rim.x, scene.rim.y, scene.rim.z), whole = SIMD4<Float>(h, h, h, round), away = inside.away, small = 1 - away
+        var middle = SIMD3<Float>()
         func at(_ p: SIMD3<Float>) -> float4x4 {
             var m = matrix_identity_float4x4
-            m.columns.3 = SIMD4(p, 1)
+            if away > 0 { for i in 0..<3 { m[i] *= small } }
+            m.columns.3 = SIMD4(away > 0 ? middle * (1 + 0.5 * away) + (p - middle) * small : p, 1)
             return root * m
         }
         func stand(_ p: SIMD3<Float>, _ half: SIMD3<Float>) {
-            guard near < 14 else { return }
-            set(&scene.boxAt, near, SIMD4(p, 0))
-            set(&scene.boxHalf, near, SIMD4(half, 0))
-            near += 1
+            near.append(Near(at: SIMD4(away > 0 ? middle * (1 + 0.5 * away) + (p - middle) * small : p, 0), half: SIMD4(half * small, 0)))
         }
-        for p in CubePart.allCases {
+        for p in CubePart.allCases where p != inside.shown?.from {
             let g = body[p]
+            middle = g.at
             switch p {
             case .junk, .agents, .large, .developer:
                 let half = SIMD3<Float>(h, h / 2, h), low = g.at - [0, h / 2, 0], top = g.at + [0, h / 2 + g.open, 0], glow = g.glow * (isDark ? 1 : 1.25)
-                boxes.append(Box(place: at(low), half: SIMD4(half, round), ink: SIMD4(shell, Stuff.shell), more: [inner(p, up: true, down: p.seat.y > 0), glow, -1, 0]))
-                boxes.append(Box(place: at(top), half: SIMD4(half, round), ink: SIMD4(shell, Stuff.shell), more: [inner(p, up: p.seat.y == 0, down: true), glow, 1, 0], mark: mark(p)))
+                boxes.append(Box(place: at(low), half: SIMD4(half, round), ink: SIMD4(shell, Stuff.shell), more: [inner(p.seat, up: true, down: p.seat.y > 0), glow, -1, 0]))
+                boxes.append(Box(place: at(top), half: SIMD4(half, round), ink: SIMD4(shell, Stuff.shell), more: [inner(p.seat, up: p.seat.y == 0, down: true), glow, 1, 0], mark: mark(p)))
                 stand(low, half)
                 stand(top, half)
                 if g.open > 0.003 { lamps += strips(p, g, at(g.at)) }
@@ -432,25 +485,61 @@ private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutab
                     lamps.append(Lamp(place: at(g.at - [0, h + body.wait, 0]), size: [CubeBody.wide, body.wait, CubeBody.wide, Light.even], at: [0, 0, 0, body.wait], act: [1, 0, 0, 0]))
                 }
             case .apps, .back:
-                boxes.append(Box(place: at(g.at), half: whole, ink: SIMD4(shell, Stuff.shell), more: [inner(p, up: true, down: false), 0, 0, 0]))
+                boxes.append(Box(place: at(g.at), half: whole, ink: SIMD4(shell, Stuff.shell), more: [inner(p.seat, up: true, down: false), 0, 0, 0]))
                 stand(g.at, [h, h, h])
                 if p == .apps { boxes += tiles(shell) { at(g.at + $0) } }
             }
         }
-        scene.boxAt.0.w = Float(near)
-        return (boxes, clear, lamps)
+        for i in boxes.indices { boxes[i].cut.w = Float(near.count) }
+        for i in clear.indices { clear[i].cut.w = Float(near.count) }
+    }
+
+    /// The opened piece, cut into its own.
+    private func open(_ boxes: inout [Box], _ clear: inout [Box], _ lamps: inout [Lamp], _ near: inout [Near]) {
+        guard let facts = inside.shown else { return }
+        let root = inside.root, shell = SIMD3(scene.rim.x, scene.rim.y, scene.rim.z), dim = ink(isDark ? 0x55659a : 0x8799c6), lit = ink(isDark ? 0xa9d0ff : 0x1c55e6)
+        for s in inside.stands where s.scale > 0.01 {
+            let middle = s.middle
+            func at(_ p: SIMD3<Float>) -> float4x4 {
+                var m = matrix_identity_float4x4
+                for i in 0..<3 { m[i] *= s.scale }
+                m.columns.3 = SIMD4(middle + (p - middle) * s.scale, 1)
+                return root * m
+            }
+            func add(_ b: InsideBody.Solid, _ color: SIMD3<Float>, _ stuff: Float, _ more: SIMD4<Float>, _ mark: SIMD4<Float> = [-1, 0, 0, 0], _ cut: SIMD4<Float> = .zero) {
+                let one = Box(place: at(b.at), half: SIMD4(b.half, b.radius), ink: SIMD4(color, stuff), more: more, mark: mark, cut: cut)
+                if stuff == Stuff.ice { clear.append(one) } else { boxes.append(one) }
+                near.append(Near(at: SIMD4(middle + (b.at - middle) * s.scale, 0), half: SIMD4(b.half * s.scale, 0)))
+            }
+            func side(_ up: Bool, _ down: Bool) -> Float { s.isWhole ? Float((up ? 4 : 0) | (down ? 8 : 0)) : inner(s.seat, up: up, down: down) }
+            if s.isLayer {
+                add(s.top, s.isFree ? ink(isDark ? 0x8ea4d6 : 0xeef3ff) : ink(0x1c4fd6), s.isFree ? Stuff.shell : Stuff.layer, [0, 0, 0, s.heat * 0.4])
+            } else if let low = s.low, case .part(let i)? = s.spot, facts.parts.indices.contains(i) {
+                let open = s.light?.half.y ?? 0, glow = min(1.2, s.act) * min(1, open * 26) * (isDark ? 1 : 1.25), color = facts.parts[i].gb > 0 ? lit : dim, isUpper = s.seat.y > 0
+                add(low, shell, Stuff.shell, [side(true, isUpper), glow, -1, 0])
+                add(s.top, shell, Stuff.shell, [side(!s.isTall && !isUpper, true), glow, 1, 0], [Float(facts.parts[i].sign.rawValue), color.x, color.y, color.z],
+                    s.isWhole ? [0.52, 0, 0, 0] : [0.4, s.seat.x == s.seat.z ? 0 : 0.13, 0, 0])
+            } else if s.spot == .ice {
+                add(s.top, ink(isDark ? 0x7fb4ea : 0xb8dcff), Stuff.ice, .zero)
+            } else {
+                add(s.top, shell, Stuff.shell, [side(false, false), 0, 0, 0], facts.isLocked ? [Float(CubeSign.lock.rawValue), lit.x, lit.y, lit.z] : [-1, 0, 0, 0], [0.62, 0, 0, 0])
+            }
+            if let l = s.light, l.half.y > 0.003 {
+                lamps.append(Lamp(place: at(l.at), size: [l.half.x * 2, l.half.y, l.half.z * 2, Light.even], at: [0, 0, 0, l.half.y], act: [s.act, 0, 0, 0]))
+            }
+        }
     }
 
     /// Faces that look into the cube are of polished blue. One bit for each.
-    private func inner(_ p: CubePart, up: Bool, down: Bool) -> Float {
-        Float((p.seat.x > 0 ? 2 : 1) | (up ? 4 : 0) | (down ? 8 : 0) | (p.seat.z > 0 ? 32 : 16))
+    private func inner(_ seat: SIMD3<Float>, up: Bool, down: Bool) -> Float {
+        Float((seat.x > 0 ? 2 : 1) | (up ? 4 : 0) | (down ? 8 : 0) | (seat.z > 0 ? 32 : 16))
     }
 
     private func mark(_ p: CubePart) -> SIMD4<Float> {
         guard let sign = p.sign, !body.facts.hidden.contains(p) else { return [-1, 0, 0, 0] }
         let dim = ink(isDark ? 0x55659a : 0xb3c1df), lit = ink(p == .ice || !isDark ? 0x1c55e6 : 0xa9d0ff)
         let c = simd_mix(dim, lit, SIMD3(repeating: p == .ice ? 1 : body[p].sign))
-        return [Float(sign), c.x, c.y, c.z]
+        return [Float(sign.rawValue), c.x, c.y, c.z]
     }
 
     /// The light in a slit, shared out by size: junk as small points, agents in layers, projects side by side, large files as one.
@@ -495,14 +584,22 @@ private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutab
     }
 }
 
+/// What a piece is about.
+enum CubeSign: Int, CaseIterable {
+    case crossed, spark, large, code, flake
+    case again, lines, check, talk, stack, glass, build, pack, dead, clock, record, copies, tray, month, lock
+}
+
 /// Thin signs, all of one hand, to be cut into the pieces. Drawn on a field of 24 by 24, as signs of this kind usually are.
 enum CubeSigns {
-    private static func path(_ n: Int) -> CGPath {
+    private static func path(_ sign: CubeSign) -> CGPath {
         let p = CGMutablePath()
         func line(_ points: (CGFloat, CGFloat)...) { p.addLines(between: points.map { CGPoint(x: $0.0, y: $0.1) }) }
-        switch n {
+        func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ r: CGFloat) { p.addRoundedRect(in: CGRect(x: x, y: y, width: w, height: h), cornerWidth: r, cornerHeight: r) }
+        func ring(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) { p.addEllipse(in: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)) }
+        switch sign {
         // A sheet of paper that is crossed out.
-        case 0:
+        case .crossed:
             p.move(to: CGPoint(x: 11.5, y: 21.5))
             p.addArc(tangent1End: CGPoint(x: 4.5, y: 21.5), tangent2End: CGPoint(x: 4.5, y: 2.5), radius: 2)
             p.addArc(tangent1End: CGPoint(x: 4.5, y: 2.5), tangent2End: CGPoint(x: 14, y: 2.5), radius: 2)
@@ -510,7 +607,7 @@ enum CubeSigns {
             line((14, 2.5), (14, 8), (19.5, 8))
             line((16, 16.5), (21, 21.5)); line((21, 16.5), (16, 21.5))
         // A spark with two small ones.
-        case 1:
+        case .spark:
             let c = CGPoint(x: 11, y: 13), long: CGFloat = 9, waist: CGFloat = 1.9
             let tips = [CGPoint(x: c.x, y: c.y - long), CGPoint(x: c.x + long, y: c.y), CGPoint(x: c.x, y: c.y + long), CGPoint(x: c.x - long, y: c.y)]
             let turns = [CGPoint(x: c.x + waist, y: c.y - waist), CGPoint(x: c.x + waist, y: c.y + waist), CGPoint(x: c.x - waist, y: c.y + waist), CGPoint(x: c.x - waist, y: c.y - waist)]
@@ -520,13 +617,54 @@ enum CubeSigns {
             line((19.5, 1.5), (19.5, 6.5)); line((17, 4), (22, 4))
             p.addEllipse(in: CGRect(x: 2.8, y: 18.8, width: 2.4, height: 2.4))
         // Larger and larger.
-        case 2:
+        case .large:
             line((14, 10), (21, 3)); line((15, 3), (21, 3), (21, 9)); line((10, 14), (3, 21)); line((9, 21), (3, 21), (3, 15))
         // Code.
-        case 3:
+        case .code:
             line((7.5, 7), (2.5, 12), (7.5, 17)); line((16.5, 7), (21.5, 12), (16.5, 17)); line((14, 4), (10, 20))
+        // Made anew.
+        case .again:
+            p.addArc(center: CGPoint(x: 12, y: 12), radius: 8.5, startAngle: -.pi * 0.22, endAngle: -.pi * 0.36, clockwise: false)
+            line((19.6, 2.8), (19.2, 7.2), (14.8, 6.8))
+        // What was written down.
+        case .lines: line((4, 5), (20, 5)); line((4, 9.7), (15, 9.7)); line((4, 14.4), (18, 14.4)); line((4, 19), (11, 19))
+        case .check: ring(12, 12, 9); line((7.8, 12.4), (10.8, 15.3), (16.3, 9))
+        case .talk:
+            p.move(to: CGPoint(x: 5, y: 21))
+            p.addLine(to: CGPoint(x: 5, y: 17))
+            p.addArc(tangent1End: CGPoint(x: 3, y: 16), tangent2End: CGPoint(x: 3, y: 4), radius: 2)
+            for (a, b) in [((3.0, 3.5), (21.0, 3.5)), ((21, 3.5), (21, 17)), ((21, 17), (9, 17))] { p.addArc(tangent1End: CGPoint(x: a.0, y: a.1), tangent2End: CGPoint(x: b.0, y: b.1), radius: 2.5) }
+            p.addLine(to: CGPoint(x: 9.4, y: 17))
+            p.closeSubpath()
+        // One upon another.
+        case .stack:
+            line((12, 2.5), (21.5, 7.5), (12, 12.5), (2.5, 7.5), (12, 2.5))
+            line((2.5, 12), (12, 17), (21.5, 12)); line((2.5, 16.5), (12, 21.5), (21.5, 16.5))
+        // Sand that has run out.
+        case .glass:
+            line((5.5, 2.5), (18.5, 2.5)); line((5.5, 21.5), (18.5, 21.5))
+            line((7, 2.5), (7, 7), (17, 17), (17, 21.5)); line((17, 2.5), (17, 7), (7, 17), (7, 21.5))
+        case .build: line((12, 2.5), (20.5, 7.2), (20.5, 16.8), (12, 21.5), (3.5, 16.8), (3.5, 7.2), (12, 2.5)); line((3.5, 7.2), (12, 12), (20.5, 7.2)); line((12, 12), (12, 21.5))
+        // Brought from the network.
+        case .pack: line((12, 3), (12, 15)); line((7, 10.2), (12, 15.2), (17, 10.2)); line((4, 16.5), (4, 20.5), (20, 20.5), (20, 16.5))
+        // A phone that starts no more.
+        case .dead: box(6, 2, 12, 20, 2.8); line((9.6, 9.6), (14.4, 14.4)); line((14.4, 9.6), (9.6, 14.4))
+        case .clock: ring(12, 12, 9); line((12, 6.6), (12, 12.2), (15.8, 14.4))
+        case .record: box(2.5, 3.5, 19, 13.5, 2.2); ring(12, 10.2, 2.9); line((8, 21), (16, 21)); line((12, 17), (12, 21))
+        case .copies:
+            box(8.5, 8.5, 12.5, 12.5, 2.2)
+            line((5.5, 15.5), (5, 15.5)); p.addArc(tangent1End: CGPoint(x: 3, y: 15.5), tangent2End: CGPoint(x: 3, y: 5), radius: 2)
+            p.addArc(tangent1End: CGPoint(x: 3, y: 3), tangent2End: CGPoint(x: 13, y: 3), radius: 2); p.addArc(tangent1End: CGPoint(x: 15.5, y: 3), tangent2End: CGPoint(x: 15.5, y: 5.5), radius: 2); p.addLine(to: CGPoint(x: 15.5, y: 5.5))
+        // A box things came in.
+        case .tray:
+            line((12, 2.5), (12, 11)); line((8.4, 7.6), (12, 11.2), (15.6, 7.6))
+            line((6.5, 8), (3, 14), (3, 20.5), (21, 20.5), (21, 14), (17.5, 8)); line((3, 14), (8.5, 14), (10, 16.8), (14, 16.8), (15.5, 14), (21, 14))
+        case .month: box(3, 4.5, 18, 16.5, 2.2); line((3, 10), (21, 10)); line((8, 2.5), (8, 6.5)); line((16, 2.5), (16, 6.5))
+        case .lock:
+            box(4.5, 10.5, 15, 11, 2.4)
+            p.move(to: CGPoint(x: 7.8, y: 10.5)); p.addLine(to: CGPoint(x: 7.8, y: 7)); p.addArc(center: CGPoint(x: 12, y: 7), radius: 4.2, startAngle: .pi, endAngle: 0, clockwise: false); p.addLine(to: CGPoint(x: 16.2, y: 10.5))
         // A flake of snow.
-        default:
+        case .flake:
             for k in 0..<6 {
                 let turn = CGAffineTransform(translationX: 12, y: 12).rotated(by: CGFloat(k) * .pi / 3)
                 p.addLines(between: [CGPoint(x: 0, y: 0), CGPoint(x: 0, y: -10.5)], transform: turn)
@@ -537,7 +675,7 @@ enum CubeSigns {
     }
 
     static func texture(_ device: MTLDevice, _ queue: MTLCommandQueue) -> MTLTexture? {
-        let side = 256, count = 5, d = MTLTextureDescriptor()
+        let side = 256, count = CubeSign.allCases.count, d = MTLTextureDescriptor()
         d.textureType = .type2DArray
         d.pixelFormat = .r8Unorm
         d.width = side
@@ -546,7 +684,7 @@ enum CubeSigns {
         d.mipmapLevelCount = 8
         d.usage = .shaderRead
         guard let t = device.makeTexture(descriptor: d) else { return nil }
-        for n in 0..<count {
+        for sign in CubeSign.allCases {
             guard let c = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue), let bytes = c.data else { return nil }
             c.setFillColor(gray: 0, alpha: 1)
             c.fill(CGRect(x: 0, y: 0, width: side, height: side))
@@ -555,12 +693,12 @@ enum CubeSigns {
             c.translateBy(x: 14, y: 14)
             c.scaleBy(x: 9.5, y: 9.5)
             c.setStrokeColor(gray: 1, alpha: 1)
-            c.setLineWidth(n == 4 ? 1.9 : 1.5)
+            c.setLineWidth(sign == .flake ? 1.9 : 1.5)
             c.setLineCap(.round)
             c.setLineJoin(.round)
-            c.addPath(path(n))
+            c.addPath(path(sign))
             c.strokePath()
-            t.replace(region: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0, slice: n, withBytes: bytes, bytesPerRow: side, bytesPerImage: side * side)
+            t.replace(region: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0, slice: sign.rawValue, withBytes: bytes, bytesPerRow: side, bytesPerImage: side * side)
         }
         guard let b = queue.makeCommandBuffer(), let e = b.makeBlitCommandEncoder() else { return nil }
         e.generateMipmaps(for: t)

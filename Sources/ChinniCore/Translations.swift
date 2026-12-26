@@ -175,14 +175,6 @@ Scan again
 Найдено: %1
 %1 found
 
-Bu yer allaqaçon toza
-Здесь уже чисто
-Already clean here
-
-Tekşirib bölmadi
-Не удалось проверить
-Could not scan
-
 Heç narsa tanlanmagan
 Ничего не выбрано
 Nothing selected
@@ -214,10 +206,6 @@ All of it can be recreated or is saved on the server.
 %@ tasini özingiz tanladingiz. Ularni yana bir körib çiqing.
 Вы сами отметили %1 {1:объект|объекта|объектов}. Просмотрите ещё раз.
 You selected %1 {1:item|items} yourself. Please take one more look.
-
-Diqqat
-Внимание
-Attention
 
 Bekor qiliş
 Отмена
@@ -255,17 +243,9 @@ Qoldiqlarni körsatiş
 Показать остатки
 Show leftovers
 
-şunça joyni hozir bexatar böşatiş mumkin
-столько можно безопасно освободить сейчас
-can be freed safely right now
-
 %@ ta topildi, jami %@
 Найдено: %1, всего %2
 %1 found, %2 in all
-
-Özingiz tanlaysiz
-На ваш выбор
-You choose
 
 %@ ta katta fayl
 %1 {1:большой файл|больших файла|больших файлов}
@@ -611,10 +591,6 @@ Diskda %@ böş joy qoldi.
 %1 Ненужные выберете сами.
 %1 You choose which ones to let go.
 
-Yiğilib ketsa, ogohlantirsin
-Предупреждать, если накопятся
-Warn me when they pile up
-
 Sozlamani oçiş
 Открыть настройки
 Open settings
@@ -675,17 +651,9 @@ Ilova işlaş payti yozib borgan
 Приложение писало их во время работы
 Written by the app while it was running
 
-Xcode qayta yiğadi
-Xcode соберёт заново
-Xcode builds it again
-
 Ilova hozir oçiq, avval yoping
 Приложение открыто, сначала закройте
 The app is open, close it first
-
-Yarim yildan beri oçilmagan
-Не открывали полгода
-Not opened for half a year
 
 Yaqinda işlatilgan
 Недавно использовали
@@ -754,10 +722,6 @@ Last %1 {1:year|years}
 Loyiha nusxasi
 Копия проекта
 Project copy
-
-Keş
-Кэш
-Cache
 
 Iş yozuvi
 Запись о работе
@@ -978,22 +942,6 @@ Free space
 %@ ta mayda narsa
 мелочи: %1
 small items: %1
-
-%@ ta fayl
-файлы: %1
-files: %1
-
-band, jami %@
-занято из %1
-used of %1
-
-oq çinni, hali böş
-белый фарфор, ещё свободно
-white china, still free
-
-Oçiş uçun bosing
-Нажмите, чтобы открыть
-Click to open
 
 Orqaga
 Назад
@@ -1991,10 +1939,6 @@ Disk qançalik işlayapti
 Как работает диск
 How busy the disk is
 
-eng köp %@
-больше всех %1
-mostly %1
-
 heç kim band qilmagan
 никто не грузит
 nobody in particular
@@ -2515,10 +2459,6 @@ joyida qoladi
 остаётся
 stays
 
-ortiqça, %@ ta fayl bir neça marta saqlangan
-лишнего, %1 {1:файл сохранён|файла сохранены|файлов сохранено} несколько раз
-extra, %1 {1:file is|files are} saved more than once
-
 Ortiqçasini tanlaş
 Выбрать лишние
 Select extras
@@ -2975,22 +2915,6 @@ Hammasi
 Всё
 All
 
-Suhbatlar
-Чаты
-Chats
-
-Vaqtinça
-Временные
-Temporary
-
-Modellar
-Модели
-Models
-
-Çinni toza,\nnaqşi ösyapti
-Чинни чистая,\nузор растёт
-Clean china,\ngrowing pattern
-
 Laganim
 Моя тарелка
 My Plate
@@ -3419,18 +3343,6 @@ Papkadagi loyiha muzdagidan farq qiladi, şuning uçun nusxa joyida qoldi
 Проект в папке отличается от замороженного, поэтому копия осталась
 The project in the folder differs from the frozen one, so the copy stays
 
-eski loyihalar muzlatilsa, taxminan şunça joy böşaydi
-примерно столько освободится, если заморозить старые проекты
-is about what freezing the old projects would free
-
-qisqardi, %@ ta loyiha muzda
-выиграно сжатием, во льду %1 {1:проект|проекта|проектов}
-saved by compression, %1 {1:project|projects} on ice
-
-Muzda loyiha qolmadi
-Во льду проектов не осталось
-No projects left on ice
-
 Muzlatadigan loyiha yöq
 Замораживать нечего
 Nothing to freeze
@@ -3438,10 +3350,6 @@ Nothing to freeze
 Git yoki loyiha fayli bor, 5 MB dan katta papkalar qidirildi.
 Искали папки больше 5 МБ с git или файлом проекта.
 Looked for folders over 5 MB with git or a project file.
-
-Yana qaysi loyihalar uxlab yotibdi?
-Какие ещё проекты спят?
-Which other projects are asleep?
 
 Uzoq vaqt oçilmaganlarini topib, qança joy böşaşini aytaman.
 Найду те, что давно не открывали, и скажу, сколько места освободится.
@@ -3451,17 +3359,9 @@ siqilsa, %@ böladi
 после сжатия %1
 %1 once pressed
 
-Taxminan %@ böşaydi
-Освободится примерно %1
-About %1 will be freed
-
 Avval %@ böş joy kerak: nusxa asli turganda yoziladi
 Сначала нужно %1 свободного места: копия пишется, пока оригинал ещё на месте
 First %1 of free space is needed: the copy is written while the original is still there
-
-%@ ta loyiha, asli tekşiruvdan keyin Savatga köçadi
-%1 {1:проект|проекта|проектов}, после проверки оригинал уйдёт в Корзину
-%1 {1:project|projects}, the original goes to the Trash after the check
 
 Muzlatiş
 Заморозить
@@ -3515,29 +3415,13 @@ Heç narsa muzlatilmadi
 Ничего не заморожено
 Nothing was frozen
 
-Muzda uyquga ketdi
-Уснули во льду
-Asleep on ice
-
 Muz yana bir tekşirilmoqda
 Лёд проверяется ещё раз
 Checking the ice once more
 
-Savatdagi asl nusxalar öçadi, loyihalar muzda qoladi. Har bir muz avval yana bir marta tekşiriladi: buzuq çiqsa, uning asli öçirilmaydi. Savatdagi boşqa fayllaringizga tegilmaydi.
-Оригиналы в Корзине удалятся, проекты останутся во льду. Каждая копия перед этим проверяется ещё раз: если она повреждена, оригинал не удаляется. Другие файлы в Корзине не тронут.
-The originals in the Trash are erased, the projects stay on ice. Each copy is checked once more first: if it is damaged, its original is not erased. Your other files in the Trash are left alone.
-
 %@ ta loyiha: %@ edi, muzda %@.
 %1 {1:проект|проекта|проектов}: было %2, во льду %3.
 %1 {1:project|projects}: %2 before, %3 on ice.
-
-%@ joy böşadi.
-Освобождено %1.
-%1 freed.
-
-Asli Savatda, joy Savatdan öçirilgaç böşaydi.
-Оригинал в Корзине, место освободится после удаления из неё.
-The original is in the Trash, and the room comes back once it is erased there.
 
 Soliştiriş va ortiqça nusxani oliş
 Сверить и убрать лишнюю копию
@@ -3571,14 +3455,6 @@ Qaytariş
 Вернуть
 Bring back
 
-Oldingilari
-Предыдущие
-Earlier ones
-
-Keyingilari
-Следующие
-More
-
 Fayl yöli juda uzun: %@
 Слишком длинный путь к файлу: %1
 The path to a file is too long: %1
@@ -3594,10 +3470,6 @@ The original is still in the Trash, put it back in Finder
 Bir narsaga qaraş kerak
 Нужно ваше внимание
 Something needs a look
-
-Qolganining asli Savatda turibdi.
-Оригиналы остальных ещё в Корзине.
-The other originals are still in the Trash.
 
 Disk tarixi
 История диска
@@ -3947,10 +3819,6 @@ Ruxsat beriş
 Дать доступ
 Allow access
 
-öz-özidan tozalanadigan narsa qolmadi
-безопасно удалять больше нечего
-nothing left that is safe to clean
-
 Savatda hali narsa bor
 В Корзине ещё что-то осталось
 Some things are still in the Trash
@@ -3958,14 +3826,6 @@ Some things are still in the Trash
 %@ Savatda turibdi, joyi hali böşamagan
 %1 лежит в Корзине, место ещё не освободилось
 %1 still in the Trash, its space is not free yet
-
-Savatdan öçiriş…
-Удалить из Корзины…
-Delete from the Trash…
-
-Çinni oldin Savatga köçirgan %@ ta narsa qaytarib bölmaydigan qilib öçiriladi. Savatdagi boşqa fayllaringizga tegilmaydi.
-Будет безвозвратно удалено то, что Çinni раньше перенёс в Корзину: %1. Другие ваши файлы в Корзине останутся.
-{1:The %1 item|The %1 items} Çinni moved to the Trash earlier will be erased for good. Your other files in the Trash stay.
 
 Röyxatni köriş
 Показать список
@@ -4019,14 +3879,6 @@ Nomi böyiça
 По имени
 By name
 
-Turi böyiça
-По виду
-By kind
-
-Tartib
-Порядок
-Order
-
 Suratlar
 Картинки
 Pictures
@@ -4046,18 +3898,6 @@ Installers and disk images
 Ilovalar va virtual kompyuterlar
 Приложения и виртуальные машины
 Apps and virtual machines
-
-jami %@. Keraksizini özingiz tanlaysiz.
-всего %1. Ненужные выбираете вы.
-%1 in all. You choose what goes.
-
-bexatari %@
-безопасно %1
-%1 safe to clean
-
-%@ oçilgan
-открыто %1
-opened %1
 
 Oçmasdan köriş
 Просмотреть
@@ -4139,17 +3979,9 @@ Tekşiruv tugamagan
 Проверка не закончена
 Scan not finished
 
-bir qismi hali körilmagan
-часть ещё не просмотрена
-some of it was not looked at yet
-
 Hali tekşirilmagan
 Ещё не проверялось
 Not scanned yet
-
-Oxirgi natijani köriş
-Показать прошлый результат
-Show the last results
 
 Iş davom etyapti
 Работа идёт
@@ -4222,10 +4054,6 @@ The assistant works with your own Claude, OpenAI or Gemini key. Çinni works ful
 Keyin Çinni sozlamalaridan qaytarsa böladi.
 Вернуть можно в настройках Çinni.
 You can bring it back in the Çinni settings.
-
-Macʼingiz çinnidek toza
-Ваш Mac чист, как фарфор
-Your Mac is as clean as porcelain
 
 Yana joy kerakmi?
 Нужно ещё место?
@@ -4702,5 +4530,289 @@ Yes, delete
 %@ bor, nimasi öçişini bölimlarda özingiz tanlaysiz
 Есть ещё %1, что удалить, решаете вы в разделах
 %1 is left, you choose what goes in the sections
+
+Kub
+Куб
+Cube
+
+Bu yerda heç narsa qolmadi
+Здесь ничего не осталось
+Nothing is left here
+
+Sababi
+По причине
+By reason
+
+Turi
+По виду
+By kind
+
+Eskiligi
+По давности
+By age
+
+Nomi
+Название
+Name
+
+Oçilgan
+Открывали
+Opened
+
+Işlatilgan
+Использовали
+Used
+
+Hajmi
+Размер
+Size
+
+“%@” topilmadi
+«%1» не найдено
+“%1” was not found
+
+Hozir oçiq ilovalar
+Открытые программы
+Apps open now
+
+Avval ilovani yoping
+Сначала закройте программу
+Close the app first
+
+Qolgani
+Остальное
+The rest
+
+Işi tugamagan yoki yaqinda oçilgan
+Работа не закончена или открывали недавно
+Unfinished or opened recently
+
+Içida iş maʼlumotlari bölişi mumkin
+Внутри могут быть рабочие данные
+There may be work data inside
+
+Bir yil içida oçilgan
+Открывали за последний год
+Opened within a year
+
+Bir yildan beri oçilmagan
+Не открывали больше года
+Not opened for a year
+
+Şu oyda oçilgan
+Открывали в этом месяце
+Opened this month
+
+Şu oyda
+За этот месяц
+This month
+
+Bir oydan eski
+Старше месяца
+Older than a month
+
+Yarim yildan eski
+Старше полугода
+Older than half a year
+
+Bir yildan eski
+Старше года
+Older than a year
+
+Sanasi nomaʼlum
+Дата неизвестна
+Date unknown
+
+Muzda
+Во льду
+On ice
+
+muzda
+во льду
+on ice
+
+qolmadi
+не осталось
+none left
+
+Hajmi qisqargan, işi butun
+Занимают меньше, работа цела
+Smaller now, the work is intact
+
+%@ böşagan
+освободилось %1
+%1 freed
+
+%@ böşaydi
+Освободится %1
+%1 will be freed
+
+%@ böşaşi mumkin
+Можно освободить %1
+%1 can be freed
+
+%@ işlatilmayapti
+Не используется %1
+%1 not in use
+
+%@ ni körib çiqing
+Просмотрите %1
+%1 to look through
+
+%@ ni tozalasa böladi
+Можно убрать %1
+%1 can be cleaned
+
+%@ ta eski loyiha muzlatilsa
+Если заморозить %1 {1:старый проект|старых проекта|старых проектов}
+By freezing %1 old {1:project|projects}
+
+%@ ta loyiha muzda
+Во льду %1 {1:проект|проекта|проектов}
+%1 {1:project|projects} on ice
+
+%@ topildi
+Найдено %1
+%1 found
+
+%@, jami %@
+%1, всего %2
+%1, %2 in all
+
+Bir xil fayllar qidirilmoqda
+Ищу дубликаты
+Looking for duplicates
+
+Bir xil fayllarni ham qidiriş
+Найти и дубликаты
+Look for duplicates too
+
+Katta fayllarni ham qidiriş
+Найти и большие файлы
+Look for large files too
+
+Hammasi işlatilyapti
+Всё используется
+Everything is in use
+
+Hammasi körib çiqildi
+Всё просмотрено
+All looked through
+
+Loyihalar muzda qoladi, faqat Savatdagi asli öçadi
+Проекты останутся во льду, удалятся только оригиналы в Корзине
+The projects stay on ice, only the originals in the Trash go
+
+Ruxsat bersangiz, bu yerda nima borligini aytaman
+Дайте доступ, и я скажу, что здесь есть
+Allow access and I will tell you what is here
+
+Savatga
+В Корзину
+To the Trash
+
+Tarix
+История
+History
+
+Toza
+Чисто
+Clean
+
+Boşqa
+Другое
+Other
+
+Ekran va Zoom yozuvlari
+Записи экрана и Zoom
+Screen and Zoom recordings
+
+Örnatuvçi fayllar
+Установщики
+Installers
+
+Tugagan işlar
+Законченные работы
+Finished work
+
+Eski versiyalar
+Старые версии
+Old versions
+
+Yiğiş natijalari
+Результаты сборки
+Build results
+
+Paketlar
+Пакеты
+Packages
+
+Uzoq oçilmaganlar
+Давно не открывали
+Not opened for long
+
+Bir xil nusxalar
+Одинаковые копии
+Identical copies
+
+Yarim yil oçilmagan
+Полгода не открывали
+Unopened for half a year
+
+Bir oy oçilmagan
+Месяц не открывали
+Unopened for a month
+
+Yarim yil tegilmagan
+Полгода не трогали
+Untouched for half a year
+
+Ikki oy tegilmagan
+Два месяца не трогали
+Untouched for two months
+
+Ilova özi qayta yaratadi
+Программа создаст их заново
+The app makes them again
+
+Öçirilsa, qaytib kelmaydi
+После удаления не вернуть
+Once deleted, they do not come back
+
+Örniga yangisi kelgan
+Уже есть новее
+Newer ones have taken their place
+
+Eskirgan yoki özi qayta yaratiladi
+Устарели или создаются заново
+Outdated or made again when needed
+
+Dastur özi qayta yaratadi
+Среда создаст их заново
+The tools make them again
+
+Tizimi bu Macʼda yöq
+Их системы на этом Mac нет
+Their system is not on this Mac
+
+3 oydan beri oçilmagan
+Не открывали 3 месяца
+Not opened for 3 months
+
+Har biridan bittasi joyida qoladi
+Одна из каждых остаётся на месте
+One of each stays where it is
+
+Ilovasi allaqaçon örnatilgan
+Программа уже установлена
+The app is installed already
+
+Oxirgi oçilgan kuniga qarab
+По дню последнего открытия
+By the day they were last opened
+
+Muzlatilsa, şunça joy böşaydi
+Столько места освободит заморозка
+This much room comes back by freezing
 """#
 }

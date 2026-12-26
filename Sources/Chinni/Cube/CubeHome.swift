@@ -1,41 +1,47 @@
 import ChinniCore
 import SwiftUI
 
-/// "Umumiy": the cube is the menu, the figure above it says what can go, and one button below does the next thing.
+/// The words of "Umumiy": the cube is the menu, the figure above it says what can go, and one button below does the next thing.
 struct CubeHome: View {
+    let touch: CubeTouch
+    let at: CubeLayout
     @Environment(AppModel.self) private var app
     @Environment(Updates.self) private var updates
-    @State private var hand = CubeHand()
-    /// Under the pointer. The cube and the names each tell of themselves, and neither may wipe out what the other said.
-    @State private var overCube: CubePart?
-    @State private var overName: CubePart?
-    /// Where the arrow keys are.
-    @State private var key: CubePart?
     @FocusState private var hasKeys: Bool
     @State private var isConfirming = false
     @State private var showsFailures = false
     @AppStorage(AccessNote.hidden) private var noteIsHidden = false
 
     var body: some View {
-        // What is moved or erased is counted by the work itself, so the screen asks it a few times a second.
-        let isCounting = [.cleaning, .erasing].contains(app.cubeStage)
-        TimelineView(.animation(minimumInterval: 0.2, paused: !isCounting)) { _ in
-            GeometryReader { geo in page(CubeLayout(geo.size)) }
+        let facts = app.cube, stage = app.cubeStage, spots = CubeBody.labels(facts, in: CubeCamera(size: at.size))
+        ZStack {
+            names(facts, spots, touch.piece)
+                .opacity(stage == .asking ? 0 : 1)
+                .allowsHitTesting(stage != .asking)
+                .accessibilityHidden(stage == .asking)
+            CubeTitle(stage: stage, lit: touch.piece, showFailures: { showsFailures = true })
+                .frame(width: min(620, at.size.width - 360))
+                .position(x: at.middle, y: at.title)
+            Group {
+                CubeFoot(stage: stage, at: at, confirm: { isConfirming = true })
+                corners
+            }
+            .environment(\.isByTheCube, true)
         }
-        .ignoresSafeArea()
+        .animation(.easeInOut(duration: 0.3), value: stage)
         .focusable()
         .focusEffectDisabled()
         .focused($hasKeys)
         .onKeyPress(keys: [.downArrow, .rightArrow], phases: [.down, .repeat]) { _ in walk(1) }
         .onKeyPress(keys: [.upArrow, .leftArrow], phases: [.down, .repeat]) { _ in walk(-1) }
         .onKeyPress(keys: [.space, .return], phases: .down) { _ in
-            guard let key else { return .ignored }
-            open(key)
+            guard case .piece(let p) = touch.key else { return .ignored }
+            app.open(p)
             return .handled
         }
         .onKeyPress(.escape) {
-            guard key != nil else { return .ignored }
-            key = nil
+            guard touch.key != nil else { return .ignored }
+            touch.key = nil
             return .handled
         }
         .onAppear { hasKeys = true }
@@ -47,48 +53,22 @@ struct CubeHome: View {
         }
     }
 
-    private func page(_ at: CubeLayout) -> some View {
-        let facts = app.cube, stage = app.cubeStage, spots = CubeBody.labels(facts, in: CubeCamera(size: at.size)), lit = key ?? overName ?? overCube
-        return ZStack {
-            CubeView(facts: facts, hover: lit, hand: hand) { p in menu(p).map(open) }
-                .accessibilityHidden(true)
-                .onContinuousHover { phase in
-                    if case .active(let p) = phase { point(hand.point(at: p)) } else { point(hand.point(at: nil)) }
-                }
-            names(facts, spots, lit, at)
-                .opacity(stage == .asking ? 0 : 1)
-                .allowsHitTesting(stage != .asking)
-                .accessibilityHidden(stage == .asking)
-            CubeTitle(stage: stage, lit: lit, showFailures: { showsFailures = true })
-                .frame(width: min(620, at.size.width - 360))
-                .position(x: at.middle, y: at.title)
-            Group {
-                CubeFoot(stage: stage, at: at, confirm: { isConfirming = true })
-                corners(at)
-            }
-            .environment(\.isByTheCube, true)
-        }
-        .animation(.easeInOut(duration: 0.3), value: stage)
-    }
-
-    private func names(_ facts: CubeFacts, _ spots: [CubePart: CGPoint], _ lit: CubePart?, _ at: CubeLayout) -> some View {
+    private func names(_ facts: CubeFacts, _ spots: [CubePart: CGPoint], _ lit: CubePart?) -> some View {
         ForEach(app.cubeMenu, id: \.self) { p in
             let spot = spots[p] ?? .zero, side = p.nameSide
             Color.clear
                 .frame(width: 0, height: 0)
                 .overlay(alignment: side.alignment) {
-                    CubeName(part: p, figure: app.figure(p), isLit: lit == p, isKeyed: key == p && hasKeys, onBlue: p == .disk && facts.full >= 0.4) { open(p) }
+                    CubeName(part: p, figure: app.figure(p), isLit: lit == p, isKeyed: touch.key == .piece(p) && hasKeys, onBlue: p == .disk && facts.full >= 0.4) { app.open(p) }
                         .fixedSize()
-                        .onHover { isOver in
-                            if isOver { overName = p; key = nil } else if overName == p { overName = nil }
-                        }
+                        .onHover { touch.name(.piece(p), $0) }
                 }
                 .position(x: spot.x + side.shift.width, y: spot.y + side.shift.height)
                 .animation(.spring(duration: 0.6), value: spot)
         }
     }
 
-    private func corners(_ at: CubeLayout) -> some View {
+    private var corners: some View {
         VStack(spacing: 0) {
             HStack(spacing: 6) {
                 CubeWord(title: tr("Qidiruv"), keys: "⌘F") { go(.search); app.search.focus += 1 }
@@ -115,22 +95,12 @@ struct CubeHome: View {
         .animation(.spring(duration: 0.5), value: app.asksForAccess && !noteIsHidden)
     }
 
-    private func point(_ p: CubePart?) {
-        let p = p.flatMap(menu)
-        if p != overCube { overCube = p }
-        // Whoever takes the mouse again has left the keys.
-        if p != nil, key != nil { key = nil }
-    }
-    private func menu(_ p: CubePart) -> CubePart? { app.cubeMenu.contains(p) ? p : nil }
     private func walk(_ step: Int) -> KeyPress.Result {
         let menu = app.cubeMenu
         guard !menu.isEmpty, app.cubeStage != .asking else { return .ignored }
-        key = key.flatMap(menu.firstIndex).map { menu[($0 + step + menu.count) % menu.count] } ?? (step > 0 ? menu.first : menu.last)
+        let now = if case .piece(let p) = touch.key { menu.firstIndex(of: p) } else { Int?.none }
+        touch.key = (now.map { menu[($0 + step + menu.count) % menu.count] } ?? (step > 0 ? menu.first : menu.last)).map(CubeHit.piece)
         return .handled
-    }
-    private func open(_ p: CubePart) {
-        guard app.cubeStage != .asking, let s = p.section else { return }
-        withAnimation(.easeInOut(duration: 0.35)) { app.open(row: s) }
     }
     private func go(_ s: Section) { withAnimation(.easeInOut(duration: 0.35)) { app.current = s } }
 }
@@ -203,14 +173,7 @@ private struct CubeTitle: View {
     var body: some View {
         let m = app[.home]
         VStack(spacing: 5) {
-            Text(title(m))
-                .font(.ui(fitting: 34, .light, digits: true))
-                .foregroundStyle(CubeInk.strong)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .contentTransition(.numericText())
-                .animation(.snappy(duration: 0.3), value: app.pendingSize)
-                .accessibilityAddTraits(.isHeader)
+            CubeFigure(title(m)).animation(.snappy(duration: 0.3), value: app.pendingSize)
             under(m)
                 .font(.ui(.body))
                 .foregroundStyle(CubeInk.soft)
@@ -234,14 +197,10 @@ private struct CubeTitle: View {
             guard app.unlooked.isEmpty else { return tr("Tekşiruv tugamagan") }
             // What only the person can judge is still there, so this is no moment to call it clean.
             return app.undecidedSize > 0 ? tr("Heç narsa tanlanmagan") : tr("Hammasi toza")
-        case .cleaning, .erasing:
-            guard let p = m.meter?.progress else { return stage == .erasing ? tr("Savatdan öçirilmoqda") : tr("Supurilmoqda") }
-            let size = Format.progress(p.bytes, of: p.total)
-            return size.done + " " + size.rest
+        case .cleaning, .erasing: return CubeWords.amount(m.meter, isErasing: stage == .erasing)
         case .trash: return o.removed.isEmpty ? tr("Heç narsa köçirilmadi") : tr("\(Format.size(o.trashed.reduce(0) { $0 + $1.item.size })) Savatda")
         case .asking: return tr("Butunlay öçirilsinmi?")
-        // "Free" is said only when macOS really counts more room than before.
-        case .free: return o.room.map { $0.after > $0.before } == true ? tr("\(Format.size(o.bytes)) böşadi") : tr("\(Format.size(o.bytes)) öçirildi")
+        case .free: return CubeWords.free(o)
         }
     }
 
@@ -257,12 +216,14 @@ private struct CubeTitle: View {
             case .found:
                 if let notice = m.notice { Text(notice.text) }
                 else if app.pendingSize == 0, app.unlooked.isEmpty, app.undecidedSize > 0 { Text(tr("\(Format.size(app.undecidedSize)) bor, nimasi öçişini bölimlarda özingiz tanlaysiz")) }
-                else { Looked() }
+                else {
+                    CubeLooked(isLooking: app.isLooking(.home), at: app.lookedAt(.home), canAsk: app.pendingSize > 0) { app.scan(.home) }
+                }
             case .cleaning, .erasing:
-                if let meter = m.meter { Text(count(meter)) }
+                if let meter = m.meter { Text(CubeWords.count(meter, isErasing: stage == .erasing)) }
             case .trash, .free:
                 HStack(spacing: 10) {
-                    Text(m.notice?.text ?? (stage == .free ? room(m.outcome) : m.outcome.removed.isEmpty ? " " : direct(m.outcome)))
+                    Text(m.notice?.text ?? (stage == .free ? CubeWords.room(m.outcome) : CubeWords.trash(m.outcome)))
                     if !m.outcome.failures.isEmpty {
                         Button(tr("\(m.outcome.failures.count) tasi joyida qoldi"), action: showFailures).buttonStyle(CubeLinkStyle())
                     }
@@ -270,38 +231,6 @@ private struct CubeTitle: View {
             case .asking:
                 let things = m.phase == .done ? m.outcome.trashed : app.waiting
                 Text(tr("\(things.count) ta narsani qaytarib bölmaydi. Savatdagi boşqa fayllaringizga tegilmaydi."))
-            }
-        }
-    }
-
-    private func count(_ meter: EraseMeter) -> String {
-        let p = meter.progress
-        if meter.wasStopped { return tr("Hozirgi narsa tugagaç töxtaydi") }
-        let done = stage == .erasing ? tr("\(p.count) tadan \(p.finished) tasi öçdi") : tr("\(p.count) tadan \(p.finished) tasi tayyor")
-        guard let s = meter.secondsLeft(at: AppModel.uptime) else { return done }
-        return done + ", " + (s < 60 ? tr("\(s) soniya qoldi") : tr("\(Int((Double(s) / 60).rounded(.up))) daqiqa qoldi"))
-    }
-    /// Some things never lie in the Trash, and their room is free already.
-    private func direct(_ o: Outcome) -> String {
-        let trash = o.trashed.reduce(0) { $0 + $1.item.size }, rest = tr("Joy hali böşamadi")
-        return o.bytes > trash ? tr("\(Format.size(o.bytes - trash)) darhol öçdi. \(rest)") : rest
-    }
-    private func room(_ o: Outcome) -> String {
-        o.room.flatMap { $0.after > $0.before ? tr("Böş joy: \(Format.size($0.before)) edi, endi \(Format.size($0.after)).") : nil } ?? " "
-    }
-
-    /// When the Mac was read, once that is no longer news, and the way to read it again.
-    private struct Looked: View {
-        @Environment(AppModel.self) private var app
-        var body: some View {
-            if app.isLooking(.home) { LookingNow() } else {
-                TimelineView(.everyMinute) { now in
-                    HStack(spacing: 12) {
-                        if let at = app.lookedAt(.home), now.date.timeIntervalSince(at) > 10 * 60 { Text(Format.looked(at, now: now.date)) }
-                        // With nothing to clean the button below says it.
-                        if app.pendingSize > 0 { Button(tr("Qayta tekşiriş")) { app.scan(.home) }.buttonStyle(CubeLinkStyle()) }
-                    }
-                }
             }
         }
     }
@@ -369,13 +298,7 @@ private struct CubeFoot: View {
         switch stage {
         case .cleaning, .erasing:
             if let p = m.meter?.progress {
-                VStack(spacing: 8) {
-                    // A name of any length must not move what is below it.
-                    Text(p.name.isEmpty ? " " : tr("Hozir: \(p.name)")).font(.ui(.note)).foregroundStyle(CubeInk.soft).lineLimit(1).truncationMode(.middle)
-                    ProgressLine(done: p.done).frame(width: 300)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.updatesFrequently)
+                CubeProgress(name: p.name, done: p.done)
             }
         // What earlier clean-ups left still takes up room.
         case .start, .found:
@@ -442,7 +365,7 @@ struct CubeButtonStyle: ButtonStyle {
     }
 }
 
-private struct CubeSideStyle: ButtonStyle {
+struct CubeSideStyle: ButtonStyle {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.isEnabled) private var isEnabled
     @State private var hovering = false
@@ -460,7 +383,7 @@ private struct CubeSideStyle: ButtonStyle {
     }
 }
 
-private struct CubeLinkStyle: ButtonStyle {
+struct CubeLinkStyle: ButtonStyle {
     @State private var hovering = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.fontWeight(.medium).foregroundStyle(CubeInk.mark).underline(hovering).opacity(configuration.isPressed ? 0.6 : 1).contentShape(Rectangle()).pointed($hovering)
@@ -468,16 +391,16 @@ private struct CubeLinkStyle: ButtonStyle {
 }
 
 /// A way to somewhere else, in a corner of the window.
-private struct CubeWord: View {
+struct CubeWord: View {
     let title: String
-    let keys: String
+    var keys = ""
     let action: () -> Void
     @State private var hovering = false
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Text(title).font(.ui(.body, .medium)).foregroundStyle(hovering ? CubeInk.strong : CubeInk.soft)
-                Text(keys).font(.ui(.small)).foregroundStyle(CubeInk.soft).opacity(0.75).accessibilityHidden(true)
+                if !keys.isEmpty { Text(keys).font(.ui(.small)).foregroundStyle(CubeInk.soft).opacity(0.75).accessibilityHidden(true) }
             }
             .padding(.horizontal, 10)
             .frame(height: 28)

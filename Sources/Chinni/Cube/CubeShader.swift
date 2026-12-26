@@ -6,7 +6,7 @@ using namespace metal;
 struct Scene {
     float4x4 view;        // world to clip
     float4x4 sunView;     // world to shadow map
-    float4x4 toRoot;      // world to the cube's own frame, where all boxes stand straight
+    float4x4 toRoot, toInside; // world to the cube's own frame, where all boxes stand straight, and to that of the opened piece
     float4 eye;           // xyz
     float4 sun;           // xyz direction, w strength
     float4 sunColor;      // rgb, w strength of the room
@@ -15,7 +15,6 @@ struct Scene {
     float4 deep, hot;     // light: edge and middle; deep.w pulse, hot.w dark look
     float4 sky[9];        // the room as it falls on dull surfaces
     float4 lampAt[4], lampX[4], lampY[4], lampInk[4]; // the room as polished surfaces mirror it
-    float4 boxAt[14], boxHalf[14];  // what stands near, for contact shade; boxAt[0].w how many
     float4 stage;         // part of the window that holds the cube: origin and size in pixels
     float4 window;        // size in pixels, z glow strength, w seed
     float4 skyTop, skyLow, skyGlow; // background, sRGB
@@ -23,10 +22,13 @@ struct Scene {
 struct Box {
     float4x4 place;
     float4 half_;         // xyz, w radius
-    float4 ink;           // rgb, w kind: 0 shell, 1 disk, 2 tile, 3 ice
+    float4 ink;           // rgb, w kind: 0 shell, 1 disk, 2 tile, 3 ice, 4 layer
     float4 more;          // x faces that look inwards (bits), y light on the edge of the slit, z which side it comes from, w own light
     float4 mark;          // x which sign or -1, yzw its colour
+    float4 cut;           // x how large the sign is, y how far from the middle; z first of the boxes near it, w how many
+    float4 frame;         // x 1 when it belongs to the opened piece
 };
+struct Near { float4 at, half_; }; // what stands near, for contact shade
 struct Lamp {
     float4x4 place;
     float4 size;          // xyz, w kind
@@ -50,7 +52,7 @@ vertex Solid boxVertex(uint v [[vertex_id]], uint i [[instance_id]], constant Co
     float4 w = o.place * float4(p, 1);
     out.p = p; out.n = n; out.w = w.xyz; out.wn = (o.place * float4(n, 0)).xyz;
     out.pos = s.view * w; out.face = uint(k.face); out.id = i;
-    float4 q = s.toRoot * w; out.r = q.xyz; out.rn = (s.toRoot * float4(out.wn, 0)).xyz;
+    float4x4 home = o.frame.x > 0.5 ? s.toInside : s.toRoot; float4 q = home * w; out.r = q.xyz; out.rn = (home * float4(out.wn, 0)).xyz;
     out.s = s.sunView * float4(w.xyz + normalize(out.wn) * 0.016, 1);
     return out;
 }
@@ -79,11 +81,11 @@ static float3 mirror(constant Scene& s, float3 r, float rough) {
     return c;
 }
 // How much of the room a point sees past the other boxes.
-static float contact(constant Scene& s, float3 p, float3 n) {
-    int count = int(s.boxAt[0].w); float lost = 0, share = 0.5;
+static float contact(constant Near* b, int from, int count, float3 p, float3 n) {
+    float lost = 0, share = 0.5;
     for (float h : { 0.05, 0.12, 0.24 }) {
         float3 q = p + n * h; float d = h;
-        for (int i = 0; i < count; i++) { float3 a = abs(q - s.boxAt[i].xyz) - s.boxHalf[i].xyz; d = min(d, length(max(a, 0)) + min(max(a.x, max(a.y, a.z)), 0.0)); }
+        for (int i = from; i < from + count; i++) { float3 a = abs(q - b[i].at.xyz) - b[i].half_.xyz; d = min(d, length(max(a, 0)) + min(max(a.x, max(a.y, a.z)), 0.0)); }
         lost += share * (1 - max(0.0, d) / h); share *= 0.62;
     }
     return clamp(1 - lost, 0.0, 1.0);
@@ -110,10 +112,10 @@ static float3 shade(constant Scene& s, Skin k, float3 n, float3 v, float sunlit,
     return c * mix(1.0, seen, 0.78);
 }
 
-fragment float4 boxFragment(Solid in [[stage_in]], constant Box* b [[buffer(1)]], constant Scene& s [[buffer(2)]], depth2d<float> map [[texture(0)]], texture2d_array<float> signs [[texture(1)]]) {
+fragment float4 boxFragment(Solid in [[stage_in]], constant Box* b [[buffer(1)]], constant Scene& s [[buffer(2)]], constant Near* near [[buffer(3)]], depth2d<float> map [[texture(0)]], texture2d_array<float> signs [[texture(1)]]) {
     constant Box& o = b[in.id]; int kind = int(o.ink.w); float3 n = normalize(in.wn), v = normalize(s.eye.xyz - in.w);
     // fine polished edges, as on a machined part
-    float3 e = smoothstep(0.038, 0.030, o.half_.xyz - abs(in.p)); float edge = kind == 2 ? 0 : saturate(e.x + e.y + e.z - 1);
+    float3 e = smoothstep(0.038, 0.030, o.half_.xyz - abs(in.p)); float edge = kind == 2 || kind == 4 ? 0 : saturate(e.x + e.y + e.z - 1);
     bool inner = (uint(o.more.x) >> in.face) & 1;
     Skin k { o.ink.rgb, 0.42, 0, 0.35, 0.2, float3(0) };
     if (kind == 0 && inner) { k.base = mix(float3(0.0232, 0.1144, 0.7454), s.rim.rgb, edge); k.rough = 0.2; k.metal = 0.55; k.coat = 0.6; k.coatRough = 0; k.own = float3(0.737, 0.823, 1) * o.more.w * (1 - edge); }
@@ -122,6 +124,7 @@ fragment float4 boxFragment(Solid in [[stage_in]], constant Box* b [[buffer(1)]]
         k.own = float3(0.25, 0.75, 1.6) * smoothstep(0.012, 0.003, abs(y - full));
     }
     if (kind == 2) { k.rough = 0.38; k.coat = 0.5; k.coatRough = 0; k.own = float3(0.0284, 0.1746, 1) * o.more.w; }
+    if (kind == 4) { k.rough = 0.26; k.coat = 0.8; k.coatRough = 0.1; k.own = float3(0.0284, 0.1746, 1) * o.more.w; }
     if (kind == 3) { k.rough = 0.15; k.coat = 1; k.coatRough = 0.06; }
     k.rough = mix(k.rough, 0.10, edge); k.metal = mix(k.metal, 0.55, edge);
     // what the light in the slit falls on
@@ -132,12 +135,12 @@ fragment float4 boxFragment(Solid in [[stage_in]], constant Box* b [[buffer(1)]]
     // A tight curve seen from afar would sparkle in single points: there the surface counts as duller.
     float3 du = dfdx(n), dv = dfdy(n); float bend = min(0.25, 0.5 * (dot(du, du) + dot(dv, dv)));
     k.rough = pow(pow(k.rough, 4) + bend, 0.25); if (k.coat > 0) k.coatRough = pow(pow(k.coatRough, 4) + bend, 0.25);
-    float seen = contact(s, in.r, normalize(in.rn)), sun = dot(n, s.sun.xyz) > 0 ? lit(map, in.s) : 0;
+    float seen = contact(near, int(o.cut.z), int(o.cut.w), in.r, normalize(in.rn)), sun = dot(n, s.sun.xyz) > 0 ? lit(map, in.s) : 0;
     float3 c = shade(s, k, n, v, sun, seen) + k.own;
     // The sign of the section, cut into its outer faces. How fast it runs is asked before the edge of the sign, or a thin line would show there.
     if (o.mark.x >= 0 && !inner) {
         bool side = in.face < 2; float2 q = in.face == 4 ? in.p.xy : in.face == 0 ? float2(-in.p.z, in.p.y) : in.face == 1 ? float2(in.p.z, in.p.y) : in.face == 5 ? float2(-in.p.x, in.p.y) : float2(in.p.x, -in.p.z);
-        float size = 0.4; if (kind == 3) { size = 0.6; if (in.face == 2) { q = float2(q.x - q.y, q.x + q.y) * 0.70711; size = 0.62; } } else q.x -= side ? 0.13 : -0.13;
+        float size = o.cut.x; if (kind == 3) { size = 0.6; if (in.face == 2) { q = float2(q.x - q.y, q.x + q.y) * 0.70711; size = 0.62; } } else q.x -= side ? o.cut.y : -o.cut.y;
         q = q / size; float2 dx = dfdx(q), dy = dfdy(q); if (all(abs(q) < 0.5) && (kind == 3 || in.face != 2)) {
             constexpr sampler t(filter::linear, mip_filter::linear, max_anisotropy(8)); float m = signs.sample(t, float2(q.x + 0.5, 0.5 - q.y), uint(o.mark.x), gradient2d(dx, dy)).r;
             c = mix(c, o.mark.yzw, m);

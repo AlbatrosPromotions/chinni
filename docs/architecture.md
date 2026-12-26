@@ -121,8 +121,8 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - Docker: faqat nomsiz va ishlatilmayotgan obrazlar hamda yigʻish keshi. Volume va konteynerlar taklif qilinmaydi: ichida maʼlumot bor.
 - `simctl` `xcrun` siz topiladi: `xcrun` oʻrnatish oynasini ochib yuborishi mumkin. Sandboxʼda haqiqiy vositalar oʻrniga `<sandbox>/bin` dagilar ishlaydi.
 
-## AI agentlar (`AgentScanner`, `Families.swift`)
-Worktreeʼlar boʻlimining davomi: agentlardan qolgan hamma narsa bitta boʻlimda, tepadagi tasma turlarga ajratadi. Worktreeʼlarni `WorktreeScanner`, qolganini `AgentScanner` topadi.
+## AI agentlar (`AgentScanner`)
+Worktreeʼlar boʻlimining davomi: agentlardan qolgan hamma narsa bitta boʻlimda. Worktreeʼlarni `WorktreeScanner`, qolganini `AgentScanner` topadi.
 - Yoʻllar faqat jadvallardagi andozalardan chiqadi (`programs`, `spots`, `chatPlaces`). `SafetyGuard` oʻsha andozalarga qayta solishtiradi, havolani oʻtkazmaydi.
 - Bir joy ikki boʻlimda chiqmasin: `claimed(in:)` dagi papkalarni `JunkScanner` va `DeveloperScanner` tashlab ketadi. Yangi andoza qoʻshsang, ular oʻzi moslashadi.
 - Belgilanadi (`.safe`): dastur keshi, yangisi kelgan eski versiya, 3 kun tegilmagan vaqtinchalik papka. Dastur ochiq boʻlsa yoki fayl band boʻlsa, belgilanmaydi.
@@ -133,7 +133,7 @@ Worktreeʼlar boʻlimining davomi: agentlardan qolgan hamma narsa bitta boʻlimd
 - Ollama modellari umumiy boʻlaklarga ega: faqat shu modelga tegishli boʻlaklar ketadi.
 - Cowork mashinasidan `machineKeeps` dagilar qoladi: suhbatlar `sessiondata.img` da. Qolganini Claude qayta yuklaydi, degan taxmin haqiqiy ilovada sinalmagan.
 - `~/.cache/huggingface` ni butunligicha olma: kirish kaliti (`token`) shu papkada.
-- Sinash: `Chinni --agents` haqiqiy Macʼda nima topilishini yozadi, hech narsaga tegmaydi. `CHINNI_WALK=agents:results CHINNI_FAMILY=2` tasmadagi ikkinchi turni ochadi.
+- Sinash: `Chinni --agents` haqiqiy Macʼda nima topilishini yozadi, hech narsaga tegmaydi. `CHINNI_WALK=agents:results CHINNI_LIST=chats` bitta sababning roʻyxatini ochadi.
 
 ## Bir xil fayllar (`CopyScanner`, `Copies.swift`)
 - Faqat mazmuni aynan bir xil fayllar: hajmi teng boʻlsa, avval toʻrt joyidan namuna, keyin butun fayl SHA-256 bilan solishtiriladi. Nomi hisobga olinmaydi. Haqiqiy uy papkasida 13 soniya ketdi.
@@ -145,15 +145,14 @@ Worktreeʼlar boʻlimining davomi: agentlardan qolgan hamma narsa bitta boʻlimd
 - `AppModel.parts` ga kirmaydi: "Umumiy" va qidiruv uni oʻqimaydi.
 - Sinash (DEBUG): `CHINNI_WALK=copies:results|ticked|swap|clean`. `Chinni --copies` haqiqiy uy papkasida faqat sonini va vaqtini yozadi, nomlarini emas.
 
-## Disk xaritasi (`DiskMap`, `MapModel`, `MapPaint`, `MapView`)
+## Disk xaritasi (`DiskMap`, `MapModel`)
 - Uy papkasi, ilovalar papkasi, `/Library`, `/opt`, `/usr/local` va `/Users/Shared` bir marta kezilib, har papka hajmi tekis roʻyxatlarda yigʻiladi (millionlab papkaga xotira yetsin). Eng kami 1 MB boʻlganlari daraxtga kiradi, papkada koʻpi bilan 48 ta, qolgani `.small` ga yigʻiladi.
 - Hajm qoidasi boshqa boʻlimlar bilan bir xil (`BulkMeasure.list`), shuning uchun bitta papka ikki xil son koʻrsatmaydi. Diskning band qismidan oʻqilgani ayrilsa, "macOS va boşqalar" chiqadi: tizim, swap, ochilmagan papkalar. APFS klonlari birga ishlatadigan joy hech bir papkaniki emas, shuning uchun alohida "Umumiy nusxalar" (`ATTR_CMNEXT_CLONEID`, har guruh bir marta): sinovdagi diskda 68 GB chiqqan.
 - Toʻliq disk ruxsati boʻlmasa `Library/Containers` kabi papkalar ochilmaydi, aks holda macOS har safar soʻrardi.
 - Xarita hech narsa oʻchirmaydi. Faqat shu joyni tozalay oladigan boʻlimga havola beradi (`MapModel.cleaner`).
-- Boʻlaklar alohida teksturaga chiziladi (`MapPainter`), lagan shaderi uni sir ostiga qoʻyadi. Boʻsh joy boʻyalmaydi: oq chinni boʻsh joy degani.
-- Ichiga kirish: eski va yangi koʻrinish bitta doiraning ikki balandligi, shuning uchun har boʻlakning ikkalasida ham oʻrni bor (`MapModel.move`).
-- Laganning oʻrni bitta joyda, `MapFrame` da: renderer ham, bosishni sezadigan qism ham shundan oladi.
-- Sinash: `CHINNI_WALK=map:demo` (uydirma disk), `CHINNI_OPEN="Uy papkasi/Projects"`, `CHINNI_HOVER`, `CHINNI_TOUCH=1` (haqiqiy bosishlar), `CHINNI_SIZE=980x660`.
+- Kubda papkalar pastdan tepaga qavat boʻlib turadi (`MapModel.layers`), boʻsh joy eng tepada. Mayda papkalar bitta "Boşqa" qavatiga yigʻiladi, u toʻliq roʻyxatni ochadi. Qavatni bossa ichiga kiradi, orqaga `climb`.
+- `MapPaint.swift` va laganning xarita qismi chizmaydi, faqat `MapScene.glazes` ranglari disk tarixida ishlatiladi. Laganga tegilganda olib tashlasa boʻladi.
+- Sinash: `CHINNI_WALK=map:demo` (uydirma disk), `CHINNI_OPEN="Uy papkasi/Projects"`, `CHINNI_SIZE=980x660`.
 
 ## Muzlatgich (`Sources/ChinniCore/Freezer`, `Sources/Chinni/Freezer`)
 Uzoq ochilmagan loyiha bitta Apple Archive fayliga (`.aar`, LZFSE) siqiladi va `~/Chinni Muzlatgich/<nom>/` da turadi. Papka ataylab koʻrinadigan joyda va fayl oddiy macOS arxivi: Çinni boʻlmasa ham ikki marta bosib ochiladi. Muzdagi nusxa yagona nusxa boʻlib qoladi, shuning uchun tartib qatʼiy:
@@ -258,7 +257,7 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - `filling`: qaysi boʻlimni hozir kim oʻqiyapti. Bir boʻlim ikki marta baravar oʻqilmaydi: ikkinchisi birinchisini kutadi.
 
 ## Roʻyxat tartibi va tasdiqlash (`Sources/ChinniCore/ListOrder.swift`, `Sources/Chinni/ResultsView.swift`)
-- `ListOrder`: hajm (skaner bergan tartib), sana, nom, tur. Tartib belgilarga tegmaydi, vaqtincha fayl oʻz loyiha nusxasi ostida qoladi, sanasi nomaʼlum narsa "eskisi oldin"da oxirida turadi. Tanlov `order.<boʻlim>` kalitida. Tur (`FileSort`) faqat nom oxiridan aniqlanadi, fayl ochilmaydi.
+- `ListOrder`: hajm, sana, nom. Tartib belgilarga tegmaydi, vaqtincha fayl oʻz loyiha nusxasi ostida qoladi, sanasi nomaʼlum narsa "eskisi oldin"da oxirida turadi. Tanlov `order.<boʻlim>` kalitida. Katta fayllarning turi (`FileSort`) faqat nom oxiridan aniqlanadi, fayl ochilmaydi.
 - `ConfirmSheet.parts`: "Umumiy"da boʻlimlar, ilovalarda har ilova qoldiqlari bilan, qolganida roʻyxat guruhlari. Oynada belgi olinsa, roʻyxatdagi belgi ham olinadi; qator oynada qoladi, qaytarib belgilasa boʻladi.
 - `InstalledApp.opened`: macOS bilgan oxirgi ochilish sanasi (`kMDItemLastUsedDate`). Yoʻq boʻlsa hech narsa yozilmaydi: papka sanasi ochilganini bildirmaydi.
 
@@ -280,8 +279,8 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - SwiftUI oʻz bandlarini faqat menyu ochilayotganda yangilaydi. Sinash: `CHINNI_MENU=1`.
 
 ## Yon panel
-- `Section` ekran, qator esa `Section.row`: katta va bir xil fayllar, xarita va tarix bitta qatorda (`pair`), tepadagi `PairSwitch` almashtiradi. Boshqa joydan har doim ekranning oʻziga havola beriladi (`current = .history`). Qatorga bosilsa, oxirgi koʻrilgan ekrani ochiladi. Yordamchining oʻz qatori bor.
-- Xarita va tarixdan boʻlimga `AppModel.open(_:at:)` bilan oʻtiladi: oʻsha papkadagi narsalar tepada alohida guruh (`SectionModel.spot`), ilovalarda ilovaning oʻzi tepada. U yerda narsa topilmasa, sarlavha ostida shuni aytadi (`missed`). Boʻlimdan chiqilsa, odatdagi tartib qaytadi. Avval tartib, keyin `current` oʻzgaradi: sahifa chiqib kelayotganda tartibi oʻzgargan roʻyxat eskisini koʻrsatib qoladi.
+- `Section` ekran, qator esa `Section.row`: katta va bir xil fayllar, xarita va tarix bitta qatorda (`pair`). Bir xil fayllar "Katta fayllar" kubining bitta boʻlagi, tarixga disk sahifasidan oʻtiladi. Boshqa joydan har doim ekranning oʻziga havola beriladi (`current = .history`). Qatorga bosilsa, oxirgi koʻrilgan ekrani ochiladi. Yordamchining oʻz qatori bor.
+- Xarita va tarixdan boʻlimga `AppModel.open(_:at:)` bilan oʻtiladi: roʻyxat ochiq turadi va oʻsha papkadagi narsalar tepada alohida guruh (`SectionModel.spot`), ilovalarda ilovaning oʻzi tepada. U yerda narsa topilmasa, sarlavha ostida shuni aytadi (`missed`). Boʻlimdan chiqilsa, odatdagi tartib qaytadi. Avval tartib, keyin `current` oʻzgaradi: sahifa chiqib kelayotganda tartibi oʻzgargan roʻyxat eskisini koʻrsatib qoladi.
 - "Dasturchilar uchun" qatorlari `DeveloperScanner.isUsed` bitta belgi topsa ham chiqadi: ortiqcha qator zarar qilmaydi, yetishmagani esa diskni toʻldirgan narsani yashiradi. Odam Koʻrinish menyusida yoki sozlamalarda oʻzgartirsa, `developer.shown` yoziladi va panel ham shunga qaraydi. Yashirilgan boʻlim "Umumiy" va qidiruvda ham oʻqilmaydi (`AppModel.parts`).
 - "Umumiy"dagi katta son `safeParts` da belgilangan hajmlar yigʻindisi, qatorlar ham shu hajmni koʻrsatadi. Topilgan jami hajm izohda.
 - Eng kichik oyna 980x660. Qatorlar joy yetmasa 34 dan 26 pt gacha zichlashadi. Yangi boʻlim yoki yozuv qoʻshilsa, shu oʻlchamda eng uzun yozuv bilan koʻr: `CHINNI_SIZE=980x660 CHINNI_LANG=ru … Chinni -access.asked YES`. Sigʻmagan panel ilgari tozalash tugmasini oynadan pastga surib yuborgan edi.
@@ -317,6 +316,19 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 Maʼnosi oʻzgarmaydi: nur faqat belgilangan narsa; katta fayllar bitta nur, belgilangan sari yorugʻroq, asosiy raqamga oʻzi qoʻshilmaydi; disk ostidagi nur joy rostdan boʻshaguncha turadi (`trashSize`). "Boʻshadi" faqat macOS koʻproq boʻsh joy sanaganda aytiladi.
 Tozalash paytida roʻyxatlar oxirida oʻzgaradi, shuning uchun allaqachon Savatga oʻtganlar `AppModel.leaving` da turadi, sekundiga koʻpi bilan 8 marta yangilanadi.
 Oʻlchov (M1 Pro, 1120×740): tinch turganda protsessorning bitta yadrosidan 2–3 %, grafikadan 2–3 %; harakatda 10–13 % va 17–19 %; uxlaganda va yopiq oynada nol. Yangi effekt qoʻshsangiz, shu raqamlarni qayta oʻlchang.
+
+### Ichki sahifalar: kub ichida kub
+Boʻlak ochilganda u oldinga chiqib, sabablari boʻyicha yana kubga boʻlinadi. Bitta `CubeView` hamma sahifada bir xil, faqat atrofidagi soʻzlar almashadi (`CubeRoom`).
+- `Reason` (`ChinniCore/Reasons.swift`): narsa nega ketishi mumkinligi, nomi va izohi. Boʻlimda koʻpi bilan toʻrtta sabab. Sababi yoʻq narsa "Qolgani" boʻladi: oddiy tosh ustun, nuri va belgisi yoʻq.
+- Yangi sabablar ehtiyotkor: "Ekran va Zoom yozuvlari" faqat macOS yoki Zoomʼning oʻz nomi bilan, "Oʻrnatuvchi fayllar" faqat oʻrnatish fayli. Ikkalasi ham `.review`, hech qachon oldindan belgilanmaydi (`ReasonTests`).
+- `InsideModel`: nima ochiq (`list`), roʻyxat qanday boʻlingan (`way`: sababi, turi, eskiligi), qidiruv. `facts` kubga, `names` soʻzlarga, `rows` roʻyxatga beradi. Qatorlar faqat biror narsa oʻzgarganda qayta yigʻiladi.
+- Ochiq roʻyxat `InsideView` ga `CubeRoom` dan beriladi. Uni ichkarida oʻqisang, `current` bilan birga oʻzgarganda sahifa eskicha qolib, kub chetga ketib qoladi (shunday boʻlgan).
+- `InsideBody`: boʻlaklarning joyi, ochilishi va nomlarning oʻrni. Chap va oʻng har doim bir xil: `Chinni --inside` 370 dan ortiq holatni toʻrt xil oynada tekshiradi, `InsideTests` shuni yurgizadi. Boʻlaklar yoki sarlavha joyini oʻzgartirsang, avval shuni yurgiz.
+- Muzlatgichda muz oldinda turadi, shuning uchun ikkala sabab ham joyida qoladi, biri boʻsh boʻlsa ham.
+- Sinash: `CHINNI_WALK=<boʻlim>:look|results|clean|done|erase|emptied`, `CHINNI_LIST=all|rest|ice|<sabab>`, `CHINNI_WAY=kind|age|reason`, `CHINNI_QUERY`, `CHINNI_CONFIRM` (tasdiq oynasi), `CHINNI_TIMES=60` (hajmlarni kattalashtiradi).
+- Oʻlchov (M1 Pro, 1120×740, debug): tinch turganda 1,2–1,3 % va grafikadan 1,6–2,4 %, uxlaganda nol. 20 000 qatorli roʻyxat odatdagi aylantirishda kadr tashlamaydi.
+
+### Tuzoqlar
 - Sirt juda tor egilgan joyda bitta nuqta yaltirab ketadi: `boxFragment` egilishga qarab sirtni xiralashtiradi.
 - Belgi rasmi shart ichida oʻqilsa, chetida ingichka chiziq chiqadi: oʻzgarish tezligi (`dfdx`) shartdan oldin olinadi.
 - Kub `NSView`, sichqonchani oʻzi ushlaydi (`CubeCanvas.mouseDown`). Ustidagi nomlar esa SwiftUI tugmalari, VoiceOver shularni oʻqiydi.

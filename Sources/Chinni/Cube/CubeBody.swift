@@ -27,9 +27,9 @@ enum CubePart: Int, CaseIterable {
     var turn: Float {
         switch self { case .developer: 1; case .apps: 2; case .junk: 3; case .agents: 4; case .ice: 5; default: 0 }
     }
-    /// The sign cut into its outer faces, by its place among `CubeSigns`.
-    var sign: Int? {
-        switch self { case .junk: 0; case .agents: 1; case .large: 2; case .developer: 3; case .ice: 4; default: nil }
+    /// The sign cut into its outer faces.
+    var sign: CubeSign? {
+        switch self { case .junk: .crossed; case .agents: .spark; case .large: .large; case .developer: .code; case .ice: .flake; default: nil }
     }
 }
 

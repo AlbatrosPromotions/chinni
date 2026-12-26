@@ -2,6 +2,10 @@
 
 ## Keyingi versiya
 - "Umumiy" endi nur sochadigan kub: yetti boʻlagi yetti boʻlim, kubning oʻzi menyu. Har boʻlakdagi nur shu boʻlimda belgilangan joyni koʻrsatadi, diskdagi koʻk toʻlgan qismini. Tozalashda nur fayllar Savatga oʻtgan sari oʻchadi, disk ostidagi nur esa joy rostdan boʻshaguncha turadi. Yorugʻ va qorongʻi koʻrinishda.
+- Har boʻlim ham kub: boʻlakni bossangiz, u oldinga chiqib sabablarga boʻlinadi (tugagan ishlar, eski versiyalar, vaqtincha fayllar…). Sababni belgilasa yoki ichini ochib koʻrsa boʻladi. Diskda papkalar qavat-qavat turadi, muzlatgichda muzdagi loyihalar oldinda.
+- Roʻyxatlarni uch xil boʻlib koʻrsa boʻladi: sababi, turi, eskiligi. Har roʻyxatning oʻz qidiruvi bor.
+- "Katta fayllar"da ikkita yangi guruh: ekran va Zoom yozuvlari, oʻrnatuvchi fayllar. Hech biri oʻzi belgilanmaydi.
+- Bir sabab ostida bir necha joydan kelgan narsalar ham hajmi boʻyicha turadi.
 - Belgilanmagan narsa qolgan boʻlsa, "Hammasi toza" demaydi: qancha borligini va oʻzingiz tanlashingizni aytadi.
 - Sozlamalarda Çinni koʻrinishi: Mac kabi, yorugʻ yoki qorongʻi. Uchta kichik oynadan tanlanadi, asosiy oyna, sozlamalar va menyu qatoridagi panel darrov oʻzgaradi. Tanlanmasa, avvalgidek Mac koʻrinishiga ergashadi.
 - Oʻchiq turgan tugmalar kulrang va oʻqiladi. Oldin yorugʻ koʻrinishda oqish koʻk ustidagi oq yozuv koʻrinmasdi.
