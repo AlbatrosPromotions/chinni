@@ -86,9 +86,10 @@ public struct Freezer: Sendable {
     // MARK: What is inside
 
     public func list() -> [Frozen] {
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: workspace.freezer.path)) ?? []
-        return names.filter { !$0.hasPrefix(".") }.compactMap { look(at: workspace.freezer.appending(path: $0)) }
-            .sorted { ($0.record?.frozenAt ?? .distantPast, $1.name) > ($1.record?.frozenAt ?? .distantPast, $0.name) }
+        workspace.freezers.flatMap { freezer in
+            ((try? FileManager.default.contentsOfDirectory(atPath: freezer.path)) ?? []).filter { !$0.hasPrefix(".") }.compactMap { look(at: freezer.appending(path: $0)) }
+        }
+        .sorted { ($0.record?.frozenAt ?? .distantPast, $1.name) > ($1.record?.frozenAt ?? .distantPast, $0.name) }
     }
 
     private func look(at folder: URL) -> Frozen? {
@@ -353,16 +354,20 @@ public struct Freezer: Sendable {
 
     /// Lies in the folder for whoever finds it without the app, in all three languages.
     private static var letter: String {
-        let what: Phrase = "Bu yerda Çinni muzlatgan loyihalar turadi. Ularning asli diskda yöq, şuning uçun papkalarni öçirmang."
-        let how: Phrase = "Qaytariş: Çinni → Muzlatgiç → Qaytariş. Çinni bölmasa, .aar faylni ikki marta bosing, macOS uni özi oçadi."
+        let what: Phrase = "Bu yerda Cubeam muzlatgan loyihalar turadi. Ularning asli diskda yöq, şuning uçun papkalarni öçirmang."
+        let how: Phrase = "Qaytariş: Cubeam → Muzlatgiç → Qaytariş. Cubeam bölmasa, .aar faylni ikki marta bosing, macOS uni özi oçadi."
         return Language.allCases.map { what.text(in: $0) + "\n" + how.text(in: $0) + "\n" }.joined(separator: "\n")
     }
 }
 
 public extension Workspace {
     /// A visible folder of the person's own: it is backed up like any other and does not go when the app is removed.
-    var freezer: URL { home.appending(path: Self.freezerName) }
-    static let freezerName = "Chinni Muzlatgich"
+    /// Whoever froze something while the app was called Chinni goes on using that folder. It holds real projects, so it is never moved.
+    var freezer: URL { freezers.last ?? home.appending(path: Self.freezerNames[0]) }
+    /// Those that are there. Both only when somebody brought an old one back from a backup.
+    var freezers: [URL] { Self.freezerNames.map { home.appending(path: $0) }.filter { FileManager.default.fileExists(atPath: $0.path) } }
+    /// Today's name and the one from before. Nothing that looks for files goes into either.
+    static let freezerNames = ["Cubeam Muzlatgich", "Chinni Muzlatgich"]
 }
 
 /// Bytes into a share of the whole, told at most twenty times a second.

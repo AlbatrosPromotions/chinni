@@ -1,11 +1,11 @@
 import Foundation
 
-/// What the AI proposed, after Çinni has checked every pointer in it. Texts are the AI's; things, sizes and what may be done with them are Çinni's.
+/// What the AI proposed, after Cubeam has checked every pointer in it. Texts are the AI's; things, sizes and what may be done with them are Cubeam's.
 public struct Plan: Sendable, Equatable {
     public enum Kind: Sendable, Equatable {
         /// Things to move to the Trash, through the same list, question and checks as everywhere else.
         case clean([CleanItem])
-        /// Another section of Çinni, where the person goes on by hand.
+        /// Another section of Cubeam, where the person goes on by hand.
         case open(String)
         case quit([Program])
         case stop([Listener])

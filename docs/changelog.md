@@ -1,6 +1,10 @@
 # Tarix
 
 ## Keyingi versiya
+- Ilovaning yangi nomi: Cubeam. Belgisi ham yangi, qorongʻi va shaffof koʻrinishi bor. Sozlamalar, ruxsatlar va yozuvlar joyida qoladi, yangilanish odatdagidek keladi.
+- Yangilangan Macʼda fayl nomi `Chinni.app` boʻlib qoladi. Ilovani yopib, uni `Cubeam.app` deb nomlasa boʻladi.
+- "Laganim" sahifasi va uni ulashish olib tashlandi. Tanishtiruv sahifasida lagan oʻrnida kub turadi.
+- Yangi muzlatgich papkasi "Cubeam Muzlatgich". Oldingi "Chinni Muzlatgich" bor boʻlsa, oʻsha ishlatilaveradi, ichidagi loyihalarga tegilmaydi.
 - "Umumiy" endi nur sochadigan kub: yetti boʻlagi yetti boʻlim, kubning oʻzi menyu. Har boʻlakdagi nur shu boʻlimda belgilangan joyni koʻrsatadi, diskdagi koʻk toʻlgan qismini. Tozalashda nur fayllar Savatga oʻtgan sari oʻchadi, disk ostidagi nur esa joy rostdan boʻshaguncha turadi. Yorugʻ va qorongʻi koʻrinishda.
 - Har boʻlim ham kub: boʻlakni bossangiz, u oldinga chiqib sabablarga boʻlinadi (tugagan ishlar, eski versiyalar, vaqtincha fayllar…). Sababni belgilasa yoki ichini ochib koʻrsa boʻladi. Diskda papkalar qavat-qavat turadi, muzlatgichda muzdagi loyihalar oldinda.
 - Menyu qatoridagi panel yangi: bitta gap, bitta kub, bitta tugma. Gap hozir eng muhimini aytadi: kim Macʼni band qildi, nega qotdi, qaysi ilovalar bekor xotira egallab turibdi. Kub boʻlagini bossangiz, oʻsha qismi ochiladi, "Hammasi" ostida vaqt chizigʻi, dasturlar va hamma raqamlar.
@@ -13,7 +17,7 @@
 - Bir sabab ostida bir necha joydan kelgan narsalar ham hajmi boʻyicha turadi.
 - Boʻsh joy hamma sahifada bitta: Disk sahifasi ham, bosh oyna ham shu daqiqadagini koʻrsatadi. Oldin Disk sahifasi disk oʻqilgan paytdagisini aytardi.
 - Belgilanmagan narsa qolgan boʻlsa, "Hammasi toza" demaydi: qancha borligini va oʻzingiz tanlashingizni aytadi.
-- Sozlamalarda Çinni koʻrinishi: Mac kabi, yorugʻ yoki qorongʻi. Uchta kichik oynadan tanlanadi, asosiy oyna, sozlamalar va menyu qatoridagi panel darrov oʻzgaradi. Tanlanmasa, avvalgidek Mac koʻrinishiga ergashadi.
+- Sozlamalarda koʻrinish: Mac kabi, yorugʻ yoki qorongʻi. Uchta kichik oynadan tanlanadi, asosiy oyna, sozlamalar va menyu qatoridagi panel darrov oʻzgaradi. Tanlanmasa, avvalgidek Mac koʻrinishiga ergashadi.
 - Oʻchiq turgan tugmalar kulrang va oʻqiladi. Oldin yorugʻ koʻrinishda oqish koʻk ustidagi oq yozuv koʻrinmasdi.
 - Qidiruv, yordamchi savoli va kalit maydonidagi namuna yozuv toʻqroq. Disk xaritasi roʻyxatida "macOS va boshqalar" qirqilmaydi.
 

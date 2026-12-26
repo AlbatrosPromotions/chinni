@@ -135,7 +135,7 @@ extension Sandbox: @unchecked Sendable {
         #expect(try s.git.run(["status", "--porcelain"], in: repo.appending(path: ".claude/worktrees/ichki")).isEmpty)
     }
 
-    /// A person without Çinni double-clicks the file. The command below is the same library that Finder uses.
+    /// A person without Cubeam double-clicks the file. The command below is the same library that Finder uses.
     @Test func opensWithoutTheApp() async throws {
         let s = try Sandbox(), repo = try s.nasty(); defer { s.unlock() }
         let before = try snapshot(repo)
@@ -524,8 +524,34 @@ extension Sandbox: @unchecked Sendable {
         #expect(s.exists(home.appending(path: "dokon/x.txt")) && s.exists(home.appending(path: "boshqa/x.txt")))
     }
 
-    @Test func otherSectionsDoNotSeeTheFreezer() async throws {
-        let s = try Sandbox(), inside = s.workspace.freezer.appending(path: "dokon")
+    /// Projects frozen while the app was called Chinni stay where they are and go on working; only a new person gets the new name.
+    @Test func theFolderFromBeforeStaysInUse() async throws {
+        let s = try Sandbox(), home = s.workspace.home, new = home.appending(path: "Cubeam Muzlatgich"), old = home.appending(path: "Chinni Muzlatgich")
+        #expect(s.workspace.freezer == new && s.workspace.freezers.isEmpty)
+        for name in ["yangi", "eski", "yana"] { try s.file("\(name)/x.txt", bytes: 100_000) }
+        let (first, _) = try await s.freezer().freeze(s.project(home.appending(path: "yangi")), remover: s.remover())
+        #expect(first.folder.path.hasPrefix(new.path + "/"))
+
+        // As it looks on the Mac of somebody who froze projects before.
+        try s.fm.moveItem(at: new, to: old)
+        #expect(s.workspace.freezer == old && s.freezer().list().map(\.name) == ["yangi"])
+        let (second, _) = try await s.freezer().freeze(s.project(home.appending(path: "eski")), remover: s.remover())
+        #expect(second.folder.path.hasPrefix(old.path + "/") && !s.exists(new))
+
+        // Both, after a backup was brought back: everything is seen, comes back, and is kept from all others.
+        try s.fm.createDirectory(at: new, withIntermediateDirectories: true)
+        try s.fm.moveItem(at: old.appending(path: "yangi"), to: new.appending(path: "yangi"))
+        #expect(Set(s.freezer().list().map(\.name)) == ["yangi", "eski"])
+        let gate = SafetyGuard(s.workspace)
+        for url in [new, old, new.appending(path: "yangi"), old.appending(path: "eski")] {
+            #expect(throws: SafetyError.protectedPlace) { try gate.check(CleanItem(url: url, kind: .largeFile, name: "x", group: "x", size: 1, verdict: .safe)) }
+        }
+        for f in s.freezer().list() { _ = try await s.freezer().thaw(f, remover: s.remover()) }
+        #expect(s.freezer().list().isEmpty && s.exists(home.appending(path: "yangi/x.txt")) && s.exists(home.appending(path: "eski/x.txt")))
+    }
+
+    @Test(arguments: Workspace.freezerNames) func otherSectionsDoNotSeeTheFreezer(_ folder: String) async throws {
+        let s = try Sandbox(), inside = s.workspace.home.appending(path: folder).appending(path: "dokon")
         for name in ["dokon.aar", "rasm.jpg"] {
             let u = try s.file(name, bytes: 300_000, in: inside)
             let h = try FileHandle(forWritingTo: u); try h.truncate(atOffset: 0)

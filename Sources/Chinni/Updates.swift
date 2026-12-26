@@ -74,7 +74,7 @@ final class Updates: NSObject {
         let e = error as NSError
         guard e.domain == SUSparkleErrorDomain else { return tr("Yangilab bölmadi. Hozirgi versiya joyida turibdi.") }
         switch Int32(e.code) {
-        case 1003, 1005, 4001, 4012: return tr("Çinni özi turgan joyda yangilana olmaydi. Uni Applications papkasiga köçirib, qayta oçing.")
+        case 1003, 1005, 4001, 4012: return tr("Cubeam özi turgan joyda yangilana olmaydi. Uni Applications papkasiga köçirib, qayta oçing.")
         case 1000, 1002, 2001: return tr("Internetga ulanib bölmadi. Keyinroq yana urinib köring.")
         case 3000, 3001, 3002: return tr("Yuklangan faylning imzosi tasdiqlanmadi, şuning uçun u örnatilmadi. Hozirgi versiya joyida turibdi.")
         default: return tr("Yangilab bölmadi. Hozirgi versiya joyida turibdi.")
@@ -215,7 +215,7 @@ struct UpdateNote: View {
         let mark = Palette.mark(scheme)
         Button(action: open) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(tr("Çinni \(version) çiqdi")).font(.ui(.note, .semibold)).foregroundStyle(mark)
+                Text(tr("Cubeam \(version) çiqdi")).font(.ui(.note, .semibold)).foregroundStyle(mark)
                 Text(tr("Nima yangiligini körib, xohlasangiz yangilang"))
                     .font(.ui(.small))
                     .foregroundStyle(.soft)
@@ -259,7 +259,7 @@ struct UpdateSheet: View {
         switch updates.stage {
         case .idle, .checking: tr("Yangi versiya qidirilmoqda")
         case .upToDate: tr("Sizda eng yangi versiya")
-        case .available: tr("Çinni \(updates.version) çiqdi")
+        case .available: tr("Cubeam \(updates.version) çiqdi")
         case .downloading: tr("Yuklanmoqda")
         case .verifying: tr("Fayl tekşirilmoqda")
         case .waiting: tr("Tozalaş tugaşi kutilmoqda")
@@ -270,9 +270,9 @@ struct UpdateSheet: View {
     private var detail: String {
         switch updates.stage {
         case .idle, .checking: tr("Bir neça soniya")
-        case .upToDate: tr("Çinni \(Updates.current)")
+        case .upToDate: tr("Cubeam \(Updates.current)")
         case .available: tr("Sizda \(Updates.current). Yangilaş ixtiyoriy.") + (updates.size > 0 ? " " + tr("Yuklanadigan hajm: \(Format.size(updates.size)).") : "")
-        case .downloading: tr("Çinni \(updates.version)")
+        case .downloading: tr("Cubeam \(updates.version)")
         case .verifying: tr("Fayl butunligi va imzosi tekşirilib, oçilmoqda.")
         case .waiting: tr("Tozalaş tugaşi bilan yangi versiya özi örnatiladi.")
         case .installing: tr("Ilova özi yopilib, yangi versiyada qayta oçiladi.")

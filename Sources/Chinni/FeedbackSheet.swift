@@ -90,7 +90,7 @@ struct FeedbackSheet: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(f.isSent ? tr("Fikringiz yetib bordi") : tr("Fikringizni yozing")).display(.medium).accessibilityAddTraits(.isHeader)
             Text(f.isSent ? tr("Rahmat! Javob oliş yoki ekran rasmini körsatiş uçun Telegramda davom eting. Ismingiz faqat şunda körinadi.")
-                 : tr("Xato, taklif yoki savol: hammasini Çinni muallifi özi öqiydi."))
+                 : tr("Xato, taklif yoki savol: hammasini Cubeam muallifi özi öqiydi."))
                 .font(.ui(.body)).lineSpacing(3).foregroundStyle(.soft).fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 6)
             if !f.isSent {
@@ -164,7 +164,7 @@ private struct KindPicker: View {
     }
 }
 
-/// The message itself, as it will arrive: the person writes inside it, and what Çinni adds stands below in the same card.
+/// The message itself, as it will arrive: the person writes inside it, and what Cubeam adds stands below in the same card.
 private struct MessageCard: View {
     @Environment(AppModel.self) private var app
     @Environment(\.colorScheme) private var scheme

@@ -2,7 +2,7 @@ import AppKit
 import ChinniCore
 import SwiftUI
 
-/// The person's own AI looks at what Çinni knows and proposes a plan. It can only point at rows it was shown;
+/// The person's own AI looks at what Cubeam knows and proposes a plan. It can only point at rows it was shown;
 /// ticking, confirming and removing stay where they always were.
 @MainActor @Observable
 final class AssistantModel {
@@ -249,7 +249,7 @@ final class AssistantModel {
         self.plan = plan
         acts = [:]
         let items = plan.steps.flatMap(\.items), ids = Set(items.map(\.id))
-        // Çinni's own rule decides what starts ticked, never the AI.
+        // Cubeam's own rule decides what starts ticked, never the AI.
         section.show(items, apps: app[.apps].apps.filter { ids.contains($0.app.id) })
         turns.append(Asked(question: asked, answer: plan.answer, steps: plan.steps.map(\.title)))
         question = ""

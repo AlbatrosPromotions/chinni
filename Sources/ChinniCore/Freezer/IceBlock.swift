@@ -4,7 +4,7 @@ import Darwin
 import Foundation
 import System
 
-/// One project as a single Apple Archive. macOS opens such a file by itself, so a frozen project does not depend on Çinni.
+/// One project as a single Apple Archive. macOS opens such a file by itself, so a frozen project does not depend on Cubeam.
 /// The archive library is trusted with nothing: after packing and after unpacking everything is compared again by `compare`.
 enum IceBlock {
     /// Contents and links, rights, owner, flags, both times, extended attributes, access lists, and which files are one file under two names.

@@ -2,7 +2,7 @@ import AppKit
 import ChinniCore
 
 /// The menus macOS makes itself (Edit, Hide, Quit, the window sizes) come in the language of the Mac, and macOS has no Uzbek.
-/// They are put into Çinni's language here, and again whenever macOS adds or rewords one.
+/// They are put into Cubeam's language here, and again whenever macOS adds or rewords one.
 @MainActor
 final class MenuWords {
     static let shared = MenuWords()
@@ -53,8 +53,8 @@ final class MenuWords {
     }
 
     private static let byAction: [String: Phrase] = [
-        "orderFrontStandardAboutPanel:": "Çinni haqida", "hide:": "Çinnini yaşiriş", "hideOtherApplications:": "Boşqalarini yaşiriş",
-        "unhideAllApplications:": "Hammasini körsatiş", "terminate:": "Çinnidan çiqiş",
+        "orderFrontStandardAboutPanel:": "Cubeam haqida", "hide:": "Cubeamʼni yaşiriş", "hideOtherApplications:": "Boşqalarini yaşiriş",
+        "unhideAllApplications:": "Hammasini körsatiş", "terminate:": "Cubeamʼdan çiqiş",
         "undo:": "Ortga qaytariş", "redo:": "Qayta bajariş", "cut:": "Qirqib oliş", "copy:": "Nusxa oliş", "paste:": "Qöyiş",
         "delete:": "Belgilanganni öçiriş", "selectAll:": "Hammasini tanlaş",
         "performClose:": "Oynani yopiş", "performMiniaturize:": "Oynani yiğiştiriş", "performZoom:": "Oynani kattalaştiriş", "arrangeInFront:": "Hammasini oldinga çiqariş",

@@ -79,7 +79,7 @@ final class BarApp: NSObject, NSApplicationDelegate {
         // The size of the clock beside it.
         let font = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .medium)
         button.attributedTitle = NSAttributedString(string: text.map { " " + $0 } ?? "", attributes: [.font: font, .baselineOffset: 0.5])
-        button.setAccessibilityLabel(["Çinni", text].compactMap(\.self).joined(separator: ", "))
+        button.setAccessibilityLabel(["Cubeam", text].compactMap(\.self).joined(separator: ", "))
     }
 
     // MARK: The panel

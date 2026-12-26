@@ -1,6 +1,6 @@
 /* The name is the same in every language. */
-CFBundleDisplayName = "Çinni";
-CFBundleName = "Çinni";
+CFBundleDisplayName = "Cubeam";
+CFBundleName = "Cubeam";
 NSDesktopFolderUsageDescription = "To find large files and worktrees.";
 NSDocumentsFolderUsageDescription = "To find large files and worktrees.";
 NSDownloadsFolderUsageDescription = "To find large files.";

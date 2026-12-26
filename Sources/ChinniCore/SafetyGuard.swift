@@ -57,15 +57,14 @@ public struct SafetyGuard: Sendable {
         guard lstat(url.path, &st) == 0 else { throw SafetyError.missing }
         guard item.verdict != .blocked else { throw SafetyError.protectedPlace }
 
-        let home = workspace.home
+        let home = workspace.home, freezers = Workspace.freezerNames.map { Workspace.real(home.appending(path: $0)) }
         // What lies in the freezer is the only copy of somebody's work. One kind may go: a copy whose project is back.
         if case .thawed = item.kind {
-            guard url.deletingLastPathComponent().path == Workspace.real(workspace.freezer).path, !name.hasPrefix(".") else { throw SafetyError.outsideAllowedArea }
+            guard freezers.contains(where: { url.deletingLastPathComponent().path == $0.path }), !name.hasPrefix(".") else { throw SafetyError.outsideAllowedArea }
             guard (st.st_mode & S_IFMT) == S_IFDIR else { throw SafetyError.protectedPlace }
             return
         }
-        let freezer = Workspace.real(workspace.freezer)
-        guard url.path != freezer.path, !Self.isInside(url, freezer), !Self.isInside(freezer, url) else { throw SafetyError.protectedPlace }
+        guard freezers.allSatisfy({ url.path != $0.path && !Self.isInside(url, $0) && !Self.isInside($0, url) }) else { throw SafetyError.protectedPlace }
         switch item.kind {
         case .junk:
             guard JunkScanner.roots(in: workspace).contains(where: { Self.isInside(url, $0.url) })

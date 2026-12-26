@@ -5,7 +5,7 @@ import Security
 public struct Vault: Sendable {
     private let service: String
     public init(service: String) { self.service = service }
-    /// Named after the app itself, so that a test copy with another bundle id never touches the installed Çinni's key.
+    /// Named after the app itself, so that a test copy with another bundle id never touches the installed Cubeam's key.
     public static let live = Vault(service: "\(Bundle.main.bundleIdentifier ?? "uz.chinni.app").assistant")
 
     private func query(_ p: AIProvider) -> [CFString: Any] {
@@ -17,7 +17,7 @@ public struct Vault: Sendable {
         remove(p)
         var q = query(p)
         q[kSecValueData] = Data(PastedKey.clean(key).utf8)
-        q[kSecAttrLabel] = "Çinni: \(p.name)"
+        q[kSecAttrLabel] = "Cubeam: \(p.name)"
         return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
     }
     /// Only looks whether it is there, so macOS has nothing to ask about.

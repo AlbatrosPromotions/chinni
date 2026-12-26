@@ -13,7 +13,7 @@ public struct MacFacts: Sendable, Equatable {
     }
 
     public struct Row: Sendable, Equatable, Identifiable {
-        /// The short name the AI uses to point at it. Çinni gives it, so a made-up one leads nowhere.
+        /// The short name the AI uses to point at it. Cubeam gives it, so a made-up one leads nowhere.
         public let id: String
         public let topic: Topic
         /// For the person: the same facts in their own language.
@@ -55,7 +55,7 @@ public struct MacFacts: Sendable, Equatable {
     /// How the Mac is doing right now, asked only for questions about that.
     public struct Load: Sendable {
         public var vitals: Vitals
-        /// The names of programs as the rest of Çinni says them.
+        /// The names of programs as the rest of Cubeam says them.
         public var name: @Sendable (Program) -> String
         public init(_ vitals: Vitals, name: @escaping @Sendable (Program) -> String) { self.vitals = vitals; self.name = name }
     }
@@ -104,7 +104,7 @@ public struct MacFacts: Sendable, Equatable {
             case .buildCache(let w): project = "\(i.group.key)/\(w.lastPathComponent)"; what = "build cache inside a git worktree"
             case .worktree: project = i.group.key; what = "git worktree"
             default:
-                // Named by Çinni after a program, a project folder or a model. Where the row is a single file, that file's own name is cut off.
+                // Named by Cubeam after a program, a project folder or a model. Where the row is a single file, that file's own name is cut off.
                 let isFile = i.kind == .agent && !isFolder(i.url), name = Self.tidy(isFile ? Self.without(i.url.lastPathComponent, in: i.name) : i.name)
                 return Row(id: id, topic: .agents, label: name.isEmpty ? "Bitta fayl" : .plain(name), place: Self.tidy(i.group.text), size: i.size, used: i.lastUsed, target: .items([i]),
                            fields: [.init("what", .string("left by AI coding agents: \(Self.tidy(i.group.text(in: .en)))"))] + (name.isEmpty ? [] : [.init("name", .string(name))]) + [Self.gb("gb", i.size)] + days(i.lastUsed) + state(i))
@@ -176,7 +176,7 @@ public struct MacFacts: Sendable, Equatable {
         case .filling(let days, _): "at this pace the disk is full in \(days) days"
         }
         var fields: [JSON.Field] = [
-            .init("what", .string("how this Mac is doing right now")), .init("verdict_of_chinni", .string(verdict)),
+            .init("what", .string("how this Mac is doing right now")), .init("verdict_of_cubeam", .string(verdict)),
             .init("processor_percent", .number((v.signs.load * 100).rounded())), memory("memory_gb", m.total), memory("memory_used_gb", m.used), memory("moved_to_disk_gb", m.swap),
             .init("memory_pressure", .string(m.pressure == .calm ? "normal" : m.pressure == .tight ? "high" : "critical")),
         ]
@@ -260,8 +260,13 @@ public struct MacFacts: Sendable, Equatable {
 }
 
 extension Program {
-    /// An app with a window of its own that ⌘Q would close. Never a part of macOS, a developer's tool in the middle of its work, or Çinni.
-    public var canBeAskedToQuit: Bool { !isSystem && tool == nil && bundle.hasSuffix(".app") && !(bundle as NSString).lastPathComponent.hasPrefix("Chinni") }
+    /// An app with a window of its own that ⌘Q would close. Never a part of macOS, a developer's tool in the middle of its work, or Cubeam.
+    public var canBeAskedToQuit: Bool { !isSystem && tool == nil && bundle.hasSuffix(".app") && !isOwn }
+    /// This app, whatever its file is called: it was Chinni.app until 0.9.1, an update leaves it that name, and anybody may give it another.
+    var isOwn: Bool {
+        let name = (bundle as NSString).lastPathComponent
+        return name.hasPrefix("Cubeam") || name.hasPrefix("Chinni") || Bundle(path: bundle)?.bundleIdentifier?.hasPrefix("uz.chinni.app") == true
+    }
 }
 
 extension Phrase {

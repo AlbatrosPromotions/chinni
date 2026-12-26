@@ -530,10 +530,7 @@ private struct InsideFoot: View {
             else if let p = m.meter?.progress { CubeProgress(name: p.name, done: p.done) }
         case .found: Group { hint(m) }.font(.ui(.body)).foregroundStyle(CubeInk.soft)
         case .trash, .free:
-            if m.outcome.failures.isEmpty {
-                if app.own.isFirst, !m.outcome.removed.isEmpty { PlateNews() }
-                else if m.outcome.removed.contains(where: { if case .worktree = $0.item.kind { true } else { false } }) { WatchOffer() }
-            }
+            if m.outcome.failures.isEmpty, m.outcome.removed.contains(where: { if case .worktree = $0.item.kind { true } else { false } }) { WatchOffer() }
         default: EmptyView()
         }
     }

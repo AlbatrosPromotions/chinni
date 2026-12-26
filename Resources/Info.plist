@@ -3,11 +3,12 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key><string>uz.chinni.app</string>
-    <key>CFBundleName</key><string>Çinni</string>
-    <key>CFBundleDisplayName</key><string>Chinni</string>
+    <key>CFBundleName</key><string>Cubeam</string>
+    <key>CFBundleDisplayName</key><string>Cubeam</string>
     <key>LSHasLocalizedDisplayName</key><true/>
     <key>CFBundleExecutable</key><string>Chinni</string>
-    <key>CFBundleIconFile</key><string>Chinni</string>
+    <key>CFBundleIconFile</key><string>Cubeam</string>
+    <key>CFBundleIconName</key><string>Cubeam</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>@VERSION@</string>
     <key>CFBundleVersion</key><string>@VERSION@</string>

@@ -1,15 +1,15 @@
 #!/bin/zsh
 # Has Apple check a signed app, then puts Apple's approval inside it, so other Macs open it without a warning.
-#   scripts/notarize.sh dist/Chinni.app
+#   scripts/notarize.sh dist/Cubeam.app
 # Uses the Apple account signed in to Xcode; no password or key is needed here. The app at the path is replaced.
 set -euo pipefail
 app="${1:?app}"
 team="$(codesign -dv "$app" 2>&1 | sed -n 's/^TeamIdentifier=//p')"
 [[ "$team" == ?????????? ]] || { echo "sign with a Developer ID first"; exit 1; }
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
-archive="$work/Chinni.xcarchive"
+archive="$work/Cubeam.xcarchive"
 mkdir -p "$archive/Products/Applications"
-ditto "$app" "$archive/Products/Applications/Chinni.app"
+ditto "$app" "$archive/Products/Applications/Cubeam.app"
 value() { plutil -extract "$1" raw "$app/Contents/Info.plist"; }
 cat > "$archive/Info.plist" <<XML
 <?xml version="1.0" encoding="UTF-8"?>
@@ -17,10 +17,10 @@ cat > "$archive/Info.plist" <<XML
 <plist version="1.0"><dict>
   <key>ArchiveVersion</key><integer>2</integer>
   <key>CreationDate</key><date>$(date -u +%Y-%m-%dT%H:%M:%SZ)</date>
-  <key>Name</key><string>Chinni</string>
-  <key>SchemeName</key><string>Chinni</string>
+  <key>Name</key><string>Cubeam</string>
+  <key>SchemeName</key><string>Cubeam</string>
   <key>ApplicationProperties</key><dict>
-    <key>ApplicationPath</key><string>Applications/Chinni.app</string>
+    <key>ApplicationPath</key><string>Applications/Cubeam.app</string>
     <key>CFBundleIdentifier</key><string>$(value CFBundleIdentifier)</string>
     <key>CFBundleShortVersionString</key><string>$(value CFBundleShortVersionString)</string>
     <key>CFBundleVersion</key><string>$(value CFBundleVersion)</string>
@@ -45,8 +45,8 @@ xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$work/opt
 # Usually ready in a few minutes; gives up after about ten.
 for i in {1..20}; do
   if xcodebuild -exportNotarizedApp -archivePath "$archive" -exportPath "$work/out" > "$work/log" 2>&1; then
-    xcrun stapler validate -q "$work/out/Chinni.app"
-    rm -rf "$app"; ditto "$work/out/Chinni.app" "$app"
+    xcrun stapler validate -q "$work/out/Cubeam.app"
+    rm -rf "$app"; ditto "$work/out/Cubeam.app" "$app"
     spctl -a -vv "$app" 2>&1 | head -2
     exit 0
   fi

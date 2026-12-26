@@ -18,11 +18,11 @@ key=(--account chinni); [[ -n "${KEY_FILE:-}" ]] && key=(--ed-key-file "$KEY_FIL
 out="${RELEASE_DIR:-dist/release.noindex/$version}"
 rm -rf "$out"; mkdir -p "$out"
 VERSION="$version" OUT="$out" scripts/build-app.sh
-[[ "$(lipo -archs "$out/Chinni.app/Contents/MacOS/Chinni")" == arm64 ]] || { echo "not built for Apple silicon"; exit 1; }
-[[ -n "$(plutil -extract SUPublicEDKey raw "$out/Chinni.app/Contents/Info.plist")" ]] || { echo "SUPublicEDKey is empty: this build could never update"; exit 1; }
+[[ "$(lipo -archs "$out/Cubeam.app/Contents/MacOS/Chinni")" == arm64 ]] || { echo "not built for Apple silicon"; exit 1; }
+[[ -n "$(plutil -extract SUPublicEDKey raw "$out/Cubeam.app/Contents/Info.plist")" ]] || { echo "SUPublicEDKey is empty: this build could never update"; exit 1; }
 # Test copies are signed locally and stay on this Mac.
-[[ -n "${KEY_FILE:-}" ]] || scripts/notarize.sh "$out/Chinni.app"
-ditto -c -k --keepParent "$out/Chinni.app" "$out/Chinni.zip"
+[[ -n "${KEY_FILE:-}" ]] || scripts/notarize.sh "$out/Cubeam.app"
+ditto -c -k --keepParent "$out/Cubeam.app" "$out/Cubeam.zip"
 
 # hardwareRequirements below keeps this from Intel Macs, which cannot open it. Every version since 0.3.0 understands it.
 # Older versions of the app ignore these two elements.
@@ -32,13 +32,13 @@ for language in ru en; do
   [[ -s "$file" ]] && translated+="      <notes-$language><![CDATA[$(<"$file")]]></notes-$language>"$'\n'
 done
 
-signature="$("$tools/sign_update" "${key[@]}" "$out/Chinni.zip")"
+signature="$("$tools/sign_update" "${key[@]}" "$out/Cubeam.zip")"
 {
   cat <<XML
 <?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
   <channel>
-    <title>Çinni</title>
+    <title>Cubeam</title>
     <item>
       <title>$version</title>
       <pubDate>$(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S +0000')</pubDate>
@@ -47,7 +47,7 @@ signature="$("$tools/sign_update" "${key[@]}" "$out/Chinni.zip")"
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
       <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
       <description sparkle:format="plain-text"><![CDATA[$(<"$notes")]]></description>
-$translated      <enclosure url="$base/Chinni.zip" type="application/octet-stream" $signature />
+$translated      <enclosure url="$base/Cubeam.zip" type="application/octet-stream" $signature />
     </item>
   </channel>
 </rss>
@@ -66,6 +66,8 @@ if [[ "${2:-}" == "--publish" ]]; then
     file="${notes%.txt}${part%%:*}"
     [[ -s "$file" ]] && { print -r -- "## ${part#*:}"; sed '/./s/^/- /' "$file"; print; } >> "$page"
   done
-  gh release create "v$version" "$out/Chinni.zip" "$out/appcast.xml" --repo AlbatrosPromotions/chinni \
-    --target "$(git rev-parse HEAD)" --title "Çinni $version" --notes-file "$page"
+  # Links to the newest version that people already have ask for the old name.
+  cp "$out/Cubeam.zip" "$out/Chinni.zip"
+  gh release create "v$version" "$out/Cubeam.zip" "$out/Chinni.zip" "$out/appcast.xml" --repo AlbatrosPromotions/chinni \
+    --target "$(git rev-parse HEAD)" --title "Cubeam $version" --notes-file "$page"
 fi

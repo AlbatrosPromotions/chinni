@@ -13,7 +13,7 @@ struct RootView: View {
     var body: some View {
         @Bindable var updates = updates
         @Bindable var feedback = model.feedback
-        let hasCube = model.isAtCube || model.isInside
+        let hasCube = model.isAtCube || model.isInside || model.isWelcome
         GeometryReader { geo in
             ZStack(alignment: .topLeading) {
                 // One of the two draws, never both.
@@ -21,7 +21,7 @@ struct RootView: View {
                     PlateView(target: model.plate(for: geo.size), pointer: pointer)
                         .accessibilityHidden(true)
                         .transition(.opacity)
-                    if model.isWelcome { WelcomeView().id(model.language).transition(.opacity) } else { rooms(geo.size) }
+                    rooms(geo.size)
                 }
             }
             .animation(.easeInOut(duration: 0.35), value: hasCube)
@@ -58,8 +58,6 @@ struct RootView: View {
     }
 
     @ViewBuilder private func rooms(_ size: CGSize) -> some View {
-        PlateDoor(place: model.plate(for: size), size: size, pointer: pointer)
-            .id(model.language)
         // From the top, so that a sidebar too long for the window can never push the button of a section out of it.
         HStack(alignment: .top, spacing: 0) {
             Sidebar(height: size.height)
@@ -87,7 +85,7 @@ struct Sidebar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
-                Text("Çinni").display(.medium)
+                Text("Cubeam").display(.medium)
                 Spacer(minLength: 0)
                 if FeedbackModel.address != nil { FeedbackButton() }
                 LanguageMenu()
@@ -287,7 +285,7 @@ struct DiskMeter: View {
 struct AccessSteps: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            step("1.circle.fill", tr("Çinnini yopib, qayta oçing"))
+            step("1.circle.fill", tr("Cubeamʼni yopib, qayta oçing"))
             step("2.circle.fill", tr("Bölmasa, röyxatda − bilan olib, + bilan qayta qöşing"))
             Button(tr("Sozlamani oçiş")) { AccessNote.openSettings() }.buttonStyle(QuietButtonStyle()).padding(.leading, 28)
         }
@@ -307,7 +305,7 @@ struct AccessNote: View {
     /// The person went to give the access. If it is still missing after that, macOS may hold a permission for an older signature,
     /// which the switch does not renew.
     static let asked = "access.asked"
-    /// Çinni works without the access too, so whoever cannot or will not give it is not reminded for ever. The disk map still offers it.
+    /// Cubeam works without the access too, so whoever cannot or will not give it is not reminded for ever. The disk map still offers it.
     static let hidden = "access.hidden"
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var scheme

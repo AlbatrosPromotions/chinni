@@ -5,8 +5,8 @@ import Testing
 @Suite struct FeedbackTests {
     /// The window shows these three parts, so nothing else may be in the message.
     @Test func theMessageIsWhatTheWindowShows() {
-        let f = Feedback(kind: .bug, text: "  Xarita oçilmadi\n", facts: ["Çinni 0.7.1, macOS 27.3", "Mac16,1"])
-        #expect(f.message == "\(f.heading)\n\nXarita oçilmadi\n\nÇinni 0.7.1, macOS 27.3\nMac16,1")
+        let f = Feedback(kind: .bug, text: "  Xarita oçilmadi\n", facts: ["Cubeam 0.7.1, macOS 27.3", "Mac16,1"])
+        #expect(f.message == "\(f.heading)\n\nXarita oçilmadi\n\nCubeam 0.7.1, macOS 27.3\nMac16,1")
         #expect(Feedback(kind: .idea, text: "Salom").message.hasSuffix("\n\nSalom"))
     }
 

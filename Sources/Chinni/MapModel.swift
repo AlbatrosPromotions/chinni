@@ -86,7 +86,7 @@ final class MapModel {
             else if p.hasPrefix(h + "/Library/Caches/") || p.hasPrefix(h + "/Library/Logs/") { .junk }
             else if p.hasPrefix(h + "/Library/Developer/") { .developer }
             else if p.hasPrefix("/Applications/") || p.hasPrefix(h + "/Applications/") { .apps }
-            else if p.hasPrefix("\(h)/\(Workspace.freezerName)/") { .freezer }
+            else if Workspace.freezerNames.contains(where: { p.hasPrefix("\(h)/\($0)/") }) { .freezer }
             else if isOwn, !p.contains("/."), !p.hasPrefix(h + "/Library/"), p.hasPrefix(h + "/") { .large }
             else { nil }
         return match

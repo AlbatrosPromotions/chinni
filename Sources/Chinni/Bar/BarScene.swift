@@ -103,7 +103,7 @@ extension BarModel {
         }
         // Asked once, and only when there is nothing more important.
         if asksAboutLogin, !headline.isTrouble {
-            w = BarWords(title: tr("Mac yonganda özi çiqsinmi?"), line: tr("Çinni şu yerda turadi"), deeds: [BarDeed(tr("Ha")) { [weak self] in self?.setLogin(true) }, BarDeed(BarText.no, isSoft: true) { [weak self] in self?.setLogin(false) }])
+            w = BarWords(title: tr("Mac yonganda özi çiqsinmi?"), line: tr("Cubeam şu yerda turadi"), deeds: [BarDeed(tr("Ha")) { [weak self] in self?.setLogin(true) }, BarDeed(BarText.no, isSoft: true) { [weak self] in self?.setLogin(false) }])
         }
         return w
     }
@@ -180,7 +180,7 @@ extension BarModel {
         var w = BarWords(title: free, line: BarText.fills(forecast))
         if picksTrash {
             w.deeds = waiting > 0 ? [BarDeed(tr("\(Format.size(waiting)) böşatiş…")) { BarControl.openMain("trash") }] : [BarDeed(tr("Savatni oçiş")) { BarControl.openTrash() }]
-            if let trash { (w.title, w.line) = trash > 0 ? (tr("Savatda \(Format.size(trash))"), waiting > 0 ? tr("Şundan \(Format.size(waiting)) ni Çinni köçirgan") : free) : (tr("Savat böş"), free) }
+            if let trash { (w.title, w.line) = trash > 0 ? (tr("Savatda \(Format.size(trash))"), waiting > 0 ? tr("Şundan \(Format.size(waiting)) ni Cubeam köçirgan") : free) : (tr("Savat böş"), free) }
         } else { w.deeds = [BarDeed(junk == nil ? tr("Tekşiriş") : tr("Tozalaş")) { BarControl.openMain("check") }] }
         return w
     }

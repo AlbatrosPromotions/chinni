@@ -10,7 +10,7 @@ import Testing
             .filter { $0.pathExtension == "swift" && !["Translations.swift", "Language.swift", "DebugTools.swift", "PlateShader.swift", "AIRules.swift"].contains($0.lastPathComponent) }
         #expect(files.count > 10)
         // Not sentences: letters that are respelt, the name, and the pretend release notes.
-        let known: Set<String> = ["Çinni", "Çinni %@", "Çinni %@, macOS %@", "Çinni: %@", "Ö", "Ğ", "ş", "ç", "ö", "ğ", "ʻʼ'’‘`´", "ʼ",
+        let known: Set<String> = ["Cubeam", "Cubeam %@", "Cubeam %@, macOS %@", "Cubeam: %@", "Ö", "Ğ", "ş", "ç", "ö", "ğ", "ʻʼ'’‘`´", "ʼ",
                                   "Disk tölib borayotganini oldindan aytadi", "Katta fayllar röyxati ikki barobar tez oçiladi", "Kiçik xatolar tuzatildi"]
         for file in files {
             let text = Array(try String(contentsOf: file, encoding: .utf8))

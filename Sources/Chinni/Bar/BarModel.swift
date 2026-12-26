@@ -219,8 +219,6 @@ final class BarModel {
             history = store.history
             history.note(free, on: DiskHistory.day())
             store.history = history
-            // The big window draws this Mac's plate from it.
-            if let disk { OwnPlate.shared.look(at: disk) }
             keepDiary()
         }
         changed?()
@@ -764,7 +762,7 @@ final class BarModel {
 
     /// `hours` nil means until told otherwise.
     func stayAwake(_ hours: Double?) {
-        stay.hold(hours.map { $0 * 3600 }, reason: "Çinni")
+        stay.hold(hours.map { $0 * 3600 }, reason: "Cubeam")
         awakeUntil = stay.until
     }
     func letSleep() {

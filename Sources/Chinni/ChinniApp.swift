@@ -46,7 +46,7 @@ struct ChinniApp: App {
     }
 
     var body: some Scene {
-        Window("Çinni", id: "main") {
+        Window("Cubeam", id: "main") {
             RootView()
                 .environment(model)
                 .environment(updates)
@@ -93,7 +93,7 @@ struct ChinniApp: App {
             }
             // macOS would put a help book here that the app does not have.
             CommandGroup(replacing: .help) {
-                Button(model.say("Çinni bilan tanişiş")) { model.showWelcome() }.disabled(model.working > 0 || model.isWelcome)
+                Button(model.say("Cubeam bilan tanişiş")) { model.showWelcome() }.disabled(model.working > 0 || model.isWelcome)
                 if FeedbackModel.address != nil {
                     Button(model.say("Fikr bildiriş…")) { model.showFeedback() }.disabled(updates.isShown || model.feedback.isShown)
                 }
@@ -112,7 +112,6 @@ struct ChinniApp: App {
             CommandGroup(before: .toolbar) {
                 Button((model.cleaning?.title ?? model.say("Tozalaş")) + "…") { model.cleaning?.run() }.keyboardShortcut(.return, modifiers: .command).disabled(model.cleaning == nil)
                 Button(model.say("Qayta tekşiriş")) { model.rescan() }.keyboardShortcut("r").disabled(!model.canRescan)
-                Button(model.say("Laganim")) { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.showPlate() } }.keyboardShortcut("l")
                 Toggle(model.say("Dasturçilar uçun bölimlar"), isOn: Binding(get: { model.showsDeveloper }, set: { on in withAnimation(.spring(duration: 0.4, bounce: 0.12)) { model.showDeveloper(on) } }))
             }
             CommandGroup(after: .appInfo) {

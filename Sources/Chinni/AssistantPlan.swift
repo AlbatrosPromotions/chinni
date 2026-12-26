@@ -29,7 +29,7 @@ struct PlanView: View {
                             if step.id != plan.steps.last?.id { Divider().padding(.horizontal, 20) }
                         }
                         if plan.ignored > 0 {
-                            Text(tr("Reja röyxatda yöq \(plan.ignored) ta narsani ham tilga oldi. Çinni ularni olib taşladi."))
+                            Text(tr("Reja röyxatda yöq \(plan.ignored) ta narsani ham tilga oldi. Cubeam ularni olib taşladi."))
                                 .font(.ui(.note)).foregroundStyle(.soft).padding(.horizontal, 20).padding(.vertical, 12)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }

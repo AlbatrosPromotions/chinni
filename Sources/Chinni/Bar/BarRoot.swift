@@ -90,7 +90,7 @@ struct BarRoot: View {
 
     private var foot: some View {
         HStack(spacing: 2) {
-            Button(action: open) { Text(tr("Çinnini oçiş")).padding(.horizontal, 10) }.buttonStyle(BarEdgeStyle()).place("open", corner: 15, run: open).padding(.leading, -8)
+            Button(action: open) { Text(tr("Cubeamʼni oçiş")).padding(.horizontal, 10) }.buttonStyle(BarEdgeStyle()).place("open", corner: 15, run: open).padding(.leading, -8)
             Spacer()
             sign("moon", tr("Macʼni hozir uxlatiş"), "sleep") { model.askSleep() }
             sign("slider.horizontal.3", tr("Sozlamalar"), "settings") { model.go(model.page == .settings ? nil : .settings) }

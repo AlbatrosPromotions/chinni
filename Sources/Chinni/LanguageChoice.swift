@@ -20,7 +20,7 @@ enum LanguageChoice {
         case nil where d.object(forKey: "SULastCheckTime") != nil || d.object(forKey: "NSWindow Frame main") != nil: choose(.uz)
         case nil:
             d.set(followsMac, forKey: key)
-            // Nobody has opened Çinni here before.
+            // Nobody has opened Cubeam here before.
             d.set(true, forKey: WelcomeView.due)
             Language.current = .matching(macLanguages)
         }

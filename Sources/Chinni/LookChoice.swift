@@ -2,7 +2,7 @@ import AppKit
 import ChinniCore
 import SwiftUI
 
-/// Light or dark for the whole of Çinni. It goes along with the Mac until the person chooses otherwise.
+/// Light or dark for the whole of Cubeam. It goes along with the Mac until the person chooses otherwise.
 enum LookChoice: String, CaseIterable {
     case mac, light, dark
     private static let key = "look"
@@ -32,7 +32,7 @@ enum LookChoice: String, CaseIterable {
     }
 }
 
-/// The choice as three small Çinni windows, each in the look it stands for.
+/// The choice as three small Cubeam windows, each in the look it stands for.
 struct LookPicker: View {
     let chosen: LookChoice
     let choose: (LookChoice) -> Void
@@ -83,41 +83,43 @@ struct LookPicker: View {
         }
     }
 
-    /// The main window with everything small left out: the sidebar, the big number, the plate, a sheet of rows, the button.
+    /// The main window with everything small left out: the big number, the cube with its light, two names, the button.
     private struct SmallWindow: View {
         static let size = CGSize(width: 128, height: 80)
         @Environment(\.colorScheme) private var scheme
-        private func word(_ width: CGFloat, _ strength: Double, height: CGFloat = 3) -> some View { Capsule().fill(.primary.opacity(strength)).frame(width: width, height: height) }
+        private var isDark: Bool { scheme == .dark }
+        private var ink: Color { isDark ? .white : Color(hex: 0x0c1d4a) }
+        private func word(_ width: CGFloat, _ strength: Double, height: CGFloat = 3) -> some View { Capsule().fill(ink.opacity(strength)).frame(width: width, height: height) }
 
         var body: some View {
-            HStack(alignment: .top, spacing: 7) {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 2.5) { ForEach(0..<3, id: \.self) { _ in Circle().fill(.primary.opacity(0.22)).frame(width: 4, height: 4) } }
-                    word(19, 0.30).padding(.top, 3)
-                    word(24, 0.75).padding(.horizontal, 3).frame(height: 9).background(.sheet, in: RoundedRectangle(cornerRadius: 3)).padding(.horizontal, -3)
-                    word(16, 0.30)
-                    word(21, 0.30)
-                }
-                .frame(width: 27, alignment: .leading)
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .center) {
-                        word(28, 0.85, height: 7)
-                        Spacer(minLength: 0)
-                        Circle().fill(Palette.mark(scheme).opacity(0.25)).overlay { Circle().strokeBorder(Palette.mark(scheme), lineWidth: 1.5) }.frame(width: 13, height: 13)
-                    }
-                    VStack(spacing: 6) {
-                        ForEach([30, 22, 26] as [CGFloat], id: \.self) { w in
-                            HStack(spacing: 0) { word(w, 0.42); Spacer(minLength: 0); word(9, 0.70) }
-                        }
-                    }
-                    .padding(6)
-                    .background(.sheet, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
-                    Capsule().fill(Palette.glaze).frame(width: 24, height: 8).frame(maxWidth: .infinity, alignment: .trailing)
+            ZStack {
+                RadialGradient(colors: [Color(hex: isDark ? 0x1f3672 : 0xe2ebfc), Color(hex: isDark ? 0x0a1126 : 0xa3b9e8)], center: .center, startRadius: 2, endRadius: 74)
+                HStack(spacing: 2.5) { ForEach(0..<3, id: \.self) { _ in Circle().fill(ink.opacity(0.28)).frame(width: 4, height: 4) } }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(8)
+                word(30, 0.85, height: 5).offset(y: -28)
+                HStack(spacing: 48) { word(17, 0.5); word(17, 0.5) }.offset(y: -4)
+                SmallCube(isDark: isDark).frame(width: 34, height: 38).offset(y: -1)
+                Capsule().fill(isDark ? .white : Color(hex: 0x1c4fd6)).frame(width: 26, height: 7).offset(y: 29)
+            }
+            .frame(width: Self.size.width, height: Self.size.height)
+        }
+    }
+
+    /// Three faces and the light that runs around the middle.
+    private struct SmallCube: View {
+        let isDark: Bool
+        var body: some View {
+            Canvas { c, size in
+                let w = size.width, h = size.height
+                func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * w, y: y * h) }
+                func face(_ p: [CGPoint], _ color: Color) { c.fill(Path { $0.addLines(p); $0.closeSubpath() }, with: .color(color)) }
+                face([at(0.5, 0), at(1, 0.25), at(0.5, 0.5), at(0, 0.25)], Color(hex: isDark ? 0x8fa6e6 : 0xf4f7ff))
+                face([at(0, 0.25), at(0.5, 0.5), at(0.5, 1), at(0, 0.75)], Color(hex: isDark ? 0x2a3a70 : 0xd3def7))
+                face([at(1, 0.25), at(0.5, 0.5), at(0.5, 1), at(1, 0.75)], Color(hex: isDark ? 0x1f2c58 : 0xbccbf0))
+                for (y, high, color) in [(0.17, 0.20, Color(hex: 0x1c4fd6)), (0.22, 0.09, Color(hex: isDark ? 0xdbe7ff : 0x9cc0ff))] as [(CGFloat, CGFloat, Color)] {
+                    face([at(0, 0.25 + y), at(0.5, 0.5 + y), at(1, 0.25 + y), at(1, 0.25 + y + high), at(0.5, 0.5 + y + high), at(0, 0.25 + y + high)], color)
                 }
             }
-            .padding(8)
-            .frame(width: Self.size.width, height: Self.size.height)
-            .background(Ground(light: 0.945, dark: 0.088))
         }
     }
 }

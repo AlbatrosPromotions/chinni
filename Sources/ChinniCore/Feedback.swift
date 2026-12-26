@@ -75,7 +75,7 @@ public struct Feedback: Sendable, Equatable {
     public static func facts(version: String, section: String?, access: FullAccess) -> [String] {
         let v = ProcessInfo.processInfo.operatingSystemVersion
         let system = "\(v.majorVersion).\(v.minorVersion)" + (v.patchVersion > 0 ? ".\(v.patchVersion)" : "")
-        return ["Çinni \(version), macOS \(system)", machine,
+        return ["Cubeam \(version), macOS \(system)", machine,
                 section.map { tr("Bölim: \($0)") },
                 text(of: access)].compactMap(\.self)
     }

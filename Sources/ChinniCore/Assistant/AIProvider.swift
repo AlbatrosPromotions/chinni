@@ -1,6 +1,6 @@
 import Foundation
 
-/// Whose AI answers. The person brings a key of their own; Çinni has none and stands in between nobody.
+/// Whose AI answers. The person brings a key of their own; Cubeam has none and stands in between nobody.
 /// Names, addresses and prices were read from the providers' own pages on 2026-12-25.
 public enum AIProvider: String, CaseIterable, Sendable, Identifiable {
     case claude, openai, gemini

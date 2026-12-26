@@ -334,7 +334,7 @@ private struct SearchResults: View {
     }
 }
 
-/// What Çinni understood. Each piece can be taken back out of the sentence.
+/// What Cubeam understood. Each piece can be taken back out of the sentence.
 private struct PartChips: View {
     let parts: [SmartQuery.Part]
     @Environment(AppModel.self) private var app

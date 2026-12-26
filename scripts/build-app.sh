@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds dist/Chinni.app, for Apple silicon only.
+# Builds dist/Cubeam.app, for Apple silicon only. The programs in it are still called Chinni: launchd, the menu bar and old copies know them by that name.
 # OUT=folder, INFO=plist and CONFIG=debug let the update test build throwaway copies.
 set -euo pipefail
 cd "${0:A:h}/.."
@@ -8,11 +8,11 @@ flags=(-c "${CONFIG:-release}" --arch arm64)
 swift build "${flags[@]}" --product Chinni
 products="$(swift build "${flags[@]}" --show-bin-path)"
 
-app="${OUT:-dist}/Chinni.app"
+app="${OUT:-dist}/Cubeam.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Frameworks"
 cp "$products/Chinni" "$app/Contents/MacOS/Chinni"
-cp -R Resources/Chinni.icns Resources/{uz,ru,en}.lproj "$app/Contents/Resources/"
+cp -R Resources/Cubeam.icns Resources/Assets.car Resources/{uz,ru,en}.lproj "$app/Contents/Resources/"
 cp .build/artifacts/sparkle/Sparkle/LICENSE "$app/Contents/Resources/Sparkle-LICENSE.txt"
 sed "s/@VERSION@/$VERSION/" "${INFO:-Resources/Info.plist}" > "$app/Contents/Info.plist"
 # macOS brings an ordinary app forward before its first line runs, and a test copy must never come forward (`StayBehind`).
