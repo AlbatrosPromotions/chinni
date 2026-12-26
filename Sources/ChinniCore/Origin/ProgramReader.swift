@@ -20,7 +20,7 @@ enum ProgramReader {
         p.ids.formUnion((info["SMPrivilegedExecutables"] as? [String: Any] ?? [:]).keys.map { $0.lowercased() })
         // Its parts: helpers, extensions, services, what it starts at login.
         if let walk = FileManager.default.enumerator(at: url.appending(path: "Contents"), includingPropertiesForKeys: nil) {
-            var seen = 0
+            var seen = 0, signed = 0
             for case let part as URL in walk {
                 seen += 1
                 if seen > 60_000 { break }
@@ -32,7 +32,11 @@ enum ProgramReader {
                 case "plist" where part.deletingLastPathComponent().lastPathComponent.hasPrefix("Launch"):
                     if let label = plist(part)?["Label"] as? String { p.ids.insert(label.lowercased()) }
                 default:
-                    if ["MacOS", "Helpers", "LaunchServices", "Resources"].contains(part.deletingLastPathComponent().lastPathComponent), Marks.isProgram(part.path) { take(Signature.read(part)) }
+                    let folder = part.deletingLastPathComponent().lastPathComponent
+                    if signed < 400, ["MacOS", "Helpers", "LaunchServices", "Resources", "bin"].contains(folder), Marks.isProgram(part.path) {
+                        signed += 1; take(Signature.read(part))
+                        if part.pathExtension.isEmpty { p.runs.insert(part.lastPathComponent) }
+                    }
                 }
             }
         }
@@ -151,7 +155,7 @@ enum SpokenNames {
                     guard end > first else { continue }
                     let said = String(decoding: b[first..<end], as: UTF8.self).split(separator: "/")
                     guard let top = said.first.map(String.init) else { continue }
-                    if known.contains(top) { spoken.insert(lead.1 + top) } else if let best = known.lazy.filter({ $0.utf8.count > 5 && top.hasPrefix($0) }).max(by: { $0.count < $1.count }) { spoken.insert(lead.1 + best) }
+                    if known.contains(top) { spoken.insert(lead.1 + top) } else if top.count > 6, let best = stride(from: top.count - 1, to: 5, by: -1).lazy.map({ String(top.prefix($0)) }).first(where: known.contains) { spoken.insert(lead.1 + best) }
                     if said.count > 1, known.contains(String(said[1])) { spoken.insert(lead.1 + top + "/" + said[1]) }
                 }
             }

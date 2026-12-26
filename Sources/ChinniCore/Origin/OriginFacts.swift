@@ -6,8 +6,10 @@ public struct OriginFacts: Codable, Sendable {
     public var home = "", system = "", at = Date.now
     public var programs: [Program] = []
     public var units: [Unit] = []
-    /// Names of the parts of macOS itself, and of the tools the person runs in the terminal.
-    public var ofSystem: Set<String> = [], tools: Set<String> = []
+    /// Names of the parts of macOS itself, and the tools the person runs in the terminal with the places they really lie in.
+    public var ofSystem: Set<String> = [], tools: [String: String] = [:]
+    /// Names in the terminal that lead to a program that is gone, with the place they led to.
+    public var lostTools: [String: String] = [:]
     /// Inner names of apps that macOS knows of outside the folders for apps, with their places.
     public var elsewhere: [String: String] = [:]
 
@@ -30,6 +32,8 @@ public struct OriginFacts: Codable, Sendable {
         public var spoken: Set<String> = []
         /// Names of units that stand in its code as a word of their own.
         public var words: Set<String> = []
+        /// Names of the processes it runs as.
+        public var runs: Set<String> = []
         public var used: [Date] = []
         public var added: Date?
         public var isSandboxed = false
@@ -48,6 +52,10 @@ public struct OriginFacts: Codable, Sendable {
         public var agents: [String: Int] = [:]
         /// Days on which something in it was changed, counted from 1970.
         public var days: Set<Int> = []
+        /// Minutes, counted from 1970, in which something in it came to be or was changed: when its owner was at work.
+        public var births: Set<Int> = [], changes: Set<Int> = []
+        /// Apps its small files name by a place where nothing is any more.
+        public var gone: Set<String> = []
         /// Who signed the programs that lie in it: "team" and "team/inner name".
         public var signers: Set<String> = []
         /// Apps named by their place, and inner names, inside its small files.
@@ -58,6 +66,8 @@ public struct OriginFacts: Codable, Sendable {
         public var packages: Set<String> = [], masters: Set<String> = []
         /// What a link or a launch entry leads to.
         public var leadsTo: Set<String> = []
+        /// Those of them that are not there any more.
+        public var lost: Set<String> = []
         public var parts: [Unit] = []
 
         public var name: String { (path as NSString).lastPathComponent }

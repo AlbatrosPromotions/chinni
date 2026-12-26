@@ -17,7 +17,18 @@ enum OriginPlaces {
         all.append(Place(url: w.library, folder: "Library", isHidden: false))
         all.append(Place(url: w.home, folder: "home", isHidden: true))
         all += [".config", ".cache", ".local/share", ".local/state"].map { Place(url: w.home.appending(path: $0), folder: $0, isHidden: false) }
+        // Where programs leave a note in a browser's folder: each note is about its own program, not about the browser.
+        let support = w.library.appending(path: "Application Support").path
+        for a in (try? FileManager.default.contentsOfDirectory(atPath: support)) ?? [] {
+            for b in [""] + ((try? FileManager.default.contentsOfDirectory(atPath: support + "/" + a)) ?? []).map({ "/" + $0 }) where !a.hasPrefix("com.apple.") {
+                let notes = support + "/" + a + b + "/NativeMessagingHosts"
+                if FileManager.default.fileExists(atPath: notes) { all.append(Place(url: URL(filePath: notes), folder: "NativeMessagingHosts", isHidden: false)) }
+            }
+        }
+        let recent = support + "/com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments"
+        all.append(Place(url: URL(filePath: recent), folder: "Recent", isHidden: false))
         guard isLive else { return all }
+        all.append(Place(url: URL(filePath: "/Library"), folder: "Shared library", isHidden: false))
         all += common.map { Place(url: URL(filePath: "/Library/\($0)"), folder: ($0 as NSString).lastPathComponent, isHidden: false) }
         all.append(Place(url: URL(filePath: "/Users/Shared"), folder: "Shared", isHidden: false))
         for name in [_CS_DARWIN_USER_CACHE_DIR, _CS_DARWIN_USER_TEMP_DIR] {
@@ -35,6 +46,11 @@ enum OriginPlaces {
         "LaunchAgents", "LockdownMode", "Logs", "Mail", "MediaAnalysis", "Messages", "Metadata", "Mobile Documents", "News", "PPM", "Passes", "PersonalizationPortrait", "Photos", "PreferencePanes", "Preferences", "Printers", "PrivateCloudCompute", "QuickLook", "Reminders",
         "ResponseKit", "Safari", "SafariSafeBrowsing", "Saved Application State", "Screen Savers", "ScreenRecordings", "Services", "Sharing", "Shortcuts", "Sounds", "Spelling", "Spotlight", "Staging", "StatusKit", "Stickers", "Suggestions", "SyncedPreferences", "Translation", "Trial",
         "UnifiedAssetFramework", "Weather", "WebKit", "homeenergyd", "studentd"]
+    /// The same for the library all people of this Mac share.
+    static let ofSharedSystem: Set<String> = ["Apple", "Application Support", "Audio", "AutoBugCapture", "Bluetooth", "Caches", "Catacomb", "ColorPickers", "ColorSync", "Components", "Compositions", "ContainerManager", "Contextual Menu Items", "CoreAnalytics", "CoreMediaIO", "Developer",
+        "Desktop Pictures", "DirectoryServices", "Documentation", "DriverExtensions", "Extensions", "Filesystems", "Fonts", "Frameworks", "GPUBundles", "Graphics", "Image Capture", "Input Methods", "InstallerSandboxes", "Internet Plug-Ins", "Java", "KernelCollections", "Keyboard Layouts",
+        "Keychains", "LaunchAgents", "LaunchDaemons", "Logs", "Modem Scripts", "MobileDevice", "OSAnalytics", "OpenDirectory", "PDF Services", "Perl", "PreferencePanes", "Preferences", "Printers", "PrivilegedHelperTools", "Python", "QuickLook", "QuickTime", "Receipts", "Ruby", "Sandbox", "Screen Savers",
+        "ScriptingAdditions", "Scripts", "Security", "Services", "Speech", "Spotlight", "StagedDriverExtensions", "StagedExtensions", "StartupItems", "SystemExtensions", "SystemMigration", "SystemProfiler", "Tcl", "Trial", "Updates", "User Pictures", "User Template", "Video", "WebServer", "Widgets", "Wallpaper", "Managed Preferences"]
     /// What the shell, Git and ssh of the person themselves keep there.
     static let ofPerson: Set<String> = [".Trash", ".ssh", ".zshrc", ".zprofile", ".zshenv", ".zsh_history", ".zsh_sessions", ".bash_history", ".bash_profile", ".bashrc", ".profile", ".gitconfig", ".viminfo", ".vimrc", ".CFUserTextEncoding", ".DS_Store", ".localized", ".config", ".cache", ".local", ".gnupg", ".netrc", ".tcshrc", ".bash_sessions", ".python_history", ".lesshst"]
 }

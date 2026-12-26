@@ -24,13 +24,15 @@ public struct OriginReader: Sendable {
             for name in (try? FileManager.default.contentsOfDirectory(atPath: place.url.path)) ?? [] {
                 if place.isHidden, !name.hasPrefix(".") || OriginPlaces.ofPerson.contains(name) { continue }
                 if place.folder == "Library", OriginPlaces.ofSystem.contains(name) || name.hasPrefix("com.apple.") { continue }
+                if place.folder == "Shared library", OriginPlaces.ofSharedSystem.contains(name) || name.hasPrefix("com.apple.") { continue }
+                if place.folder == "Recent", name.hasPrefix("com.apple.") { continue }
                 if ["ByHost", "DiagnosticReports", ".DS_Store", ".localized", ".GlobalPreferences.plist", "Retired"].contains(name) { continue }
                 // Named after nobody: by the thousand, and macOS clears them away itself.
                 if place.folder == "T", !name.contains(".") || name.wholeMatch(of: /[a-z]{2,8}\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_.\-]+/) == nil || name.contains(/[0-9A-F]{8}-[0-9A-F]{4}-/) { continue }
                 jobs.append((place.url.appending(path: name), place))
             }
         }
-        facts.units = try await concurrentMap(jobs) { url, place in reader.unit(url, depth: ["Application Support", "Caches", "Logs", ".config", "Shared", "Library"].contains(place.folder) ? 2 : 0, packages: packages, open: open, bundles: bundles) }
+        facts.units = try await concurrentMap(jobs) { url, place in reader.unit(url, depth: ["Application Support", "Caches", "Logs", ".config", "Shared", "Library", "Shared library"].contains(place.folder) ? 2 : place.folder == "home" ? 1 : 0, packages: packages, open: open, bundles: bundles) }
         var names: Set<String> = []
         func gather(_ u: OriginFacts.Unit) { names.insert(u.name); u.parts.forEach(gather) }
         facts.units.forEach(gather)
@@ -38,7 +40,7 @@ public struct OriginReader: Sendable {
         let spoken = try await concurrentMap(programs.map { $0.path }) { path in path.map { SpokenNames.read(URL(filePath: $0), known: known) } ?? ([], []) }
         for n in programs.indices { (programs[n].spoken, programs[n].words) = spoken[n] }
         facts.programs = programs
-        if isLive { (facts.ofSystem, facts.tools) = (Surroundings.system(), Surroundings.tools(home: workspace.home)) }
+        if isLive { facts.ofSystem = Surroundings.system(); (facts.tools, facts.lostTools) = Surroundings.tools(home: workspace.home) }
         let own = Set(programs.flatMap(\.ids))
         for name in names { if let id = Surroundings.innerName(name), !own.contains(id.lowercased()), let place = Surroundings.place(of: id) { facts.elsewhere[id.lowercased()] = place } }
         return facts
@@ -74,6 +76,8 @@ public struct OriginReader: Sendable {
             if let mark = Marks.origin(path) { u.marks[mark, default: 0] += 1 }
             if let agent = Marks.agent(path) { u.agents[agent, default: 0] += 1 }
             u.days.insert(st.st_mtimespec.tv_sec / 86_400)
+            if u.births.count < 80 { u.births.insert(st.st_birthtimespec.tv_sec / 60) }
+            if u.changes.count < 80 { u.changes.insert(st.st_mtimespec.tv_sec / 60) }
             switch st.st_mode & S_IFMT {
             case S_IFDIR:
                 let names = ((try? FileManager.default.contentsOfDirectory(atPath: path)) ?? []).filter { $0 != ".DS_Store" }
@@ -94,12 +98,13 @@ public struct OriginReader: Sendable {
                 if small < 16, level < 3, st.st_size < 200_000, ["plist", "json", "ini", "conf", "xml", "toml", "yml", "yaml", ""].contains(ending) {
                     small += 1
                     let said = SmallFile.read(path, bundles: bundles)
-                    u.speaksOf.formUnion(said.names)
+                    u.speaksOf.formUnion(said.names); u.gone.formUnion(said.gone)
                     if level == 0 { u.leadsTo.formUnion(said.programs) }
                 }
             default: break
             }
         }
+        u.lost = u.leadsTo.filter { $0.hasPrefix("/") && !FileManager.default.fileExists(atPath: $0) }
         u.openBy = open[url.path] ?? []
         if let own = packages.owners(of: url.path) { u.packages = own }
         if depth > 0, u.isFolder, children.count <= 400 {
@@ -125,12 +130,15 @@ enum Surroundings {
         }
         return names
     }
-    static func tools(home: URL) -> Set<String> {
-        var names: Set<String> = []
+    static func tools(home: URL) -> (here: [String: String], lost: [String: String]) {
+        var found: [String: String] = [:], lost: [String: String] = [:]
         for f in ["/opt/homebrew/bin", "/opt/homebrew/opt", "/usr/local/bin", "/usr/local/go/bin", home.path + "/.local/bin", home.path + "/.cargo/bin", home.path + "/.bun/bin", home.path + "/.pub-cache/bin", home.path + "/.composer/vendor/bin", home.path + "/.volta/bin"] {
-            names.formUnion(((try? FileManager.default.contentsOfDirectory(atPath: f)) ?? []).map { $0.lowercased() })
+            for name in (try? FileManager.default.contentsOfDirectory(atPath: f)) ?? [] {
+                let place = Workspace.real(URL(filePath: f + "/" + name)).path
+                if FileManager.default.fileExists(atPath: f + "/" + name) { found[name.lowercased()] = place } else if let to = try? FileManager.default.destinationOfSymbolicLink(atPath: f + "/" + name) { lost[f + "/" + name] = to }
+            }
         }
-        return names
+        return (found, lost)
     }
     /// "2BUA8C4S2C.com.maker.app.plist" is about com.maker.app.
     static func innerName(_ file: String) -> String? {
@@ -193,11 +201,11 @@ struct Signature {
 
 /// What small files say: places of apps, and what a launch entry starts.
 enum SmallFile {
-    static func read(_ path: String, bundles: [String]) -> (names: Set<String>, programs: Set<String>) {
-        guard let data = FileManager.default.contents(atPath: path), !data.isEmpty else { return ([], []) }
-        var names: Set<String> = [], programs: Set<String> = []
+    static func read(_ path: String, bundles: [String]) -> (names: Set<String>, programs: Set<String>, gone: Set<String>) {
+        guard let data = FileManager.default.contents(atPath: path), !data.isEmpty else { return ([], [], []) }
+        var names: Set<String> = [], programs: Set<String> = [], gone: Set<String> = []
         if data.starts(with: Data("bplist".utf8)) || path.hasSuffix(".plist") {
-            guard let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) else { return ([], []) }
+            guard let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) else { return ([], [], []) }
             if let d = plist as? [String: Any], d["Label"] != nil {
                 if let p = d["Program"] as? String { programs.insert(p) }
                 if let p = (d["ProgramArguments"] as? [String])?.first { programs.insert(p) }
@@ -211,8 +219,12 @@ enum SmallFile {
             }
             walk(plist)
         } else if let text = String(data: data, encoding: .utf8) { note(text) }
-        func note(_ s: String) { for b in bundles where s.contains(b + "/") || s.hasSuffix(b) { names.insert(b) } }
-        return (names, programs)
+        func note(_ s: String) {
+            guard s.contains(".app") else { return }
+            for b in bundles where s.contains(b + "/") || s.hasSuffix(b) { names.insert(b) }
+            for m in s.matches(of: /\/Applications\/([^\/"<>\n:]{2,60}\/)?[^\/"<>\n:]{2,60}\.app/).prefix(20) where !FileManager.default.fileExists(atPath: String(m.0)) { gone.insert(String(m.0)) }
+        }
+        return (names, programs, gone)
     }
 }
 
