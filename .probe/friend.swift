@@ -92,7 +92,7 @@ func t(_ k: String) -> String { T[k]![lang == "ru" ? 0 : 1] }
 let files = ["Library/Caches/com.spotify.client", "Library/Caches/com.tinyspeck.slackmacgap", "Library/Logs/OldApp", "Movies/Otpusk 2024.mov", "Downloads/Film.mkv", "Pictures/IMG_2041.jpg", "Downloads/IMG_2041 (1).jpg"]
 func facts(_ title: String) {
     say("FILES \(title): " + files.map { "\(FileManager.default.fileExists(atPath: home + "/" + $0) ? "+" : "-")\($0)" }.joined(separator: "  "))
-    say("free: \(sh("df -k / | tail -1 | awk '{print $4}'")) KB, trash: \(sh("ls -A ~/.Trash 2>&1 | tr '\\n' ';'"))")
+    say("free: \(sh("df -k / | tail -1 | awk '{print $4}'")) KB, trash: \(sh("sudo ls -A ~/.Trash 2>&1 | tr '\\n' ';'"))")
 }
 
 // MARK: The way of a friend
@@ -108,6 +108,12 @@ if scene == "dmg" { app = "/Volumes/Cubeam/Cubeam.app" } else {
     say("dragged: \(landed)"); shot("ornatildi")
     if !landed { sh("ditto /Volumes/Cubeam/Cubeam.app \(app)"); say("copied by hand instead") }
 }
+// GitHub's Macs run without SIP, so macOS guards nothing there. File permissions stand in for a Mac where the access was not given:
+// the Trash cannot be listed, but what lies in it by name can be moved.
+if ["closed", "shut"].contains(scene) {
+    say("closing: " + sh("mkdir -p ~/.Trash; chmod 300 ~/.Trash; chmod 000 ~/Library/'Application Support'/com.apple.TCC; sudo chmod 700 /Library/'Application Support'/com.apple.TCC; ls ~/.Trash /Library/'Application Support'/com.apple.TCC ~/Library/'Application Support'/com.apple.TCC 2>&1 | head -5"))
+    if scene == "shut" { say(sh("chmod 000 ~/Documents ~/Desktop ~/Downloads; ls ~/Documents 2>&1")) }
+}
 sh("open '\(app)' > /dev/null 2>&1 &"); say("opened \(app)")
 _ = settle(30) { mainPid != 0 && !things(mainPid).isEmpty }
 nap(3); say("main app: \(mainPid) \(sh("ps -o command= -p \(mainPid)"))"); shot("salom"); dump("welcome")
@@ -116,7 +122,7 @@ if scene == "later" { press(t("later")) ; nap(2); shot("keyinroq"); dump("home b
 nap(1.5); shot("tekshiruv"); dump("checking")
 say("checked: \(settle(120) { there(t("clean"), t("again")) && !there(t("stop")) })"); nap(1.5); prompts(); shot("natija"); dump("result"); say("asked by macOS so far: \(asked)")
 
-if scene != "dmg" {
+if ["allow", "deny", "later", "closed", "shut"].contains(scene) {
     press(t("clean")); nap(1.2); shot("tasdiq"); dump("confirm")
     press(t("toTrash")); nap(1); shot("kochmoqda")
     _ = settle(60) { there(t("free"), t("done")) }; nap(2); shot("savatda"); dump("in the Trash"); facts("moved")
@@ -127,18 +133,37 @@ if scene != "dmg" {
     press(t("yes")); nap(1); shot("ochirilmoqda"); _ = settle(60) { there(t("done")) && !there(t("stop")) }; nap(2); shot("boshadi"); dump("erased"); facts("erased")
     press(t("done")); nap(2); shot("bosh-sahifa"); dump("home after")
 }
-// Every page, by the numbers of the menu.
-for (n, code, name) in [(2, 19, "keraksiz"), (3, 20, "katta"), (4, 21, "ilovalar"), (5, 23, "disk")] {
-    key(CGKeyCode(code), .maskCommand); nap(3); prompts(); _ = settle(45) { !there(t("stop")) }; nap(1.5); shot("sahifa-\(n)-\(name)"); dump(name)
+func page(_ code: Int, _ name: String) { key(CGKeyCode(code), .maskCommand); nap(2.5); prompts(); _ = settle(40) { !there(t("stop")) }; nap(1); shot(name); dump(name) }
+func step(_ w: String, _ name: String, _ wait: Double = 1.5, exact: Bool = true) { press(w, wait: 5, exact: exact); nap(wait); prompts(); shot(name); dump(name) }
+func thing(_ w: String) -> String { sh("sudo ls -d \(w) 2>&1") }
+switch scene {
+case "apps":
+    page(21, "ilovalar"); step("Всё", "ilovalar-royxat"); step("Sinov", "ilova-tanlandi", exact: false); step("В Корзину", "ilova-tasdiq"); step("В Корзину", "ilova-savatda", 5)
+    say(thing("/Applications/Sinov.app ~/Library/Preferences/com.example.sinov.plist ~/Library/'Application Support'/com.example.sinov")); step("Вернуть", "ilova-qaytdi", 4)
+    say(thing("/Applications/Sinov.app ~/Library/Preferences/com.example.sinov.plist ~/Library/'Application Support'/com.example.sinov"))
+    key(53); nap(1); dump("after escape")
+case "large":
+    page(20, "katta"); step("Давно не открывали", "katta-royxat"); step("Otpusk", "katta-tanlandi", exact: false); step("В Корзину", "katta-tasdiq"); step("В Корзину", "katta-savatda", 4); facts("large moved"); step("Вернуть", "katta-qaytdi", 4); facts("large back")
+    key(20, .maskCommand); nap(2); step("Найти и дубликаты", "nusxa-qidiruv", 6); step("Дубликаты", "nusxa-royxat", 2, exact: false)
+case "disk":
+    page(23, "disk"); press("Проверить", wait: 5); nap(1); shot("disk-olchov"); dump("measuring"); _ = settle(40) { !there(t("stop")) }; nap(2); shot("disk-natija"); dump("disk measured"); step("История", "disk-tarix", 2)
+    key(3, .maskCommand); nap(1.5); step("что можно удалить", "qidiruv-natija", 4); step("старые видео больше 1 ГБ", "qidiruv-yoq", 3)
+    key(18, .maskCommand); nap(1.5); step("Оставить отзыв", "fikr", 2); key(53); nap(1)
+default:
+    for (code, name) in [(19, "keraksiz"), (20, "katta"), (21, "ilovalar"), (23, "disk")] { page(code, name) }
 }
-key(3, .maskCommand); nap(2); shot("qidiruv"); dump("search")
-key(40, .maskCommand); nap(2); shot("yordamchi"); dump("assistant")
-key(43, .maskCommand); nap(2.5); shot("sozlamalar"); dump("settings"); key(13, .maskCommand); nap(1)
+if ["apps", "large"].contains(scene) == false { key(43, .maskCommand); nap(2); shot("sozlamalar"); dump("settings"); key(13, .maskCommand); nap(1) }
 // The panel in the menu bar.
 let menu = NSRunningApplication.runningApplications(withBundleIdentifier: "uz.chinni.app.menu").first?.processIdentifier ?? 0
 say("menu bar app: \(menu)")
 if menu != 0, let extra = get(AXUIElementCreateApplication(menu), "AXExtrasMenuBar"), let item = (get(extra as! AXUIElement, "AXChildren") as? [AXUIElement])?.first {
-    let f = frame(item); say("item at \(f)"); click(CGPoint(x: f.midX, y: f.midY)); nap(3); shot("panel"); dump("panel", menu); key(53); nap(1)
+    let f = frame(item); say("item at \(f)")
+    func seen() -> String { ((CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]]) ?? []).filter { $0[kCGWindowOwnerPID as String] as? pid_t == menu }.map { "\($0[kCGWindowBounds as String] ?? "")" }.joined(separator: " ").replacingOccurrences(of: "\n", with: "") }
+    click(CGPoint(x: f.midX, y: f.midY)); nap(0.4); say("after the click: \(seen())"); shot("panel-1"); nap(2); say("later: \(seen())"); shot("panel-2")
+    if things(menu).isEmpty { say("press: \(AXUIElementPerformAction(item, "AXPress" as CFString).rawValue)"); nap(0.6); say("after the press: \(seen())"); shot("panel-3"); nap(2); shot("panel-4") }
+    dump("panel", menu)
+    if find(["Память"], menu, exact: false) != nil { press("Память", pid: menu, wait: 3, exact: false); nap(2); shot("panel-xotira"); dump("panel memory", menu) }
+    key(53); nap(1)
 }
 say("asked by macOS in all: \(asked)"); say("crashes: \(sh("ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i chinni"))")
 facts("end")

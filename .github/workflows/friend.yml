@@ -8,11 +8,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-26, L: ru, SCENE: allow }
-          - { os: macos-15, L: ru, SCENE: deny }
-          - { os: macos-26, L: ru, SCENE: dmg }
-          - { os: macos-15, L: en, SCENE: later }
-          - { os: xcode-27, L: ru, SCENE: allow }
+          - { os: macos-26, L: ru, SCENE: closed }
+          - { os: macos-26, L: ru, SCENE: shut }
+          - { os: xcode-27, L: ru, SCENE: apps }
+          - { os: macos-26, L: ru, SCENE: large }
+          - { os: xcode-27, L: ru, SCENE: disk }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 14
     env: { L: "${{ matrix.L }}", SCENE: "${{ matrix.SCENE }}" }

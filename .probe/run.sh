@@ -23,7 +23,7 @@ site=https://albatrospromotions.github.io/chinni/; [[ $L == ru ]] && site+=ru/ |
 url=$(curl -fsSL $site | grep -oE 'https://[^"]*Cubeam\.dmg' | head -1); echo "button: $url" >> out/mac.txt
 curl -fsSL -o in/Cubeam.dmg "$url" || exit 1; shasum -a 256 in/Cubeam.dmg >> out/mac.txt
 xattr -w com.apple.quarantine "0083;$(printf %x $(date +%s));Safari;$(uuidgen)" in/Cubeam.dmg
-open in/Cubeam.dmg & sleep 11; screencapture -x out/00-dmg.png
+open in/Cubeam.dmg & sleep 9; screencapture -x out/00-dmg.png
 in/friend > out/stdout.txt 2>&1
 log show --last 12m --style compact --predicate 'process == "tccd" AND eventMessage CONTAINS "uz.chinni" AND eventMessage CONTAINS "AUTHREQ_RESULT"' 2>/dev/null | tail -60 > out/tcc.txt
 sips -Z 1600 out/*.png >/dev/null 2>&1
