@@ -10,7 +10,7 @@ export const OWNERS = {
   films:     ['Movies', '~/Movies'],
   worktrees: [tr('Loyiha nusxalari'), tr('~/Projects/dokon/.claude/worktrees')],
   photos:    [tr('Fotolar'), '~/Pictures/Photos Library'],
-  docker:    ['Docker', '~/Library/Containers/com.docker.docker'],
+  docker:    ['Docker', '~/Library/Containers'],
   loads:     ['Downloads', '~/Downloads'],
   figma:     ['Figma', '~/Library/Application Support/Figma'],
   rest:      [tr('macOS va mayda narsalar'), ''],
