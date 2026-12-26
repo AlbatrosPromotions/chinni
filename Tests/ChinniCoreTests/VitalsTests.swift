@@ -270,8 +270,32 @@ import Testing
     }
 
     @Test func readsTheSpeedTest() {
-        #expect(SpeedTest.parse(Data(#"{"base_rtt":28.5,"dl_throughput":251640432,"ul_throughput":156556384}"#.utf8)) == SpeedTest(down: 251_640_432, up: 156_556_384, delay: 28.5))
-        #expect(SpeedTest.parse(Data(#"{"error_code":-1009}"#.utf8)) == nil)
+        #expect(SpeedTest.parse(Data(#"{"base_rtt":28.5,"dl_throughput":251640432}"#.utf8), .down) == .init(bits: 251_640_432, delay: 28.5))
+        #expect(SpeedTest.parse(Data(#"{"base_rtt":28.5,"ul_throughput":156556384}"#.utf8), .up) == .init(bits: 156_556_384, delay: 28.5))
+        #expect(SpeedTest.parse(Data(#"{"error_code":-1009}"#.utf8), .down) == nil)
+    }
+    /// Olimjon could not tell which direction was being measured: both were, at once.
+    @Test func measuresOneDirectionAtATime() {
+        let now = Date.now
+        var run = SpeedTest.Run(since: now)
+        #expect([run.step(.down), run.step(.up)] == [.now, .next])
+        run.goUp(after: 214e6, at: now.addingTimeInterval(11))
+        #expect([run.step(.down), run.step(.up)] == [.done(214e6), .now])
+        #expect(run.left(at: now.addingTimeInterval(13)) == 9)
+        #expect(run.left(at: now.addingTimeInterval(40)) == nil)
+        #expect(SpeedTest.arguments(.down, system: 27) == ["-c", "-u", "-M", "10"])
+        #expect(SpeedTest.arguments(.up, system: 27) == ["-c", "-d", "-M", "10"])
+        // macOS 15 does not know the limit and would not measure anything.
+        #expect(SpeedTest.arguments(.down, system: 15) == ["-c", "-u"])
+    }
+    @Test func theRunningNumberIsThatOfTheLastSecond() {
+        var flow = Flow(links: [])
+        #expect(flow.add(10, 0, 0) == (0, 0))
+        #expect(flow.add(10.5, 1000, 100) == (2000, 200))
+        #expect(flow.add(11, 2000, 100) == (2000, 100))
+        #expect(flow.add(11.5, 12_000, 100) == (11_000, 0))
+        // Wi‑Fi was switched off and took its count with it.
+        #expect(flow.add(12, 0, 0) == (0, 0))
     }
 
     // MARK: When the disk fills

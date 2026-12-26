@@ -29,7 +29,7 @@ final class BarModel {
     }
     /// How far back the line of time goes, in seconds.
     enum Stretch: Double, CaseIterable { case minutes = 300, hour = 3600, week = 604_800 }
-    enum Speed: Equatable { case unknown, measuring(since: Date), known(SpeedTest), failed }
+    enum Speed: Equatable { case unknown, measuring(SpeedTest.Run), known(SpeedTest), failed }
     enum Outside: Equatable { case unknown, asking, known(String), failed }
 
     private(set) var vitals: Vitals?
@@ -68,6 +68,8 @@ final class BarModel {
     /// What the main window last found that can go.
     private(set) var junk: JunkNote?
     private(set) var speed = Speed.unknown
+    /// Bits a second in the direction being measured, twice a second.
+    private(set) var live = 0.0
     private(set) var outside = Outside.unknown
     @ObservationIgnored private var outsideOf = ""
     private(set) var isJoining = false
@@ -704,20 +706,44 @@ final class BarModel {
     nonisolated static func letGo(_ volume: URL) async throws { try await FileManager.default.unmountVolume(at: volume, options: [.allPartitionsAndEjectDisk, .withoutUI]) }
 
     func measureSpeed() {
-        if case .measuring = speed { return }
+        if isMeasuring { return }
         let before = speed
+        let start = SpeedTest.Run(since: .now)
         drop()
-        speed = .measuring(since: .now)
+        speed = .measuring(start)
         measuring = Task {
-            var found: SpeedTest?
-            #if DEBUG
-            if isPretending { try? await Task.sleep(for: .seconds(6)); found = SpeedTest(down: 214e6, up: 96e6, delay: 28) } else { found = await SpeedTest.run() }
-            #else
-            found = await SpeedTest.run()
-            #endif
+            var run = start
+            let down = await measure(.down)
+            var up: SpeedTest.Reading?
+            if let down, !Task.isCancelled {
+                run.goUp(after: down.bits, at: .now)
+                speed = .measuring(run)
+                up = await measure(.up)
+            }
             // Stopped by hand: what was known before still holds.
-            speed = Task.isCancelled ? before == .failed ? .unknown : before : found.map(Speed.known) ?? .failed
+            speed = Task.isCancelled ? before == .failed ? .unknown : before : down.map { .known(SpeedTest(down: $0.bits, up: up?.bits, delay: $0.delay)) } ?? .failed
         }
+    }
+    private func measure(_ way: SpeedTest.Way) async -> SpeedTest.Reading? {
+        live = 0
+        #if DEBUG
+        if isPretending {
+            let full = way == .down ? 214e6 : 96e6
+            for i in 1...16 where !Task.isCancelled { try? await Task.sleep(for: .milliseconds(500)); now = .now; live = full * (1 - exp(-Double(i) / 3)) * (1 + 0.04 * sin(Double(i) * 2)) }
+            return SpeedTest.Reading(bits: full, delay: 28)
+        }
+        #endif
+        let following = Task {
+            var flow = await Task.detached { Flow() }.value
+            while true {
+                try? await Task.sleep(for: .milliseconds(500))
+                if Task.isCancelled { return }
+                let now = flow.read()
+                live = (way == .down ? now.down : now.up) * 8
+            }
+        }
+        defer { following.cancel() }
+        return await SpeedTest.measure(way)
     }
     func stopMeasuring() { measuring?.cancel() }
     var isMeasuring: Bool { if case .measuring = speed { true } else { false } }
@@ -851,8 +877,9 @@ final class BarModel {
 struct BarDeed {
     let title: String
     var isSoft = false, isOff = false
+    var help = ""
     let run: @MainActor () -> Void
-    init(_ title: String, isSoft: Bool = false, isOff: Bool = false, run: @escaping @MainActor () -> Void) { (self.title, self.isSoft, self.isOff, self.run) = (title, isSoft, isOff, run) }
+    init(_ title: String, isSoft: Bool = false, isOff: Bool = false, help: String = "", run: @escaping @MainActor () -> Void) { (self.title, self.isSoft, self.isOff, self.help, self.run) = (title, isSoft, isOff, help, run) }
 }
 
 /// What the main window last found that can go, left there for the menu bar. After two weeks nobody knows whether it still holds.

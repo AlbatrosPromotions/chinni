@@ -192,32 +192,62 @@ public enum Stopper {
     }
 }
 
-/// How fast the internet is right now, measured by macOS's own tool. It takes about fifteen seconds and uses real traffic.
+/// How fast the internet is right now, measured by macOS's own tool and with real traffic.
+/// One direction after the other: together they share the line, and nobody can tell whose number is running.
 public struct SpeedTest: Sendable, Equatable {
-    /// Bits a second.
-    public var down: Double, up: Double
+    public enum Way: Sendable, Equatable, CaseIterable { case down, up }
+    /// Bits a second. nil when only this direction could not be measured.
+    public var down: Double, up: Double?
     /// Milliseconds there and back.
     public var delay: Double?
-    public init(down: Double, up: Double, delay: Double? = nil) { self.down = down; self.up = up; self.delay = delay }
+    public init(down: Double, up: Double?, delay: Double? = nil) { self.down = down; self.up = up; self.delay = delay }
 
-    /// The longest it may take, in seconds.
-    public static let limit = 20
+    /// One direction on its own.
+    public struct Reading: Sendable, Equatable {
+        public var bits: Double, delay: Double?
+        public init(bits: Double, delay: Double? = nil) { self.bits = bits; self.delay = delay }
+    }
 
+    /// How far a test has come.
+    public struct Run: Sendable, Equatable {
+        public enum Step: Sendable, Equatable { case next, now, done(Double) }
+        /// The direction being measured, and since when.
+        public private(set) var way = Way.down
+        public private(set) var since: Date
+        private var down = 0.0
+        public init(since: Date) { self.since = since }
+        public mutating func goUp(after down: Double, at now: Date) { way = .up; since = now; self.down = down }
+
+        public func step(_ w: Way) -> Step { w == way ? .now : w == .up ? .next : .done(down) }
+        /// Seconds left for this direction. nil when it takes longer than it usually does.
+        public func left(at now: Date) -> Int? {
+            let s = SpeedTest.usual - Int(now.timeIntervalSince(since))
+            return s > 0 ? min(s, SpeedTest.usual) : nil
+        }
+    }
+
+    /// The longest one direction may take, and what it takes with its start and end, in seconds.
+    static let limit = 10, usual = 11
+
+    /// The limit is known to the tool since macOS 26. Before that it refuses to run with it, and stops by itself when the figure holds still.
+    static func arguments(_ way: Way, system: Int = ProcessInfo.processInfo.operatingSystemVersion.majorVersion) -> [String] {
+        ["-c", way == .down ? "-u" : "-d"] + (system >= 26 ? ["-M", "\(limit)"] : [])
+    }
     /// Cancelling the task ends the tool too, and the traffic with it.
-    public static func run() async -> SpeedTest? {
+    public static func measure(_ way: Way) async -> Reading? {
         let leash = Leash()
         return await withTaskCancellationHandler {
             await withCheckedContinuation { c in
                 DispatchQueue.global(qos: .userInitiated).async {
-                    c.resume(returning: Shell.run("/usr/bin/networkQuality", ["-c", "-M", "\(limit)"], limit: 40, leash: leash).flatMap { parse(Data($0.utf8)) })
+                    c.resume(returning: Shell.run("/usr/bin/networkQuality", arguments(way), limit: 40, leash: leash).flatMap { parse(Data($0.utf8), way) })
                 }
             }
         } onCancel: { leash.pull() }
     }
-    static func parse(_ json: Data) -> SpeedTest? {
+    static func parse(_ json: Data, _ way: Way) -> Reading? {
         guard let d = try? JSONSerialization.jsonObject(with: json) as? [String: Any],
-              let down = (d["dl_throughput"] as? NSNumber)?.doubleValue, let up = (d["ul_throughput"] as? NSNumber)?.doubleValue, down > 0 else { return nil }
-        return SpeedTest(down: down, up: up, delay: (d["base_rtt"] as? NSNumber)?.doubleValue)
+              let bits = (d[way == .down ? "dl_throughput" : "ul_throughput"] as? NSNumber)?.doubleValue, bits > 0 else { return nil }
+        return Reading(bits: bits, delay: (d["base_rtt"] as? NSNumber)?.doubleValue)
     }
 }
 

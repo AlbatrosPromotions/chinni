@@ -3995,9 +3995,9 @@ Mac yonganda özi çiqsinmi?
 Открывать при входе?
 Open at login?
 
-Natija hisoblanyapti
-Считаю результат
-Working out the result
+Ölçanyapti
+Измеряется
+Measuring
 
 Neça marta töla zaryadlangani
 Сколько раз заряжен полностью
@@ -4099,9 +4099,17 @@ Xotira, jami %@
 Память, всего %1
 Memory, %1 in all
 
-Yana %@ soniya, bir neça yuz MB yuklaydi
-Ещё %1 {1:секунда|секунды|секунд}, скачает несколько сотен МБ
-%1 more {1:second|seconds}, downloads a few hundred MB
+%@, yana %@ soniya
+%1, ещё %2 {2:секунда|секунды|секунд}
+%1, %2 more {2:second|seconds}
+
+Navbatda
+Далее
+Up next
+
+Bir neça yuz MB yuklaydi
+Скачает несколько сотен МБ
+Downloads a few hundred MB
 
 Yangisiga nisbatan
 По сравнению с новой

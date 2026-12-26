@@ -1,5 +1,9 @@
 # Tarix
 
+## Keyingi versiya
+- Internet tezligi oʻlchanayotganda qaysi yoʻnalish ketayotgani bir qarashda koʻrinadi: avval yuklab olish, keyin joʻnatish oʻlchanadi. Tepada strelka va jonli raqam, kubda oʻlchanayotgan boʻlak yorugʻ, navbatdagisi yopiq, tugaganida belgi va natijasi. Oldin ikkalasi birga oʻlchanib, tepadagi raqam qaysinikiligi yozilmasdi.
+- macOS 15 da internet tezligini oʻlchash vositasiga u yerda yoʻq bayroq berilmaydi: notanish bayroq bilan vosita oʻlchamay chiqib ketadi.
+
 ## 0.11.1 (2026-12-26)
 - Bir narsa ikki boʻlimda belgilangan boʻlsa, "Umumiy"da bir marta sanaladi va bir marta soʻraladi. Oldin jami koʻproq chiqardi, tozalashdan keyin esa "Qolgan 1 ta narsa joyida turibdi" deyilardi.
 - Ilova oʻchirilgach, uning koʻrinmay qolgan qoldiqlari belgilangan holda turib qolmaydi.
