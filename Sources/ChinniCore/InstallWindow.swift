@@ -5,8 +5,8 @@ import Foundation
 public enum InstallWindow {
     /// macOS runs a freshly downloaded app from a hidden copy that nothing can be written to; without that it runs from the image itself.
     public static func isTemporary(_ app: URL) -> Bool { isHidden(app) || isOnImage(app) }
-    /// The volume of an image that people download cannot be written to.
-    public static func isOnImage(_ app: URL) -> Bool { (try? app.resourceValues(forKeys: [.volumeIsReadOnlyKey]))?.volumeIsReadOnly == true }
+    /// The volume of an image that people download cannot be written to. Neither can the hidden copy, which says nothing about where it came from.
+    public static func isOnImage(_ app: URL) -> Bool { !isHidden(app) && (try? app.resourceValues(forKeys: [.volumeIsReadOnlyKey]))?.volumeIsReadOnly == true }
     private static func isHidden(_ app: URL) -> Bool { app.path.contains("/AppTranslocation/") }
 
     /// Where the person really opened it. The hidden copy is a mount of that place, and the system names the place it was made from.

@@ -34,7 +34,7 @@ import Testing
         let hidden = URL(filePath: "/private/var/folders/x/AppTranslocation/1/d/Cubeam.app")
         #expect(InstallWindow.isTemporary(hidden))
         // Nothing is mounted there, so nothing better is known.
-        #expect(InstallWindow.origin(of: hidden) == hidden)
+        #expect(InstallWindow.origin(of: hidden) == hidden && !InstallWindow.isOnImage(hidden))
         let here = FileManager.default.temporaryDirectory
         #expect(!InstallWindow.isTemporary(here) && InstallWindow.origin(of: here) == here)
         #expect(!InstallWindow.isTemporary(URL(filePath: "/Applications")))
