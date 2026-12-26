@@ -1,6 +1,6 @@
 # Tarix
 
-## Keyingi versiya
+## 0.11.2 (2026-12-27)
 - Internet tezligi oʻlchanayotganda qaysi yoʻnalish ketayotgani bir qarashda koʻrinadi: avval yuklab olish, keyin joʻnatish oʻlchanadi. Tepada strelka va jonli raqam, kubda oʻlchanayotgan boʻlak yorugʻ, navbatdagisi yopiq, tugaganida belgi va natijasi. Oldin ikkalasi birga oʻlchanib, tepadagi raqam qaysinikiligi yozilmasdi.
 - macOS 15 da internet tezligini oʻlchash vositasiga u yerda yoʻq bayroq berilmaydi: notanish bayroq bilan vosita oʻlchamay chiqib ketadi.
 

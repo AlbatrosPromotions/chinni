@@ -1,0 +1,4 @@
+While your internet speed is measured, you can see at a glance what is being measured: download first, then upload
+An arrow and a live number stand on top, and the part of the cube being measured lights up
+The download result stays in view while the upload is measured
+On macOS 15 the speed measuring tool is now started correctly
