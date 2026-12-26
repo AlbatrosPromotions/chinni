@@ -19,6 +19,11 @@ final class FreezerModel {
     /// nil until somebody has looked for them.
     private(set) var projects: [OldProject]?
     var selection: Set<String> = []
+    /// What each reason would have given when the projects were read.
+    var wholes: [Reason: Int64] = [:]
+    #if DEBUG
+    func grow(_ times: Double) { projects = projects?.map { $0.grown(times) }; measure() }
+    #endif
     /// Cards that came with the last freezing. Their frost still has to grow.
     private(set) var fresh: Set<Frozen.ID> = []
 
@@ -66,6 +71,7 @@ final class FreezerModel {
     func show(_ found: [OldProject]) {
         projects = found
         selection.formIntersection(found.filter { $0.blocked == nil }.map(\.id))
+        measure()
     }
     func toggle(_ p: OldProject) {
         guard p.blocked == nil else { return }
@@ -199,8 +205,8 @@ extension AppModel {
         endWork()
     }
 
-    func freezePicked() {
-        let m = self[.freezer], picked = freezer.picked
+    func freezePicked(in list: InsideModel.List? = nil) {
+        let m = self[.freezer], picked = freezer.picked(in: list)
         guard !picked.isEmpty, m.phase == .results, !freezer.isBusy else { return }
         m.outcome = Outcome()
         m.phase = .cleaning

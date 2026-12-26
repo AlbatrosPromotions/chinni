@@ -17,9 +17,63 @@ import SwiftUI
         if let i = args.firstIndex(of: "--ayoz"), args.count > i + 1 { drawFrost(to: URL(filePath: args[i + 1])); exit(0) }
         if let i = args.firstIndex(of: "--glyphs"), args.count > i + 1 { BarDebug.drawGlyphs(to: URL(filePath: args[i + 1])); exit(0) }
         if let i = args.firstIndex(of: "--card"), args.count > i + 1 { drawCard(to: URL(filePath: args[i + 1])) }
+        if args.contains("--inside") { measureInside() }
         guard let i = args.firstIndex(of: "--icon"), args.count > i + 1 else { return }
         drawIcon(to: URL(filePath: args[i + 1]))
         exit(0)
+    }
+
+    /// Is an opened piece the same on the left and on the right, and does every name fit, whatever was found and however large the window? Nothing is shown.
+    private static func measureInside() -> Never {
+        var wrong: [String] = [], count = 0
+        let sizes = [CGSize(width: 980, height: 660), CGSize(width: 1120, height: 740), CGSize(width: 1440, height: 900), CGSize(width: 1800, height: 1130)]
+        let weights: [[Float]] = [[15.1, 8.1, 2.9, 0.3], [0.2, 0.1, 0.05, 0.02], [180, 0.4, 0.3, 0.01], [60, 58, 55, 50], [9, 0, 0, 0]]
+        var all: [(String, InsideFacts)] = []
+        for w in weights { for n in 0...4 { for hasRest in [true, false] { for hasIce in n % 2 == 1 || n > 2 ? [false] : [false, true] {
+            var f = InsideFacts(from: hasIce ? .ice : .agents)
+            f.parts = w.prefix(n).map { .init(sign: .check, gb: $0) }
+            (f.hasRest, f.hasIce, f.isWhole) = (hasRest && n + (hasIce ? 1 : 0) > 0, hasIce, w.prefix(n).allSatisfy { $0 == 0 })
+            all.append(("\(n) of \(w)\(hasRest ? " and the rest" : "")\(hasIce ? " beside ice" : "")", f))
+        } } } }
+        for n in 1...8 { for skew in [0, 0.5, 2.0] {
+            let raw = (1...n).map { pow(Float($0), -Float(skew)) } + [0.2], sum = raw.reduce(0, +)
+            var f = InsideFacts(from: .disk)
+            f.layers = raw.enumerated().map { .init(id: $0, share: $1 / sum, isFree: $0 == n) }
+            all.append(("\(n) layers, \(skew)", f))
+        } }
+        for size in sizes { for (name, facts) in all {
+            count += 1
+            func check(_ isRight: Bool, _ word: String) { if !isRight { wrong.append("\(Int(size.width))x\(Int(size.height)), \(name): \(word)") } }
+            let body = InsideBody.rest(facts, size: size), camera = CubeCamera(size: size), at = CubeLayout(size), middle = size.width / 2
+            let reaches = body.stands.map { body.reach($0, in: camera) }, whole = reaches.reduce(CGRect.null) { $0.union($1) }
+            check(body.isResting, "is not at rest")
+            check(abs(whole.midX - middle) < 0.7, "the cube stands \(whole.midX - middle) from the middle")
+            // What stands left and right of the front edge has one outline.
+            func pillar(_ left: Bool) -> CGRect { zip(body.stands, reaches).reduce(CGRect.null) { $1.0.seat.x != $1.0.seat.z && ($1.0.seat.x < $1.0.seat.z) == left ? $0.union($1.1) : $0 } }
+            let l = pillar(true), r = pillar(false)
+            if !l.isNull || !r.isNull { check(abs(l.minY - r.minY) < 0.7 && abs(l.maxY - r.maxY) < 0.7 && abs(l.width - r.width) < 0.7, "the sides differ: \(l) \(r)") }
+            let labels = InsideBody.labels(facts, size: size), left = labels.filter { $0.side == .left }, right = labels.filter { $0.side == .right }
+            for a in left where facts.layers.isEmpty && facts.parts.count != 1 {
+                check(right.contains { abs($0.at.y - a.at.y) < 0.7 && abs((middle - a.at.x) - ($0.at.x - middle)) < 0.7 }, "a name at the left has none across from it")
+            }
+            for side in [left, right] {
+                let ys = side.map(\.at.y).sorted()
+                for (a, b) in zip(ys, ys.dropFirst()) { check(b - a >= (facts.layers.isEmpty ? 44 : 26.9), "names \(b - a) apart") }
+            }
+            for n in labels {
+                let half: CGFloat = facts.layers.isEmpty ? 20 : 12, top = n.side == .above ? n.at.y - 2 * half : n.side == .below ? n.at.y : n.at.y - half, low = n.side == .above ? n.at.y : n.side == .below ? n.at.y + 2 * half : n.at.y + half
+                check(top > at.title + 40 && low < at.line - 8, "a name from \(top) to \(low) meets the words above or below")
+                // The longest name in three languages, with its tick.
+                check(n.side == .left ? n.at.x > 210 : n.side == .right ? size.width - n.at.x > 210 : true, "no room for a long name beside the cube")
+            }
+        } }
+        // The first page and the page of the disk say one and the same free room, however long ago the disk was read.
+        let map = MapModel()
+        map.show(MapDemo.make())
+        map.free = 78_000_000_000
+        if map.layers.first(where: \.isFree)?.size != 78_000_000_000 { wrong.append("the disk says another free room than the first page") }
+        print(wrong.isEmpty ? "even: \(count) cubes" : wrong.prefix(40).joined(separator: "\n") + "\n\(wrong.count) wrong")
+        exit(wrong.isEmpty ? 0 : 1)
     }
 
     /// Reads the real disk and prints what the first page of the diary would say. Nothing is written, so the diary the person uses stays as it is.
@@ -115,11 +169,24 @@ import SwiftUI
         func grown(_ i: CleanItem) -> CleanItem {
             CleanItem(url: i.url, kind: i.kind, name: i.name, group: i.group, note: i.note, size: Int64(Double(i.size) * times), lastUsed: i.lastUsed, verdict: i.verdict, preselected: i.preselected)
         }
-        for part in model.parts {
+        for part in Set(model.parts + [.copies]) where model[part].phase == .results {
             var apps = model[part].apps
-            for n in apps.indices { apps[n].app = grown(apps[n].app); apps[n].leftovers = apps[n].leftovers.map(grown) }
-            model[part].show(model[part].items.map(grown), apps: apps)
+            for n in apps.indices {
+                apps[n].app = grown(apps[n].app); apps[n].leftovers = apps[n].leftovers.map(grown)
+                // Spotlight knows nothing about a pretend Mac.
+                apps[n].opened = Date(timeIntervalSinceNow: [240, 45, 3][n % 3] * -86_400)
+            }
+            model[part].show(apps.isEmpty ? model[part].items.map(grown) : apps.flatMap { [$0.app] + $0.leftovers }, apps: apps)
         }
+        model.freezer.grow(times)
+    }
+
+    /// `CHINNI_LIST=all|rest|ice|chats…` opens a list of the page.
+    private static func openList(_ model: AppModel, _ env: [String: String]) {
+        guard let word = env["CHINNI_LIST"] else { return }
+        model.inside.show(word == "all" ? .all : word == "rest" ? .rest : word == "ice" ? .ice : Reason(rawValue: word).map(InsideModel.List.reason))
+        if let way = env["CHINNI_WAY"] { model.inside.way = way == "kind" ? .kind : way == "age" ? .age : .reason }
+        if let query = env["CHINNI_QUERY"] { model.inside.query = query }
     }
 
     /// `CHINNI_WALK=agents:scan` stops after that phase. Removal is allowed only inside a sandbox.
@@ -206,10 +273,21 @@ import SwiftUI
             return
         }
         guard step != "intro" else { return }
+        // Reading a pretend Mac takes no time at all, so `:look` only looks as if.
+        if step == "look" {
+            model[section].progress = ScanProgress(path: model.workspace.home.path + "/Library/Caches/com.spotify.client", bytesFound: 3_400_000_000, itemsFound: 120)
+            model[section].phase = .scanning
+            return
+        }
         model.scan(section)
         guard step != "scan" else { return }
         while model[section].phase == .scanning { try? await Task.sleep(for: .milliseconds(50)) }
-        if section == .home, let times = env["CHINNI_TIMES"].flatMap(Double.init), env["CHINNI_SANDBOX"] != nil {
+        // The page of the large files has two lists.
+        if section == .large, step != "alone" {
+            model.scan(.copies)
+            while model[.copies].phase == .scanning { try? await Task.sleep(for: .milliseconds(50)) }
+        }
+        if let times = env["CHINNI_TIMES"].flatMap(Double.init), env["CHINNI_SANDBOX"] != nil {
             grow(model, times)
             model.disk = DiskSpace(total: 994_000_000_000, free: 78_000_000_000)
         }
@@ -219,11 +297,7 @@ import SwiftUI
             // Another copy stays instead, and the one kept so far goes with the rest.
             if step == "swap", let set = m.groups.flatMap(\.sets).first(where: \.canSwap) { m.keep(set.extras[0], in: set) }
         }
-        // `CHINNI_FAMILY=2` clicks the second kind of what the agents left.
-        if section == .agents, let n = env["CHINNI_FAMILY"].flatMap({ Int($0) }), model[.agents].families.indices.contains(n - 1) {
-            try? await Task.sleep(for: .seconds(1))
-            withAnimation(.spring(duration: 0.38, bounce: 0.14)) { model[.agents].family = model[.agents].families[n - 1].id }
-        }
+        openList(model, env)
         guard ["clean", "done", "erase", "halt", "emptied"].contains(step), env["CHINNI_SANDBOX"] != nil else { return }
         // Nothing is ticked by itself in these two.
         if step == "clean", section == .large || section == .apps { model[section].selection = Set(model[section].items.filter { $0.verdict != .blocked }.map(\.id)) }
@@ -293,6 +367,8 @@ import SwiftUI
         model.scan(.freezer)
         guard step != "scan" else { return }
         await wait { m.phase != .scanning }
+        if let times = env["CHINNI_TIMES"].flatMap(Double.init), env["CHINNI_SANDBOX"] != nil { grow(model, times) }
+        defer { openList(model, env) }
         guard step != "results", env["CHINNI_SANDBOX"] != nil else { return }
         f.selection = Set((f.projects ?? []).filter { $0.blocked == nil && $0.age == .halfYear }.map(\.id))
         guard step != "ticked" else { return }
@@ -320,7 +396,6 @@ import SwiftUI
     }
 
     /// `map:demo` shows a made-up disk, `map:results` reads the real or pretend one. `CHINNI_OPEN=Projects/dokon` walks into folders,
-    /// `CHINNI_HOVER=name` puts the pointer on one.
     private static func driveMap(_ model: AppModel, step: String, _ env: [String: String]) async {
         if step == "demo" {
             model.map.show(MapDemo.make())
@@ -330,16 +405,13 @@ import SwiftUI
             guard step != "scan" else { return }
             while model[.map].phase == .scanning { try? await Task.sleep(for: .milliseconds(50)) }
         }
+        if step == "demo" || env["CHINNI_TIMES"] != nil { model.disk = DiskSpace(total: 994_000_000_000, free: 78_000_000_000) }
         for name in (env["CHINNI_OPEN"] ?? "").split(separator: "/") {
             try? await Task.sleep(for: .seconds(1.4))
-            guard let next = model.map.focus?.children.first(where: { MapText.name($0) == name }) else { break }
+            guard let next = model.map.things.first(where: { MapText.name($0) == name }) else { break }
             model.map.open(next)
         }
-        if env["CHINNI_TOUCH"] != nil { await touchMap(model) }
-        if let name = env["CHINNI_HOVER"] {
-            try? await Task.sleep(for: .seconds(1.4))
-            model.map.hovered = model.map.placed.first { MapText.name($0.node) == name }?.id
-        }
+        openList(model, env)
     }
 
     /// `history:demo` shows a made-up month, `:first` the very first look, `:steady` a disk that does not fill,
@@ -385,43 +457,6 @@ import SwiftUI
         model[.history].phase = .results
         if step == "day" { model.history.picked = today - 3 }
         if step == "lit" { model.history.lit = xcode }
-    }
-
-    /// Real clicks and keys on the plate: into the biggest folder, up through the middle, in again, up with Escape.
-    private static func touchMap(_ model: AppModel) async {
-        guard let window = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeKey }), let content = window.contentView else { return }
-        func say(_ s: String) { FileHandle.standardError.write(Data((s + "\n").utf8)) }
-        func here() -> String { model.map.path.map { MapText.name($0) }.joined(separator: " > ") }
-        let size = content.bounds.size, frame = MapFrame(CGSize(width: size.width - Metrics.sidebar, height: size.height))
-        func click(turn: Double, radius: Double) async {
-            let r = radius * frame.radius, x = Metrics.sidebar + frame.center.x + sin(turn * 2 * .pi) * r, y = frame.center.y - cos(turn * 2 * .pi) * r
-            func event(_ type: NSEvent.EventType) -> NSEvent {
-                NSEvent.mouseEvent(with: type, location: NSPoint(x: x, y: size.height - y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                                   windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
-            }
-            // Handed to the view itself: a window in the background would only take the first click as "come forward".
-            let view = content.hitTest(NSPoint(x: x, y: size.height - y))
-            view?.mouseDown(with: event(.leftMouseDown))
-            try? await Task.sleep(for: .milliseconds(60))
-            view?.mouseUp(with: event(.leftMouseUp))
-            try? await Task.sleep(for: .seconds(1.1))
-        }
-        func openFirst(ring: Int) async {
-            guard let p = model.map.placed.filter({ $0.ring == ring && $0.node.canOpen && !$0.isTail }).max(by: { $0.to - $0.from < $1.to - $1.from }) else { return }
-            let r = MapScene.rings[ring]
-            say("click on \(MapText.name(p.node)), ring \(ring)")
-            await click(turn: (p.from + p.to) / 2, radius: Double(r.lowerBound + r.upperBound) / 2)
-        }
-        try? await Task.sleep(for: .seconds(1.5))
-        say("start: \(here())")
-        await openFirst(ring: 0); say("  now: \(here())")
-        await openFirst(ring: 2); say("  now: \(here())")
-        await click(turn: 0, radius: 0.1); say("middle: \(here())")
-        let escape = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil,
-                                      characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53)!
-        _ = content.performKeyEquivalent(with: escape); try? await Task.sleep(for: .seconds(1)); say("escape: \(here())")
-        _ = content.performKeyEquivalent(with: escape); try? await Task.sleep(for: .seconds(1)); say("escape: \(here())")
-        _ = content.performKeyEquivalent(with: escape); try? await Task.sleep(for: .seconds(1)); say("escape at the top: \(here())")
     }
 
     /// `search:typed` only types, `search:results` also reads, `search:ticked` ticks every hit, `search:done` cleans them.

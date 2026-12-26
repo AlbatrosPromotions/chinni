@@ -11,7 +11,10 @@ enum Start {
         // The menu bar asks the main app two small things in passing, and is itself this same program under another name.
         BarControl.answerIfAsked()
         #if DEBUG
-        MainActor.assumeIsolated { StayBehind.begin() }
+        MainActor.assumeIsolated {
+            StayBehind.begin()
+            if CommandLine.arguments.contains(StayBehind.argument) { StayBehind.check() }
+        }
         if let i = CommandLine.arguments.firstIndex(of: "--record") {
             let seconds = CommandLine.arguments.dropFirst(i + 1).first.flatMap { Int($0) } ?? 30
             Task.detached { await BarDebug.record(seconds); exit(0) }

@@ -143,13 +143,11 @@ extension ListOrder {
         case .size: tr("Kattasi oldin")
         case .date: tr("Eskisi oldin")
         case .name: tr("Nomi böyiça")
-        case .kind: tr("Turi böyiça")
         }
     }
     static func of(_ s: Section) -> [ListOrder] {
         switch s {
-        case .large: [.size, .date, .name, .kind]
-        case .agents, .developer, .copies, .apps: [.size, .date, .name]
+        case .large, .agents, .developer, .copies, .apps: [.size, .date, .name]
         // Caches are written to all the time, so there a date says nothing.
         case .junk: [.size, .name]
         default: []
@@ -173,6 +171,19 @@ struct RowGroup: Identifiable, Equatable {
         let ids = Set(items.map(\.id))
         return items.count { $0.parentID.map(ids.contains) != true }
     }
+}
+
+/// What could go for one reason. The things are in the order of the list.
+struct Pile: Identifiable, Equatable {
+    let id: Reason
+    var items: [CleanItem] = []
+    var apps: [InstalledApp] = []
+    var size: Int64 = 0
+    /// As much as there was when the list was read. It decides the place of the piece.
+    var whole: Int64 = 0
+    /// How many of them are ticked, and how much that is.
+    var ticked = 0, tickedSize: Int64 = 0
+    var isEmpty: Bool { items.isEmpty }
 }
 
 @MainActor @Observable
@@ -205,6 +216,26 @@ final class SectionModel: Identifiable {
         return true
     }
     private(set) var items: [CleanItem] = []
+    /// By the reasons why they could go. A reason keeps its place until the list is read anew, also when nothing is left of it.
+    private(set) var piles: [Pile] = []
+    /// What has no reason to go.
+    private(set) var rest = Rest()
+    struct Rest: Equatable { var items: [CleanItem] = [], apps: [InstalledApp] = [], size: Int64 = 0 }
+    /// Goes up when the rows change, so that whoever arranges them knows when to do it again.
+    private(set) var stamp = 0
+    /// Files told of on another list, where more is known about them.
+    @ObservationIgnored private(set) var elsewhere: Set<String> = []
+    /// Their ticks go with them.
+    func leaveOut(_ ids: Set<String>) -> Set<String> {
+        guard ids != elsewhere else { return [] }
+        elsewhere = ids
+        let ticks = selection.intersection(ids)
+        if !ticks.isEmpty { selection.subtract(ticks) }
+        sort()
+        return ticks
+    }
+    /// Told when the files of this list are others than before.
+    @ObservationIgnored var arranged: ((SectionModel) -> Void)?
     var selection: Set<String> = [] { didSet { recount() } }
     var outcome = Outcome()
     var notice: Phrase?
@@ -213,10 +244,6 @@ final class SectionModel: Identifiable {
     var isErasing: Bool { phase == .done && meter != nil }
     /// While what was cleaned is on its way back.
     var isReturning = false
-    /// The one kind of things the person is looking at. nil shows all.
-    var family: AgentFamily?
-    struct Share: Identifiable, Equatable { var id: AgentFamily, size: Int64 }
-    private(set) var families: [Share] = []
     /// Apps whose leftovers are shown, and copied files shown with all their places.
     private(set) var unfolded: Set<String> = []
     func unfold(_ id: String, _ on: Bool) {
@@ -251,11 +278,6 @@ final class SectionModel: Identifiable {
     func press(_ id: String) {
         if let app = apps.first(where: { $0.id == id }) { toggle(app) } else if let item = items.first(where: { $0.id == id }) { toggle(item) }
     }
-    var visible: [RowGroup] { family.map { f in groups.filter { $0.items.first.map(AgentFamily.of) == f } } ?? groups }
-    /// What is ticked of one kind.
-    func ticked(_ family: AgentFamily?) -> Int64 {
-        family == nil ? selectedSize : items.reduce(0) { selection.contains($1.id) && AgentFamily.of($1) == family ? $0 + $1.size : $0 }
-    }
     @ObservationIgnored var task: Task<Void, Never>?
 
     init(_ section: Section) {
@@ -264,23 +286,84 @@ final class SectionModel: Identifiable {
     }
 
     /// `keeping` replaces the usual preselection: in search a tick is the one of the section the thing is from.
-    func show(_ items: [CleanItem], apps: [InstalledApp] = [], keeping: Set<String>? = nil) {
+    func show(_ items: [CleanItem], apps: [InstalledApp] = [], keeping: Set<String>? = nil, isFresh: Bool = true) {
+        if isFresh { piles = [] }
         if section == .copies { arrange(items); return }
         self.items = items
         self.apps = apps
         found = Self.total(items)
         safeSize = Self.total(items.filter(\.preselected))
         layOut()
-        if section == .agents {
-            let kinds = Dictionary(grouping: items, by: AgentFamily.of)
-            families = AgentFamily.allCases.compactMap { f in kinds[f].map { Share(id: f, size: Self.total($0)) } }
-            if let family, kinds[family] == nil { self.family = nil }
-        }
         selection = keeping.map { $0.intersection(items.map(\.id)) } ?? Set(items.lazy.filter(\.preselected).map(\.id))
+    }
+
+    /// Shares everything out among its reasons, in the order the rows stand in.
+    private func sort() {
+        guard ![.search, .assistant, .home].contains(section) else { return }
+        var piles = piles.map { Pile(id: $0.id, whole: $0.whole) }, rest = Rest(), known = Dictionary(uniqueKeysWithValues: piles.enumerated().map { ($1.id, $0) })
+        let isFresh = piles.isEmpty
+        func add(_ r: Reason?, _ items: [CleanItem], app: InstalledApp? = nil, size: Int64) {
+            guard let r else {
+                rest.items += items
+                if let app { rest.apps.append(app) }
+                rest.size += size
+                return
+            }
+            let i = known[r] ?? piles.count
+            if i == piles.count { piles.append(Pile(id: r)); known[r] = i }
+            piles[i].items += items
+            if let app { piles[i].apps.append(app) }
+            piles[i].size += size
+        }
+        switch section {
+        case .apps: for a in apps { add(Reason.of(a), [a.app] + a.leftovers, app: a, size: a.total) }
+        case .copies:
+            let extras = groups.flatMap(\.sets).flatMap(\.extras)
+            if !extras.isEmpty || known[.copies] != nil { add(.copies, extras, size: found) }
+        default:
+            // What goes with its worktree is not told of twice, and a cache of one that stays is taken off its size.
+            let gone = Set(items.lazy.filter { Reason.of($0) == .finished }.map(\.id)), ids = Set(items.map(\.id))
+            var taken: Int64 = 0
+            for item in order.sorted(items) where !elsewhere.contains(item.id) {
+                if let parent = item.parentID, ids.contains(parent) {
+                    guard !gone.contains(parent) else { continue }
+                    taken += item.size
+                }
+                add(Reason.of(item), [item], size: item.size)
+            }
+            rest.size = max(0, rest.size - taken)
+        }
+        // The largest is the nearest to the eye. After that nothing changes its place.
+        if isFresh { piles.sort { $0.size > $1.size } }
+        for i in piles.indices where piles[i].whole == 0 { piles[i].whole = piles[i].size }
+        self.piles = piles
+        self.rest = rest
+        stamp += 1
+        count()
+    }
+    private func count() {
+        var piles = piles
+        for i in piles.indices {
+            (piles[i].ticked, piles[i].tickedSize) = (0, 0)
+            for item in piles[i].items where selection.contains(item.id) { piles[i].ticked += 1; piles[i].tickedSize += item.size }
+        }
+        if piles != self.piles { self.piles = piles }
+    }
+    /// Everything of one reason, or none of it when all of it is ticked already.
+    func toggle(_ pile: Pile) { toggle(pile.items.map(\.id)) }
+    func toggle(_ ids: [String]) { tick(ids, !ids.allSatisfy(selection.contains)) }
+    func tick(_ ids: [String], _ on: Bool) {
+        if !on { selection.subtract(ids) } else {
+            // Either the whole worktree goes or only its caches, never both.
+            let own = Set(ids)
+            selection = selection.union(ids).subtracting(items.compactMap { own.contains($0.id) ? $0.parentID : nil }).subtracting(items.lazy.filter { $0.parentID.map(own.contains) == true }.map(\.id))
+        }
+        ticked?(self)
     }
 
     /// Puts the rows in order. Ticks are not touched.
     private func layOut() {
+        defer { sort() }
         if section == .copies {
             groups = groups.map { g in
                 var g = g
@@ -297,7 +380,7 @@ final class SectionModel: Identifiable {
             let wanted = { (a: InstalledApp) in first.contains(a.id) || a.leftovers.contains { first.contains($0.id) } }
             apps = apps.filter(wanted) + apps.filter { !wanted($0) }
         }
-        groups = Dictionary(grouping: items.filter { !first.contains($0.id) }, by: { order == .kind ? FileSort.of($0.url).title : $0.group })
+        groups = Dictionary(grouping: items.filter { !first.contains($0.id) }, by: { section == .large ? FileSort.of($0.url).title : $0.group })
             .map { RowGroup(title: $0, items: order.sorted($1), size: Self.total($1)) }
             .sorted { $0.size > $1.size }
         // Much here is the person's own choice, so what is already ticked comes first.
@@ -328,6 +411,7 @@ final class SectionModel: Identifiable {
         }
         layOut()
         selection = selection.intersection(sets.flatMap { $0.extras.map(\.id) })
+        arranged?(self)
     }
 
     /// Another copy stays instead. If all the rest were to go, the one kept so far goes with them.
@@ -380,25 +464,32 @@ final class SectionModel: Identifiable {
     }
     func drop(_ ids: Set<String>) {
         let rest = selection.subtracting(ids)
-        show(items.filter { !ids.contains($0.id) && !($0.parentID.map(ids.contains) ?? false) }, apps: apps.compactMap { app in
+        // A worktree that stays is smaller without its caches.
+        var less: [String: Int64] = [:]
+        for i in items where ids.contains(i.id) { if let parent = i.parentID { less[parent, default: 0] += i.size } }
+        var left = items.filter { !ids.contains($0.id) && !($0.parentID.map(ids.contains) ?? false) }
+        if !less.isEmpty { for n in left.indices { if let gone = less[left[n].id] { left[n].size = max(0, left[n].size - gone) } } }
+        show(left, apps: apps.compactMap { app in
             guard !ids.contains(app.app.id) else { return nil }
             var app = app
             app.leftovers.removeAll { ids.contains($0.id) }
             return app
-        })
+        }, isFresh: false)
         selection = section == .copies ? selection.intersection(rest) : rest
     }
     /// A list as it stood before a clean-up.
-    struct Copy { let items: [CleanItem], apps: [InstalledApp], selection: Set<String>, family: AgentFamily? }
-    var copy: Copy { .init(items: items, apps: apps, selection: selection, family: family) }
+    struct Copy { let items: [CleanItem], apps: [InstalledApp], selection: Set<String> }
+    var copy: Copy { .init(items: items, apps: apps, selection: selection) }
     /// With the ticks as they were. What did not come back stays away.
     func takeBack(_ old: Copy, without lost: Set<String>) {
-        show(old.items, apps: old.apps)
+        show(old.items, apps: old.apps, isFresh: false)
         selection = old.selection
-        family = old.family
         if !lost.isEmpty { drop(lost) }
     }
-    private func recount() { selectedSize = items.reduce(0) { selection.contains($1.id) ? $0 + $1.size : $0 } }
+    private func recount() {
+        selectedSize = items.reduce(0) { selection.contains($1.id) ? $0 + $1.size : $0 }
+        if !piles.isEmpty { count() }
+    }
 }
 
 @MainActor @Observable
@@ -408,7 +499,7 @@ final class AppModel {
     let sections: [Section: SectionModel]
     var current: Section = .home {
         didSet {
-            seen[current.row] = current
+            if oldValue != current { inside.enter(current, forFolder: self[current].spot != nil) }
             // The folder somebody came for is on top only until they leave.
             if oldValue != current { self[oldValue].look(at: nil) }
             // A notification, an address or a menu leads somewhere: the greeting gives way.
@@ -423,7 +514,7 @@ final class AppModel {
         withAnimation(.easeInOut(duration: 0.5)) { isWelcome = false }
         if looking, [.intro, .results].contains(self[.home].phase) { scan(.home) }
     }
-    var disk: DiskSpace?
+    var disk: DiskSpace? { didSet { map.free = disk?.free } }
     private(set) var fullAccess = true
     /// macOS refuses. Not the same as not having it: where nothing can be known, nobody is asked for anything.
     private(set) var asksForAccess = false
@@ -438,6 +529,9 @@ final class AppModel {
     var isSharingPlate = false
     /// "Umumiy" is the cube, except while a new person is greeted or the plate of this Mac is looked at.
     var isAtCube: Bool { current == .home && !isPlateOpen && !isWelcome }
+    /// One of its pieces is open.
+    var isInside: Bool { !isWelcome && current != .history && CubePart(current) != nil }
+    let inside = InsideModel()
     let search = SearchModel()
     let map = MapModel()
     let history = HistoryModel()
@@ -487,6 +581,11 @@ final class AppModel {
         self[.search].phase = .intro
         search.workspace = workspace
         for s in Self.sharing + [.search] { self[s].ticked = { [weak self] in self?.share($0) } }
+        // A file saved more than once is told of there, and not a second time among the large ones.
+        self[.copies].arranged = { [weak self] copies in
+            guard let ticks = self?[.large].leaveOut(Set(copies.groups.flatMap(\.sets).flatMap(\.extras).map(\.id))), !ticks.isEmpty else { return }
+            copies.selection.formUnion(ticks)
+        }
         search.elsewhere = { [weak self] in
             guard let self else { return ([], []) }
             return (Set(Self.sharing.flatMap { self[$0].items.map(\.id) }), Self.sharing.reduce(into: []) { $0.formUnion(self[$1].selection) })
@@ -543,24 +642,27 @@ final class AppModel {
     /// Parts that preselect safe things, so "Umumiy" can clean them in one go.
     var safeParts: [Section] { [.junk] + (showsDeveloper ? [.agents, .developer] : []) }
 
-    /// The screen last seen in each row that has two, so a click on the row leads back to it.
-    @ObservationIgnored private var seen: [Section: Section] = [:]
     /// A click in the sidebar.
     func open(row: Section) {
         // A second click on "Umumiy" leads back from the plate.
         if row == .home { isPlateOpen = false }
-        current = seen[row] ?? row
+        current = row
         self[current].look(at: nil)
     }
     /// From the map or the history: the section comes up with that very folder on top, read first if nobody has yet.
     func open(_ section: Section, at path: String) {
         let model = self[section]
-        model.family = nil
         // Before the page appears: a list that changes its order while sliding in keeps the old one.
         model.look(at: URL(filePath: path))
-        withAnimation(.spring(duration: 0.4, bounce: 0.12)) { current = section }
+        withAnimation(.spring(duration: 0.4, bounce: 0.12)) { if current == section { inside.enter(section, forFolder: true) } else { current = section } }
         if model.phase == .done, !model.isErasing, !model.isReturning { finish(section) }
         if model.phase == .intro, !isLooking(section) { scan(section) }
+    }
+
+    /// Free room changes by itself while the window stays open. One figure for every page, and nothing is drawn again while it reads the same.
+    func lookAtRoom() {
+        guard let now = DiskSpace.current(at: workspace.home), now.total != disk?.total || Format.size(now.free) != disk.map({ Format.size($0.free) }) else { return }
+        disk = now
     }
 
     func refresh() {
@@ -787,6 +889,7 @@ final class AppModel {
         let workspace = workspace, since = history.diary.since()
         let found = try await Task.detached(priority: isQuiet ? .utility : .userInitiated) { try await scanner.read(since: since, disk: disk, isQuiet: isQuiet, progress: progress) }.value
         if section == .map { map.show(found.map) }
+        lookAtRoom()
         let kept = try await DiaryWork.write((found.reading, found.arrivals), in: workspace)
         // A look that ran behind the finished picture changes its figures, not its place.
         history.show(kept.diary, levels: kept.levels, total: disk.total, anew: !isQuiet)
@@ -884,7 +987,6 @@ final class AppModel {
     /// Where the notification leads: a fresh look, unless something is under way there.
     func showWorktrees() {
         current = .agents
-        self[.agents].family = nil
         if [.intro, .results].contains(self[.agents].phase) { scan(.agents) }
     }
 
@@ -965,6 +1067,12 @@ final class AppModel {
     func clean(_ section: Section) {
         guard self[section].phase == .results else { return }
         clean(section, pending(section), again: false)
+    }
+
+    /// Only these, whatever else is ticked there. Copies are cleaned from the page of large files, even when those have not been read.
+    func clean(_ section: Section, only items: [CleanItem]) {
+        guard [.results, .intro].contains(self[section].phase) else { return }
+        clean(section, items, again: false)
     }
 
     private func clean(_ section: Section, _ items: [CleanItem], again: Bool) {
@@ -1238,8 +1346,7 @@ final class AppModel {
         if current == .assistant { aimAssistant(&t, m) }
         if current == .freezer { aimFreezer(&t, m) }
         if current == .map {
-            t.scene = place == .results ? map.scene : .ornament
-            t.lit = map.lit
+            t.scene = .ornament
             if place == .results { t.dust = 0 }
         }
         let side = Metrics.sidebar, w = max(1, size.width), h = max(1, size.height)
@@ -1263,10 +1370,6 @@ final class AppModel {
         case .done:
             t.radius = min(h * 0.25, space * 0.21)
             at(side + space * 0.5, h * 0.35)
-        case .results where current == .map:
-            let f = MapFrame(CGSize(width: space, height: h))
-            t.radius = f.radius
-            at(side + f.center.x, f.center.y)
         case .results:
             // Small and whole beside the number, clear of the panel.
             t.radius = 42

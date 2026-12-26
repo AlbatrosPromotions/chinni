@@ -2,7 +2,10 @@ import Foundation
 
 public struct LargeFileScanner: Sendable {
     public static let minimum: Int64 = 100_000_000
-    static let oldAfter: TimeInterval = 180 * 86_400
+    static let oldAfter: TimeInterval = 365 * 86_400, recordingAfter: TimeInterval = 90 * 86_400
+
+    static let old: Phrase = "Bir yildan beri oçilmagan", recent: Phrase = "Bir yil içida oçilgan"
+    static let recordings: Phrase = "Ekran va Zoom yozuvlari", installers: Phrase = "Örnatuvçi fayllar"
 
     /// Libraries whose contents only their own app may manage.
     private static let hiddenBundles: Set<String> = ["photoslibrary", "photolibrary", "musiclibrary", "tvlibrary", "imovielibrary", "fcpbundle"]
@@ -24,17 +27,18 @@ public struct LargeFileScanner: Sendable {
         let meter = ProgressMeter(progress)
         let top = (try? FileManager.default.contentsOfDirectory(at: workspace.home, includingPropertiesForKeys: nil)) ?? []
         let starts = top.filter { !$0.lastPathComponent.hasPrefix(".") && $0.lastPathComponent != "Library" && $0.lastPathComponent != workspace.freezer.lastPathComponent }
-        let now = Date()
+        let now = Date(), spent = Installers(workspace)
         let found = try await concurrentMap(starts) { start -> [CleanItem] in
             var items: [CleanItem] = []
             var bundles: [URL] = []
             func add(_ url: URL, size: Int64, used: Date) {
                 guard size >= Self.minimum else { return }
-                let old = now.timeIntervalSince(used) > Self.oldAfter
+                let idle = now.timeIntervalSince(used)
+                let group = spent.isSpent(url) ? Self.installers : idle > Self.recordingAfter && Recording.isOne(url, home: workspace.home) ? Self.recordings : idle > Self.oldAfter ? Self.old : Self.recent
                 meter.note(path: url.path, bytes: size, items: 1)
                 items.append(CleanItem(
                     url: url, kind: .largeFile, name: url.lastPathComponent,
-                    group: old ? "Yarim yildan beri oçilmagan" : "Yaqinda işlatilgan",
+                    group: group,
                     note: .plain(url.deletingLastPathComponent().path.replacingOccurrences(of: workspace.home.path, with: "~")),
                     size: size, lastUsed: used, verdict: .review))
             }

@@ -13,85 +13,6 @@ struct LookingNow: View {
     }
 }
 
-struct ResultsHeader: View {
-    @Environment(AppModel.self) private var app
-    let bytes: Int64
-    /// Instead of the number, where it would be a zero.
-    var title: String?
-    let caption: String
-    var hasBell = false
-    var section: Section?
-    /// nil when nothing has been looked for yet.
-    let rescan: (() -> Void)?
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            if let title { Text(title).display(fitting: 40).frame(height: 60) } else { BigSize(bytes: bytes, size: 50) }
-            // In a small window the time gives way first, then the name of the order.
-            ViewThatFits(in: .horizontal) { line(withTime: true); line(withTime: false); line(withTime: false, isTight: true) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 50)
-        .padding(.bottom, 20)
-        // Room for the plate resting in the corner.
-        .padding(.trailing, 116)
-    }
-
-    private func line(withTime: Bool, isTight: Bool = false) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: isTight ? 10 : 14) {
-            Text(caption).font(.ui(.body)).foregroundStyle(.soft)
-            if let section, app.isLooking(section) {
-                LookingNow()
-            } else if let rescan {
-                Button(tr("Qayta tekşiriş"), action: rescan)
-                    .buttonStyle(.words)
-                    .font(.ui(.body))
-                // Said once it is no longer news.
-                if withTime {
-                    TimelineView(.everyMinute) { now in
-                        if let at = section.flatMap(app.lookedAt), now.date.timeIntervalSince(at) > 10 * 60 {
-                            Text(Format.looked(at, now: now.date)).font(.ui(.note)).foregroundStyle(.soft)
-                        }
-                    }
-                }
-            }
-            if hasBell { WatchBell() }
-            if let section, !ListOrder.of(section).isEmpty {
-                Spacer(minLength: 0)
-                OrderMenu(model: app[section], isTight: isTight)
-            }
-        }
-        .lineLimit(1)
-    }
-}
-
-/// In which order the rows stand.
-private struct OrderMenu: View {
-    @Bindable var model: SectionModel
-    let isTight: Bool
-    var body: some View {
-        Menu {
-            Picker(tr("Tartib"), selection: $model.order) { ForEach(ListOrder.of(model.section), id: \.self) { Text($0.title).tag($0) } }
-                .pickerStyle(.inline).labelsHidden()
-        } label: {
-            HStack(spacing: 4) {
-                if isTight { Image(systemName: "arrow.up.arrow.down").font(.system(size: 12, weight: .medium)) } else { Text(model.order.title) }
-                Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
-            }
-        }
-        .menuStyle(.button)
-        .menuIndicator(.hidden)
-        .buttonStyle(.words)
-        .font(.ui(.body))
-        .fixedSize()
-        // A menu does not say where its text stands, and is a little higher than the line.
-        .frame(height: 17)
-        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
-        .help(model.order.title)
-        .accessibilityLabel(tr("Tartib"))
-        .accessibilityValue(model.order.title)
-    }
-}
-
 struct Panel: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
@@ -101,99 +22,6 @@ struct Panel: ViewModifier {
             .clipShape(shape)
             .overlay { shape.strokeBorder(scheme == .dark ? .white.opacity(0.09) : .black.opacity(0.05)) }
             .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.045), radius: 10, y: 3)
-    }
-}
-
-struct ResultsView: View {
-    @Bindable var model: SectionModel
-    @Environment(AppModel.self) private var app
-    @State private var asking = false
-
-    private var caption: String {
-        if let missed = model.missed { return tr("“\(missed)” içida bu yerda tozalanadigan narsa yöq") }
-        if model.section == .copies { return tr("ortiqça, \(model.groups.reduce(0) { $0 + $1.sets.count }) ta fayl bir neça marta saqlangan") }
-        // Nothing here is rubbish until the person says so.
-        if model.section == .apps { return tr("jami \(Format.size(model.found)). Keraksizini özingiz tanlaysiz.") }
-        let count = tr("\(model.items.count { $0.parentID == nil }) ta topildi")
-        // The same figure as on "Umumiy".
-        return model.safeSize > 0 && model.safeSize < model.found ? count + ", " + tr("bexatari \(Format.size(model.safeSize))") : count
-    }
-
-    var body: some View {
-        if app.isBare(model.section) { EmptyResult(section: model.section, notice: model.notice) } else { list }
-    }
-
-    private var list: some View {
-        VStack(spacing: 0) {
-            ResultsHeader(bytes: model.found, title: model.section == .apps ? tr("\(model.apps.count) ta ilova") : nil, caption: model.notice?.text ?? caption, hasBell: model.section == .agents, section: model.section) { app.scan(model.section) }
-            if model.section == .copies {
-                CopiesList(model: model).modifier(Panel())
-                CleanBar(count: model.selection.count, bytes: model.selectedSize, direct: 0) { asking = true }
-            } else {
-                if model.families.count > 1 { FamilyStrip(model: model) }
-                ScrollView {
-                    LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
-                        if model.section == .apps {
-                            ForEach(model.apps) { AppRow(model: model, app: $0) }
-                        } else {
-                            ForEach(model.visible) { group in
-                                SwiftUI.Section {
-                                    ForEach(group.items) { ItemRow(model: model, item: $0) }
-                                } header: { GroupHeader(model: model, group: group) }
-                            }
-                        }
-                    }
-                    .padding(.bottom, 8)
-                }
-                .modifier(KeyWalk(rows: { model.section == .apps ? KeyRow.of(model.apps, in: model) : KeyRow.of(model.visible) }, press: model.press, look: model.look, fold: model.unfold))
-                // Another kind starts at the top of its own list.
-                .id(model.family)
-                .transition(.opacity.combined(with: .offset(y: 8)))
-                .modifier(Panel())
-                CleanBar(count: model.selection.count, bytes: model.selectedSize, direct: model.selected.count(where: \.skipsTrash), word: model.section == .apps ? tr("Öçiriş") : nil) { asking = true }
-            }
-        }
-        .quickLookPreview($model.shown)
-        .padding(.leading, 20)
-        .padding(.trailing, 28)
-        .padding(.bottom, 20)
-        .confirmClean(isPresented: $asking, section: model.section)
-    }
-}
-
-/// Nothing to clean here is good news, but whoever still needs room is told where to look next.
-struct EmptyResult: View {
-    let section: Section
-    let notice: Phrase?
-    @Environment(AppModel.self) private var app
-    var body: some View {
-        GeometryReader { geo in
-            VStack(spacing: 10) {
-                Text(notice != nil ? tr("Tekşirib bölmadi") : section == .home ? tr("Macʼingiz çinnidek toza") : tr("Bu yer allaqaçon toza")).display(.huge)
-                if let notice { Text(notice.text).font(.ui(.strong)).foregroundStyle(.soft).multilineTextAlignment(.center) } else { NextPlace(after: section) }
-                if app.isLooking(section) { LookingNow().padding(.top, 8) } else {
-                    Button(tr("Qayta tekşiriş")) { app.scan(section) }.buttonStyle(.words).font(.ui(.body)).padding(.top, 8)
-                }
-                if section == .home { TrashWaiting().padding(.top, 8) }
-            }
-            .frame(maxWidth: 540)
-            .frame(maxWidth: .infinity)
-            .padding(.top, geo.size.height * 0.645)
-        }
-    }
-}
-
-/// The section that most often helps when this one had nothing.
-struct NextPlace: View {
-    let after: Section
-    @Environment(AppModel.self) private var app
-    var body: some View {
-        if let next = after.next {
-            Text(tr("Yana joy kerakmi?")).font(.ui(.strong)).foregroundStyle(.soft)
-            Button { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { app.current = next } } label: { Label(next.title, systemImage: next.symbol) }
-                .buttonStyle(QuietButtonStyle())
-                .padding(.top, 10)
-        }
     }
 }
 
@@ -271,7 +99,7 @@ private struct ConfirmClean: ViewModifier {
 
     func body(content: Content) -> some View {
         content.sheet(isPresented: $isPresented) {
-            ConfirmSheet(section: section, parts: ConfirmSheet.parts(section, in: app)) {
+            ConfirmSheet(section: section, parts: ConfirmSheet.parts(section, in: app)) { _ in
                 isPresented = false
                 app.clean(section)
             } cancel: { isPresented = false }
@@ -293,30 +121,30 @@ struct ConfirmSheet: View {
     /// As they were when the question came up: what is unticked here stays in sight.
     @State private var parts: [Part]
     let section: Section
-    let confirm: () -> Void
+    let confirm: ([Part]) -> Void
     let cancel: () -> Void
 
-    init(section: Section, parts: [Part], confirm: @escaping () -> Void, cancel: @escaping () -> Void) {
+    init(section: Section, parts: [Part], confirm: @escaping ([Part]) -> Void, cancel: @escaping () -> Void) {
         self.section = section
         _parts = State(initialValue: parts)
         self.confirm = confirm
         self.cancel = cancel
     }
 
+    @MainActor private static func order(_ items: [CleanItem]) -> [CleanItem] { items.sorted { ($0.skipsTrash ? 1 : 0, $0.verdict, $0.size) > ($1.skipsTrash ? 1 : 0, $1.verdict, $1.size) } }
     @MainActor static func parts(_ section: Section, in app: AppModel) -> [Part] {
-        func order(_ items: [CleanItem]) -> [CleanItem] { items.sorted { ($0.skipsTrash ? 1 : 0, $0.verdict, $0.size) > ($1.skipsTrash ? 1 : 0, $1.verdict, $1.size) } }
-        let model = app[section]
-        switch section {
-        case .home:
-            return app.parts.map { Part(id: $0.rawValue, title: $0.title, model: app[$0], items: order(app[$0].selected)) }.filter { !$0.items.isEmpty }
+        guard section == .home else { return parts(of: app[section].selected, in: app[section]) }
+        return app.parts.map { Part(id: $0.rawValue, title: $0.title, model: app[$0], items: order(app[$0].selected)) }.filter { !$0.items.isEmpty }
+    }
+    /// Things of one list, under the names of their groups.
+    @MainActor static func parts(of items: [CleanItem], in model: SectionModel) -> [Part] {
         // An app comes with what it left.
-        case .apps:
-            let ticked = model.selection
-            return model.apps.map { a in Part(id: a.id, title: a.app.name, model: model, items: ([a.app] + a.leftovers).filter { ticked.contains($0.id) }) }.filter { !$0.items.isEmpty }
-        default:
-            let ticked = model.selected, titles = Dictionary(grouping: ticked, by: \.group)
-            return titles.map { Part(id: $0.text, title: $0.text, model: model, items: order($1)) }.sorted { $0.items.reduce(0) { $0 + $1.size } > $1.items.reduce(0) { $0 + $1.size } }
+        if model.section == .apps {
+            let ids = Set(items.map(\.id))
+            return model.apps.map { a in Part(id: a.id, title: a.app.name, model: model, items: ([a.app] + a.leftovers).filter { ids.contains($0.id) }) }.filter { !$0.items.isEmpty }
         }
+        return Dictionary(grouping: items, by: \.group).map { Part(id: model.section.rawValue + $0.text, title: $0.text, model: model, items: order($1)) }
+            .sorted { $0.items.reduce(0) { $0 + $1.size } > $1.items.reduce(0) { $0 + $1.size } }
     }
 
     private func isOn(_ item: CleanItem, _ part: Part) -> Bool { part.model.selection.contains(item.id) }
@@ -345,7 +173,7 @@ struct ConfirmSheet: View {
             HStack(spacing: 12) {
                 Spacer()
                 Button(tr("Bekor qiliş"), action: cancel).buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
-                Button(direct == 0 ? tr("Savatga köçiriş") : tr("Tozalaş"), action: confirm).buttonStyle(GlazeButtonStyle())
+                Button(direct == 0 ? tr("Savatga köçiriş") : tr("Tozalaş")) { confirm(parts) }.buttonStyle(GlazeButtonStyle())
                     // What cannot be brought back needs a deliberate click.
                     .keyboardShortcut(direct == 0 ? .defaultAction : nil)
                     .disabled(items.isEmpty)
@@ -429,10 +257,13 @@ struct Tick: View {
     var isMixed = false
     var enabled = true
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.isByTheCube) private var isByTheCube
+    /// In the room of the cube an empty box is a piece of the same white.
+    private var empty: Color { isByTheCube && enabled ? .white.opacity(scheme == .dark ? 0.07 : 0.8) : .clear }
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(isOn ? Palette.glaze : .clear)
+                .fill(isOn ? Palette.glaze : empty)
             RoundedRectangle(cornerRadius: 6, style: .continuous)
                 .strokeBorder(isOn ? Palette.mark(scheme).opacity(0.6) : .primary.opacity(enabled ? 0.28 : 0.10), lineWidth: 1.2)
             Image(systemName: !enabled ? "lock.fill" : isMixed ? "minus" : "checkmark")
@@ -599,7 +430,8 @@ struct NoteLine: View {
             .font(.ui(.note))
             .foregroundStyle(.soft)
             .lineLimit(1)
-            .truncationMode(.middle)
+            // Of a folder the end says the most, of a sentence the beginning.
+            .truncationMode(item.kind == .largeFile ? .middle : .tail)
     }
 }
 
@@ -659,7 +491,8 @@ struct AppRow: View {
                     }
                     .buttonStyle(.plain).foregroundStyle(.soft).accessibilityLabel(tr("Qoldiqlarni körsatiş"))
                 }
-                Text(Format.ago(app.opened).map { tr("\($0) oçilgan") } ?? "").font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).fixedSize().frame(minWidth: 128, alignment: .trailing)
+                // The head of the column says what day it is.
+                Text(Format.ago(app.opened) ?? "").font(.ui(.note)).foregroundStyle(.soft).lineLimit(1).fixedSize().frame(minWidth: 84, alignment: .trailing)
                 Text(Format.size(app.total)).font(.ui(.body, .medium, digits: true)).frame(width: 84, alignment: .trailing)
             }
             .padding(.horizontal, 12)
@@ -699,125 +532,13 @@ struct AppRow: View {
     }
 }
 
-// MARK: Home
-
-struct HomeResults: View {
-    @Environment(AppModel.self) private var app
-    @State private var asking = false
-
-    var body: some View {
-        if app.isBare(.home) { EmptyResult(section: .home, notice: nil) } else { list }
-    }
-
-    private var list: some View {
-        let safe = app.safeParts, ready = safe.reduce(0) { $0 + app[$1].selectedSize }
-        let all = app.pending(.home), others = app.parts.filter { !safe.contains($0) }
-        return VStack(spacing: 0) {
-            let isPart = !app.unlooked.isEmpty
-            ResultsHeader(bytes: ready, title: ready > 0 ? nil : isPart ? tr("Tekşiruv tugamagan") : tr("Hammasi toza"),
-                          caption: app[.home].notice?.text ?? (ready > 0 ? tr("şunça joyni hozir bexatar böşatiş mumkin") : isPart ? tr("bir qismi hali körilmagan") : tr("öz-özidan tozalanadigan narsa qolmadi")), section: .home) { app.scan(.home) }
-            VStack(spacing: 0) {
-                // These add up to the number above.
-                rows(safe, isChosen: true)
-                Text(tr("Özingiz tanlaysiz")).font(.ui(.note, .semibold)).foregroundStyle(.soft)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 24).frame(height: 34)
-                    .background { Rectangle().fill(.heading) }
-                    .accessibilityAddTraits(.isHeader)
-                rows(others, isChosen: false)
-            }
-            .modifier(Panel())
-            .modifier(KeyWalk(rows: { (safe + others).map { KeyRow($0.rawValue) } }, press: { id in Section(rawValue: id).map(open) }))
-            Spacer(minLength: 0)
-            if !app.waiting.isEmpty { TrashWaiting().frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6).padding(.top, 16) }
-            if all.isEmpty { nextStep } else {
-                CleanBar(count: all.count, bytes: app.parts.reduce(0) { $0 + app[$1].selectedSize }, direct: all.count(where: \.skipsTrash),
-                         own: others.reduce(0) { $0 + app[$1].selection.count }) { asking = true }
-            }
-        }
-        .padding(.leading, 20)
-        .padding(.trailing, 28)
-        .padding(.bottom, 20)
-        .confirmClean(isPresented: $asking, section: .home)
-    }
-
-    /// Nothing is ticked, so instead of a button that cannot be pressed: where there is more room to find.
-    private var nextStep: some View {
-        let next: Section = app[.large].items.isEmpty ? .map : .large
-        return HStack(spacing: 14) {
-            Text(tr("Yana joy kerakmi?")).font(.ui(.strong, .semibold))
-            Spacer()
-            Button { open(next) } label: { Label(next.title, systemImage: next.symbol) }.buttonStyle(QuietButtonStyle())
-        }
-        .padding(.horizontal, 6)
-        .padding(.top, 16)
-        .frame(minHeight: 54)
-    }
-
-    private func open(_ part: Section) { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { app.current = part } }
-
-    private func rows(_ parts: [Section], isChosen: Bool) -> some View {
-        ForEach(parts) { part in
-            HomeRow(model: app[part], isChosen: isChosen) { open(part) }
-            if part != parts.last { Divider().padding(.horizontal, 24) }
-        }
-    }
-}
-
-struct HomeRow: View {
-    let model: SectionModel
-    /// Its number is what will be cleaned, not what was found.
-    let isChosen: Bool
-    let open: () -> Void
-    @State private var hovering = false
-    @Environment(AppModel.self) private var app
-    @Environment(\.colorScheme) private var scheme
-
-    private var detail: String {
-        if let notice = model.notice { return notice.text }
-        if app.isLooking(model.section) { return tr("Tekşirilmoqda") }
-        if model.readAt == nil { return tr("Hali tekşirilmagan") }
-        switch model.section {
-        case .large: return tr("\(model.items.count) ta katta fayl") + ticked
-        case .apps: return tr("\(model.apps.count) ta ilova") + ticked
-        default:
-            let count = model.items.count { $0.parentID == nil }
-            if count == 0 { return tr("Bu yer toza") }
-            // The rest is looked at in the section itself.
-            return model.found > model.selectedSize && model.selectedSize > 0 ? tr("\(count) ta topildi, jami \(Format.size(model.found))") : tr("\(count) ta topildi")
-        }
-    }
-
-    /// Ticked there by hand, and cleaned from here too.
-    private var ticked: String { model.selection.isEmpty ? "" : ", " + tr("\(Format.size(model.selectedSize)) tanlangan") }
-    /// Bold is what the button below takes, and it adds up to the number above. Grey is only what was found.
-    private var isBold: Bool { isChosen && model.selectedSize > 0 }
-    private var bytes: Int64 { isBold ? model.selectedSize : model.found }
-
-    var body: some View {
-        Button(action: open) {
-            HStack(spacing: 16) {
-                Image(systemName: model.section.symbol)
-                    .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(Palette.mark(scheme))
-                    .frame(width: 30)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(model.section.title).font(.ui(.lead, .semibold))
-                    Text(detail).font(.ui(.note)).foregroundStyle(.soft).lineLimit(1)
-                }
-                Spacer()
-                if bytes > 0 { BigSize(bytes: bytes, size: isBold ? 24 : 20).foregroundStyle(isBold ? AnyShapeStyle(.primary) : AnyShapeStyle(.soft)) }
-                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(.faint)
-                    .offset(x: hovering ? 3 : 0)
-            }
-            .padding(.horizontal, 24)
-            .frame(minHeight: 64, maxHeight: 104)
-            .background { Rectangle().fill(.primary.opacity(hovering ? 0.035 : 0)) }
-            .overlay { Color.clear.modifier(KeyMark(id: model.section.rawValue)).padding(.horizontal, 8).padding(.vertical, 4) }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .animation(.easeOut(duration: 0.18), value: hovering)
+/// Lettering comes in once the tiles under it have nearly stopped.
+struct Settled: ViewModifier {
+    let after: Double
+    @State private var isShown = false
+    func body(content: Content) -> some View {
+        content
+            .opacity(isShown ? 1 : 0)
+            .onAppear { withAnimation(.easeOut(duration: 0.35).delay(after)) { isShown = true } }
     }
 }

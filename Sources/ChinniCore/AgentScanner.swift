@@ -12,6 +12,8 @@ public struct AgentScanner: Sendable {
     public static let chats: Phrase = "Eski suhbatlar", helpers: Phrase = "Yordamçi agentlar yozuvlari"
     public static let scratch: Phrase = "Vaqtinça fayllar", caches: Phrase = "Keş va eski versiyalar", models: Phrase = "Modellar va muhitlar"
 
+    /// What tells an old version from a cache.
+    static let replaced: Phrase = "Eski versiya, örniga yangisi kelgan"
     /// Days without a change. Claude Code itself keeps terminal chats for 30 days, but those of its Mac app for ever.
     static let oldChat = 30.0, oldHelper = 7.0, oldScratch = 3.0, freshScratch = 1.0
     /// Projects with less than this share one row.
@@ -73,7 +75,7 @@ public struct AgentScanner: Sendable {
     static var spots: [Spot] {
         let again: Phrase = "Yuklab olingan model, qayta yuklaş uzoq çöziladi"
         func version(_ pattern: String, _ name: String) -> Spot {
-            Spot(pattern: pattern, group: caches, note: "Eski versiya, örniga yangisi kelgan", name: name, verdict: .safe, isVersion: true)
+            Spot(pattern: pattern, group: caches, note: replaced, name: name, verdict: .safe, isVersion: true)
         }
         func model(_ pattern: String, _ name: String? = nil) -> Spot { Spot(pattern: pattern, group: models, note: again, name: name) }
         return [
@@ -467,30 +469,6 @@ enum Pattern {
             var st = stat()
             guard lstat(c, &st) == 0, (st.st_mode & S_IFMT) != S_IFLNK else { return nil }
             return String(cString: c)
-        }
-    }
-}
-
-/// The kinds of things on the AI agents screen, which can be looked at one at a time.
-public enum AgentFamily: CaseIterable, Sendable {
-    case worktrees, chats, scratch, caches, models
-
-    public static func of(_ item: CleanItem) -> AgentFamily {
-        switch item.group {
-        case AgentScanner.chats, AgentScanner.helpers: .chats
-        case AgentScanner.scratch: .scratch
-        case AgentScanner.caches: .caches
-        case AgentScanner.models: .models
-        default: .worktrees
-        }
-    }
-    public var title: String {
-        switch self {
-        case .worktrees: tr("Loyiha nusxalari")
-        case .chats: tr("Suhbatlar")
-        case .scratch: tr("Vaqtinça")
-        case .caches: tr("Keş")
-        case .models: tr("Modellar")
         }
     }
 }

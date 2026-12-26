@@ -37,22 +37,26 @@ private extension CleanItem.Kind {
 
 struct CopiesList: View {
     let model: SectionModel
+    @Environment(AppModel.self) private var app
 
     var body: some View {
         ScrollView {
-            LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
+            LazyVStack(spacing: 0) {
                 ForEach(model.groups) { group in
-                    SwiftUI.Section {
+                    let bar = InsideGroup(id: "copies" + group.title.text, title: group.title.text, section: .copies, items: group.sets.flatMap(\.extras), size: group.size, quick: group.quick.map(\.id)), isOpen = !app.inside.folded.contains(bar.id)
+                    GroupBar(group: bar, isOpen: isOpen)
+                    if isOpen {
                         ForEach(group.sets) { set in
                             CopyRow(model: model, set: set)
                             if set.id != group.sets.last?.id { Divider().padding(.leading, 96).padding(.trailing, 20) }
                         }
-                    } header: { GroupHeader(model: model, group: group) }
+                    }
                 }
             }
-            .padding(.bottom, 8)
+            .padding(.bottom, 64)
+            .background(ThinScroller())
         }
-        .modifier(KeyWalk(rows: { model.groups.flatMap(\.sets).flatMap { s in CopyRow.lines(s, isOpen: model.unfolded.contains(s.id)).map { KeyRow($0.id, in: s.id) } } }, press: model.press, look: model.look))
+        .modifier(KeyWalk(rows: { model.groups.filter { !app.inside.folded.contains("copies" + $0.title.text) }.flatMap(\.sets).flatMap { s in CopyRow.lines(s, isOpen: model.unfolded.contains(s.id)).map { KeyRow($0.id, in: s.id) } } }, press: model.press, look: model.look))
     }
 }
 
@@ -67,7 +71,7 @@ private struct CopyRow: View {
     var body: some View {
         let lines = Self.lines(set, isOpen: model.unfolded.contains(set.id))
         HStack(alignment: .top, spacing: 16) {
-            Button { model.shown = set.kept.url } label: { Pile(url: set.kept.url) }
+            Button { model.shown = set.kept.url } label: { Stack(url: set.kept.url) }
                 .buttonStyle(.plain)
                 .help(tr("Kattaroq köriş"))
                 .accessibilityLabel(tr("Kattaroq köriş"))
@@ -141,7 +145,7 @@ private struct CopyLine: View {
 // MARK: Pictures
 
 /// The file's own picture, with the corners of its copies showing behind it.
-private struct Pile: View {
+private struct Stack: View {
     let url: URL
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
