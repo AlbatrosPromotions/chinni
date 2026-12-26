@@ -262,6 +262,16 @@ class Judge:
                 o=[p for p,w,_ in j.named(c["c"]) if w>=W["part"]] or [x for x in [j.gid.get(c["c"])] if x]
                 for p in o: kids[getattr(p,"into",None) or p]=1/len(o)
             for p in kids: add(p,"inside",10-3*math.log2(len(kids)) if len(kids)<8 else 0,"ichida uning nomidagi papka")
+        if u.get("parts") and "inside" not in off and len(u["parts"])<=120:
+            # Parts that each on their own lead to the same one, and none that leads elsewhere.
+            votes=collections.Counter()
+            for c in u["parts"]:
+                if j.apple(c): continue
+                cs=j.weigh(c,off)
+                if cs and cs[0][0]>=5 and len(cs[0][2])>=2 and (len(cs)<2 or cs[0][0]-cs[1][0]>=4): votes[cs[0][1]]+=1
+            if len(votes)==1:
+                p,n=votes.most_common(1)[0]
+                if n>=3: add(p,"inside",9,f"ichidagi {n} ta narsa ham uniki")
         N=j.N; tot=sum(u.get("marks",{}).values())
         for m,c in u.get("marks",{}).items():
             for p in j.mark.get(m,{}):
@@ -285,6 +295,12 @@ class Judge:
         if len(nn)>2 and not u["temp"]:
             eq=[p for p in j.apps+list(j.ghosts.values()) if nn in p.names]
             for p in eq: add(p,"name",(W["name"]*(1 if u["depth"]==0 or norm(u["up"]["name"]) in p.names or p.maker.split(".")[-1]==norm(u["up"]["name"]) else .5) if len(nn)>4 and nn not in COMMON else 4)-math.log2(len(eq)),"bir xil nom")
+            if not eq:
+                # "AndroidStudio2025.3.1": the name and a version
+                m=re.fullmatch(r"(.{4,}?)[ _\-]?v?\d+(\.\d+)+",re.sub(r"\.plist$","",u["name"]))
+                if m:
+                    ve=[p for p in j.apps if norm(m.group(1)) in p.names]
+                    for p in ve: add(p,"name",W["name"]-math.log2(len(ve)),"nomi va versiyasi")
             if not eq and len(nn)>4:
                 pt=[p for p in j.apps if any(len(x)>4 and (nn.startswith(x) or x.startswith(nn)) for x in p.names)]
                 for p in pt: add(p,"name",W["namepart"]-math.log2(len(pt)),"oʻxshash nom")
