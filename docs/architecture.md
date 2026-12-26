@@ -24,7 +24,7 @@ Shrift bitta: macOS ning oʻz shrifti (San Francisco), uch tilda ham. Ilova ichi
 ## Rang
 - Butun ilovada bitta moviy (`Palette`): tugma, belgi, oʻlchov chizigʻi. Boʻlimga qarab almashmaydi. `glaze` oq yozuv ostiga, `mark(scheme)` belgi va chiziqqa. Toʻq sariq (`Warn`) faqat ogohlantirish uchun, roʻyxatda u kichik belgi, matnning oʻzi kulrang.
 - Bitta narsaning qismlari (xotira, disk xaritasi, disk tarixi) ham moviyning och-toʻqlari: eng kattasi eng toʻqi. `MapScene.glazes` va `Palette.part` pogʻonalari palitra tekshirgichidan oʻtgan, birortasini oʻzgartirsang, hammasini qayta tekshir.
-- Boʻlim laganlari oq-moviy (`PlateStyle.section`), faqat naqshi har xil. Rang-barang boʻlib faqat shu Macʼning oʻz lagani qoladi.
+- Boʻlim laganlari oq-moviy (`PlateStyle.section`), faqat naqshi har xil. Ular faqat hali kubga oʻtmagan sahifalarda (disk tarixi, qidiruv, yordamchi), keyin olib tashlanadi.
 - Fon va varaqlar `.sheet`, `.heading`, `.dialog` (`Ground`). Yangi `Color(red:…)` yozilmaydi.
 - Sanaydigan va ustundagi raqamga `digits: true` (bir xil kenglik), aks holda sanayotgan raqam titraydi.
 - GitHub sahifasi rasmlari hali eski shriftda, ularning fayllari `docs/readme/fonts` da.
@@ -40,7 +40,19 @@ Shrift bitta: macOS ning oʻz shrifti (San Francisco), uch tilda ham. Ilova ichi
 - Sinash: `CHINNI_LANG=ru|en|uz` (hech narsa saqlamaydi), `CHINNI_SPEAK=en` yurish oxirida tilni almashtiradi.
 
 ## Nomi
-Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `uz`, `ru`, `en` `.lproj/InfoPlist.strings`. `CFBundleDisplayName` fayl nomi bilan bir xil qolishi kerak, boʻlmasa Finder tarjimani koʻrsatmaydi.
+Ekranda hamma tilda "Cubeam", fayl `Cubeam.app`. 2026-12-26 gacha "Çinni" edi. **Oʻzgarmaydi**, har biriga odamlardagi nusxa bogʻlangan:
+- bundle id `uz.chinni.app` va undan yasalgan `.menu`, `.watch`: toʻliq disk ruxsati, sozlamalar, `Application Support` dagi yozuvlar;
+- `SUPublicEDKey`, keychainʼdagi `chinni` kaliti va `SUFeedURL` manzili: eski nusxalar yangilanishni shu yerdan oladi;
+- paket ichidagi `Chinni` va `ChinniMenu` dasturlari (launchd va eski menyu qatori shu nomni ochadi), `chinni://` havolasi, fikr xabarining `#chinni` qatori;
+- Swift target, papka va tur nomlari.
+
+Fayl nomi: Sparkle yangi versiyani eski joyga, eski nom bilan qoʻyadi, yaʼni 0.9.1 dan oʻtgan odamda fayl `Chinni.app` boʻlib qoladi, ichida va menyuda "Cubeam". Uni ilova yopiq paytda qoʻlda qayta nomlasa boʻladi: menyu qatori (`BarControl.show`) va kunlik qarash (`Watch.registerIfMoved`) yangi joydan qayta roʻyxatga olinadi.
+Ilova oʻzini fayl nomidan yoki bundle id dan taniydi (`Program.isOwn`): oʻzini "band dastur" deb koʻrsatmaydi va yopishni taklif qilmaydi.
+`CFBundleDisplayName` fayl nomi bilan bir xil boʻlsagina Finder uni koʻrsatadi (`LSHasLocalizedDisplayName`, `.lproj/InfoPlist.strings`).
+
+Belgi: `Resources/Cubeam.icon` (Icon Composer: yorugʻ, qorongʻi, shaffof, boʻyalgan) `Assets.car` ga, `Cubeam.iconset` esa eski macOS uchun `Cubeam.icns` ga yigʻiladi (`scripts/make-icon.sh`). Nur ustuni (`shula`) kub ustida, `screen` aralashuvi bilan: ostida tursa xira chiqadi.
+
+Shu nom bilan birinchi versiya chiqqanda (har biri alohida ruxsat bilan): README va sayt matni hamda rasmlari, yuklash havolasi `Cubeam.zip` ga (`release.sh` eski havola uchun `Chinni.zip` nusxasini ham qoʻyadi), Telegram botining nomi va matni (`bot/` alohida joylanadi). Repo nomi oʻzgartirilsa, eski `appcast.xml` manzili ochilishini tekshir.
 
 ## Yangilanish
 - Sparkle har ochilganda GitHubʼdagi eng soʻnggi relizning `appcast.xml` faylini oʻqiydi. Yangisi boʻlsa yon panelda xabar chiqadi, rozilik berilmaguncha hech narsa yuklanmaydi.
@@ -53,6 +65,8 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - Developer ID boʻlmasa hardened runtime oʻchiq: aks holda macOS Sparkleʼni yuklamaydi. Bunday imzoda har yangilanishdan keyin toʻliq disk ruxsatini qayta berish kerak boʻladi. macOS ruxsatni imzo bilan birga yozadi: ad-hoc nusxaga berilgan ruxsat Developer ID li nusxaga oʻtmaydi, tugma yoqiq koʻrinsa ham. Tugmani oʻchirib yoqish yetmaydi, `−` va `+` kerak. Jurnalda: tccd "Failed to match existing code requirement".
 - `release.sh` ilovani Apple tekshiruvidan oʻtkazadi (`scripts/notarize.sh`, Xcodeʼga kirilgan hisob orqali). Boshqa Macʼda ogohlantirishsiz ochilishi shunga bogʻliq.
 - Sinash: `Info.plist` nusxasida boshqa id, sinov kaliti, `http://127.0.0.1` manzili va `NSAllowsLocalNetworking`; keyin `CONFIG=debug KEY_FILE=… INFO=… BASE_URL=… RELEASE_DIR=… scripts/release.sh` va `CHINNI_UPDATE=install`.
+- 0.9.1 dan Cubeamʼga oʻtish shu yoʻl bilan sinalgan (2026-12-26): oʻzi yangilanadi, til, koʻrinish va menyu qatori saqlanadi, fayl nomi qoʻlda almashtirilgach kirishda ochilish va kunlik qarash yangi joydan ishlaydi. Tuzoq: mahalliy imzoli nusxada macOS fon dasturini imzoning aniq izi (cdhash) bilan eslab qoladi, shuning uchun yangilangandan keyin `register` "invalid parameter" beradi. Developer ID da bunday emas. Koʻchirish va nom almashtirishni yangilanmagan nusxada, hali ishlatilmagan id bilan sina. Har `register` da macOS bildirishnoma chiqaradi.
+- Sinov nusxasida Sparkleʼning `Updater.app` iga ham `LSBackgroundOnly` qoʻy: oʻrnatish choʻzilsa, u oldinga chiqadi.
 
 ## Qidiruv (`SmartQuery`, `SearchIndex`)
 - Qoidalar bilan ishlaydi: model ham, tarmoq ham yoʻq. Skanerlar topgan narsalar va uy papkasidagi oddiy fayllar ichidan qidiradi.
@@ -78,7 +92,7 @@ Fayl `Chinni.app`, Finder va menyuda "Çinni": `LSHasLocalizedDisplayName` va `u
 - Sinash: boshqa id bilan DEBUG yigʻma, `CHINNI_SANDBOX` va `CHINNI_TRIAL=9,1000` (boʻsh, jami GB), `--watch`. `CHINNI_WATCH=on|off|status|opened` launchd bilan gaplashadi. Ilova `/private/tmp` da tursa, macOS xabarga ruxsat bermaydi. Sinov nusxasini `dist/sinov.noindex` ga qoʻy: nomi `.noindex` bilan tugagan papka Spotlightʼga tushmaydi. Sinovdan keyin agentni oʻchirib, nusxani olib tashla.
 
 ## Menyu qatori (`Sources/ChinniCore/Vitals`, `Sources/Chinni/Bar`)
-- Alohida kichik ilova: `Chinni.app/Contents/Library/LoginItems/ChinniMenu.app`. Ichidagi dastur `Chinni` ning nusxasi, qaysi biri ekanini bundle id aytadi (`….menu`, `BarControl.isHelper`). Shrift va rasmlarni asosiy ilovadan oʻqiydi. Versiya yoki joy farq qilsa (`BarControl.stamp`), asosiy ilova uni qayta ochadi, kirishda ochilishni ham yangi joydan roʻyxatga oladi (`show`).
+- Alohida kichik ilova: `Cubeam.app/Contents/Library/LoginItems/ChinniMenu.app`. Ichidagi dastur `Chinni` ning nusxasi, qaysi biri ekanini bundle id aytadi (`….menu`, `BarControl.isHelper`). Shrift va rasmlarni asosiy ilovadan oʻqiydi. Versiya yoki joy farq qilsa (`BarControl.stamp`), asosiy ilova uni qayta ochadi, kirishda ochilishni ham yangi joydan roʻyxatga oladi (`show`).
 - `unregister` macOS kirishda ochgan nusxani majburan (SIGKILL) toʻxtatadi, `register` esa darhol yangisini ochadi. Shuning uchun avval `quit`, keyin `unregister`; `register` dan keyin yana `open` qilinmaydi. Aks holda ikkinchisi chekinadi va macOS "ChinniMenu больше не открыта" deb oyna chiqaradi. Panelda "kirishda ochilsin" oʻchirilsa, oʻrniga `--take-over` bilan boshqasi ochiladi.
 - Sinashda macOS ochgan nusxa `ps` da yoʻl bilan emas, `….menu` nomi bilan koʻrinadi. Unga buyruq `defaults write <id> bar.try "wait 2; login off"` orqali beriladi (DEBUG).
 - Yopiq turganda 20 soniyada bir yengil qarash (`Monitor.glance`: belgi va boʻsh joy) va doimiy yozuv (`Recorder`, pastda), ochilganda 2 soniyada bir toʻliq (`look`), sekin narsalar (batareya salomatligi, SSD, Bluetooth) bir daqiqada koʻpi bilan bir marta (`slow`). Panel yopiq boʻlsa kub chizilmaydi.
@@ -161,7 +175,7 @@ Worktreeʼlar boʻlimining davomi: agentlardan qolgan hamma narsa bitta boʻlimd
 - Sinash: `CHINNI_WALK=map:demo` (uydirma disk), `CHINNI_OPEN="Uy papkasi/Projects"`, `CHINNI_SIZE=980x660`.
 
 ## Muzlatgich (`Sources/ChinniCore/Freezer`, `Sources/Chinni/Freezer`)
-Uzoq ochilmagan loyiha bitta Apple Archive fayliga (`.aar`, LZFSE) siqiladi va `~/Chinni Muzlatgich/<nom>/` da turadi. Papka ataylab koʻrinadigan joyda va fayl oddiy macOS arxivi: Çinni boʻlmasa ham ikki marta bosib ochiladi. Muzdagi nusxa yagona nusxa boʻlib qoladi, shuning uchun tartib qatʼiy:
+Uzoq ochilmagan loyiha bitta Apple Archive fayliga (`.aar`, LZFSE) siqiladi va `~/Cubeam Muzlatgich/<nom>/` da turadi. Papka ataylab koʻrinadigan joyda va fayl oddiy macOS arxivi: ilova boʻlmasa ham ikki marta bosib ochiladi. Muzdagi nusxa yagona nusxa boʻlib qoladi, shuning uchun tartib qatʼiy:
 1. **Koʻrish** (`TreeFacts`): har bir faylning turi, hajmi, vaqti, ruxsati, bayrogʻi, ACL va xattrʼlari yoziladi. Oʻqib boʻlmaydigan, boshqa odamga tegishli, faqat iCloudʼda turgan, boshqa diskdagi yoki quvur/soket kabi narsa boʻlsa, loyiha umuman olinmaydi.
 2. **Siqish** (`IceBlock`): vaqtinchalik nomga yoziladi, `F_FULLFSYNC` bilan diskka tushiriladi.
 3. **Solishtirish**: arxiv keshsiz (`F_NOCACHE`) qayta oʻqiladi, asli bilan baytma-bayt va barcha belgilari bilan solishtiriladi. Keyin asli yana bir koʻriladi: shu orada oʻzgargan boʻlsa, muzlatish bekor.
@@ -173,11 +187,12 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Uzilgan ishning qoldigʻi keyingi roʻyxatda `Freezer.tidy()` bilan yigʻishtiriladi. Tasodifiy lahzada `kill -9` bilan sinalgan: har doim bitta butun nusxa bor.
 - Shu nomli papka eski joyda turgani isbot emas. Muzdagi nusxa ortiqcha deb faqat `Remover` ikkalasini baytma-bayt solishtirgandan keyin ketadi (`Freezer.spare`).
 - Hajm: 96 ta tasodifiy boʻlak (hajmga qarab tanlangan) siqib koʻriladi. Koʻrsatilgan raqam taxmin, "~" bilan. Klon fayllar hisobga kirmaydi, chunki ular joy boʻshatmaydi.
+- Nom oʻzgarishidan oldingi `~/Chinni Muzlatgich` koʻchirilmaydi va qayta nomlanmaydi: u bor boʻlsa, yangi loyihalar ham oʻsha yerga tushadi (`Workspace.freezer`). Roʻyxat, himoya va oʻtkazib yuborish ikkala nomni biladi (`Workspace.freezerNames`).
 - Muzlatgich papkasi `SafetyGuard` da `.thawed` dan boshqa hamma turga yopiq, katta fayllar, bir xil fayllar va qidiruv ham uni oʻtkazib yuboradi.
 - Qaytarib boʻlmaydigan narsa muzlatishdan oldin rad etiladi: yoʻli juda uzun fayl, yozishni taqiqlagan ACL, odam aʼzo boʻlmagan guruhga alohida huquq bergan fayl.
-- Toʻliq disk ruxsati boʻlmasa, macOS Savat roʻyxatini yopadi, lekin dastur oʻzi koʻchirgan papkani oʻqiy va qaytara oladi. Shu ruxsatsiz, haqiqiy Savat bilan Çinnining oʻzida sinalgan (2026-12-25, macOS 27.3): kichik sinov loyihasi muzlatildi, asli Savatdan oʻchirildi, loyiha arxivdan aynan qaytdi. Asl oʻzgargan boʻlsa Savatdan joyiga qaytarish esa faqat sandbox va testlarda. Takrorlash: `CHINNI_SANDBOX` yoniga `CHINNI_REAL_TRASH=1`, dastur boshqa bundle id bilan.
+- Toʻliq disk ruxsati boʻlmasa, macOS Savat roʻyxatini yopadi, lekin dastur oʻzi koʻchirgan papkani oʻqiy va qaytara oladi. Shu ruxsatsiz, haqiqiy Savat bilan Cubeamʼning oʻzida sinalgan (2026-12-25, macOS 27.3): kichik sinov loyihasi muzlatildi, asli Savatdan oʻchirildi, loyiha arxivdan aynan qaytdi. Asl oʻzgargan boʻlsa Savatdan joyiga qaytarish esa faqat sandbox va testlarda. Takrorlash: `CHINNI_SANDBOX` yoniga `CHINNI_REAL_TRASH=1`, dastur boshqa bundle id bilan.
 - Olinmaydigan loyihalar: hozir ishlatilayotgan, tashqarida worktreeʼsi bor yoki boshqasining git tarixi unga tayangan, iCloud papkasidagi, siqishdan foyda yoʻq.
-- Ayoz (`Frost`) bir marta hisoblanadi: igna qachon paydo boʻlishi (`birth`) saqlanadi, laganda ham, kartada ham faqat `frost` 0…1 oʻzgaradi. Kartaning naqshi loyiha nomidan chiqadi, doim bir xil.
+- Ayoz (`Frost`) bir marta hisoblanadi: igna qachon paydo boʻlishi (`birth`) saqlanadi, keyin faqat `frost` 0…1 oʻzgaradi. Kartaning naqshi loyiha nomidan chiqadi, doim bir xil.
 
 ## Disk tarixi (`Sources/ChinniCore/History`, `Sources/Chinni/History`)
 - Savol bitta: "disk nega toʻldi?". Disk xaritasi bilan bitta oʻqishdan chiqadi (`DiskMapScanner.read`), shuning uchun ikkalasi bir marta kezadi va bir xil son beradi.
@@ -194,10 +209,10 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Sinash (DEBUG): `CHINNI_WALK=history:demo|first|day|lit|steady` uydirma oy bilan. `--history` haqiqiy diskni oʻqib, birinchi sahifani yozib beradi, hech narsa saqlamaydi. Panel: `CHINNI_BAR_DEMO=filling`.
 
 ## AI yordamchi (`Sources/ChinniCore/Assistant`, `Assistant*.swift`)
-- Yoʻl: savol → Çinni bilganlarini yigʻadi (`MacFacts`) → odam nima ketishini koʻradi va belgidan chiqaradi → `AIClient` → `Plan.read` → roʻyxat → odatdagi tasdiq, `Remover`, `SafetyGuard`. AI hech narsani oʻchirmaydi, yopmaydi va belgilamaydi.
+- Yoʻl: savol → Cubeam bilganlarini yigʻadi (`MacFacts`) → odam nima ketishini koʻradi va belgidan chiqaradi → `AIClient` → `Plan.read` → roʻyxat → odatdagi tasdiq, `Remover`, `SafetyGuard`. AI hech narsani oʻchirmaydi, yopmaydi va belgilamaydi.
 - AIʼga fayl yoʻli berilmaydi, faqat qisqa belgi (`j1`, `w2`). Javobdagi belgi yuborilgan qatorlarda boʻlmasa, tashlab yuboriladi (`Plan.ignored`, ekranda aytiladi). Shuning uchun papka nomiga yozilgan "buyruq" ham, AI xatosi ham roʻyxatda yoʻq narsani taklif qila olmaydi. Oldindan belgilash skanerning `preselected` qoidasi boʻyicha.
 - Yuboriladigani: papka va ilova nomi, hajm, sana, holat. Fayl nomi va mazmuni yuborilmaydi: fayl oʻrniga turi va papkasi ketadi, izohdagi ism `Phrase.withoutNames` bilan yashiriladi. Uy papkasi `~`. Koʻp qator boʻlsa mayda qismi yigʻiladi (`MacFacts.most`).
-- AI agentlar boʻlimidan turi va Çinni qoʻygan nom ketadi ("Claude Code: dokon", model nomi). Qator bitta fayl boʻlsa (`.agent`, masalan `.gguf`), uning nomi kesib tashlanadi. Suhbatlarning mazmuni yuborilmaydi.
+- AI agentlar boʻlimidan turi va Cubeam qoʻygan nom ketadi ("Claude Code: dokon", model nomi). Qator bitta fayl boʻlsa (`.agent`, masalan `.gguf`), uning nomi kesib tashlanadi. Suhbatlarning mazmuni yuborilmaydi.
 - Bir papka ikki qatorda turishi mumkin (kesh va ilova qoldigʻi). Rejada bir marta sanaladi, birinchi tilga olingan qadamda.
 - Bir xil fayllar rejadan oʻchirilmaydi, faqat oʻz boʻlimi ochiladi: oxirgi nusxani saqlash tekshiruvi oʻsha yerda.
 - Kalit: `Vault`, Keychain (nomi bundle id boʻyicha, sinov nusxasi oʻzinikini saqlaydi), iCloud bilan sinxronlanmaydi. Faqat soʻrov yuborilayotganda oʻqiladi, faqat oʻz egasining manziliga ketadi (yoʻnaltirish rad etiladi), jurnalga va sozlamaga yozilmaydi. Sinovda (`CHINNI_SANDBOX`, `CHINNI_AI_URL`) haqiqiy Keychainʼga tegilmaydi.
@@ -278,8 +293,8 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Toʻxtatish hech qachon `Task.cancel()` bilan qilinmaydi: `try? await Task.sleep` lar darhol qaytib, bosh oqim boʻsh aylanadi. `meter.wasStopped` keyingi narsadan oldin koʻriladi.
 
 ## Ilova menyusi (`Sources/Chinni/MenuWords.swift`)
-- macOS oʻzi qoʻshadigan menyularni (Tahrir, Yashirish, Chiqish, oyna oʻlchamlari) Mac tilida beradi, oʻzbekchasi esa umuman yoʻq. `MenuWords` ularni Çinni tiliga oʻgiradi: `action` boʻyicha yoki AppKitʼning oʻz soʻzi (`MenuCommands`) boʻyicha topadi. macOS yangi band qoʻshsa yoki nomini almashtirsa, qayta yuradi.
-- "Xizmatlar" ichidagi bandlar boshqa dasturlarniki, ularga tegilmaydi. Çinni haqidagi oyna va fayl tanlash oynasi ham macOSʼniki.
+- macOS oʻzi qoʻshadigan menyularni (Tahrir, Yashirish, Chiqish, oyna oʻlchamlari) Mac tilida beradi, oʻzbekchasi esa umuman yoʻq. `MenuWords` ularni Cubeam tiliga oʻgiradi: `action` boʻyicha yoki AppKitʼning oʻz soʻzi (`MenuCommands`) boʻyicha topadi. macOS yangi band qoʻshsa yoki nomini almashtirsa, qayta yuradi.
+- "Xizmatlar" ichidagi bandlar boshqa dasturlarniki, ularga tegilmaydi. Cubeam haqidagi oyna va fayl tanlash oynasi ham macOSʼniki.
 - `Settings` sahnasi oʻzining "Settings…" bandini qoʻshadi, shuning uchun unda `.commandsRemoved()` turadi.
 - ⌘1 dan boshlab boʻlimlar, qidiruv ⌘F, yordamchi ⌘K, oynani yopish ⌘W. "Tozalash…" (⌘⏎) ekrandagi katta tugmaning oʻzi: `CleanButton` oʻzini `CleanCommand.Key` orqali `AppModel.cleaning` ga beradi, bosib boʻlmasa band ham oʻchiq. Yangi roʻyxatning katta tugmasi shu tugma boʻlsin.
 - SwiftUI oʻz bandlarini faqat menyu ochilayotganda yangilaydi. Sinash: `CHINNI_MENU=1`.
@@ -292,27 +307,16 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Eng kichik oyna 980x660. Qatorlar joy yetmasa 34 dan 26 pt gacha zichlashadi. Yangi boʻlim yoki yozuv qoʻshilsa, shu oʻlchamda eng uzun yozuv bilan koʻr: `CHINNI_SIZE=980x660 CHINNI_LANG=ru … Chinni -access.asked YES`. Sigʻmagan panel ilgari tozalash tugmasini oynadan pastga surib yuborgan edi.
 
 ## Birinchi ochilish, sozlamalar, klaviatura, boʻsh sahifalar
-- Ochilish sahifasi (`Welcome.swift`) faqat Çinnini shu Macʼda hech kim ochmagan boʻlsa chiqadi: `LanguageChoice.apply` ning oxirgi holati `welcome.due` ni yozadi, birinchi javob oʻchiradi. Eski foydalanuvchi uni Yordam menyusidan ochadi. Boshqa joyga olib boradigan har qanday havola (`current`) uni yopadi. Sinash: `CHINNI_WALK=welcome`.
+- Ochilish sahifasi (`Welcome.swift`) faqat Cubeamʼni shu Macʼda hech kim ochmagan boʻlsa chiqadi: `LanguageChoice.apply` ning oxirgi holati `welcome.due` ni yozadi, birinchi javob oʻchiradi. Eski foydalanuvchi uni Yordam menyusidan ochadi. Boshqa joyga olib boradigan har qanday havola (`current`) uni yopadi. Sinash: `CHINNI_WALK=welcome`.
 - Sozlamalar (`SettingsView.swift`, ⌘,) `UserDefaults` dagi oʻsha kalitlarni oʻqiydi va yozadi, oʻz nusxasi yoʻq. Yangi sozlama shu yerga ham qoʻshiladi: bitta qator, belgi, ikki-uch soʻzli nom va oʻng tomonda holati. Yoqilgani moviy katakcha, oʻchigani kulrang (`SettingTile`). Nima qilishi gap bilan emas, kichik rasm bilan koʻrsatiladi (`Scene`, `BesidePicker`), toʻliq izoh sichqoncha ostida (`help`). Izoh yozib toʻldirma: birinchi koʻrinishi shuning uchun rad etilgan. Panel ishlab turganda oʻz nusxasini ushlaydi: undagi narsa oʻzgarsa, `BarControl.tellChanged()` chaqir, panel `readSettings()` qiladi. Kirishda ochilishni bu yerdan yoqish yoki oʻchirish (`setLoginHere`) avval panelni yopadi, keyin roʻyxatga oladi, sababi "Menyu qatori" boʻlimida. Paketsiz sinov nusxasi ham `uz.chinni.app` nomi bilan yuradi, shuning uchun `BarControl.running` unda boʻsh: aks holda sozlamadagi tugma odamning oʻz menyu qatorini yopadi. Sinash: `CHINNI_SETTINGS=general|bar|notices|assistant`.
-- Koʻrinish (`LookChoice.swift`, kalit `look`: `mac`, `light`, `dark`): asosiy ilovada `NSApp.appearance`, birinchi oyna chizilishidan oldin qoʻyiladi. Panel boshqa jarayon, u `BarControl.changed` xabaridan keyin faqat oʻz oynasiga (`BarPanel.wear`) qoʻyadi: `NSApp` ga qoʻyilsa, menyu qatoridagi lagan ham oʻzgarib, qator fonida koʻrinmay qolishi mumkin.
+- Koʻrinish (`LookChoice.swift`, kalit `look`: `mac`, `light`, `dark`): asosiy ilovada `NSApp.appearance`, birinchi oyna chizilishidan oldin qoʻyiladi. Panel boshqa jarayon, u `BarControl.changed` xabaridan keyin faqat oʻz oynasiga (`BarPanel.wear`) qoʻyadi: `NSApp` ga qoʻyilsa, menyu qatoridagi belgi ham oʻzgarib, qator fonida koʻrinmay qolishi mumkin.
 - Boʻsh maydondagi namuna yozuv: `.hint(…)` va `prompt: .noPrompt`. macOS `prompt` ga berilgan rangni eʼtiborsiz qoldiradi, oʻzi esa oq fonda koʻrinmaydigan qilib chizadi. Oʻchiq tugma matni `.off`, shaffoflik bilan emas.
 - Klaviatura (`KeyWalk`): har roʻyxat qatorlarini (`KeyRow`) va bosilganda nima boʻlishini beradi. ↑↓ yuradi, Return belgilaydi, probel faylni ochmasdan koʻrsatadi (`look`; koʻrsatib boʻlmasa u ham belgilaydi), → ← ichini ochadi. Belgi birinchi tugmagacha koʻrinmaydi. Qidiruvda ↓ matndan roʻyxatga tushiradi, birinchi qatordan ↑ matnga qaytaradi. Yangi qator turi `RowBackground(hovering:id:)` yoki `KeyMark` olsin. Tozalash ⌘⏎ bilan: oddiy ⏎ ikki marta bosilsa, tasdiqdan ham oʻtib ketardi. Sinash: `CHINNI_KEYS=down,down,space`.
 - Boʻsh sahifa (`EmptyResult`) keyingi foydali boʻlimga olib boradi (`Section.next`). Tekshirish xato bersa, qayta tekshirish taklif qilinadi.
 - Tozalangandan keyin asosiy tugma "Tayyor". Qaytarib boʻlmaydigan amal hech qachon asosiy tugma rangida turmaydi.
 
-## Jonli lagan (`Naqsh`, `PlateLife`, `Sources/Chinni/Plate`)
-- `Naqsh`: Macʼning apparat raqami (IOPlatformUUID) SHA-256 dan oʻtkaziladi, naqshning har tanlovi xeshning oʻz baytlaridan olinadi. Raqam hech qayerga yozilmaydi va yuborilmaydi. **Tanlovlar tartibi, soni va baytlar oʻrni oʻzgarmasin**: aks holda odamlarning lagani almashib qoladi (`PlateTests.platesNeverChange`). Yangi gul qoʻshish uchun yangi bayt kerak.
-- `PlateLife`: chang, toza kunlar (0 dan 30 gacha) va bosqich. Birinchi tozalashgacha lagan chang ostida. Tozalashdan keyin boʻsh joy diskning 5 foiziga kamaysa, chang toʻliq qaytadi; toza kunlar yigʻilganidan ikki barobar tez kamayadi. Asosiy ilova sozlamalarida (`plate.life`) saqlanadi, menyu qatori ham oʻsha yerdan oʻqib yozadi.
-- `NaqshPainter` naqshni CoreGraphics bilan bir marta chizadi (fon oqimida), `OwnArt` uni toʻrt teksturaga yuklaydi, shader (motiv 10) sir ostiga qoʻyadi. Shuning uchun boy naqsh har kadrda qayta hisoblanmaydi, tinch turgan oynada protsessor 0%.
-- Tekstura kanallari: asos (3 boʻyoq va zarhal), barglar (2 boʻyoq, niqob, zarhal qachon boshlanishi), gullar (3 boʻyoq, niqob), tugʻilish (barg va gul har nuqtada qachon chiqishi, oʻzi qachon boshlanishi).
-- Barg yoki gul yo bor, yo yoʻq: yarim ochilgan holda qolmaydi (`PlateRenderer.kept`, `goal`, `front`). `OwnArt.settled` chegarani ikki boshlanish oʻrtasiga suradi, aks holda kichraytirilgan teksturada qoʻshni gul chetidan nuqtalar chiqadi.
-- Boshqa boʻlimlarning lagani oʻzgarmagan. `PlateStyle.home` README uchun qolgan. Ilova belgisining lagani alohida tanlangan: Rişton anori, sakkiz qirrali yulduz (`DebugTools.iconPlate`).
-- Ulashish: `PlateCard` rasm (1080×1350) va video (7,6 soniya, H.264) yasaydi. Yozuvda naqsh nomi, toza kunlar va sayt manzili bor, xolos.
-- `chinni://plate` lagan sahifasini ochadi.
-- Sinash (DEBUG): `CHINNI_PLATE=12|dusty|new` (kunlar, saqlanmaydi), `CHINNI_NAQSH=soʻz` (boshqa Macʼning lagani), `CHINNI_WALK=home:plate|share|film|ring0`, `--naqsh varaq.png` (koʻp lagan bir varaqda; `RIM`, `WALL`, `BLOOMS` va boshqalar bilan), `--card papka` (`FILM=1`, `DARK=1`), `--glyphs fayl.png`.
-
 ## Nurli kub (`Sources/Chinni/Cube`)
-"Umumiy" sahifasining oʻzi. Yon menyu bu yerda yoʻq, boʻlimlarga kub boʻlaklari olib kiradi.
+"Umumiy" sahifasining oʻzi. Yon menyu bu yerda yoʻq, boʻlimlarga kub boʻlaklari olib kiradi. Tanishtiruv sahifasida ham shu kub: oʻng tomonga suriladi (`CubeFacts.greeting`, `CubeBody.aside`), nuri namuna, raqami yoʻq.
 - `CubeFigures`: `AppModel` dan `CubeFacts` yasaydi (qaysi boʻlakda qancha nur, disk qanchalik toʻla, Savatda qancha kutyapti) va `CubeStage` ni aytadi. Nomlar ostidagi raqamlar ham shu yerda.
 - `CubeBody`: harakat (ochilish, tushish, nafas, aylanish) va qaysi boʻlak bosilgani. Ekranga bogʻliq emas. `CubeCamera` nomlarning joyini ham beradi.
 - `CubeRenderer`, `CubeShader`: chizish. Hamma narsa bitta toʻrning nusxalari. Shader ilova ochilganda yigʻiladi. `CubeView` kadrni soʻraydi: qimirlaganda 60, tinch turganda 10, 25 soniyadan keyin va oyna koʻrinmaganda 0.
