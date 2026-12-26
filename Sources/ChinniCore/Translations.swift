@@ -4698,5 +4698,9 @@ Yes, delete
 %@ böşadi
 Освободилось %1
 %1 freed
+
+%@ bor, nimasi öçişini bölimlarda özingiz tanlaysiz
+Есть ещё %1, что удалить, решаете вы в разделах
+%1 is left, you choose what goes in the sections
 """#
 }

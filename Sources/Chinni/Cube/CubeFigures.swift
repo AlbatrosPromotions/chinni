@@ -59,6 +59,8 @@ extension AppModel {
             return sum + (leaving.isEmpty ? self[s].selectedSize : self[s].selected.reduce(0) { leaving.contains($1.id) ? $0 : $0 + $1.size })
         }
     }
+    /// Found but not ticked, apart from large files and apps, which nobody calls junk.
+    var undecidedSize: Int64 { safeParts.reduce(0) { isTold($1) ? $0 + max(0, self[$1].found - self[$1].selectedSize) : $0 } }
     /// In the Trash because of Çinni, and still taking its room there.
     var trashSize: Int64 {
         waitingSize + sections.values.reduce(0) { sum, m in

@@ -1,6 +1,8 @@
 # Tarix
 
 ## Keyingi versiya
+- "Umumiy" endi nur sochadigan kub: yetti boʻlagi yetti boʻlim, kubning oʻzi menyu. Har boʻlakdagi nur shu boʻlimda belgilangan joyni koʻrsatadi, diskdagi koʻk toʻlgan qismini. Tozalashda nur fayllar Savatga oʻtgan sari oʻchadi, disk ostidagi nur esa joy rostdan boʻshaguncha turadi. Yorugʻ va qorongʻi koʻrinishda.
+- Belgilanmagan narsa qolgan boʻlsa, "Hammasi toza" demaydi: qancha borligini va oʻzingiz tanlashingizni aytadi.
 - Sozlamalarda Çinni koʻrinishi: Mac kabi, yorugʻ yoki qorongʻi. Uchta kichik oynadan tanlanadi, asosiy oyna, sozlamalar va menyu qatoridagi panel darrov oʻzgaradi. Tanlanmasa, avvalgidek Mac koʻrinishiga ergashadi.
 - Oʻchiq turgan tugmalar kulrang va oʻqiladi. Oldin yorugʻ koʻrinishda oqish koʻk ustidagi oq yozuv koʻrinmasdi.
 - Qidiruv, yordamchi savoli va kalit maydonidagi namuna yozuv toʻqroq. Disk xaritasi roʻyxatida "macOS va boshqalar" qirqilmaydi.

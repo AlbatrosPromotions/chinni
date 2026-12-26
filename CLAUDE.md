@@ -23,6 +23,7 @@ Tanishlarga tekin tarqatiladi. Nomi "chinnidek toza" iborasidan; har boʻlimning
 - `Sources/ChinniCore`: skanerlar, git, xavfsizlik, oʻchirish (UI yoʻq)
 - `Sources/Chinni/AppModel.swift`: `Section` (ekranlar), yon menyu qatorlari, "Dasturçilar uçun" qaçon çiqişi
 - `Sources/Chinni`: oynalar, `PlateShader` (Metal, ishga tushganda yigʻiladi), `PlateRenderer` (animatsiya)
+- `Sources/Chinni/Cube`: "Umumiy" sahifasidagi nurli kub (`CubeFigures` raqamlar, `CubeBody` harakat, `CubeRenderer` chizish, `CubeHome` yozuv va tugmalar). Kub ustidagi matnga `CubeInk`
 - `Sources/Chinni/Fonts.swift`: yozuv oʻlchamlari va kulranglar. Matnga `.font(.ui(.body))`, sarlavha va katta raqamga `.display(.large)` (`.font` ichida emas), kulrang matnga `.soft` (`.secondary` emas), bosiladigan soʻzga `.buttonStyle(.words)`; `.system` faqat SF Symbol uchun
 - `Sources/ChinniCore/Language.swift`, `Translations.swift`: tillar. `Sources/Chinni/LanguageChoice.swift`: qaysi tilda ochilishi
 - `Sources/ChinniCore/Naqsh.swift`, `PlateLife.swift`, `Sources/Chinni/Plate`: har Macʼning oʻz lagani (naqsh, gullash va chang, chizish, sahifasi, ulashish). Naqsh tanlovlari tartibini oʻzgartirma

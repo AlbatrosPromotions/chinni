@@ -300,6 +300,20 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - `chinni://plate` lagan sahifasini ochadi.
 - Sinash (DEBUG): `CHINNI_PLATE=12|dusty|new` (kunlar, saqlanmaydi), `CHINNI_NAQSH=soʻz` (boshqa Macʼning lagani), `CHINNI_WALK=home:plate|share|film|ring0`, `--naqsh varaq.png` (koʻp lagan bir varaqda; `RIM`, `WALL`, `BLOOMS` va boshqalar bilan), `--card papka` (`FILM=1`, `DARK=1`), `--glyphs fayl.png`.
 
+## Nurli kub (`Sources/Chinni/Cube`)
+"Umumiy" sahifasining oʻzi. Yon menyu bu yerda yoʻq, boʻlimlarga kub boʻlaklari olib kiradi.
+- `CubeFigures`: `AppModel` dan `CubeFacts` yasaydi (qaysi boʻlakda qancha nur, disk qanchalik toʻla, Savatda qancha kutyapti) va `CubeStage` ni aytadi. Nomlar ostidagi raqamlar ham shu yerda.
+- `CubeBody`: harakat (ochilish, tushish, nafas, aylanish) va qaysi boʻlak bosilgani. Ekranga bogʻliq emas. `CubeCamera` nomlarning joyini ham beradi.
+- `CubeRenderer`, `CubeShader`: chizish. Hamma narsa bitta toʻrning nusxalari. Shader ilova ochilganda yigʻiladi. `CubeView` kadrni soʻraydi: qimirlaganda 60, tinch turganda 10, 25 soniyadan keyin va oyna koʻrinmaganda 0.
+- `CubeHome`: sarlavha, nomlar, tugmalar.
+
+Maʼnosi oʻzgarmaydi: nur faqat belgilangan narsa; katta fayllar bitta nur, belgilangan sari yorugʻroq, asosiy raqamga oʻzi qoʻshilmaydi; disk ostidagi nur joy rostdan boʻshaguncha turadi (`trashSize`). "Boʻshadi" faqat macOS koʻproq boʻsh joy sanaganda aytiladi.
+Tozalash paytida roʻyxatlar oxirida oʻzgaradi, shuning uchun allaqachon Savatga oʻtganlar `AppModel.leaving` da turadi, sekundiga koʻpi bilan 8 marta yangilanadi.
+Oʻlchov (M1 Pro, 1120×740): tinch turganda protsessorning bitta yadrosidan 2–3 %, grafikadan 2–3 %; harakatda 10–13 % va 17–19 %; uxlaganda va yopiq oynada nol. Yangi effekt qoʻshsangiz, shu raqamlarni qayta oʻlchang.
+- Sirt juda tor egilgan joyda bitta nuqta yaltirab ketadi: `boxFragment` egilishga qarab sirtni xiralashtiradi.
+- Belgi rasmi shart ichida oʻqilsa, chetida ingichka chiziq chiqadi: oʻzgarish tezligi (`dfdx`) shartdan oldin olinadi.
+- Kub `NSView`, sichqonchani oʻzi ushlaydi (`CubeCanvas.mouseDown`). Ustidagi nomlar esa SwiftUI tugmalari, VoiceOver shularni oʻqiydi.
+
 ## Tuzoqlar
 - Ilova koʻchirilsa, launchd uni eski joydan ochmoqchi boʻladi (`EX_CONFIG`), holati esa `enabled` koʻrinadi. Qayta `register` yetmaydi, avval `unregister` kerak: `Watch.registerIfMoved`.
 - Bloklovchi ishni `DispatchQueue` ga berib Swift task ichida kutma: testlar qotib qolgan. `BulkMeasure` oddiy `Thread` ishlatadi.

@@ -231,7 +231,9 @@ private struct CubeTitle: View {
         case .scanning: return pending > 0 ? tr("\(Format.size(pending)) ortiqça") : tr("Tekşirilmoqda")
         case .found:
             if pending > 0 { return tr("\(Format.size(pending)) ortiqça") }
-            return app.unlooked.isEmpty ? tr("Hammasi toza") : tr("Tekşiruv tugamagan")
+            guard app.unlooked.isEmpty else { return tr("Tekşiruv tugamagan") }
+            // What only the person can judge is still there, so this is no moment to call it clean.
+            return app.undecidedSize > 0 ? tr("Heç narsa tanlanmagan") : tr("Hammasi toza")
         case .cleaning, .erasing:
             guard let p = m.meter?.progress else { return stage == .erasing ? tr("Savatdan öçirilmoqda") : tr("Supurilmoqda") }
             let size = Format.progress(p.bytes, of: p.total)
@@ -253,7 +255,9 @@ private struct CubeTitle: View {
             case .scanning:
                 Text(m.progress.path.isEmpty ? " " : m.progress.path.replacingOccurrences(of: app.workspace.home.path, with: "~")).truncationMode(.middle)
             case .found:
-                if let notice = m.notice { Text(notice.text) } else { Looked() }
+                if let notice = m.notice { Text(notice.text) }
+                else if app.pendingSize == 0, app.unlooked.isEmpty, app.undecidedSize > 0 { Text(tr("\(Format.size(app.undecidedSize)) bor, nimasi öçişini bölimlarda özingiz tanlaysiz")) }
+                else { Looked() }
             case .cleaning, .erasing:
                 if let meter = m.meter { Text(count(meter)) }
             case .trash, .free:
