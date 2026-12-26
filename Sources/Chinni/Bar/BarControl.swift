@@ -36,7 +36,7 @@ import ServiceManagement
 
     /// Called when the main app starts, and when the person flips the switch.
     static func show() {
-        guard isBundled, isWanted, !mainApp.path.contains("/AppTranslocation/") else { return }
+        guard isBundled, isWanted, !InstallWindow.isTemporary(mainApp) else { return }
         Task {
             let store = BarStore(), old = running
             // After a move macOS still opens the old place at login, and fails there; see `Watch.registerIfMoved`.

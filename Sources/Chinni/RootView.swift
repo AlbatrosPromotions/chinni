@@ -5,6 +5,7 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(Updates.self) private var updates
     @Environment(Watch.self) private var watch
+    @State private var advice: InstallWindow.Advice?
     #if DEBUG
     @Environment(\.openSettings) private var openSettings
     #endif
@@ -18,6 +19,10 @@ struct RootView: View {
         .font(.ui(.body))
         .sheet(isPresented: $updates.isShown) { UpdateSheet().presentationBackground(.dialog) }
         .sheet(isPresented: $feedback.isShown) { FeedbackSheet().presentationBackground(.dialog) }
+        .sheet(isPresented: Binding(get: { advice != nil }, set: { if !$0 { advice = nil } })) {
+            if let advice { InstallNote(advice: advice) { self.advice = nil }.presentationBackground(.dialog) }
+        }
+        .task { advice = InstallNote.due() }
         .onChange(of: model.cubeStage) { model.leaveNote() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in model.leaveNote() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

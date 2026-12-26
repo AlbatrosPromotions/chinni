@@ -1,6 +1,7 @@
 # Tarix
 
 ## Keyingi versiya
+- Cubeam oʻrnatish oynasining oʻzidan ochilsa, uni Applicationsʼga koʻchirish kerakligini aytadi va oʻsha oynani ochib beradi. Allaqachon oʻrnatilgan boʻlsa, oʻrnatilganini ochadi. Oldin tepadagi belgi chiqmasdi va sababi aytilmasdi.
 - Fikr boti ham endi Cubeam: Telegramdagi nomi, rasmi, tavsifi va yozuvlari uch tilda. Manzili oʻsha, eski versiyalardan yozilgan fikrlar ham keladi.
 - macOS papkaga ruxsat soʻraganda sababi oddiy tilda: "Katta fayllarni topiş uçun. Sizdan söramay heç narsa öçirilmaydi." Oldin "worktree" soʻzi bor edi.
 - Toʻliq disk ruxsati berilmagan Macʼda tozalangan "Keraksiz fayllar" va boʻsh "Ilovalar" ichida qulf va "Körişga ruxsat yöq" chiqmaydi: u papkalar ruxsatsiz ham oʻqiladi, demak "Toza". Bu yozuv faqat hech narsa topilmagan katta fayllarda qoladi.
