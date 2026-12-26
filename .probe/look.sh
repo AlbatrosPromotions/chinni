@@ -16,7 +16,8 @@ for look in light dark; do
   osascript -e 'tell application "Finder" to get {name, bounds} of every window' >> $log
   screencapture -x "out/$look.png"
   if [[ $look == light ]]; then
-    osascript -e 'tell application "Finder" to duplicate item "Cubeam.app" of disk "Cubeam" to folder "Applications" of startup disk' >> $log 2>&1
+    ls -ld /Applications >> $log; id >> $log; swiftc -o in/drag .probe/drag.swift; in/drag >> $log 2>&1; sleep 2; screencapture -x out/dropped.png; sleep 6
+    ls -ld /Applications/Cubeam.app >> $log 2>&1
     xattr -l /Applications/Cubeam.app >> $log; spctl -a -vv /Applications/Cubeam.app >> $log 2>&1
     open /Applications/Cubeam.app >> $log 2>&1; sleep 12; screencapture -x out/first-open.png
     pkill -x CoreServicesUIAgent; pkill -x Chinni; sleep 1
