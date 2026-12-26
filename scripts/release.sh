@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Makes dist/release.noindex/<version>: the zip and the signed appcast.xml the app reads.
+# Makes dist/release.noindex/<version>: the zip and the signed appcast.xml the app reads, and the disk image for those who download it first.
 #   scripts/release.sh 0.4.0            only prepares the files
 #   scripts/release.sh 0.4.0 --publish  also puts them on GitHub, so every copy of the app will offer the update
 # Write docs/releases/0.4.0.txt first: one line per change, in the new alphabet. The app shows it as is.
@@ -23,6 +23,9 @@ VERSION="$version" OUT="$out" scripts/build-app.sh
 # Test copies are signed locally and stay on this Mac.
 [[ -n "${KEY_FILE:-}" ]] || scripts/notarize.sh "$out/Cubeam.app"
 ditto -c -k --keepParent "$out/Cubeam.app" "$out/Cubeam.zip"
+scripts/make-dmg.sh "$out/Cubeam.app" "$out/Cubeam.dmg"
+# 3: Apple checked only the app in it. That opens without a warning too, so a release does not wait for the rest.
+[[ -n "${KEY_FILE:-}" ]] || scripts/notarize.sh "$out/Cubeam.dmg" || [[ $? == 3 ]]
 
 # hardwareRequirements below keeps this from Intel Macs, which cannot open it. Every version since 0.3.0 understands it.
 # Older versions of the app ignore these two elements.
@@ -68,6 +71,6 @@ if [[ "${2:-}" == "--publish" ]]; then
   done
   # Links to the newest version that people already have ask for the old name.
   cp "$out/Cubeam.zip" "$out/Chinni.zip"
-  gh release create "v$version" "$out/Cubeam.zip" "$out/Chinni.zip" "$out/appcast.xml" --repo AlbatrosPromotions/chinni \
+  gh release create "v$version" "$out/Cubeam.dmg" "$out/Cubeam.zip" "$out/Chinni.zip" "$out/appcast.xml" --repo AlbatrosPromotions/chinni \
     --target "$(git rev-parse HEAD)" --title "Cubeam $version" --notes-file "$page"
 fi

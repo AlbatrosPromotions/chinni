@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8"><title>Oʻrnatish oynasining surati</title>
+<!-- Yozuvi yoʻq: nomlarni Finder oʻzi yozadi, suratli oynada u har doim qora, shuning uchun xona doim yorugʻ. ?finder=1 ikki belgini ham koʻrsatadi (faqat koʻrish uchun). -->
+<style>
+  body { margin: 0; width: 680px; height: 388px; position: relative; overflow: hidden; background: radial-gradient(75% 95% at 50% 40%, #e3ebfd, #cfdcf8 48%, #b3c5ef); font: 13px system-ui; }
+  canvas { position: absolute; inset: 0; width: 680px; height: 388px; -webkit-mask-image: linear-gradient(#000 80%, rgb(0 0 0 / .3)); }
+  i, img, b { position: absolute; transform: translate(-50%, -50%); }
+  i { width: 104px; height: 16px; border-radius: 50%; background: rgb(30 60 150 / .38); filter: blur(7px); }
+  img { width: 128px; }
+  b { font-weight: 400; color: #000; }
+</style>
+<canvas></canvas>
+<script type="module">
+const ask = new URLSearchParams(location.search), { Painter, STUFF, LIGHT, SIGHT, flatView, flatPlace, sunAlong, ink, m4, v } = await import('/site/cube.js');
+const W = 680, H = 388, UNIT = 100, LEFT = 170, RIGHT = W - LEFT, ICON = 138, TOP = 218; // belgilar joyi scripts/make-dmg.sh dagi bilan bir xil
+const shell = v.mul(ink(0xe6eeff), 1.28), blue = ink(0x1c4fd6), out = { boxes: [], clear: [], lamps: [], near: [] };
+const box = (at, half, color, stuff, more, round) => out.boxes.push({ place: m4.at(at), half: [...half, round], ink: [...color, stuff], more, own: true });
+
+// Ikki ustun: ilova va papka shularning ustida turadi, nomi tepa yuziga tushadi. Tirqishida nur.
+const side = 0.8, cap = 0.3, gap = 0.13, light = 1.25;
+for (const x of [LEFT, RIGHT]) {
+  const top = flatPlace(x, TOP, W, H, UNIT), down = y => v.sub(top, [0, y, 0]);
+  for (const [y, tall, more] of [[cap / 2, cap / 2, [8, light, 1, 0]], [cap + gap + 1.2, 1.2, [4, light, -1, 0]]]) { box(down(y), [side, tall, side], shell, STUFF.shell, more, 0.032); out.near.push({ at: down(y), half: [side, tall, side] }); }
+  out.lamps.push({ place: m4.at(down(cap + gap)), size: [side * 1.86, gap, side * 1.86, LIGHT.even], at: [0, 0, 0, gap], act: light });
+}
+// Yoʻl: uchta burchak, borgan sari yonadi.
+const arm = 0.14, thick = 0.045;
+[[0.05, 0], [0.5, 0.25], [1, 0.75]].forEach(([full, glow], i) => {
+  const tip = flatPlace(W / 2 - 24 + i * 34, ICON, W, H, UNIT), color = v.mix(shell, blue, full);
+  box(v.add(tip, [-arm, 0, 0]), [arm + thick, thick, thick], color, STUFF.layer, [0, 0, 0, glow], 0.02);
+  box(v.add(tip, [0, 0, arm]), [thick, thick, arm + thick], color, STUFF.layer, [0, 0, 0, glow], 0.02);
+});
+for (const b of out.boxes) b.cut = [0, 0, 0, out.near.length];
+const k = devicePixelRatio * 2; // ikki baravar katta chizilib kichrayadi: mayda qirralar silliq chiqadi
+new Painter(false).draw(document.querySelector('canvas'), W * k, H * k, { view: flatView(W, H, UNIT), eye: v.mul(SIGHT, 16), sunView: sunAlong(W / 2 / UNIT + 0.3), toRoot: m4.one(), toInside: m4.one(), full: 0.5 }, out, false);
+
+const put = (tag, x, y, more = {}) => { const e = Object.assign(document.createElement(tag), more); e.style.left = `${x}px`; e.style.top = `${y}px`; document.body.append(e); return e.decode?.(); };
+for (const x of [LEFT, RIGHT]) put('i', x, ICON + 56);
+if (ask.has('finder')) for (const [x, src, name] of [[LEFT, '/app.png', 'Cubeam'], [RIGHT, '/folder.png', 'Applications']]) { await put('img', x, ICON, { src }); put('b', x, ICON + 83, { textContent: name }); }
+window.ready = true;
+</script>

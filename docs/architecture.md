@@ -69,6 +69,15 @@ Shu nom bilan birinchi versiya chiqqanda (har biri alohida ruxsat bilan): README
 - 0.9.1 dan 0.10.0 ga oʻtish chiqarishdan oldin haqiqiy Developer ID bilan ham sinalgan (`CONFIG=debug CHINNI_SIGN_IDENTITY=…`): sozlamalar va kirishda ochilish saqlanadi, nom almashtirilgach ham yangi joydan ishlaydi.
 - Sinov nusxasida Sparkleʼning `Updater.app` iga ham `LSBackgroundOnly` qoʻy: oʻrnatish choʻzilsa, u oldinga chiqadi.
 
+## Oʻrnatish oynasi (`Cubeam.dmg`)
+- Birinchi marta yuklab oluvchilar uchun: ikki marta bosilsa, bezatilgan oyna ochiladi, Cubeam oʻngdagi Applications ustiga sudraladi. Yangilanish unga tegmaydi: Sparkle avvalgidek `Cubeam.zip` ni oladi, shuning uchun zip har relizda qoladi.
+- `scripts/make-dmg.sh` yigʻadi, `release.sh` uni oʻzi chaqiradi. Oyna tartibini (`.DS_Store`) `scripts/dmg-layout.py` yozadi: Finder ochilmaydi, ekranga hech narsa chiqmaydi.
+- Surat: `docs/dmg/art.html`, `node docs/dmg/make.mjs` uni `Resources/dmg.tiff` ga chizadi (oddiy va Retina bitta faylda). Kub chizgichi saytniki. Belgilar joyi `art.html` va `make-dmg.sh` da bir xil boʻlsin.
+- Yozuv yoʻq: nomlarni Finder yozadi. Suratli oynada u yozuvni qorongʻi koʻrinishda ham qora qiladi (macOS 26 da koʻrilgan), shuning uchun xona doim yorugʻ va nomlar oq yuzaga tushadi.
+- Oyna sarlavhasi macOS 26 dan 32, undan oldin 28 nuqta: surat koʻrinadigan joydan 8 nuqta baland.
+- Apple tekshiruvi: ichidagi ilova har doim tekshirilgan. DMG ning oʻzini Xcode yubora olmaydi, `notarytool` ga login keychainʼda `cubeam` yozuvi kerak (bir marta, hisob egasi: `xcrun notarytool store-credentials cubeam --team-id AZJM2XJ794`). Yozuv boʻlsa `release.sh` DMG ni imzolaydi, tekshiruvdan oʻtkazadi va tasdigʻini ichiga qoʻyadi. Boʻlmasa DMG imzosiz qoladi.
+- DMG li birinchi versiya chiqqanda (oldin emas, havola ochilmaydi): README ning uch tilida tugma va "Oʻrnatish" boʻlimi, saytda `index.html` dagi ikki tugma va oʻrnatish qadamlari `releases/latest/download/Cubeam.dmg` ga oʻtadi.
+
 ## Qidiruv (`SmartQuery`, `SearchIndex`)
 - Qoidalar bilan ishlaydi: model ham, tarmoq ham yoʻq. Skanerlar topgan narsalar va uy papkasidagi oddiy fayllar ichidan qidiradi.
 - Oddiy fayllarni (`EverydayFiles`) Macʼning Spotlight roʻyxati beradi: faqat nom, hajm, vaqt; ichidagi matn emas. Library, yashirin papkalar, `node_modules`, ilova va fototeka ichi, faqat iCloudʼda turgan fayllar chiqmaydi. Hammasi `.review`, oldindan belgilanmaydi. Sandboxʼda Spotlight oʻrniga papka oʻqiladi.

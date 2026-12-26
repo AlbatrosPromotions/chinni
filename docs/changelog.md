@@ -14,6 +14,7 @@
 - Xcode 27 da Simulator oʻrniga kelgan DeviceHub ham taniladi: u ochiq turganda simulyator keshiga tegilmaydi, panelda loyiha ishi sifatida koʻrinadi.
 - Savatdan oʻchirish koʻp mayda faylli papkada taxminan ikki baravar tez: ish M chipning toʻrt yadrosiga boʻlinadi, quvvat 20 % ga koʻproq ketadi.
 - Toʻliq disk ruxsati kutilayotganda ilova har 2 soniyada emas, borgan sari kamroq tekshiradi.
+- Birinchi marta oʻrnatish uchun `Cubeam.dmg`: ikki marta bosilsa, bezatilgan oyna ochiladi va Cubeam Applications ustiga sudraladi. Yangilanish avvalgidek.
 
 ## 0.10.0 (2026-12-26)
 - Ilovaning yangi nomi: Cubeam. Belgisi ham yangi, qorongʻi va shaffof koʻrinishi bor. Sozlamalar, ruxsatlar va yozuvlar joyida qoladi, yangilanish odatdagidek keladi.
