@@ -8,9 +8,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: xcode-27, L: ru, SCENE: window }
-          - { os: xcode-27, L: en, SCENE: update }
-          - { os: xcode-27, L: en, SCENE: place }
+          - { os: xcode-27, L: en, SCENE: window }
           - { os: macos-26, L: en, SCENE: place }
           - { os: macos-15, L: en, SCENE: place }
     runs-on: ${{ matrix.os }}

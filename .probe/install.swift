@@ -138,19 +138,12 @@ if scene == "update" {
     say("version: \(sh("defaults read \(installed)/Contents/Info CFBundleShortVersionString")), image still there: \(FileManager.default.fileExists(atPath: volume)), xattr: \(sh("xattr -l \(installed)"))")
     state("yangilandi"); leave(); start(installed, "yangilangandan-keyin-yana")
 } else {
-    start(volume, "oynadan")
-    press(w("window")); nap(3); say("left: \(mainPid == 0), in front: \(front())"); shot("oynaga-qaytdi")
-    drag(); start(installed, "applicationsdan"); leave()
-    start(volume, "oynadan-yana")
-    press(w("open")); nap(1); _ = settle(20) { mainPid != 0 && !things(mainPid).isEmpty }; nap(5); state("ornatilgani-ochildi"); leave()
-    // As it comes from the site: marked as downloaded, so macOS runs it from a hidden copy. "Approved" (0040) stands in for Apple's check of a released build.
-    sh("rm -rf \(installed); hdiutil detach -force /Volumes/Cubeam; xattr -w com.apple.quarantine '00c3;\(String(Int(Date().timeIntervalSince1970), radix: 16));Safari;\(UUID().uuidString)' in/Cubeam.dmg; hdiutil attach in/Cubeam.dmg"); nap(2)
-    say("marks: \(sh("xattr -l \(volume)"))")
-    start(volume, "yuklangan-oynadan"); say(sh("mount | grep -i transloc"))
-    if mainPid == 0 || !path(mainPid).contains("AppTranslocation") { say("no hidden copy this way: \(sh("in/place \(volume) keep"))"); leave(); start(sh("in/place \(volume) keep | sed -n 's/^hidden //p'"), "yashirin-nusxa") }
-    press(t("later")); nap(2); state("keyinroq-bosildi")
-    press(lang == "ru" ? "Проверить" : "Scan"); say("checked: \(settle(120) { there(t("clean"), t("again")) && !there(t("stop")) })"); nap(1); shot("tekshirildi"); leave()
-    // The same hidden copy, but of the one in Applications: nothing to say there.
-    sh("ditto \(volume) \(installed)"); say("marks: \(sh("xattr -l \(installed)"))"); start(installed, "applicationsdan-belgili")
+    // Last of the matching buttons: the one on the sheet, not the one behind it.
+    func last(_ word: String) { if let b = things(mainPid).last(where: { $0.role == "AXButton" && $0.on && $0.words.contains(word) }) { say("PRESS \(word) at \(b.frame)"); click(CGPoint(x: b.frame.midX, y: b.frame.midY)) } else { say("MISSING \(word)") }; nap(1.5) }
+    for l in ["uz", "ru", "en"] { sh("defaults write uz.chinni.app language \(l)"); start(volume, "yuklangan-\(l)"); sh("kill -9 \(mainPid)"); nap(2) }
+    sh("defaults write -g AppleInterfaceStyle Dark"); start(volume, "qorongi"); sh("defaults delete -g AppleInterfaceStyle"); nap(1)
+    last("Later"); state("keyinroq-bosildi"); press("First check"); say("checked: \(settle(120) { there("Clean up", "Scan again") && !there("Stop") })"); nap(1); shot("tekshirildi"); leave()
+    say("left: \(mainPid)")
+    sh("ditto \(volume) \(installed)"); say("marks: \(sh("xattr -l \(installed)"))"); start(installed, "applicationsdan-belgili"); say(sh("mount | grep -i transloc")); leave()
 }
 say("crashes: \(sh("ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i chinni"))")

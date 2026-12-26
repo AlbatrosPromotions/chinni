@@ -7,7 +7,11 @@ if [[ $SCENE == place ]]; then
   curl -fsSL -o in/Cubeam.dmg https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Cubeam.dmg
   xattr -w com.apple.quarantine "0083;$(printf %x $(date +%s));Safari;$(uuidgen)" in/Cubeam.dmg; hdiutil attach -quiet in/Cubeam.dmg
   ditto /Volumes/Cubeam/Cubeam.app /Applications/Cubeam.app
-  for a in /Volumes/Cubeam/Cubeam.app /Applications/Cubeam.app; do in/place $a; done 2>&1 | tee out/place.txt
+  xattr -w com.apple.quarantine "00c3;$(printf %x $(date +%s));Safari;$(uuidgen)" in/Cubeam.dmg; hdiutil detach -quiet -force /Volumes/Cubeam; hdiutil attach -quiet in/Cubeam.dmg
+  xattr -rw com.apple.quarantine "00c3;$(printf %x $(date +%s));Safari;$(uuidgen)" /Applications/Cubeam.app
+  for a in /Volumes/Cubeam/Cubeam.app /Applications/Cubeam.app; do
+    open $a & sleep 12; run=$(ps -axo command= | grep -o '^/.*Cubeam.app/Contents/MacOS/Chinni$' | head -1); echo "opened $a, runs $run"; mount | grep -i transloc; in/place "${run%/Contents/MacOS/Chinni}"; screencapture -x out/${${a:h}:t}.png; pkill -9 -f MacOS/Chinni; sleep 2
+  done 2>&1 | tee out/place.txt
   exit 0
 fi
 swiftc -O -o in/install .probe/install.swift || exit 1
@@ -20,7 +24,7 @@ make() { KEY_FILE=in/key INFO=in/Info.plist NOTES=docs/releases/0.11.2.txt BASE_
 [[ $SCENE == update ]] && { python3 -m http.server 8017 --bind 127.0.0.1 --directory in/0.11.4 > out/server.txt 2>&1 & }
 if [[ $L == ru ]]; then defaults write -g AppleLanguages -array ru-RU en-US; defaults write -g AppleLocale ru_RU; else defaults write -g AppleLanguages -array en-US; fi
 for p in cfprefsd Finder Dock SystemUIServer ControlCenter; do killall $p 2>/dev/null; done; sleep 4
-cp in/0.11.3/Cubeam.dmg in/Cubeam.dmg; hdiutil attach in/Cubeam.dmg > /dev/null; sleep 3
+cp in/0.11.3/Cubeam.dmg in/Cubeam.dmg; [[ $SCENE == window ]] && xattr -w com.apple.quarantine "00c3;$(printf %x $(date +%s));Safari;$(uuidgen)" in/Cubeam.dmg; hdiutil attach in/Cubeam.dmg > /dev/null; sleep 3
 in/install 2>&1 | tee out/stdout.txt
 sips -Z 1600 out/*.png > /dev/null 2>&1
 exit 0
