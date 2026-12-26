@@ -74,10 +74,10 @@ Shu nom bilan birinchi versiya chiqqanda (har biri alohida ruxsat bilan): README
 - `scripts/make-dmg.sh` yigʻadi, `release.sh` uni oʻzi chaqiradi. Oyna tartibini (`.DS_Store`) `scripts/dmg-layout.py` yozadi: Finder ochilmaydi, ekranga hech narsa chiqmaydi.
 - Surat: `docs/dmg/art.html`, `node docs/dmg/make.mjs` uni `Resources/dmg.tiff` ga chizadi (oddiy va Retina bitta faylda). Kub chizgichi saytniki. Belgilar joyi `art.html` va `make-dmg.sh` da bir xil boʻlsin.
 - Yozuv yoʻq: nomlarni Finder yozadi. Suratli oynada u yozuvni qorongʻi koʻrinishda ham qora qiladi (macOS 26 da koʻrilgan), shuning uchun xona doim yorugʻ va nomlar oq yuzaga tushadi.
-- Haqiqiy Finderʼda koʻrilgan (GitHub Macʼlari, brauzerdan yuklangandek belgilangan DMG): macOS 15.8, 26.7 va 27.0 da oyna toʻgʻri, 26.7 va 27.0 da sudrab oʻrnatilgan ilova Apple tekshiruvidan oʻtadi. Oʻrnatilgandan keyingi birinchi ochilish koʻrilmagan.
+- Begona Macʼda koʻrilgan (GitHub Macʼlari, brauzerdan yuklangandek belgilangan, imzosiz DMG): macOS 15.8, 26.7 va 27.0 da oyna ogohlantirishsiz ochiladi. 15.8 va 26.7 da 0.11.0 oxirigacha sinalgan: sudrab oʻrnatilgan ilova odatdagi "Internetdan yuklangan, ochilsinmi?" savolidan keyin ishga tushadi, tekshirilmagan ilova esa oʻsha yerda toʻxtatiladi. 27.0 da sudrash va Apple tekshiruvi koʻrilgan, birinchi ochilish emas.
 - Oyna sarlavhasi macOS 26 dan 32, undan oldin 28 nuqta: surat koʻrinadigan joydan 8 nuqta baland.
 - Apple tekshiruvi: ichidagi ilova har doim tekshirilgan. DMG ning oʻzini Xcode yubora olmaydi, `notarytool` ga login keychainʼda `cubeam` yozuvi kerak (bir marta, hisob egasi: `xcrun notarytool store-credentials cubeam --team-id AZJM2XJ794`). Yozuv boʻlsa `release.sh` DMG ni imzolaydi, tekshiruvdan oʻtkazadi va tasdigʻini ichiga qoʻyadi. Boʻlmasa DMG imzosiz qoladi.
-- DMG li birinchi versiya chiqqanda (oldin emas, havola ochilmaydi): README ning uch tilida tugma va "Oʻrnatish" boʻlimi, saytda `index.html` dagi ikki tugma va oʻrnatish qadamlari `releases/latest/download/Cubeam.dmg` ga oʻtadi.
+- README ning uch tili va sayt (`gh-pages`: `index.html`, `words.txt`, keyin `node pages.mjs`) 0.11.0 dan beri `releases/latest/download/Cubeam.dmg` ga olib boradi.
 
 ## Qidiruv (`SmartQuery`, `SearchIndex`)
 - Qoidalar bilan ishlaydi: model ham, tarmoq ham yoʻq. Skanerlar topgan narsalar va uy papkasidagi oddiy fayllar ichidan qidiradi.
