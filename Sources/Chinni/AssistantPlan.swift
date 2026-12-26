@@ -3,79 +3,78 @@ import SwiftUI
 
 struct PlanView: View {
     let model: SectionModel
+    let at: CubeLayout
+    let confirm: @MainActor @Sendable () -> Void
     @Environment(AppModel.self) private var app
-    @State private var asking = false
 
     var body: some View {
-        let a = app.assistant
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 9) {
-                HStack(spacing: 14) {
+        let a = app.assistant, plan = a.plan, list = at.list, hasItems = !model.items.isEmpty
+        ZStack {
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 7) {
                     Text(a.asked).font(.ui(.body)).foregroundStyle(.soft).lineLimit(1).truncationMode(.tail)
-                    Button(tr("Yangi savol")) { a.startOver() }.buttonStyle(.words).font(.ui(.body)).fixedSize()
+                    Text(plan?.answer ?? "").display(.small).lineSpacing(3).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
                 }
-                Text(a.plan?.answer ?? "").display(.small).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
-                    .textSelection(.enabled)
-            }
-            .frame(maxWidth: 600, alignment: .leading)
-            .frame(minHeight: 96, alignment: .bottomLeading)
-            .padding(.top, 48).padding(.bottom, 18).padding(.leading, 6)
-            .padding(.trailing, 116)
-            if let plan = a.plan, !plan.steps.isEmpty {
-                ScrollView {
-                    VStack(spacing: 0) {
-                        ForEach(plan.steps) { step in
-                            StepRow(model: model, step: step)
-                            if step.id != plan.steps.last?.id { Divider().padding(.horizontal, 20) }
+                .frame(maxWidth: 640, alignment: .leading)
+                .padding(.horizontal, 20)
+                .padding(.top, 50)
+                .padding(.bottom, 14)
+                if let plan, !plan.steps.isEmpty {
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            ForEach(plan.steps) { step in
+                                StepRow(model: model, step: step)
+                                if step.id != plan.steps.last?.id { Rectangle().fill(CubeInk.soft).opacity(0.18).frame(height: 1).padding(.horizontal, 20) }
+                            }
+                            if plan.ignored > 0 {
+                                Text(tr("Reja röyxatda yöq \(plan.ignored) ta narsani ham tilga oldi. Cubeam ularni olib taşladi."))
+                                    .font(.ui(.note)).foregroundStyle(.soft).padding(.horizontal, 20).padding(.vertical, 12)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
                         }
-                        if plan.ignored > 0 {
-                            Text(tr("Reja röyxatda yöq \(plan.ignored) ta narsani ham tilga oldi. Cubeam ularni olib taşladi."))
-                                .font(.ui(.note)).foregroundStyle(.soft).padding(.horizontal, 20).padding(.vertical, 12)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
+                        .padding(.top, 6)
+                        .padding(.bottom, 22)
                     }
-                    .padding(.vertical, 6)
-                }
-                .modifier(Panel())
-                if !model.items.isEmpty {
-                    if let goal = plan.goal { GoalMeter(goal: goal, free: app.disk?.free ?? 0, picked: model.selectedSize).padding(.top, 16).padding(.horizontal, 6) }
-                    CleanBar(count: model.selection.count, bytes: model.selectedSize, direct: model.selected.count(where: \.skipsTrash)) { asking = true }
-                }
-            } else { Spacer(minLength: 0) }
-            FollowUp().padding(.top, 14)
+                    .mask(ListFade(foot: 22))
+                } else { Spacer(minLength: 0) }
+                FollowUp().padding(.horizontal, 20).padding(.top, 8)
+            }
+            .frame(width: at.size.width - list.left - list.right)
+            // Above the button, or in its place where there is nothing to press.
+            .padding(.bottom, hasItems ? at.size.height - at.button + 40 : at.size.height - at.button - 18)
+            .position(x: (at.size.width + list.left - list.right) / 2, y: at.size.height / 2)
+            if hasItems {
+                if let goal = plan?.goal { GoalMeter(goal: goal, free: app.disk?.free ?? 0, picked: model.selectedSize).frame(width: 228).position(x: at.small.x, y: at.small.y + 156) }
+                CleanFoot(model: model, at: at, confirm: confirm)
+            }
         }
-        .padding(.leading, 20).padding(.trailing, 28).padding(.bottom, 18)
-        .confirmClean(isPresented: $asking, section: .assistant)
-        // The moment enough is ticked, the plate gleams.
-        .onChange(of: app.planShare >= 1) { _, isEnough in if isEnough, a.plan?.goal != nil { app.gleam += 1 } }
+        .frame(width: at.size.width, height: at.size.height)
     }
 }
 
 /// Free room now, the room the ticked rows would add, and the mark to reach.
 private struct GoalMeter: View {
     let goal: Int64, free: Int64, picked: Int64
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let isEnough = free + picked >= goal
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(spacing: 8) {
+            Text(isEnough ? tr("Maqsadga yetadi") : tr("Yana \(Format.size(goal - free - picked)) kerak"))
+                .font(.ui(.strong, .semibold, digits: true)).foregroundStyle(isEnough ? CubeInk.mark : CubeInk.strong)
             GeometryReader { geo in
                 let whole = geo.size.width, now = whole * min(1, Double(free) / Double(max(1, goal))), more = whole * min(1, Double(free + picked) / Double(max(1, goal)))
                 ZStack(alignment: .leading) {
-                    Capsule().fill(.primary.opacity(0.10))
-                    Capsule().fill(Palette.mark(scheme).opacity(0.45)).frame(width: max(6, more))
-                    Capsule().fill(Palette.mark(scheme)).frame(width: max(6, now))
+                    Capsule().fill(CubeInk.soft).opacity(0.22)
+                    Capsule().fill(CubeInk.mark).opacity(0.45).frame(width: max(6, more))
+                    Capsule().fill(CubeInk.mark).frame(width: max(6, now))
                 }
             }
             .frame(height: 6)
-            HStack {
-                Text(tr("Hozir \(Format.size(free)) böş, maqsad \(Format.size(goal))"))
-                Spacer()
-                Text(isEnough ? tr("Maqsadga yetadi") : tr("Yana \(Format.size(goal - free - picked)) kerak"))
-                    .font(.ui(.note, .semibold, digits: true)).foregroundStyle(isEnough ? AnyShapeStyle(Palette.mark(scheme)) : AnyShapeStyle(.primary))
-            }
-            .font(.ui(.note, digits: true)).foregroundStyle(.soft).contentTransition(.numericText())
+            Text(tr("Hozir \(Format.size(free)) böş, maqsad \(Format.size(goal))")).font(.ui(.note, digits: true)).foregroundStyle(.soft)
         }
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .contentTransition(.numericText())
         .animation(.spring(duration: 0.5), value: picked)
         .animation(.spring(duration: 0.5), value: free)
         .accessibilityElement(children: .combine)
@@ -214,7 +213,7 @@ private struct OpenButton: View {
     let section: Section
     @Environment(AppModel.self) private var app
     var body: some View {
-        Button(section.title) { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { app.current = section } }.buttonStyle(QuietButtonStyle())
+        Button(section.title) { withAnimation(.easeInOut(duration: 0.35)) { app.current = section } }.buttonStyle(QuietButtonStyle())
     }
 }
 
@@ -279,7 +278,6 @@ private struct ActRow<Icon: View>: View {
 
 private struct FollowUp: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.colorScheme) private var scheme
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -289,9 +287,9 @@ private struct FollowUp: View {
             HStack(spacing: 10) {
                 VStack(spacing: 5) {
                     TextField(tr("Savol"), text: $a.question, prompt: .noPrompt)
-                        .textFieldStyle(.plain).hint(tr("Yana nima deysiz?"), isShown: a.question.isEmpty).font(.ui(.strong)).focused($focused).tint(Palette.mark(scheme))
+                        .textFieldStyle(.plain).hint(tr("Yana nima deysiz?"), isShown: a.question.isEmpty).font(.ui(.strong)).focused($focused).tint(CubeInk.mark)
                         .onSubmit { a.start() }
-                    Rectangle().fill(Palette.mark(scheme).opacity(focused ? 0.75 : 0.25)).frame(height: 1.5)
+                    Underline(isOn: focused)
                 }
                 .frame(minWidth: 200)
                 // Beside the field while it is empty; the field takes their room once something is written.
@@ -302,15 +300,14 @@ private struct FollowUp: View {
                     .transition(.opacity)
                 }
                 Button { a.start() } label: {
-                    Image(systemName: "arrow.up").font(.system(size: 13, weight: .bold)).foregroundStyle(.white).frame(width: 30, height: 30)
-                        .background(Palette.glaze, in: Circle())
+                    Image(systemName: "arrow.up").font(.system(size: 13, weight: .bold)).foregroundStyle(CubeInk.mark).frame(width: 30, height: 30)
+                        .modifier(Pane(radius: 15))
                 }
                 .buttonStyle(.plain)
-                .opacity(a.question.isEmpty ? 0.35 : 1).disabled(a.question.isEmpty)
+                .opacity(a.question.isEmpty ? 0.6 : 1).disabled(a.question.isEmpty)
                 .accessibilityLabel(tr("Yuboriş"))
             }
         }
-        .padding(.horizontal, 6)
         .animation(.easeOut(duration: 0.2), value: a.question.isEmpty)
         .onChange(of: a.focus) { focused = true }
     }

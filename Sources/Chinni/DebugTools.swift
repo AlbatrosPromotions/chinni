@@ -12,7 +12,6 @@ import SwiftUI
         if args.contains("--agents") { countAgents() }
         if let i = args.firstIndex(where: { $0 == "--muzlat" || $0 == "--erit" }), args.count > i + 1 { freeze(args[i + 1], back: args[i] == "--erit") }
         if args.contains("--history") { readHistory() }
-        if let i = args.firstIndex(of: "--ayoz"), args.count > i + 1 { drawFrost(to: URL(filePath: args[i + 1])); exit(0) }
         if let i = args.firstIndex(of: "--glyphs"), args.count > i + 1 { BarDebug.drawGlyphs(to: URL(filePath: args[i + 1])); exit(0) }
         if args.contains("--inside") { measureInside() }
     }
@@ -107,20 +106,6 @@ import SwiftUI
             exit(0)
         }
         dispatchMain()
-    }
-
-    /// The freezer's plate at several stages of freezing, on both rooms.
-    private static func drawFrost(to folder: URL) {
-        guard let device = MTLCreateSystemDefaultDevice(), let r = PlateRenderer(device: device, format: .bgra8Unorm) else { return }
-        for dark in [false, true] {
-            r.dark = dark
-            for (i, frost) in [0, 0.15, 0.35, 0.6, 0.85, 1].enumerated() {
-                var t = PlateTarget()
-                t.style = .freezer; t.center = CGPoint(x: 0.5, y: 0.5); t.radius = 210; t.dust = 0; t.frost = frost
-                guard let image = r.still(t, size: CGSize(width: 470, height: 470), scale: 2) else { return }
-                try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: folder.appending(path: "ayoz-\(dark ? "tun" : "kun")-\(i).png"))
-            }
-        }
     }
 
     /// `--muzlat Projects/dokon` and `--erit dokon` without a window, to be killed at any moment. Only inside a sandbox.
@@ -228,7 +213,7 @@ import SwiftUI
         let env = ProcessInfo.processInfo.environment
         guard let walk = env["CHINNI_WALK"]?.split(separator: ":"), let section = walk.first.flatMap({ $0 == "welcome" ? .home : Section(rawValue: String($0)) }) else { return }
         if let look = env["CHINNI_LOOK"] { NSApp.appearance = NSAppearance(named: look == "dark" ? .darkAqua : .aqua) }
-        PlateRenderer.drawsWhenCovered = true
+        CubeSurface.drawsWhenCovered = true
         // Stays behind the person's own windows while pictures are taken.
         let window = NSApp.windows.first { $0.canBecomeMain }
         window?.orderBack(nil)
@@ -465,6 +450,15 @@ import SwiftUI
         guard step == "done", ProcessInfo.processInfo.environment["CHINNI_SANDBOX"] != nil else { return }
         try? await Task.sleep(for: .seconds(1))
         model.clean(.search)
+        await after(model, .search)
+    }
+    /// `CHINNI_THEN=asks|erase|back` presses on once the things lie in the Trash.
+    private static func after(_ model: AppModel, _ section: Section) async {
+        guard let then = ProcessInfo.processInfo.environment["CHINNI_THEN"] else { return }
+        while model[section].phase != .done { try? await Task.sleep(for: .milliseconds(50)) }
+        try? await Task.sleep(for: .seconds(1))
+        if then == "back" { model.putBack(section) } else { model.inside.asks = true }
+        if then == "erase" { try? await Task.sleep(for: .seconds(1)); model.inside.asks = false; model.eraseTrashed(section) }
     }
 
     /// `assistant:connect`, `:ask`, `:typed`, `:review`, `:send`, `:plan`, `:picked`, `:done`, `:keys`, with `scripts/pretend-ai.py` answering.
@@ -502,6 +496,7 @@ import SwiftUI
         guard step == "done", env["CHINNI_SANDBOX"] != nil else { return }
         try? await Task.sleep(for: .seconds(1))
         model.clean(.assistant)
+        await after(model, .assistant)
     }
 
     /// Sends real key events to this app's own window: ⌘F from another section, the sentence, Return, then Escape.

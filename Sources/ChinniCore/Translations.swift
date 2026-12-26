@@ -123,10 +123,6 @@ Nothing selected
 Выбрано %1
 %1 selected
 
-%@ ta, avval Savatga köçadi
-%1 {1:объект|объекта|объектов}, сначала в Корзину
-%1 {1:item|items}, moved to the Trash first
-
 Tozalaş
 Очистить
 Clean up
@@ -323,41 +319,13 @@ Supurilmoqda
 Подметаем
 Sweeping
 
-Fayllar Savatga köçirilmoqda
-Перемещаем файлы в Корзину
-Moving files to the Trash
-
 Heç narsa köçirilmadi
 Ничего не перемещено
 Nothing was moved
 
-Top-toza
-Идеально чисто
-Spotless
-
-%@ butunlay öçirildi.
-%1 удалено навсегда.
-%1 erased for good.
-
-%@ Savatga köçirildi. Joy Savatdan öçirilgaç böşaydi.
-%1 теперь в Корзине. Место освободится, когда вы удалите это из неё.
-%1 moved to the Trash. The space is freed once it is erased from there.
-
 Tayyor
 Готово
 Done
-
-%@ butunlay öçirilsinmi?
-Удалить %1 навсегда?
-Erase %1 for good?
-
-Butunlay öçiriş
-Удалить навсегда
-Erase for good
-
-Cubeam hozir Savatga köçirgan %@ ta narsa qaytarib bölmaydigan qilib öçiriladi. Savatdagi boşqa fayllaringizga tegilmaydi.
-{1:Будет удалён|Будут удалены|Будут удалены} %1 {1:объект, который|объекта, которые|объектов, которые} Cubeam только что переместил в Корзину. Вернуть их нельзя. Остальное в Корзине останется.
-The %1 {1:item|items} Cubeam just moved to the Trash will be erased and cannot be brought back. Everything else in your Trash stays.
 
 %@ tasi joyida qoldi
 Осталось на месте: %1
@@ -838,10 +806,6 @@ In Music
 %@ tozalansinmi?
 Очистить %1?
 Clean %1?
-
-%@ ta, şundan %@ tasi Savatsiz öçadi
-%1 {1:объект|объекта|объектов}, минуя Корзину: %2
-%1 {1:item|items}, %2 skipping the Trash
 
 %@ tasi Savatga tuşmaydi: darhol öçadi va qaytarib bölmaydi.
 Не попадут в Корзину: %1. Они удалятся сразу, вернуть их нельзя.
@@ -1559,10 +1523,6 @@ Körişga ruxsat yöq
 Нет доступа
 No access
 
-Dasturçilar uçun
-Для разработчиков
-For developers
-
 Dasturçilar uçun bölimlar
 Разделы для разработчиков
 Sections for developers
@@ -1919,17 +1879,17 @@ Measuring how the Mac is doing
 %1 думает, %2 {2:секунда|секунды|секунд}
 %1 is thinking, %2 {2:second|seconds}
 
-%@ʼga şular ketadi
-Вот что получит %1
-This goes to %1
+%@ʼga %@ ta qator ketadi
+В %1 уйдёт %2 {2:строка|строки|строк}
+%2 {2:row|rows} will go to %1
 
 Oldin körsatilmagan %@ ta yangi qator bor. Keraksizini belgidan çiqaring.
 Есть %1 {1:новая строка|новые строки|новых строк}, которых вы ещё не видели. Снимите отметку с лишнего.
 There {1:is|are} %1 new {1:row|rows} you have not seen yet. Deselect anything you want to keep back.
 
-Papka va ilova nomlari, hajmi, sanasi. Fayllarning içi ham, nomi ham yuborilmaydi. Keraksizini belgidan çiqaring.
-Названия папок и приложений, размеры, даты. Ни содержимое, ни имена файлов не отправляются. Снимите отметку с лишнего.
-Names of folders and apps, sizes, dates. Neither the contents nor the names of files are sent. Deselect anything you want to keep back.
+Papka va ilova nomi, hajmi, sanasi ketadi. Fayl nomi ham, içi ham yuborilmaydi.
+Уходят названия папок и приложений, размеры и даты. Имена и содержимое файлов не отправляются.
+Names of folders and apps, sizes and dates are sent. Names and contents of files are not.
 
 Röyxat bilan köriş
 Показать списком
@@ -1946,10 +1906,6 @@ Add how the Mac is doing
 Disk röyxatlarini ham qöşiş
 Добавить списки с диска
 Add the lists from the disk
-
-%@ ta qator ketadi
-Уйдёт %1 {1:строка|строки|строк}
-%1 {1:row goes|rows go} out
 
 %@ tadan %@ tasi
 %2 из %1
@@ -2455,13 +2411,17 @@ Disk tarixi
 История диска
 Disk history
 
-Disk nega\ntölib qoldi?
-Почему диск\nзаполнился?
-Why did my\ndisk fill up?
+Disk nega tölib qoldi?
+Почему диск заполнился?
+Why did my disk fill up?
 
-Oxirgi 30 kun fayllar diskka tuşgan sanadan tiklanadi, keyin Cubeam har kunni özi yozib boradi: kim, qaysi kuni, qança joy oldi. Heç narsa öçmaydi.
-Последние 30 дней восстановятся по датам, когда файлы попали на диск. Дальше Cubeam сам записывает каждый день: кто, когда и сколько места занял. Ничего не удаляется.
-The last 30 days are restored from the dates files reached the disk. After that Cubeam writes down each day by itself: who took how much, and when. Nothing is deleted.
+Kim, qaysi kuni, qança joy olganini körasiz
+Вы увидите, кто, когда и сколько места занял
+You will see who took how much, and when
+
+Oxirgi 30 kun fayllardan tiklanadi, keyin har kun yozib boriladi. Heç narsa öçmaydi.
+Последние 30 дней восстановятся по файлам, дальше каждый день записывается. Ничего не удаляется.
+The last 30 days are restored from the files, then every day is written down. Nothing is deleted.
 
 Disk tölişidan oldin ogohlantirsin
 Предупредить, пока диск не заполнился
@@ -2575,25 +2535,25 @@ Har biri 20 MB dan kiçik özgarişlar
 Изменения меньше 20 МБ каждое
 Changes smaller than 20 MB each
 
-%@ %@\n%@ yozgan
-%1 записано\n%3: %2
-%1 %2\nwrote %3
+%@ %@ %@ yozgan
+%1 записано %3: %2
+%1 %2 wrote %3
 
-%@ %@\n%@ qöşdi
-%1 прибавилось\n%3: %2
-%1 %2\nadded %3
+%@ %@ %@ qöşdi
+%1 прибавилось %3: %2
+%1 %2 added %3
 
-%@ %@\nqöşildi: %@
-%1 прибавилось\n%2: %3
-%1 %2\nwas added: %3
+%@ %@ qöşildi: %@
+%1 прибавилось %2: %3
+%1 %2 was added: %3
 
-Oxirgi %@ kunda %@\nqöşildi: %@
-За {1:последний|последние|последние} %1 {1:день|дня|дней}\n+%2: %3
-In the last %1 {1:day|days}\n%2 was added: %3
+Oxirgi %@ kunda %@ qöşildi: %@
+За {1:последний|последние|последние} %1 {1:день|дня|дней} +%2: %3
+In the last %1 {1:day|days} %2 was added: %3
 
-Oxirgi kunlarda\nkatta özgariş yöq
-За последние дни\nбольших перемен нет
-No big changes\nin recent days
+Oxirgi kunlarda katta özgariş yöq
+За последние дни больших перемен нет
+No big changes in recent days
 
 Kuniga örtaça %@ qöşilyapti. Şunday ketsa, disk %@ kundan keyin, %@ kuni töladi.
 В среднем прибавляется %1 в день. При таком темпе диск заполнится через %2 {2:день|дня|дней}, %3.
@@ -2634,10 +2594,6 @@ The disk’s last %1 {1:day|days}
 Bugun töladi
 Заполнится сегодня
 Full today
-
-Disk nega töldi
-Почему диск заполнился
-Why the disk filled up
 
 Disk %@ kunda töladi
 Места хватит на %1 {1:день|дня|дней}
@@ -2791,17 +2747,9 @@ Ruxsat beriş
 Дать доступ
 Allow access
 
-Savatda hali narsa bor
-В Корзине ещё что-то осталось
-Some things are still in the Trash
-
 %@ Savatda turibdi, joyi hali böşamagan
 %1 лежит в Корзине, место ещё не освободилось
 %1 still in the Trash, its space is not free yet
-
-Röyxatni köriş
-Показать список
-Show the list
 
 Qayta uriniş
 Попробовать снова
@@ -2810,10 +2758,6 @@ Try again
 Ularga tegilmadi. Sababi har birining tagida yozilgan.
 Они не тронуты. Причина указана под каждым.
 They were not touched. The reason is under each one.
-
-%@ tasini özingiz tanlagansiz
-Выбрано вами: %1
-%1 chosen by you
 
 %@ tanlangan
 выбрано %1
@@ -2919,10 +2863,6 @@ The app and its leftovers move to the Trash. You can put them back from there.
 Удалено приложений: %1
 %1 apps uninstalled
 
-Qoldiqlar öçirildi
-Остатки удалены
-Leftovers removed
-
 Öçiriş
 Удалить
 Uninstall
@@ -2958,10 +2898,6 @@ Not scanned yet
 Iş davom etyapti
 Работа идёт
 Work in progress
-
-Savatdan ham öçiriş…
-Удалить и из Корзины…
-Delete from the Trash too…
 
 Mana bunday yozib köring:
 Попробуйте написать так:
@@ -3366,10 +3302,6 @@ Now: %1
 Hozirgi narsa tugagaç töxtaydi
 Остановится, когда закончит текущее
 Stops after the current item
-
-Boşqa bölimga ötsangiz ham davom etadi
-Продолжится, даже если перейти в другой раздел
-Keeps going if you switch to another section
 
 Töxtatildi. Qolgan %@ ta narsa Savatda turibdi
 Остановлено. В Корзине осталось: %1

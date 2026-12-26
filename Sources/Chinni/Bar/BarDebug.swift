@@ -44,7 +44,7 @@ enum BarDebug {
         panel.pretended = NSPoint(x: -100, y: -100)
         panel.orderBack(nil)
         stage = panel
-        PlateRenderer.drawsWhenCovered = true
+        CubeSurface.drawsWhenCovered = true
         if let demo = env["CHINNI_BAR_DEMO"] { model.pretend(demo) } else { model.open(); model.rest() }
         Task {
             try? await Task.sleep(for: .milliseconds(300))

@@ -18,8 +18,6 @@ enum Section: String, CaseIterable, Identifiable {
         default: self
         }
     }
-    /// The screens of its row, one or two.
-    var pair: [Section] { Self.allCases.filter { $0.row == row } }
     var rowTitle: String { self == .map ? tr("Disk") : title }
     /// Where to look for more room when this one had nothing.
     var next: Section? {
@@ -63,31 +61,6 @@ enum Section: String, CaseIterable, Identifiable {
         case .freezer: "snowflake"
         case .map: "chart.pie"
         case .history: "calendar"
-        }
-    }
-    /// What the opening page of a section says. Those of the cube have none.
-    var headline: String {
-        switch self {
-        case .search: tr("Nimani qidiramiz?")
-        case .assistant: tr("Nima qilamiz?")
-        case .history: tr("Disk nega\ntölib qoldi?")
-        default: ""
-        }
-    }
-    var intro: String {
-        switch self {
-        case .search: tr("Oddiy gap bilan yozing: nima, qança katta, qaçondan beri kerak emas.")
-        case .assistant: tr("Muammoni öz sözingiz bilan ayting. Yordamçi Cubeam bilganlariga qarab reja tuzadi, tanlaş va tasdiqlaş sizda qoladi.")
-        case .history: tr("Oxirgi 30 kun fayllar diskka tuşgan sanadan tiklanadi, keyin Cubeam har kunni özi yozib boradi: kim, qaysi kuni, qança joy oldi. Heç narsa öçmaydi.")
-        default: ""
-        }
-    }
-    /// The plate behind the pages that are not in the cube yet.
-    var style: PlateStyle {
-        switch self {
-        case .assistant: .assistant
-        case .history: .history
-        default: .search
         }
     }
 }
@@ -170,13 +143,10 @@ final class SectionModel: Identifiable {
     var progress = ScanProgress()
     /// When its list was read last, today or before the app was closed. nil when it never was.
     var readAt: Date?
-    var sweep = 0.0
     private(set) var groups: [RowGroup] = []
     private(set) var apps: [InstalledApp] = []
     private(set) var found: Int64 = 0
     private(set) var selectedSize: Int64 = 0
-    /// How much of what was found comes ticked by itself, because it is made anew or lies on a server.
-    private(set) var safeSize: Int64 = 0
     var order: ListOrder {
         didSet {
             guard order != oldValue else { return }
@@ -269,7 +239,6 @@ final class SectionModel: Identifiable {
         self.items = items
         self.apps = apps
         found = Self.total(items)
-        safeSize = Self.total(items.filter(\.preselected))
         layOut()
         selection = keeping.map { $0.intersection(items.map(\.id)) } ?? Set(items.lazy.filter(\.preselected).map(\.id))
     }
@@ -495,7 +464,6 @@ final class AppModel {
     private(set) var fullAccess = true
     /// macOS refuses. Not the same as not having it: where nothing can be known, nobody is asked for anything.
     private(set) var asksForAccess = false
-    var gleam = 0
     /// The big button of the list on screen.
     var cleaning: CleanCommand?
     /// "Umumiy" is the cube, except while a new person is greeted.
@@ -682,7 +650,6 @@ final class AppModel {
         waiting = []
         model.outcome = Outcome(removed: removed, isOld: true)
         model.notice = nil
-        model.sweep = 1
         model.phase = .done
         eraseTrashed(.home)
     }
@@ -730,7 +697,6 @@ final class AppModel {
         model.task?.cancel()
         model.notice = nil
         letGo(of: model)
-        model.sweep = 0
         model.progress = ScanProgress()
         model.phase = .scanning
         model.task = Task {
@@ -1036,7 +1002,6 @@ final class AppModel {
         let model = self[section]
         guard !items.isEmpty else { return }
         let remover = Remover(workspace, git: git, runningApps: { Self.runningApps() })
-        model.sweep = 0.02
         let meter = EraseMeter(items, at: Self.uptime)
         model.meter = meter
         model.phase = .cleaning
@@ -1049,7 +1014,7 @@ final class AppModel {
             let began = Date()
             // Told to the screen a few times a second at most: there may be thousands of small things.
             var untold: (ids: Set<String>, size: Int64) = ([], 0), told = Date()
-            for (i, item) in items.enumerated() where !meter.wasStopped {
+            for item in items where !meter.wasStopped {
                 meter.begin(item)
                 defer { meter.end() }
                 do {
@@ -1070,16 +1035,11 @@ final class AppModel {
                     untold = ([], 0)
                     told = Date()
                 }
-                // The broom never outruns the work, and never jumps ahead of the eye.
-                model.sweep = min(Double(i + 1) / Double(items.count), max(0.02, Date().timeIntervalSince(began) / 2.8))
             }
             leaving.formUnion(untold.ids)
             leavingSize += untold.size
-            // After a stop the plate stays swept as far as the work came.
-            while model.sweep < 1, meter.progress.isOver {
-                try? await Task.sleep(for: .milliseconds(16))
-                model.sweep = min(1, Date().timeIntervalSince(began) / 2.8)
-            }
+            // The cube needs a moment to let go, however fast the disk is.
+            while meter.progress.isOver, Date().timeIntervalSince(began) < 2.8 { try? await Task.sleep(for: .milliseconds(50)) }
             try? await Task.sleep(for: .milliseconds(650))
             // The same file can be listed in several sections.
             var before = (again ? befores[section] : nil) ?? Before(gone: [], search: search.remembered, ticks: self[.search].selection)
@@ -1102,7 +1062,6 @@ final class AppModel {
             model.notice = outcome.left > 0 ? "Qolgan \(outcome.left) ta narsa joyida turibdi" : nil
             model.meter = nil
             model.phase = .done
-            gleam += 1
             refresh()
         }
     }
@@ -1149,7 +1108,6 @@ final class AppModel {
             refreshSearch()
             map.isStale = true
             letGo(of: model, keeping: back)
-            model.sweep = 0
             model.phase = .results
             let said: Phrase = failed.isEmpty ? "\(back.count) ta narsa joyiga qaytdi" : Self.whyLost(failed)
             model.notice = said
@@ -1222,7 +1180,6 @@ final class AppModel {
                 model.notice = "Töxtatildi. Qolgan \(removed.count - gone.count) ta narsa Savatda turibdi"
             } else if failed.isEmpty {
                 model.outcome.erased = true
-                gleam += 1
             } else {
                 model.notice = Self.access() == .missing
                     ? "\(failed.count) tasini Savatdan öçirib bölmadi. Savatni Finderʼda böşating yoki Cubeamʼga töliq disk ruxsatini bering."
@@ -1231,20 +1188,10 @@ final class AppModel {
         }
     }
 
-    /// Read, and nothing is there.
-    func isBare(_ section: Section) -> Bool {
-        switch section {
-        case .home: parts.allSatisfy { self[$0].items.isEmpty } && unlooked.isEmpty
-        case .junk, .large, .copies, .apps, .agents, .developer: self[section].items.isEmpty
-        case .search, .assistant, .freezer, .map, .history: false
-        }
-    }
-
     func finish(_ section: Section) {
         let model = self[section]
         letGo(of: model)
         model.notice = nil
-        model.sweep = 0
         if section == .search {
             model.phase = search.isBlank ? .intro : .results
             return
@@ -1260,81 +1207,4 @@ final class AppModel {
         }
         model.phase = hasLooked(section) ? .results : .intro
     }
-
-    // MARK: The plate
-
-    func plate(for size: CGSize) -> PlateTarget {
-        let m = self[current]
-        // Search keeps its plate where the sentence put it, reading or not.
-        // Good news is said under the plate, as after a clean-up.
-        let isBare = m.phase == .results && isBare(current)
-        let place: Phase = isBare ? .done : m.phase != .scanning ? m.phase : current == .search ? (search.isBlank ? .intro : .results) : current == .assistant ? .intro : .scanning
-        var t = PlateTarget()
-        t.style = current.style
-        t.gleam = gleam
-        t.sweep = m.phase == .cleaning || m.phase == .done ? m.sweep : 0
-        t.scanning = m.phase == .scanning
-        t.spinning = m.phase == .scanning || m.phase == .cleaning
-        t.dust = place == .intro ? 0.20 : 0.28
-        // Lighter here, or the inscription could not be read.
-        if current == .search { t.dust = place == .intro ? 0.18 : 0.26 }
-        // So small, more dust than this is only dirt.
-        if place == .results { t.dust = min(t.dust, 0.14) }
-        if isBare, m.notice == nil { t.dust = 0 }
-        if current == .assistant { aimAssistant(&t, m) }
-        if current == .freezer { aimFreezer(&t, m) }
-        if current == .map {
-            t.scene = .ornament
-            if place == .results { t.dust = 0 }
-        }
-        let side = Metrics.sidebar, w = max(1, size.width), h = max(1, size.height)
-        let space = w - side
-        func at(_ x: CGFloat, _ y: CGFloat) { t.center = CGPoint(x: x / w, y: y / h) }
-        switch place {
-        case .intro:
-            t.radius = min(h * 0.36, space * 0.255)
-            at(side + space * 0.70, h * 0.5)
-        case .scanning, .cleaning:
-            t.radius = min(h * 0.265, space * 0.24)
-            at(side + space * 0.5, h * 0.36)
-        case .done:
-            t.radius = min(h * 0.25, space * 0.21)
-            at(side + space * 0.5, h * 0.35)
-        case .results:
-            // Small and whole beside the number, clear of the panel.
-            t.radius = 42
-            at(w - 28 - 46, 90)
-        }
-        return t
-    }
-}
-
-extension AppModel {
-    /// While a plan is on screen, the plate shows how far it is: every ticked row wipes a little more of it.
-    private func aimAssistant(_ t: inout PlateTarget, _ m: SectionModel) {
-        t.scanning = [.gather, .waiting].contains(assistant.stage) && [.intro, .scanning].contains(m.phase)
-        t.spinning = t.scanning || m.phase == .cleaning
-        t.dust = m.phase == .intro || m.phase == .scanning ? 0.20 : 0.28
-        guard assistant.stage == .plan, m.phase != .intro else { return }
-        let share = planShare
-        t.isResting = m.phase == .results
-        t.sweep = m.phase == .results ? share : m.phase == .done ? m.sweep : share + (1 - share) * m.sweep
-    }
-
-    /// Room there is and room the ticked rows would give, out of what was asked for. Without a goal: ticked out of proposed.
-    /// A plan about what is running gets cleaner with every step that is done.
-    var planShare: Double {
-        let m = self[.assistant]
-        if m.found == 0, let plan = assistant.plan {
-            let all = plan.steps.reduce(0) { n, s in switch s.kind { case .quit(let p): n + p.count; case .stop(let l): n + l.count; default: n } }
-            return all == 0 ? 1 : 0.3 + 0.7 * Double(assistant.acts.values.count { $0 == .done }) / Double(all)
-        }
-        if let goal = assistant.plan?.goal, goal > 0 { return min(1, Double((disk?.free ?? 0) + m.selectedSize) / Double(goal)) }
-        return m.found > 0 ? Double(m.selectedSize) / Double(m.found) : 0
-    }
-}
-
-enum Metrics {
-    static let sidebar: CGFloat = 244
-    static let gutter: CGFloat = 44
 }

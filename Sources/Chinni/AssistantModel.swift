@@ -255,7 +255,6 @@ final class AssistantModel {
         question = ""
         stage = .plan
         section.phase = .results
-        app.gleam += 1
     }
 
     private func fail(_ p: Phrase, isKey: Bool) {

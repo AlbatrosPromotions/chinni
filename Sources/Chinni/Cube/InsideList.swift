@@ -10,7 +10,7 @@ struct InsideList: View {
     @Environment(AppModel.self) private var app
 
     /// The left edge of the list. What is left of it belongs to the cube.
-    static func left(_ width: CGFloat) -> CGFloat { max(292, width * 0.285) }
+    nonisolated static func left(_ width: CGFloat) -> CGFloat { max(292, width * 0.285) }
     private static let right: CGFloat = 26
 
     var body: some View {
@@ -41,7 +41,7 @@ struct InsideList: View {
     }
 
     @ViewBuilder private func rows(_ groups: [InsideGroup]) -> some View {
-        if list == .reason(.copies), app.inside.query.isEmpty { CopiesList(model: app[.copies]).mask(Fade()) } else {
+        if list == .reason(.copies), app.inside.query.isEmpty { CopiesList(model: app[.copies]).mask(ListFade()) } else {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(groups) { g in
@@ -52,10 +52,9 @@ struct InsideList: View {
                 }
                 // The last row can be brought above the button.
                 .padding(.bottom, 64)
-                .background(ThinScroller())
             }
             .modifier(KeyWalk(rows: { stops(groups) }, press: press, look: { id in app.lists(part).contains { app[$0].look(id) } }, fold: { id, on in app.lists(part).forEach { app[$0].unfold(id, on) } }))
-            .mask(Fade())
+            .mask(ListFade())
             // Parted anew it starts at the top.
             .id(app.inside.way)
         }
@@ -84,17 +83,6 @@ private struct Looks: ViewModifier {
     @Environment(AppModel.self) private var app
     func body(content: Content) -> some View {
         content.quickLookPreview(Binding(get: { sections.lazy.compactMap { app[$0].shown }.first }, set: { url in for s in sections { app[s].shown = s == sections.first { app[$0].shown != nil } ? url : nil } }))
-    }
-}
-
-/// Rows go under at both ends instead of being cut off.
-private struct Fade: View {
-    var body: some View {
-        VStack(spacing: 0) {
-            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 8)
-            Color.black
-            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 70)
-        }
     }
 }
 
@@ -207,17 +195,6 @@ struct GroupBar: View {
     }
 }
 
-/// A bar that shows itself only while the list moves. With a mouse macOS would draw a white track over the room.
-struct ThinScroller: NSViewRepresentable {
-    final class Finder: NSView {
-        override func viewDidMoveToWindow() { DispatchQueue.main.async { [weak self] in self?.thin() } }
-        override func layout() { super.layout(); thin() }
-        private func thin() { if let s = enclosingScrollView, s.scrollerStyle != .overlay { s.scrollerStyle = .overlay } }
-    }
-    func makeNSView(context: Context) -> Finder { Finder() }
-    func updateNSView(_ view: Finder, context: Context) {}
-}
-
 /// A folder of the disk. Nothing is ticked here: a press leads into it.
 private struct LayerRow: View {
     let node: DiskNode
@@ -274,9 +251,8 @@ private struct IceShelf: View {
             .padding(.horizontal, 12)
             .padding(.top, 14)
             .padding(.bottom, 64)
-            .background(ThinScroller())
         }
-        .mask(Fade())
+        .mask(ListFade())
         .onAppear { f.reload(app.workspace, keepingBack: true) }
         .onDisappear { f.settled() }
     }

@@ -12,6 +12,8 @@ struct CubeView: NSViewRepresentable {
     let facts: CubeFacts
     /// The piece that is open.
     let inside: InsideFacts?
+    /// Instead of the cube, the days of the disk.
+    let days: DaysFacts?
     let hover: CubeHit?
     let hand: CubeHand
     let press: @MainActor (CubeHit) -> Void
@@ -26,7 +28,7 @@ struct CubeView: NSViewRepresentable {
 
     func updateNSView(_ view: CubeCanvas, context: Context) {
         view.press = press
-        view.show(facts, inside: inside, hover: hover, isDark: scheme == .dark, isStill: reduceMotion)
+        view.show(facts, inside: inside, days: days, hover: hover, isDark: scheme == .dark, isStill: reduceMotion)
     }
 }
 
@@ -43,6 +45,8 @@ class CubeSurface: NSView {
     /// A breath moves a point at most, so ten pictures a second are enough for it. After this long it sleeps, and nothing is drawn at all.
     private static let calm: Float = 10
     static let patience = 25.0
+    /// While pictures of a hidden window are taken.
+    static var drawsWhenCovered = false
 
     let metal = CAMetalLayer()
     private var link: CADisplayLink?, last = 0.0, isQuick = true
@@ -116,7 +120,7 @@ class CubeSurface: NSView {
         wake()
     }
 
-    var canBeSeen: Bool { PlateRenderer.drawsWhenCovered || window?.occlusionState.contains(.visible) == true }
+    var canBeSeen: Bool { CubeSurface.drawsWhenCovered || window?.occlusionState.contains(.visible) == true }
 
     final func wake() {
         touched = CACurrentMediaTime()
@@ -165,6 +169,7 @@ final class CubeCanvas: CubeSurface {
     private static let shared = CubeRenderer(kit: CubeKit())
     override var renderer: CubeRenderer? { Self.shared }
     private var hasShown = false
+    private var days: DaysFacts?
 
     init() {
         super.init(isOpaque: true)
@@ -176,20 +181,21 @@ final class CubeCanvas: CubeSurface {
     var press: (@MainActor (CubeHit) -> Void)?
     private var pressed: CubeHit?
     /// A click that only brings the window forward opens nothing. A test copy never comes forward, so there it has to.
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { PlateRenderer.drawsWhenCovered }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { CubeSurface.drawsWhenCovered }
     override func mouseDown(with event: NSEvent) { pressed = point(at: place(event)) }
     override func mouseUp(with event: NSEvent) {
         defer { pressed = nil }
         if let pressed, point(at: place(event)) == pressed { press?(pressed) }
     }
 
-    func show(_ facts: CubeFacts, inside open: InsideFacts?, hover: CubeHit?, isDark: Bool, isStill: Bool) {
+    func show(_ facts: CubeFacts, inside open: InsideFacts?, days: DaysFacts?, hover: CubeHit?, isDark: Bool, isStill: Bool) {
         guard let r = renderer else { return }
         let body = r.body, inside = r.inside
         var part: CubePart?, spot: InsideFacts.Spot?
         switch hover { case .piece(let p): part = p; case .spot(let s): spot = s; case nil: break }
-        guard !hasShown || body.facts != facts || inside.facts != open || body.hover != part || inside.hover != spot || r.isDark != isDark || body.isStill != isStill else { return }
+        guard !hasShown || body.facts != facts || inside.facts != open || self.days != days || body.hover != part || inside.hover != spot || r.isDark != isDark || body.isStill != isStill else { return }
         body.facts = facts
+        self.days = days
         // A layer that is pressed grows from where it lies, so it is asked before the pointer is forgotten.
         inside.facts = open
         body.hover = open == nil ? part : nil
@@ -204,10 +210,15 @@ final class CubeCanvas: CubeSurface {
     /// The opened piece is told where its place among the others is, because it comes from there and goes back to it.
     private func step(_ dt: Float, snap: Bool) {
         guard let r = renderer else { return }
+        // One after the other: the days come where the cube has gone, and it comes back when they have.
+        r.body.facts.isGone = days != nil || r.days.isShown && !snap
         r.body.step(dt, snap: snap)
+        r.days.facts = r.body.gone == 1 && r.inside.shown == nil ? days : nil
+        r.days.step(dt, snap: snap)
         let root = r.body.root, at = r.inside.shown.map { r.body[$0.from].at } ?? .zero, p = root * SIMD4(at, 1)
         r.inside.size = bounds.size
         r.inside.step(dt, home: .init(p: [p.x, p.y, p.z], q: r.body.pose, size: 0.5), snap: snap)
+        if snap, r.body.gone == 1, r.days.facts == nil { r.days.facts = days; r.days.step(dt, snap: true) }
     }
 
     func point(at p: CGPoint?) -> CubeHit? {
@@ -219,16 +230,19 @@ final class CubeCanvas: CubeSurface {
         }
         r.body.pointer = [Float(p.x / bounds.width) * 2 - 1, Float(p.y / bounds.height) * 2 - 1]
         wake()
-        let camera = CubeCamera(size: bounds.size)
+        guard !r.days.isShown else { return nil }
+        let camera = r.body.camera(bounds.size)
         if r.inside.shown != nil { return r.inside.spot(from: camera.eye, along: camera.ray(at: p)).map(CubeHit.spot) }
         return r.body.part(from: camera.eye, along: camera.ray(at: p)).map(CubeHit.piece)
     }
 
     override func stir() { renderer?.body.isAsleep = false }
     override func advance(_ dt: Float) -> Motion {
-        guard let body = renderer?.body, let inside = renderer?.inside else { return .still }
+        guard let body = renderer?.body, let inside = renderer?.inside, let days = renderer?.days else { return .still }
         // Two short steps instead of a long one, so that what falls does not fall through.
         for _ in 0..<2 { step(dt / 2, snap: body.isStill) }
+        // The days stand still: only the cube breathes.
+        if days.isShown { return days.isResting ? .still : .moving }
         let isResting = body.isResting && inside.isResting
         body.isAsleep = isResting && CACurrentMediaTime() - touched > Self.patience
         return body.isStanding && inside.isResting ? .still : isResting ? .breathing : .moving

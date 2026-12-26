@@ -81,7 +81,9 @@ extension AppModel {
     var cube: CubeFacts {
         if isWelcome { return .greeting }
         var f = CubeFacts()
-        let stage = cubeStage, gb = { (b: Int64) in Float(Double(b) / 1e9) }
+        let asked = page == .search || page == .assistant ? self[current] : nil, work = asked.flatMap(work)
+        let stage = work ?? cubeStage, gb = { (b: Int64) in Float(Double(b) / 1e9) }
+        f.stand = stand
         f.isChecked = stage != .start && stage != .scanning
         f.isFree = stage == .free
         f.full = disk.map { Float($0.used) / Float(max(1, $0.total)) } ?? 0.5
@@ -108,8 +110,38 @@ extension AppModel {
             }
         }
         f.waiting = gb(trashSize + (stage == .start ? 0 : pendingSize) + (stage == .cleaning ? leavingSize : 0))
-        if stage == .scanning { f.looking = CubePart.menu.filter { p in p.section.map { parts.contains($0) && isLooking($0) } ?? false } }
+        if stage == .scanning || asked != nil && isReading { f.looking = CubePart.menu.filter { p in p.section.map { parts.contains($0) && isLooking($0) } ?? false } }
+        if page == .history, self[.history].phase == .scanning { f.looking = [.disk] }
+        guard let asked, work == nil else { return f }
+        switch (page, assistant.stage) {
+        case (.search, _): if !search.isBlank { light(&f, by: asked.items, asked.selection) }
+        case (_, .waiting), (_, .review):
+            let going = assistant.going.flatMap { if case .items(let all) = $0.target { all } else { [CleanItem]() } }
+            // It thinks about these, one after another.
+            if assistant.stage == .waiting { f.looking = CubePart.menu.filter { p in going.contains { CubePart($0) == p } } } else { light(&f, by: going, []) }
+        case (_, .plan): light(&f, by: asked.items, asked.selection)
+        default: break
+        }
         return f
+    }
+
+    /// The answer to a question, seen on the cube: only the pieces it is about hold light.
+    private func light(_ f: inout CubeFacts, by items: [CleanItem], _ on: Set<String>) {
+        let ids = Set(items.map(\.id)), gb = { (b: Int64) in Float(Double(b) / 1e9) }
+        // What lies in another one of them is counted with it.
+        let all = items.filter { !leaving.contains($0.id) && $0.parentID.map(ids.contains) != true }
+        (f.isChecked, f.holding, f.strips, f.ticked, f.apps) = (true, [], [:], 0, [])
+        for (part, own) in Dictionary(grouping: all, by: { CubePart($0) ?? .back }) where part.isMouth {
+            let sizes = own.map(\.size).sorted(by: >), sum = sizes.reduce(0, +)
+            f.holding.insert(part)
+            if part == .large {
+                f.strips[part] = [.init(gb: gb(sum))]
+                f.ticked = Float(own.reduce(0) { on.contains($1.id) ? $0 + $1.size : $0 }) / Float(max(1, sum))
+            } else { f.strips[part] = sizes.prefix(5).map { .init(gb: gb($0)) } + (sizes.count > 5 ? [.init(gb: gb(sizes.dropFirst(5).reduce(0, +)), age: 0.5)] : []) }
+        }
+        let apps = all.filter { if case .application = $0.kind { true } else { false } }.sorted { $0.size > $1.size }.prefix(18), most = Float(max(1, apps.first?.size ?? 1))
+        f.apps = apps.map { .init(share: Float($0.size) / most, isTicked: on.contains($0.id)) }
+        f.waiting = gb(trashSize + all.reduce(0) { on.contains($1.id) ? $0 + $1.size : $0 })
     }
 
     /// The ticked things of a section by group, the largest first. What does not fit is one strip.

@@ -161,39 +161,71 @@ final class SearchModel {
 
 struct SearchView: View {
     let model: SectionModel
+    let at: CubeLayout
     @Environment(AppModel.self) private var app
     @State private var asking = false
     @FocusState private var focused: Bool
 
     var body: some View {
-        let search = app.search, blank = search.isBlank
-        GeometryReader { geo in
+        let work = app.work(of: model)
+        ZStack {
+            if let work { CubeWork(model: model, stage: work, at: at).transition(.opacity) } else { page.transition(.opacity) }
+            CubeBar(title: tr("Kub")) { app.goHome() } words: { EmptyView() }
+        }
+        .foregroundStyle(CubeInk.strong)
+        .environment(\.isByTheCube, true)
+        .animation(.easeInOut(duration: 0.3), value: work)
+        .confirmClean(isPresented: $asking, section: .search)
+        .onAppear { focused = true }
+        .onChange(of: app.search.focus) { focused = true }
+    }
+
+    /// One view for the question and for its answer, so the field keeps the keyboard while things move around it.
+    private var page: some View {
+        let blank = app.search.isBlank, words = at.words, list = at.list
+        return ZStack {
             VStack(alignment: .leading, spacing: 0) {
                 if blank { Spacer(minLength: 0) }
-                SearchField(size: blank ? min(37, geo.size.width * 0.0405) : 30, focused: $focused)
-                    .frame(width: blank ? geo.size.width * 0.375 : nil)
-                    .padding(.trailing, blank ? 0 : 248)
-                    .padding(.top, blank ? 0 : 44)
+                SearchField(size: blank ? min(42, at.size.width * 0.037) : 26, focused: $focused)
+                    .padding(.horizontal, blank ? 0 : 20)
                 if blank {
                     SearchHints(focus: { focused = true })
-                        .frame(width: max(270, geo.size.width * 0.36), alignment: .leading)
-                        .padding(.top, 14)
+                        .padding(.top, 16)
                         .transition(.opacity.animation(.easeOut(duration: 0.2)))
                     Spacer(minLength: 0)
                 } else {
-                    SearchResults(model: model) { asking = true }
-                        .transition(.opacity.combined(with: .offset(y: 18)))
+                    SearchResults(model: model).transition(.opacity.combined(with: .offset(y: 18)))
                 }
             }
-            .padding(.leading, blank ? Metrics.gutter : 20)
-            .padding(.trailing, 28)
-            .padding(.bottom, 20)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .frame(width: blank ? words.width : at.size.width - list.left - list.right, alignment: .leading)
+            .padding(.leading, blank ? words.left : list.left)
+            .padding(.top, 46)
+            .padding(.bottom, blank ? 40 : at.size.height - at.button)
+            .frame(width: at.size.width, height: at.size.height, alignment: .topLeading)
             .animation(.spring(duration: 0.5, bounce: 0.08), value: blank)
+            if !blank, !app.search.groups.isEmpty { CleanFoot(model: model, at: at) { asking = true }.transition(.opacity) }
         }
-        .confirmClean(isPresented: $asking, section: .search)
-        .onAppear { focused = true }
-        .onChange(of: search.focus) { focused = true }
+    }
+}
+
+/// The one button under a list that was asked for, with how much is ticked in it.
+struct CleanFoot: View {
+    let model: SectionModel
+    let at: CubeLayout
+    let confirm: @MainActor @Sendable () -> Void
+    @State private var id = UUID()
+
+    var body: some View {
+        let size = model.selectedSize, isOff = size == 0 || model.phase != .results
+        // Nothing of it would ever lie in the Trash.
+        let word = size > 0 && model.selected.allSatisfy(\.skipsTrash) ? tr("Öçiriş") : tr("Savatga")
+        // With ⌘: Return alone, pressed twice, would go through the question as well.
+        Button(size == 0 ? word : word + " " + Format.size(size), action: confirm)
+            .buttonStyle(CubeButtonStyle())
+            .keyboardShortcut(.return, modifiers: .command)
+            .disabled(isOff)
+            .preference(key: CleanCommand.Key.self, value: isOff ? nil : CleanCommand(title: word, id: id, run: confirm))
+            .position(x: at.middle, y: at.button)
     }
 }
 
@@ -202,13 +234,12 @@ private struct SearchField: View {
     let size: CGFloat
     var focused: FocusState<Bool>.Binding
     @Environment(AppModel.self) private var app
-    @Environment(\.colorScheme) private var scheme
     @State private var chosen: TextSelection?
 
     /// The first Esc only picks the sentence out, so one press too many never loses it. The second one clears.
     private func escape() {
         let text = app.search.text, all = text.startIndex..<text.endIndex
-        if case .selection(let range) = chosen?.indices, range == all { app.ask("") } else if !all.isEmpty { chosen = TextSelection(range: all) }
+        if text.isEmpty { app.goHome() } else if case .selection(let range) = chosen?.indices, range == all { app.ask("") } else if !all.isEmpty { chosen = TextSelection(range: all) }
     }
 
     var body: some View {
@@ -217,10 +248,10 @@ private struct SearchField: View {
             HStack(spacing: 10) {
                 TextField(tr("Qidiruv"), text: Binding(get: { search.text }, set: { app.ask($0) }), selection: $chosen, prompt: .noPrompt)
                     .textFieldStyle(.plain)
-                    .hint(Section.search.headline, isShown: search.text.isEmpty)
+                    .hint(tr("Nimani qidiramiz?"), isShown: search.text.isEmpty)
                     .display(fitting: size)
                     .focused(focused)
-                    .tint(Palette.mark(scheme))
+                    .tint(CubeInk.mark)
                     .autocorrectionDisabled()
                     .onSubmit { app.readForSearch() }
                     .onExitCommand(perform: escape)
@@ -238,10 +269,7 @@ private struct SearchField: View {
                     .accessibilityLabel(tr("Tozalab qayta yoziş"))
                 }
             }
-            Rectangle()
-                .fill(Palette.mark(scheme).opacity(focused.wrappedValue ? 0.75 : 0.25))
-                .frame(height: 1.5)
-                .animation(.easeOut(duration: 0.2), value: focused.wrappedValue)
+            Underline(isOn: focused.wrappedValue)
         }
     }
 }
@@ -254,7 +282,7 @@ private struct SearchHints: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(Section.search.intro)
+            Text(tr("Oddiy gap bilan yozing: nima, qança katta, qaçondan beri kerak emas."))
                 .font(.ui(.strong)).lineSpacing(4).foregroundStyle(.soft)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 18)
@@ -291,7 +319,6 @@ private struct SearchExample: View {
 
 private struct SearchResults: View {
     let model: SectionModel
-    let clean: @MainActor @Sendable () -> Void
     @Environment(AppModel.self) private var app
 
     private func rows(_ search: SearchModel) -> [KeyRow] {
@@ -302,33 +329,31 @@ private struct SearchResults: View {
         let search = app.search
         VStack(alignment: .leading, spacing: 0) {
             PartChips(parts: search.parts)
-                .padding(.trailing, 236)
                 .padding(.top, 12)
+                .padding(.horizontal, 20)
             SearchStatus(model: model)
-                .padding(.trailing, 236)
                 .padding(.top, 10)
-                .padding(.bottom, 16)
+                .padding(.bottom, 8)
+                .padding(.horizontal, 20)
             if search.groups.isEmpty {
                 NothingFound(notice: model.notice)
             } else {
                 ScrollView {
-                    LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
+                    LazyVStack(spacing: 0) {
                         ForEach(search.groups) { group in
-                            SwiftUI.Section {
-                                ForEach(group.hits) { hit in
-                                    if let found = hit.app { AppRow(model: model, app: found) } else {
-                                        ItemRow(model: model, item: hit.item, nested: group.nested.contains(hit.id))
-                                    }
+                            GroupHeader(model: model, group: group.header)
+                            ForEach(group.hits) { hit in
+                                if let found = hit.app { AppRow(model: model, app: found) } else {
+                                    ItemRow(model: model, item: hit.item, nested: group.nested.contains(hit.id))
                                 }
-                            } header: { GroupHeader(model: model, group: group.header) }
+                            }
                         }
                     }
-                    .padding(.bottom, 8)
+                    // The last row can be brought above the button.
+                    .padding(.bottom, 64)
                 }
-                .modifier(Panel())
                 .modifier(KeyWalk(rows: { rows(search) }, press: model.press, look: model.look, fold: model.unfold, leave: { search.focus += 1 }, enter: search.walk))
-                CleanBar(count: model.selection.count, bytes: model.selectedSize, direct: model.selected.count(where: \.skipsTrash), action: clean)
-                    .disabled(model.phase != .results)
+                .mask(ListFade())
             }
         }
     }
@@ -349,7 +374,7 @@ private struct PartChips: View {
                         }
                         .padding(.horizontal, 11)
                         .frame(height: 26)
-                        .background(.primary.opacity(0.06), in: Capsule())
+                        .modifier(Pane(radius: 13))
                         .opacity(app.search.ignored.contains(part.id) ? 0.5 : 1)
                         .contentShape(Capsule())
                     }
@@ -408,7 +433,7 @@ private struct NothingFound: View {
             } else if unread {
                 Text(tr("Avval Macʼni körib çiqay")).display(.large)
                 Text(tr("Bir marta tekşirilgaç, qidiruv darrov javob beradi. Heç narsa öçmaydi.")).font(.ui(.body)).foregroundStyle(.soft)
-                Button(tr("Tekşiriş")) { app.readForSearch() }.buttonStyle(GlazeButtonStyle()).padding(.top, 16)
+                Button(tr("Tekşiriş")) { app.readForSearch() }.buttonStyle(CubeButtonStyle()).padding(.top, 16)
             } else {
                 Text(tr("Bunday narsa topilmadi")).display(.large)
                 Text(tr("Nomi, turi, hajmi va vaqti böyiça qidiradi"))

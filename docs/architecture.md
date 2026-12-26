@@ -23,8 +23,8 @@ Shrift bitta: macOS ning oʻz shrifti (San Francisco), uch tilda ham. Ilova ichi
 
 ## Rang
 - Butun ilovada bitta moviy (`Palette`): tugma, belgi, oʻlchov chizigʻi. Boʻlimga qarab almashmaydi. `glaze` oq yozuv ostiga, `mark(scheme)` belgi va chiziqqa. Toʻq sariq (`Warn`) faqat ogohlantirish uchun, roʻyxatda u kichik belgi, matnning oʻzi kulrang.
-- Bitta narsaning qismlari (xotira, disk xaritasi, disk tarixi) ham moviyning och-toʻqlari: eng kattasi eng toʻqi. `MapScene.glazes` va `Palette.part` pogʻonalari palitra tekshirgichidan oʻtgan, birortasini oʻzgartirsang, hammasini qayta tekshir.
-- Boʻlim laganlari oq-moviy (`PlateStyle.section`), faqat naqshi har xil. Ular faqat hali kubga oʻtmagan sahifalarda (disk tarixi, qidiruv, yordamchi), keyin olib tashlanadi.
+- Bitta narsaning qismlari (xotira, disk xaritasi, disk tarixi) ham moviyning och-toʻqlari: eng kattasi eng toʻqi. `HistoryModel.inks` va `Palette.part` pogʻonalari palitra tekshirgichidan oʻtgan, birortasini oʻzgartirsang, hammasini qayta tekshir.
+- Kub xonasida (`isByTheCube`) matn `CubeInk` rangida, varaq kerak boʻlsa `Pane` (sutrang shisha). Karta va qator osti chiziqlari yoʻq: roʻyxat xonaning oʻzida turadi, chetlari `ListFade` bilan soʻnadi.
 - Fon va varaqlar `.sheet`, `.heading`, `.dialog` (`Ground`). Yangi `Color(red:…)` yozilmaydi.
 - Sanaydigan va ustundagi raqamga `digits: true` (bir xil kenglik), aks holda sanayotgan raqam titraydi.
 - GitHub sahifasi rasmlari hali eski shriftda, ularning fayllari `docs/readme/fonts` da.
@@ -171,7 +171,6 @@ Worktreeʼlar boʻlimining davomi: agentlardan qolgan hamma narsa bitta boʻlimd
 - Toʻliq disk ruxsati boʻlmasa `Library/Containers` kabi papkalar ochilmaydi, aks holda macOS har safar soʻrardi.
 - Xarita hech narsa oʻchirmaydi. Faqat shu joyni tozalay oladigan boʻlimga havola beradi (`MapModel.cleaner`).
 - Kubda papkalar pastdan tepaga qavat boʻlib turadi (`MapModel.layers`), boʻsh joy eng tepada: hajmi oʻqilgan paytdagi emas, `AppModel.disk` dagi (`MapModel.free`), shuning uchun hamma sahifada bitta raqam. Oyna oldinda turganda 10 soniyada bir qaraladi (`lookAtRoom`). Mayda papkalar bitta "Boşqa" qavatiga yigʻiladi, u toʻliq roʻyxatni ochadi. Qavatni bossa ichiga kiradi, orqaga `climb`.
-- `MapPaint.swift` va laganning xarita qismi chizmaydi, faqat `MapScene.glazes` ranglari disk tarixida ishlatiladi. Laganga tegilganda olib tashlasa boʻladi.
 - Sinash: `CHINNI_WALK=map:demo` (uydirma disk), `CHINNI_OPEN="Uy papkasi/Projects"`, `CHINNI_SIZE=980x660`.
 
 ## Muzlatgich (`Sources/ChinniCore/Freezer`, `Sources/Chinni/Freezer`)
@@ -203,8 +202,8 @@ Eritish: arxiv yashirin papkaga ochiladi, tekshiriladi, keyin `renamex_np(RENAME
 - Kuniga bir marta oʻqiladi (`DiaryRule`: 20 soat, batareyada 72). Menyu qatori asosiy ilovani `--diary` bilan chaqiradi, chunki toʻliq disk ruxsati unda. Odam boʻlimni bir marta ochmaguncha va ruxsat boʻlmasa oʻqilmaydi. "Har kuni yozib borsin" oʻchirilsa ham.
 - Bashorat `DiskHistory.forecast` dan. Bitta katta oʻrnatish surʼat hisoblanmaydi. 14 kundan uzogʻi faqat soʻz bilan aytiladi (`Ribbon.sight`).
 - Ogohlantirish (`FillWatch`, `Watch`): odam yoqsa, 14 kun qolganda bitta xabar, haftasiga koʻpi bilan bir marta; uch kun qolganda yana bitta. Panelda `Diagnosis.Cause.filling` boshqa muammo boʻlmasa chiqadi.
-- Tasma (`Ribbon`, `RibbonShader`): har kun bitta sarv, balandligi GB ga aniq mutanosib, butun oy bitta oʻlchovda. Ketgani yuqoridan ichi boʻsh osilib turadi, tiklangan kunlar chiziqli. Oʻngdagi toʻqilmagan iplar qolgan kunlar, gʻoʻlacha disk toʻladigan kun. Oʻrinlar bitta joyda, `RibbonFrame` da.
-- Metalʼda `thread` band soʻz. Tasma toʻqilib boʻlgach chizish toʻxtaydi, sichqoncha kelsa yana uygʻonadi.
+- Kunlar (`DaysBody`, `DaysFacts`): har kun kub toshidan bitta ustun, balandligi GB ga mutanosib, butun oy bitta oʻlchovda. Ketgani yer ostidagi muz boʻlagi. Oldindagi kunlar boʻsh kataklar, toʻq sariq ichi boʻsh ustun disk toʻladigan kun. Avval kichik kub ketadi, keyin ustunlar birin-ketin oʻsadi. Kunlarning ekrandagi oʻrni bitta joyda, `DaysFrame` da: sanalar ham, sichqoncha ham undan soʻraydi.
+- Metalʼda `thread` band soʻz.
 - Hech narsa oʻchirmaydi. Tozalay oladigan boʻlimga havola beradi (`MapModel.cleaner`).
 - Sinash (DEBUG): `CHINNI_WALK=history:demo|first|day|lit|steady` uydirma oy bilan. `--history` haqiqiy diskni oʻqib, birinchi sahifani yozib beradi, hech narsa saqlamaydi. Panel: `CHINNI_BAR_DEMO=filling`.
 
@@ -337,6 +336,13 @@ Boʻlak ochilganda u oldinga chiqib, sabablari boʻyicha yana kubga boʻlinadi. 
 - Sinash: `CHINNI_WALK=<boʻlim>:look|results|clean|done|erase|emptied`, `CHINNI_LIST=all|rest|ice|<sabab>`, `CHINNI_WAY=kind|age|reason`, `CHINNI_QUERY`, `CHINNI_CONFIRM` (tasdiq oynasi), `CHINNI_TIMES=60` (hajmlarni kattalashtiradi).
 - Oʻlchov (M1 Pro, 1120×740, debug): tinch turganda 1,2–1,3 % va grafikadan 1,6–2,4 %, uxlaganda nol. 20 000 qatorli roʻyxat odatdagi aylantirishda kadr tashlamaydi.
 
+### Disk tarixi, qidiruv va yordamchi ham shu xonada
+- `CubePage` qaysi sahifa ochiqligini, `AppModel.stand` kub qayerda turishini aytadi: `middle` oʻrtada, `aside` savol yonida katta, `beside` roʻyxat yonida kichik. `CubeRoom` faqat atrofidagi soʻzlarni almashtiradi.
+- Javob kubda koʻrinadi (`AppModel.light(_:by:_:)`): faqat topilgan yoki rejaga kirgan narsa yotgan boʻlaklar yonadi, disk ostidagi nur esa belgilangan hajm. Yordamchi oʻylayotganda yuborilgan boʻlaklar navbat bilan yonadi.
+- `CubeWork`: gapdan boshlangan tozalashning hamma bosqichi (Savatga koʻchirish, "Butunlay öçirilsinmi?", joy boʻshadi, qaytarish). Qidiruv va yordamchi uchun bitta. `CleanFoot`: roʻyxat ostidagi bitta tugma.
+- Qidiruv maydoni boʻsh sahifada ham, natijada ham bitta koʻrinish: ikkita qilinsa, yozayotganda klaviatura yoʻqoladi.
+- Kub boʻlaklarini bosish faqat bosh sahifada va boʻlim ichida ishlaydi (`CubeRoom.known`).
+
 ### Tuzoqlar
 - Sirt juda tor egilgan joyda bitta nuqta yaltirab ketadi: `boxFragment` egilishga qarab sirtni xiralashtiradi.
 - Belgi rasmi shart ichida oʻqilsa, chetida ingichka chiziq chiqadi: oʻzgarish tezligi (`dfdx`) shartdan oldin olinadi.
@@ -347,7 +353,7 @@ Boʻlak ochilganda u oldinga chiqib, sabablari boʻyicha yana kubga boʻlinadi. 
 - Bloklovchi ishni `DispatchQueue` ga berib Swift task ichida kutma: testlar qotib qolgan. `BulkMeasure` oddiy `Thread` ishlatadi.
 - `resolvingSymlinksInPath` `/private` ni yashiradi, yoʻl solishtirish buziladi. `Workspace.real` ishlat.
 - `/usr/bin/git` dasturchi vositalari yoʻq Macʼda oʻrnatish oynasini ochadi. `Git.locate` uni ishlatmaydi.
-- Oyna yopilib qolsa lagan chizilmaydi (batareya uchun).
+- Oyna yopilib qolsa kub chizilmaydi (batareya uchun).
 - `build-app.sh` keychainʼda bitta Developer ID boʻlsa oʻshani oladi (`CHINNI_SIGN_IDENTITY` bilan almashtiriladi, `CONFIG=debug` da mahalliy imzo).
 - Apple Archiveʼning xattr va ACL funksiyalari Swiftʼda faqat `__` bilan boshlangan nomda koʻrinadi (`__AAEntryXATBlob…`), kutubxona `Package.swift` da qoʻlda ulanadi.
 - Sandboxni sinov uchun `cp -c` bilan nusxalama: klon fayllarning "boʻshaydigan" hajmi nol, skanerlar ularni koʻrmaydi. `cp -Rp` ishlat.

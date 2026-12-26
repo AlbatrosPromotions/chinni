@@ -79,17 +79,17 @@ enum HistoryText {
 
     // MARK: The answer
 
-    /// Two short lines. A day that was only traced says what was written then and is still here, not how much the disk grew.
-    static func headline(_ a: DiskAnswer, isTraced: Bool) -> [String] {
+    /// A day that was only traced says what was written then and is still here, not how much the disk grew.
+    static func headline(_ a: DiskAnswer, isTraced: Bool) -> String {
         switch a {
         case .day(let day, .program(let name), let bytes):
             let when = onDay(day), much = Format.size(bytes)
-            return (isTraced ? tr("\(when) \(name)\n\(much) yozgan") : tr("\(when) \(name)\n\(much) qöşdi")).components(separatedBy: "\n")
+            return isTraced ? tr("\(when) \(name) \(much) yozgan") : tr("\(when) \(name) \(much) qöşdi")
         case .day(let day, let owner, let bytes):
-            return tr("\(onDay(day)) \(Format.size(bytes))\nqöşildi: \(name(owner))").components(separatedBy: "\n")
+            return tr("\(onDay(day)) \(Format.size(bytes)) qöşildi: \(name(owner))")
         case .slowly(let owner, let bytes, let days):
-            return tr("Oxirgi \(days) kunda \(Format.size(bytes))\nqöşildi: \(name(owner))").components(separatedBy: "\n")
-        case .quiet: return tr("Oxirgi kunlarda\nkatta özgariş yöq").components(separatedBy: "\n")
+            return tr("Oxirgi \(days) kunda \(Format.size(bytes)) qöşildi: \(name(owner))")
+        case .quiet: return tr("Oxirgi kunlarda katta özgariş yöq")
         }
     }
 

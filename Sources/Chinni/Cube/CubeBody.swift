@@ -58,12 +58,21 @@ struct CubeFacts: Equatable {
     var looking: [CubePart] = []
     /// Sections this Mac does not show. Their pieces are there, without a sign.
     var hidden: Set<CubePart> = []
-    /// Beside the words of the greeting instead of in the middle.
-    var isAside = false
+    /// Where it stands in the window.
+    enum Stand {
+        case middle
+        /// In the right half, beside words such as the greeting.
+        case aside
+        /// Small at the left edge, beside a list.
+        case beside
+    }
+    var stand = Stand.middle
+    /// Out of sight, because something else is shown in its room.
+    var isGone = false
 
     /// For somebody who has not looked for anything yet: how it is going to look, without a single figure.
     static let greeting = CubeFacts(strips: [.junk: [.init(gb: 6), .init(gb: 2.4, age: 0.3)], .agents: [.init(gb: 4), .init(gb: 1.4, age: 0.5)], .large: [.init(gb: 12)], .developer: [.init(gb: 5, age: 0.2)]],
-                                    holding: [.junk, .agents, .large, .developer], full: 0.62, isChecked: true, isAside: true)
+                                    holding: [.junk, .agents, .large, .developer], full: 0.62, isChecked: true, stand: .aside)
 
     func sum(_ p: CubePart) -> Float { (strips[p] ?? []).reduce(0) { $0 + $1.gb } }
 
@@ -111,8 +120,8 @@ struct CubeFacts: Equatable {
     private(set) var turning: Float = 0
     private(set) var full: Float = 0
     private(set) var sink: Float = 0
-    /// How far it has gone aside, 0...1.
-    private(set) var aside: Float = 0
+    /// How far it has gone aside, how far beside a list, and how far out of sight, 0...1.
+    private(set) var aside: Float = 0, beside: Float = 0, gone: Float = 0
     private var lean = SIMD2<Float>(), phase: Float = 0, depth: Float = 0, speed: Float = 0, fall: Float = 0, isUp = false, clock: Float = 0
 
     /// Width and depth of the light in a slit.
@@ -134,7 +143,7 @@ struct CubeFacts: Equatable {
 
     /// Nothing but the breath is left to move.
     var isResting: Bool {
-        guard facts.looking.isEmpty, turning == 0, abs(speed) < 0.002, abs(spring) < 0.0005, simd_distance(lean, isStill ? .zero : pointer) < 0.002, abs(wait - rise) < 0.001, abs(full - facts.full) < 0.001, abs(aside - (facts.isAside ? 1 : 0)) < 0.001 else { return false }
+        guard facts.looking.isEmpty, turning == 0, abs(speed) < 0.002, abs(spring) < 0.0005, simd_distance(lean, isStill ? .zero : pointer) < 0.002, abs(wait - rise) < 0.001, abs(full - facts.full) < 0.001, abs(aside - (facts.stand == .aside ? 1 : 0)) < 0.001, abs(beside - (facts.stand == .beside ? 1 : 0)) < 0.001, gone == (facts.isGone ? 1 : 0) else { return false }
         return CubePart.allCases.allSatisfy { p in
             let g = self[p]
             return abs(g.lift - (forward == p ? Self.raised : 0)) < 0.001 && (spread > 0 ? abs(g.gap - spread) < 0.0005 : g.isShut)
@@ -169,7 +178,9 @@ struct CubeFacts: Equatable {
         if snap { speed = 0; spring = 0 }
         turning = facts.isFree && !snap ? max(0, turning - dt) : 0
         full += (facts.full - full) * ease(4)
-        aside += ((facts.isAside ? 1 : 0) - aside) * ease(5)
+        aside += ((facts.stand == .aside ? 1 : 0) - aside) * ease(5)
+        beside += ((facts.stand == .beside ? 1 : 0) - beside) * ease(6)
+        gone = snap ? (facts.isGone ? 1 : 0) : min(1, max(0, gone + (facts.isGone ? 1 : -1) * dt / 0.3))
         stand(ease)
     }
 
@@ -258,6 +269,8 @@ struct CubeFacts: Equatable {
         if p != .back, p != .disk { speed -= 0.14 }
     }
 
+    func camera(_ size: CGSize) -> CubeCamera { CubeCamera(size: size, aside: aside, beside: beside) }
+
     /// Follows the pointer a little. After a clean-up one slow turn, so that every side can be seen to be clean.
     var pose: simd_quatf {
         let q = simd_quatf(angle: lean.x * 0.16, axis: [0, 1, 0]) * simd_quatf(angle: lean.y * 0.06, axis: simd_normalize([1, 0, -1]))
@@ -326,9 +339,11 @@ struct CubeCamera {
     private static let lens: Float = 12 * .pi / 180
     /// How far aside is, in halves of the window.
     static let right: Float = 0.48
+    /// How wide a piece is beside a list, in points.
+    static let small: Float = 62
 
-    /// `aside` moves the picture to the right half, as it is, without turning anything.
-    init(size: CGSize, isMini: Bool = false, aside: Float = 0) {
+    /// `aside` moves the picture to the right half and `beside` to its place at the left of a list, as it is, without turning anything.
+    init(size: CGSize, isMini: Bool = false, aside: Float = 0, beside: Float = 0) {
         self.size = size
         let w = Float(max(1, size.width)), h = Float(max(1, size.height))
         // Moved up a little, because the button below weighs more than the title above.
@@ -338,7 +353,10 @@ struct CubeCamera {
         let e = simd_normalize(SIMD3<Float>(1, 0.8, 1)), at = e * far
         let x = simd_normalize(simd_cross([0, 1, 0], e)), y = simd_cross(e, x), near = max(1, far - 5), end = far + 5, k = 1 / tan(Self.lens)
         let look = float4x4(rows: [SIMD4(x, -simd_dot(x, at)), SIMD4(y, -simd_dot(y, at)), SIMD4(e, -simd_dot(e, at)), [0, 0, 0, 1]])
-        let lens = float4x4(rows: [[k * h / w, 0, -Self.right * aside, 0], [0, k, -up, 0], [0, 0, end / (near - end), end * near / (near - end)], [0, 0, -1, 0]])
+        // Beside a list: at the place where an opened piece stands beside its own.
+        let zoom = 1 + (Self.small * 2 * far * tan(Self.lens) / h - 1) * beside
+        let right = Self.right * aside + (2 * Float(InsideBody.side.x) / w - 1) * beside, above = up * (1 - beside) + (1 - 2 * Float(InsideBody.side.y)) * beside
+        let lens = float4x4(rows: [[k * h / w * zoom, 0, -right, 0], [0, k * zoom, -above, 0], [0, 0, end / (near - end), end * near / (near - end)], [0, 0, -1, 0]])
         view = lens * look
         eye = at
     }
