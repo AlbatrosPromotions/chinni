@@ -40,6 +40,24 @@ struct CubeView: NSViewRepresentable {
     func point(at p: CGPoint?) -> CubeHit? { canvas?.point(at: p) }
 }
 
+/// Gets the next empty picture from the layer. A busy screen may keep whoever asks waiting for up to a second, sixty times in a row,
+/// and on the main thread every press and every word would wait with it. So it is asked for on a queue of its own.
+private final class NextPicture: @unchecked Sendable {
+    private let metal: CAMetalLayer, queue = DispatchQueue(label: "uz.chinni.cube", qos: .userInteractive)
+    /// Touched on the queue only.
+    private var picture: (any CAMetalDrawable)?
+    init(_ metal: CAMetalLayer) { self.metal = metal }
+
+    func ask(_ ready: @escaping @MainActor @Sendable () -> Void) {
+        queue.async { [self] in
+            autoreleasepool { picture = metal.nextDrawable() }
+            DispatchQueue.main.async { MainActor.assumeIsolated(ready) }
+        }
+    }
+    /// The one that was asked for. Waits only while it is still on its way.
+    func take() -> (any CAMetalDrawable)? { queue.sync { defer { picture = nil }; return picture } }
+}
+
 /// A cube on the screen, drawn no more often than something in it moves.
 class CubeSurface: NSView {
     /// A breath moves a point at most, so ten pictures a second are enough for it. After this long it sleeps, and nothing is drawn at all.
@@ -49,7 +67,8 @@ class CubeSurface: NSView {
     static var drawsWhenCovered = false
 
     let metal = CAMetalLayer()
-    private var link: CADisplayLink?, last = 0.0, isQuick = true
+    private lazy var next = NextPicture(metal)
+    private var link: CADisplayLink?, last = 0.0, isQuick = true, isAsking = false
     private(set) var touched = 0.0
     private var observer: (any NSObjectProtocol)?
 
@@ -74,7 +93,7 @@ class CubeSurface: NSView {
     func advance(_ dt: Float) -> Motion { .still }
     /// Somebody touched it, or something in it changed.
     func stir() {}
-    func hasLeft() {}
+    func hasLeft() { renderer?.letGo() }
     func hasCome() {}
 
     // MARK: When it draws
@@ -85,11 +104,7 @@ class CubeSurface: NSView {
         observer = nil
         link?.invalidate()
         link = nil
-        guard let window else {
-            renderer?.letGo()
-            hasLeft()
-            return
-        }
+        guard let window else { return hasLeft() }
         hasCome()
         observer = NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.canBeSeen == true ? self?.wake() : self?.sleep() }
@@ -139,21 +154,39 @@ class CubeSurface: NSView {
 
     @objc private func tick(_ link: CADisplayLink) {
         guard renderer != nil else { return sleep() }
+        // The screen has not given the last one back yet.
+        guard !isAsking else { return }
+        isAsking = true
+        if metal.presentsWithTransaction { metal.presentsWithTransaction = false }
+        next.ask { [weak self] in self?.step() }
+    }
+    private func step() {
+        isAsking = false
+        let picture = next.take()
+        guard let link, !link.isPaused else { return }
         let now = CACurrentMediaTime(), dt = last == 0 ? 1 / 60 : min(0.1, now - last)
         last = now
-        let motion = advance(Float(dt))
-        draw()
-        if motion == .still { return sleep() }
-        hurry(motion == .moving)
+        let motion = advance(Float(dt)), isDrawn = draw(on: picture)
+        // What has come to rest has to be seen at rest.
+        if motion == .still, isDrawn { return sleep() }
+        hurry(motion == .moving || !isDrawn)
     }
 
+    /// At once, and not with the next picture of the screen.
     final func draw(isResizing: Bool = false) {
-        guard let r = renderer, metal.drawableSize.width > 0 else { return }
+        guard renderer != nil, metal.drawableSize.width > 0 else { return }
+        metal.presentsWithTransaction = isResizing
         autoreleasepool {
-            metal.presentsWithTransaction = isResizing
-            guard let drawable = metal.nextDrawable() else { return }
-            r.draw(to: drawable.texture, size: bounds.size, drawable: drawable, isResizing: isResizing)
+            // The one on its way first: there are only two, and nobody else gives it back.
+            if isAsking, draw(on: next.take(), isResizing: isResizing) { return }
+            _ = draw(on: metal.nextDrawable(), isResizing: isResizing)
         }
+    }
+    private func draw(on picture: (any CAMetalDrawable)?, isResizing: Bool = false) -> Bool {
+        // One asked for before the window was pulled larger does not fit any more.
+        guard let r = renderer, let picture, picture.texture.width == Int(metal.drawableSize.width), picture.texture.height == Int(metal.drawableSize.height) else { return false }
+        autoreleasepool { r.draw(to: picture.texture, size: bounds.size, drawable: picture, isResizing: isResizing) }
+        return true
     }
 
     /// From the top left corner.
@@ -256,7 +289,8 @@ final class BarCanvas: CubeSurface {
     override var renderer: CubeRenderer? { Self.shared }
     /// Another page is on top of it, so nothing needs to be drawn.
     var isCovered = false { didSet { if isCovered != oldValue { isCovered ? sleep() : wake() } } }
-    override var canBeSeen: Bool { !isCovered && super.canBeSeen }
+    /// The panel lies above everything while it is open, so nobody has to wait for macOS to say that it is seen.
+    override var canBeSeen: Bool { !isCovered && (super.canBeSeen || window?.isVisible == true) }
 
     init() {
         super.init(isOpaque: false)
@@ -311,9 +345,13 @@ final class BarCanvas: CubeSurface {
         return body.isStanding ? .still : isResting ? .breathing : .moving
     }
 
-    override func hasCome() { Self.leaving?.cancel() }
+    private static weak var current: BarCanvas?
+    override func hasCome() { Self.leaving?.cancel(); Self.current = self }
     /// The menu bar program stays all day, the panel is open for seconds: what draws the cube goes soon after it.
     override func hasLeft() {
+        // Closed and opened again at once: the new panel is there before the old one has faded, and draws with the same.
+        guard Self.current == nil || Self.current === self else { return }
+        super.hasLeft()
         Self.leaving = Task {
             try? await Task.sleep(for: .seconds(20))
             if !Task.isCancelled { Self.shared = nil }

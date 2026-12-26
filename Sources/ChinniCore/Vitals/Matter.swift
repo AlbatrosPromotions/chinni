@@ -16,7 +16,7 @@ public enum Matter: Sendable, Equatable {
     /// `freeze` only when it has not been looked at yet.
     public static func of(_ s: Diagnosis.Signs, freeze: Freeze? = nil, idle: [Idler] = [], gadgets: [Gadget] = []) -> Matter {
         let d = Diagnosis.of(s)
-        if s.load > 0.6, let p = s.programs.max(by: { $0.cpu < $1.cpu }), p.cpu / Double(max(1, s.cores)) > 0.4, !p.isSystem, p.tool == nil, !p.bundle.isEmpty { return .busy(p) }
+        if s.load > 0.6, let p = s.programs.max(by: { $0.cpu < $1.cpu }), p.cpu / Double(max(1, s.cores)) > 0.4, !p.isSystem, !p.holdsWork, !p.bundle.isEmpty { return .busy(p) }
         if let freeze { return .froze(freeze) }
         switch d.cause {
         case .disk, .heat: return .ill(d)

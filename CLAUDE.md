@@ -38,6 +38,7 @@ Tanishlarga tekin tarqatiladi. Asosiy koʻrinishi nur sochadigan kub, rangi bitt
 - `Sources/ChinniCore/AgentScanner.swift`: AI agentlar qoldigʻi (kesh, suhbat, vaqtinchalik fayl, model)
 - `Sources/ChinniCore/Freezer`, `Sources/Chinni/Freezer`: muzlatgich (eski loyihani siqish, solishtirish, qaytarish; ayoz, muz kartalari)
 - `Sources/ChinniCore/DeveloperScanner.swift`, `DeveloperTools.swift`: dasturchi axlati, simctl va docker bilan ishlash
+- `Sources/ChinniCore/Music.swift`, `Sources/Chinni/Music.swift`: musiqa (qaysi payt qaysi qismi, chalish, oʻchirish tugmasi)
 - `Sources/ChinniCore/Feedback.swift`, `Sources/Chinni/FeedbackSheet.swift`, `bot/`: fikr bildirish (xabar, oyna, Telegram bot)
 - `Sources/Chinni/Updates.swift`: yangilanish xabari va oynasi (Sparkle)
 - `docs/architecture.md`: xavfsizlik qoidalari va tuzoqlar. `docs/changelog.md`: tarix

@@ -3807,6 +3807,22 @@ Wi‑Fi qayta ulanmadi
 Wi‑Fi не переподключился
 Wi‑Fi did not reconnect
 
+Wi‑Fi qayta ulansinmi?
+Переподключить Wi‑Fi?
+Reconnect Wi‑Fi?
+
+Internet bir neça soniyaga uziladi
+Интернет пропадёт на несколько секунд
+The internet will drop for a few seconds
+
+Menyudagi Wi‑Fi belgisidan tarmoqni tanlang
+Выберите сеть в значке Wi‑Fi в строке меню
+Choose a network from the Wi‑Fi icon in the menu bar
+
+Cubeam oçilmadi
+Cubeam не открылся
+Cubeam did not open
+
 Doim
 Всегда
 Always
@@ -4250,5 +4266,29 @@ Upload
 Internetni hozir heç kim köp işlatmayapti
 Сейчас никто не нагружает интернет
 Nothing is using much internet right now
+
+Musiqa
+Музыка
+Music
+
+Musiqa balandligi
+Громкость музыки
+Music volume
+
+Musiqani töxtatiş
+Выключить музыку
+Turn the music off
+
+Musiqani yoqiş
+Включить музыку
+Turn the music on
+
+Faqat Cubeam oldinda turganda çalinadi. Boşqa ilovada ovoz bölsa, kutib turadi.
+Играет, только когда Cubeam на переднем плане. Если звук идёт из другой программы, ждёт.
+Plays only while Cubeam is in front. When another app is using sound, it waits.
+
+Boşqa ilovada ovoz bor, musiqa kutib turibdi
+Звук идёт из другой программы, музыка ждёт
+Another app is using sound, so the music is waiting
 """#
 }

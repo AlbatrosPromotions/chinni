@@ -75,7 +75,7 @@ extension Diagnosis {
     // Closing a tool could throw work away, and a project stands for several tools at once, so there the project is named.
     private static func step(_ top: Program?, _ bench: Bench?) -> Step {
         guard let top else { return .none }
-        if top.tool != nil { return bench.map { .look($0) } ?? .none }
+        if top.holdsWork { return bench.map { .look($0) } ?? .none }
         return top.isSystem ? .wait : .close(top)
     }
 
