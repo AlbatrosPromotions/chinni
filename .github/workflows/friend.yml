@@ -1,0 +1,25 @@
+# Vaqtincha: chiqqan Cubeam'ni toza Mac'da birinchi doʻst koʻzi bilan sinaydi. Birlashtirishdan oldin olib tashlanadi.
+name: friend
+on: { push: { branches: ['claude/project-thread-a5muoc'], paths: ['.probe/**', '.github/workflows/friend.yml'] } }
+permissions: { contents: read }
+jobs:
+  walk:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-26, L: ru, SCENE: allow }
+          - { os: macos-15, L: ru, SCENE: deny }
+          - { os: macos-26, L: ru, SCENE: dmg }
+          - { os: macos-15, L: en, SCENE: later }
+          - { os: xcode-27, L: ru, SCENE: allow }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 14
+    env: { L: "${{ matrix.L }}", SCENE: "${{ matrix.SCENE }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: .probe/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "${{ matrix.os }}-${{ matrix.L }}-${{ matrix.SCENE }}", path: out }
