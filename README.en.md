@@ -12,7 +12,7 @@
 </a>
 
 <p align="center">
-  <a href="https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Cubeam.zip"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/en/tugma-yuklash-tun.webp"><img src="docs/img/en/tugma-yuklash.webp" height="52" alt="Download"></picture></a>&nbsp;
+  <a href="https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Cubeam.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/en/tugma-yuklash-tun.webp"><img src="docs/img/en/tugma-yuklash.webp" height="52" alt="Download"></picture></a>&nbsp;
   <a href="https://albatrospromotions.github.io/chinni/en/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/en/tugma-sayt-tun.webp"><img src="docs/img/en/tugma-sayt.webp" height="52" alt="Open the site"></picture></a>
 </p>
 
@@ -106,8 +106,8 @@ These sections appear only on Macs that need them.
 
 ### Install
 
-1. Download and open [Cubeam.zip](https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Cubeam.zip).
-2. Drag `Cubeam.app` to the Applications folder.
+1. Download and open [Cubeam.dmg](https://github.com/AlbatrosPromotions/chinni/releases/latest/download/Cubeam.dmg).
+2. In the window that opens, drag Cubeam onto the Applications folder.
 3. Open it and press “First check”.
 
 The app tells you when a new version is out. For Macs with an Intel processor there is [version 0.8.2](https://github.com/AlbatrosPromotions/chinni/releases/download/v0.8.2/Chinni.zip) without further updates.
