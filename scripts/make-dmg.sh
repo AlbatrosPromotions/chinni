@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Packs the app into the disk image people download first: a decorated window in which Cubeam is dragged into Applications.
 #   scripts/make-dmg.sh dist/Cubeam.app dist/Cubeam.dmg
-# Updates do not use it, the app itself reads the zip. Nothing opens on the screen here.
+# Updates do not use it, the app itself reads the zip. Nothing opens on the screen here. scripts/notarize.sh signs it.
 set -euo pipefail
 cd "${0:A:h}/.."
 app="${1:?app}"; dmg="${2:?dmg}"
@@ -17,8 +17,9 @@ cp Resources/Cubeam.icns "$work/in/.VolumeIcon.icns"
 # Mac OS Extended: Finder keeps a window's picture there most reliably.
 size=$(( $(du -sm "$work/in" | cut -f1) + 20 ))
 hdiutil create -quiet -srcfolder "$work/in" -volname Cubeam -fs HFS+ -format UDRW -size "${size}m" "$work/open.dmg"
-mount="$(hdiutil attach -nobrowse -noautoopen -noverify -plist "$work/open.dmg" | plutil -convert json -o - - \
-  | /usr/bin/python3 -c 'import json,sys; print(next(e["dev-entry"]+"\t"+e["mount-point"] for e in json.load(sys.stdin)["system-entities"] if "mount-point" in e))')"
+mount="$(hdiutil attach -nobrowse -noautoopen -noverify -plist "$work/open.dmg" 2> /dev/null | /usr/bin/python3 -c '
+import plistlib, sys
+print(next(e["dev-entry"] + "\t" + e["mount-point"] for e in plistlib.loads(sys.stdin.buffer.read())["system-entities"] if "mount-point" in e))')"
 disk="${mount%%$'\t'*}"; volume="${mount#*$'\t'}"
 # The places are those of docs/dmg/art.html, which draws the picture.
 /usr/bin/python3 scripts/dmg-layout.py "$volume" .background/dmg.tiff 680 380 128 13 Cubeam.app=170,138 Applications=510,138

@@ -1,5 +1,8 @@
 # Tarix
 
+## Keyingi versiya
+- Birinchi marta oʻrnatish uchun `Cubeam.dmg`: ikki marta bosilsa, bezatilgan oyna ochiladi va Cubeam Applications ustiga sudraladi. Yangilanish avvalgidek.
+
 ## 0.10.0 (2026-12-26)
 - Ilovaning yangi nomi: Cubeam. Belgisi ham yangi, qorongʻi va shaffof koʻrinishi bor. Sozlamalar, ruxsatlar va yozuvlar joyida qoladi, yangilanish odatdagidek keladi.
 - Yangilangan Macʼda fayl nomi `Chinni.app` boʻlib qoladi. Ilovani yopib, uni `Cubeam.app` deb nomlasa boʻladi.

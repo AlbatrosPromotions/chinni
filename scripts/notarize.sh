@@ -1,9 +1,21 @@
 #!/bin/zsh
 # Has Apple check a signed app, then puts Apple's approval inside it, so other Macs open it without a warning.
 #   scripts/notarize.sh dist/Cubeam.app
+#   scripts/notarize.sh dist/Cubeam.dmg
 # Uses the Apple account signed in to Xcode; no password or key is needed here. The app at the path is replaced.
+# Xcode does not send disk images. For those notarytool needs its own entry in the keychain, made once by the owner of the account:
+#   xcrun notarytool store-credentials cubeam --team-id AZJM2XJ794
 set -euo pipefail
 app="${1:?app}"
+if [[ "$app" == *.dmg ]]; then
+  # spctl refuses an image that is signed but not checked, so without that entry it stays unsigned. The app in it is signed and checked.
+  xcrun notarytool history --keychain-profile cubeam > /dev/null 2>&1 || { echo "$app is not signed: the keychain has no notarytool entry \"cubeam\""; exit 3; }
+  codesign --force --sign "${CHINNI_SIGN_IDENTITY:-Developer ID Application}" --timestamp "$app"
+  xcrun notarytool submit "$app" --keychain-profile cubeam --wait --timeout 15m
+  xcrun stapler staple -q "$app"
+  spctl -a -vv -t open --context context:primary-signature "$app" 2>&1 | head -2
+  exit 0
+fi
 team="$(codesign -dv "$app" 2>&1 | sed -n 's/^TeamIdentifier=//p')"
 [[ "$team" == ?????????? ]] || { echo "sign with a Developer ID first"; exit 1; }
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
