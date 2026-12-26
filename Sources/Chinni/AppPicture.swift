@@ -51,7 +51,8 @@ extension AppPicture where Other == EmptyView {
         c.interpolationQuality = .high
         let before = NSGraphicsContext.current
         NSGraphicsContext.current = NSGraphicsContext(cgContext: c, flipped: false)
-        NSWorkspace.shared.icon(forFile: k.path).draw(in: NSRect(x: 0, y: 0, width: k.side, height: k.side))
+        // Safari in Applications is only a link, and a link's icon carries an arrow.
+        NSWorkspace.shared.icon(forFile: URL(filePath: k.path).resolvingSymlinksInPath().path).draw(in: NSRect(x: 0, y: 0, width: k.side, height: k.side))
         NSGraphicsContext.current = before
         return c.makeImage().map(Found.image) ?? .nothing
     }
