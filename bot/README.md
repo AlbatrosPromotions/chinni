@@ -7,6 +7,8 @@ Ilovadagi "Fikr" oynasidan kelgan xabarni muallifning Telegramiga olib boradi, j
 2. Terminalda `node bot/setup.mjs`. Kalitni soʻraydi (ekranda koʻrinmaydi), Telegramda START bosishni kutadi, Cloudflareʼga kirgizadi, hammasini joylab, sinov xabarini yuboradi.
 3. Oxirida chiqqan manzilni `Resources/Info.plist` dagi `ChinniFeedback` ga yozing.
 
+Telegramda koʻrinadigan nomi, tavsifi va rasmi: `profile.mjs` va `avatar.jpg`, ularni ham `setup.mjs` qoʻyadi.
+
 Kalit oʻgʻirlangan boʻlsa: BotFatherʼda `/revoke`, keyin yana `node bot/setup.mjs`.
 
 ## Ishlatish

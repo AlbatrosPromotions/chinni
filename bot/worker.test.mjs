@@ -1,6 +1,7 @@
 // node --test bot/*.test.mjs
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
+import { ABOUT, dress, NAME } from "./profile.mjs";
 import worker from "./worker.js";
 
 const env = { BOT_TOKEN: "1:t", BOT_NAME: "sinov_bot", OWNER: "77", HOOK_SECRET: "maxfiy" };
@@ -137,4 +138,14 @@ test("speaks the friend's language", async () => {
     await telegram(friend({ text: "/start" }, { ...aziz, language_code: code }));
     assert.ok(calls[0].text.startsWith(start));
   }
+});
+
+test("the bot's looks fit what Telegram takes, and only the picture goes as a file", async () => {
+  for (const a of Object.values(ABOUT)) assert.ok(a.description.length <= 512 && a.short.length <= 120 && a.description.includes(NAME));
+  const sent = [];
+  const refused = await dress(async (method, body) => { sent.push([method, body]); return method === "setMyName" ? { ok: false, description: "Too Many Requests" } : { ok: true }; }, new Uint8Array([1, 2, 3]));
+  assert.deepEqual(refused, ["setMyName: Too Many Requests"]);
+  assert.deepEqual(sent.map(([m]) => m), ["setMyName", ...Object.keys(ABOUT).flatMap(() => ["setMyDescription", "setMyShortDescription"]), "setMyProfilePhoto"]);
+  assert.equal(sent.at(-1)[1].get("picture").size, 3);
+  assert.ok(sent.slice(0, -1).every(([, b]) => !(b instanceof FormData)));
 });
