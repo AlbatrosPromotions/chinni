@@ -556,7 +556,7 @@ Ilova uni özi qayta yaratadi
 The app recreates it on its own
 
 Ilova işlaş payti yozib borgan
-Приложение писало их во время работы
+Приложение записывало это во время работы
 Written by the app while it was running
 
 Ilova hozir oçiq, avval yoping
