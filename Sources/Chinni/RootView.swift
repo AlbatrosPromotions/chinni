@@ -5,7 +5,6 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(Updates.self) private var updates
     @Environment(Watch.self) private var watch
-    @State private var pointer: CGPoint?
     #if DEBUG
     @Environment(\.openSettings) private var openSettings
     #endif
@@ -13,24 +12,7 @@ struct RootView: View {
     var body: some View {
         @Bindable var updates = updates
         @Bindable var feedback = model.feedback
-        let hasCube = model.isAtCube || model.isInside || model.isWelcome
-        GeometryReader { geo in
-            ZStack(alignment: .topLeading) {
-                // One of the two draws, never both.
-                if hasCube { CubeRoom().transition(.opacity) } else {
-                    PlateView(target: model.plate(for: geo.size), pointer: pointer)
-                        .accessibilityHidden(true)
-                        .transition(.opacity)
-                    rooms(geo.size)
-                }
-            }
-            .animation(.easeInOut(duration: 0.35), value: hasCube)
-            .onContinuousHover { phase in
-                if case .active(let p) = phase {
-                    pointer = CGPoint(x: p.x / max(1, geo.size.width), y: p.y / max(1, geo.size.height))
-                } else { pointer = nil }
-            }
-        }
+        CubeRoom()
         .ignoresSafeArea()
         .onPreferenceChange(CleanCommand.Key.self) { command in MainActor.assumeIsolated { model.cleaning = command } }
         .font(.ui(.body))
@@ -55,22 +37,6 @@ struct RootView: View {
             openSettings()
         }
         #endif
-    }
-
-    @ViewBuilder private func rooms(_ size: CGSize) -> some View {
-        // From the top, so that a sidebar too long for the window can never push the button of a section out of it.
-        HStack(alignment: .top, spacing: 0) {
-            Sidebar(height: size.height)
-                .id(model.language)
-                .frame(width: Metrics.sidebar)
-            SectionScreen(model: model[model.current])
-                .id([model.current.rawValue, model.language.rawValue])
-                .transition(.asymmetric(
-                    insertion: .opacity.combined(with: .offset(y: 14)).animation(.easeOut(duration: 0.45).delay(0.16)),
-                    removal: .opacity.animation(.easeIn(duration: 0.12))))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .transition(.opacity)
     }
 }
 

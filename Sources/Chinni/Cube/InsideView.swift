@@ -119,21 +119,12 @@ struct InsideView: View {
     // MARK: Corners
 
     private func corners(_ stage: CubeStage, _ list: InsideModel.List?) -> some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 6) {
-                BackButton(title: app.backTitle) { app.goBack() }
-                Spacer()
-                if list == nil {
-                    if part == .agents { WatchBell().buttonStyle(CubeLinkStyle()).padding(.horizontal, 10) }
-                    if part == .disk, stage != .scanning { CubeWord(title: tr("Tarix")) { withAnimation(.easeInOut(duration: 0.35)) { app.showHistory() } } }
-                    if stage == .found, hasList { CubeWord(title: tr("Hammasi")) { withAnimation(.easeInOut(duration: 0.35)) { app.inside.show(.all) } } }
-                } else { FindField(text: Bindable(app.inside).query).padding(.top, 14) }
-            }
-            // Beside the three buttons of the window, and level with them.
-            .padding(.leading, 78)
-            .padding(.trailing, 14)
-            .frame(height: 30)
-            Spacer()
+        CubeBar(title: app.backTitle) { app.goBack() } words: {
+            if list == nil {
+                if part == .agents { WatchBell().buttonStyle(CubeLinkStyle()).padding(.horizontal, 10) }
+                if part == .disk, stage != .scanning { CubeWord(title: tr("Tarix")) { withAnimation(.easeInOut(duration: 0.35)) { app.showHistory() } } }
+                if stage == .found, hasList { CubeWord(title: tr("Hammasi")) { withAnimation(.easeInOut(duration: 0.35)) { app.inside.show(.all) } } }
+            } else { FindField(text: Bindable(app.inside).query).padding(.top, 14) }
         }
     }
     private var hasList: Bool {
@@ -245,23 +236,6 @@ struct InsideName: View {
             .accessibilityLabel(words.title)
             .accessibilityAddTraits(state == .on ? .isSelected : [])
         }
-    }
-}
-
-private struct BackButton: View {
-    let title: String
-    let action: () -> Void
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 5) {
-                Image(systemName: "chevron.left").font(.system(size: 11, weight: .semibold))
-                Text(title).font(.ui(.body, .medium)).lineLimit(1).truncationMode(.middle).frame(maxWidth: 220, alignment: .leading).fixedSize()
-            }
-            .frame(height: 28)
-        }
-        .buttonStyle(CubeLinkStyle())
-        .keyboardShortcut("[", modifiers: .command)
-        .accessibilityLabel(tr("Orqaga") + ", " + title)
     }
 }
 

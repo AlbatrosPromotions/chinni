@@ -84,9 +84,33 @@ final class HistoryModel {
     /// Where the colour of an owner lies in `inks`. The biggest six have a blue each, everyone else is grey.
     func ink(of owner: DiskOwner) -> Int { Self.ink(of: owner, in: ribbon) }
     static func ink(of owner: DiskOwner, in ribbon: Ribbon) -> Int {
-        if owner.isVague { return inks.count - 1 }
-        guard let i = ribbon.owners.firstIndex(of: owner) else { return inks.count - 2 }
-        return i < MapScene.glazes.count ? i : MapScene.glazes.count + (i - MapScene.glazes.count) % 3
+        if owner.isVague { return blues + 4 }
+        guard let i = ribbon.owners.firstIndex(of: owner) else { return blues + 3 }
+        return i < blues ? i : blues + (i - blues) % 3
     }
-    static let inks: [SIMD3<Float>] = MapScene.glazes + [[0.430, 0.465, 0.520], [0.590, 0.615, 0.655], [0.340, 0.375, 0.430], [0.520, 0.545, 0.585], [0.690, 0.705, 0.730]]
+    private static let blues = 6
+    /// The bigger the owner, the farther its blue is from the room: deep in the light look, bright in the dark one. The steps of lightness
+    /// (checked with a palette validator) keep neighbours apart for colour-blind eyes too.
+    nonisolated static func inks(_ isDark: Bool) -> [SIMD3<Float>] { isDark ? dark : light }
+    private nonisolated static let light: [SIMD3<Float>] = [
+        [0.037, 0.210, 0.462], [0.065, 0.279, 0.594], [0.136, 0.358, 0.698], [0.298, 0.500, 0.815], [0.402, 0.578, 0.853], [0.510, 0.656, 0.882],
+        [0.430, 0.465, 0.520], [0.590, 0.615, 0.655], [0.340, 0.375, 0.430], [0.520, 0.545, 0.585], [0.690, 0.705, 0.730],
+    ]
+    private nonisolated static let dark: [SIMD3<Float>] = [
+        [0.800, 0.885, 1.000], [0.640, 0.780, 0.985], [0.480, 0.655, 0.940], [0.340, 0.530, 0.870], [0.235, 0.420, 0.770], [0.165, 0.330, 0.650],
+        [0.560, 0.590, 0.650], [0.420, 0.450, 0.510], [0.680, 0.705, 0.755], [0.490, 0.515, 0.570], [0.350, 0.375, 0.430],
+    ]
+
+    // MARK: In the room of the cube
+
+    /// The month as towers.
+    var days: DaysFacts {
+        func blocks(_ all: [Ribbon.Stitch]) -> [DaysFacts.Block] { all.map { .init(ink: ink(of: $0.owner), from: Float($0.from), to: Float($0.to)) } }
+        func place(_ day: Int?) -> Int? { day.flatMap { d in ribbon.columns.firstIndex { $0.day == d } } }
+        var f = DaysFacts(days: ribbon.columns.map { .init(came: blocks($0.came), went: blocks($0.went)) }, ahead: ribbon.ahead)
+        (f.picked, f.hover, f.told) = (place(picked), place(hovered), place(ribbon.peak?.day))
+        f.lit = lit.map(ink)
+        f.turn = weaving
+        return f
+    }
 }

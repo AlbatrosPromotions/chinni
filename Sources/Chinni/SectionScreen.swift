@@ -1,43 +1,6 @@
 import ChinniCore
 import SwiftUI
 
-struct SectionScreen: View {
-    let model: SectionModel
-    @Environment(AppModel.self) private var app
-
-    var body: some View {
-        ZStack {
-            // One view for the whole search, so the field keeps the keyboard while things move around it.
-            if model.section == .search, [.intro, .scanning, .results].contains(model.phase) {
-                SearchView(model: model).transition(.phase)
-            } else if model.section == .assistant, [.intro, .scanning, .results].contains(model.phase) {
-                AssistantView(model: model).transition(.phase)
-            } else {
-                switch model.phase {
-                case .intro: IntroView(model: model).transition(.phase)
-                case .scanning: ScanningView(model: model).transition(.phase)
-                // Everything else has its page in the room of the cube.
-                case .results: HistoryView().transition(.phase)
-                case .cleaning: CleaningView(model: model).transition(.phase)
-                case .done: DoneView(model: model).transition(.phase)
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay(alignment: .top) { if model.section.pair.count > 1 { PairSwitch(section: model.section).padding(.top, 12) } }
-        .animation(.easeInOut(duration: 0.4), value: model.phase)
-    }
-}
-
-/// The two screens of one row of the sidebar.
-private struct PairSwitch: View {
-    let section: Section
-    @Environment(AppModel.self) private var app
-    var body: some View {
-        Capsules(items: section.pair, chosen: section, title: \.title) { one in withAnimation(.spring(duration: 0.4, bounce: 0.12)) { app.current = one } }
-    }
-}
-
 /// A few choices side by side, one of them on.
 struct Capsules<Item: Hashable>: View {
     let items: [Item]

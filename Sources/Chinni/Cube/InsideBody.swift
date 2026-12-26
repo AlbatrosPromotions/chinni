@@ -318,7 +318,7 @@ extension [InsideBody.Stand] {
         return Frame(p: camera.up * sink, q: pose, size: f.layers.isEmpty ? 1 : 1.22)
     }
     /// Beside a list: so far from the left edge, and at this part of the height.
-    static let side = CGPoint(x: 158, y: 0.53)
+    nonisolated static let side = CGPoint(x: 158, y: 0.53)
 
     /// The piece on that line of sight.
     func spot(from eye: SIMD3<Float>, along ray: SIMD3<Float>) -> Spot? {

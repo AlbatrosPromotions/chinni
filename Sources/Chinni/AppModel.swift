@@ -70,7 +70,6 @@ enum Section: String, CaseIterable, Identifiable {
         switch self {
         case .search: tr("Nimani qidiramiz?")
         case .assistant: tr("Nima qilamiz?")
-        case .history: tr("Disk nega\ntölib qoldi?")
         default: ""
         }
     }
@@ -78,7 +77,6 @@ enum Section: String, CaseIterable, Identifiable {
         switch self {
         case .search: tr("Oddiy gap bilan yozing: nima, qança katta, qaçondan beri kerak emas.")
         case .assistant: tr("Muammoni öz sözingiz bilan ayting. Yordamçi Cubeam bilganlariga qarab reja tuzadi, tanlaş va tasdiqlaş sizda qoladi.")
-        case .history: tr("Oxirgi 30 kun fayllar diskka tuşgan sanadan tiklanadi, keyin Cubeam har kunni özi yozib boradi: kim, qaysi kuni, qança joy oldi. Heç narsa öçmaydi.")
         default: ""
         }
     }

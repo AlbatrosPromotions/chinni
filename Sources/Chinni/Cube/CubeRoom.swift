@@ -30,28 +30,33 @@ struct CubeRoom: View {
 
     var body: some View {
         // What is moved or erased is counted by the work itself, so the screen asks it a few times a second.
-        let part = app.openPart, stage = part.map(app.stage) ?? app.cubeStage
-        TimelineView(.animation(minimumInterval: 0.2, paused: ![.cleaning, .erasing].contains(stage))) { _ in
+        let page = app.page, model = app[app.isWelcome ? .home : app.current]
+        TimelineView(.animation(minimumInterval: 0.2, paused: model.phase != .cleaning && !model.isErasing && app.openPart.map { ![.cleaning, .erasing].contains(app.stage($0)) } ?? true)) { _ in
             GeometryReader { geo in
                 let at = CubeLayout(geo.size)
                 ZStack {
-                    CubeView(facts: app.cube, inside: app.insideFacts, hover: touch.lit, hand: hand, press: press)
+                    CubeView(facts: app.cube, inside: app.insideFacts, days: app.days, hover: touch.lit, hand: hand, press: press)
                         .accessibilityHidden(true)
                         .onContinuousHover { phase in
                             if case .active(let p) = phase { touch.point(hand.point(at: p).flatMap(known)) } else { touch.point(hand.point(at: nil)) }
                         }
-                    if app.isWelcome {
-                        WelcomeView().id(app.language).transition(.words)
-                    } else if let part {
-                        InsideView(part: part, open: app.inside.list, touch: touch, at: at).id("\(part)\(app.language)").transition(.words)
-                    } else {
-                        CubeHome(touch: touch, at: at).id(app.language).transition(.words)
+                    Group {
+                        switch page {
+                        case .welcome: WelcomeView()
+                        case .home: CubeHome(touch: touch, at: at)
+                        case .part(let part): InsideView(part: part, open: app.inside.list, touch: touch, at: at)
+                        case .history: HistoryView(at: at)
+                        case .search: SearchView(model: app[.search])
+                        case .assistant: AssistantView(model: app[.assistant])
+                        }
                     }
+                    .id("\(page)\(app.language)")
+                    .transition(.words)
                 }
             }
         }
         .ignoresSafeArea()
-        .onChange(of: part) { touch.forget() }
+        .onChange(of: page) { touch.forget() }
         .onChange(of: app.inside.list) { touch.forget() }
     }
 

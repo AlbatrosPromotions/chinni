@@ -2455,9 +2455,17 @@ Disk tarixi
 История диска
 Disk history
 
-Disk nega\ntölib qoldi?
-Почему диск\nзаполнился?
-Why did my\ndisk fill up?
+Disk nega tölib qoldi?
+Почему диск заполнился?
+Why did my disk fill up?
+
+Kim, qaysi kuni, qança joy olganini körasiz
+Вы увидите, кто, когда и сколько места занял
+You will see who took how much, and when
+
+Oxirgi 30 kun fayllardan tiklanadi, keyin har kun yozib boriladi. Heç narsa öçmaydi.
+Последние 30 дней восстановятся по файлам, дальше каждый день записывается. Ничего не удаляется.
+The last 30 days are restored from the files, then every day is written down. Nothing is deleted.
 
 Oxirgi 30 kun fayllar diskka tuşgan sanadan tiklanadi, keyin Cubeam har kunni özi yozib boradi: kim, qaysi kuni, qança joy oldi. Heç narsa öçmaydi.
 Последние 30 дней восстановятся по датам, когда файлы попали на диск. Дальше Cubeam сам записывает каждый день: кто, когда и сколько места занял. Ничего не удаляется.
@@ -2575,25 +2583,25 @@ Har biri 20 MB dan kiçik özgarişlar
 Изменения меньше 20 МБ каждое
 Changes smaller than 20 MB each
 
-%@ %@\n%@ yozgan
-%1 записано\n%3: %2
-%1 %2\nwrote %3
+%@ %@ %@ yozgan
+%1 записано %3: %2
+%1 %2 wrote %3
 
-%@ %@\n%@ qöşdi
-%1 прибавилось\n%3: %2
-%1 %2\nadded %3
+%@ %@ %@ qöşdi
+%1 прибавилось %3: %2
+%1 %2 added %3
 
-%@ %@\nqöşildi: %@
-%1 прибавилось\n%2: %3
-%1 %2\nwas added: %3
+%@ %@ qöşildi: %@
+%1 прибавилось %2: %3
+%1 %2 was added: %3
 
-Oxirgi %@ kunda %@\nqöşildi: %@
-За {1:последний|последние|последние} %1 {1:день|дня|дней}\n+%2: %3
-In the last %1 {1:day|days}\n%2 was added: %3
+Oxirgi %@ kunda %@ qöşildi: %@
+За {1:последний|последние|последние} %1 {1:день|дня|дней} +%2: %3
+In the last %1 {1:day|days} %2 was added: %3
 
-Oxirgi kunlarda\nkatta özgariş yöq
-За последние дни\nбольших перемен нет
-No big changes\nin recent days
+Oxirgi kunlarda katta özgariş yöq
+За последние дни больших перемен нет
+No big changes in recent days
 
 Kuniga örtaça %@ qöşilyapti. Şunday ketsa, disk %@ kundan keyin, %@ kuni töladi.
 В среднем прибавляется %1 в день. При таком темпе диск заполнится через %2 {2:день|дня|дней}, %3.

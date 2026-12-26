@@ -41,7 +41,7 @@ struct InsideList: View {
     }
 
     @ViewBuilder private func rows(_ groups: [InsideGroup]) -> some View {
-        if list == .reason(.copies), app.inside.query.isEmpty { CopiesList(model: app[.copies]).mask(Fade()) } else {
+        if list == .reason(.copies), app.inside.query.isEmpty { CopiesList(model: app[.copies]).mask(ListFade()) } else {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(groups) { g in
@@ -55,7 +55,7 @@ struct InsideList: View {
                 .background(ThinScroller())
             }
             .modifier(KeyWalk(rows: { stops(groups) }, press: press, look: { id in app.lists(part).contains { app[$0].look(id) } }, fold: { id, on in app.lists(part).forEach { app[$0].unfold(id, on) } }))
-            .mask(Fade())
+            .mask(ListFade())
             // Parted anew it starts at the top.
             .id(app.inside.way)
         }
@@ -84,17 +84,6 @@ private struct Looks: ViewModifier {
     @Environment(AppModel.self) private var app
     func body(content: Content) -> some View {
         content.quickLookPreview(Binding(get: { sections.lazy.compactMap { app[$0].shown }.first }, set: { url in for s in sections { app[s].shown = s == sections.first { app[$0].shown != nil } ? url : nil } }))
-    }
-}
-
-/// Rows go under at both ends instead of being cut off.
-private struct Fade: View {
-    var body: some View {
-        VStack(spacing: 0) {
-            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 8)
-            Color.black
-            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 70)
-        }
     }
 }
 
@@ -276,7 +265,7 @@ private struct IceShelf: View {
             .padding(.bottom, 64)
             .background(ThinScroller())
         }
-        .mask(Fade())
+        .mask(ListFade())
         .onAppear { f.reload(app.workspace, keepingBack: true) }
         .onDisappear { f.settled() }
     }

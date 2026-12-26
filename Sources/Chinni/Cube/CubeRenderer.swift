@@ -43,6 +43,7 @@ private func ink(_ hex: UInt32) -> SIMD3<Float> {
     func line(_ x: Float) -> Float { x <= 0.04045 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4) }
     return SIMD3(line(c.x), line(c.y), line(c.z))
 }
+private func line(_ c: SIMD3<Float>) -> SIMD3<Float> { ink(UInt32(c.x * 255 + 0.5) << 16 | UInt32(c.y * 255 + 0.5) << 8 | UInt32(c.z * 255 + 0.5)) }
 private func set<T>(_ t: inout T, _ n: Int, _ v: SIMD4<Float>) { withUnsafeMutableBytes(of: &t) { $0.bindMemory(to: SIMD4<Float>.self)[n] = v } }
 
 /// What it takes to draw the cube. The first time after an update macOS translates the shader, which takes almost half a second,
@@ -149,6 +150,8 @@ struct CubeKit: @unchecked Sendable {
     let body = CubeBody()
     /// The piece that is open, if one is.
     let inside = InsideBody()
+    /// The days of the disk, once the cube has given way to them.
+    let days = DaysBody()
     /// Set in the panel of the menu bar, and then nothing else is drawn.
     let panel: BarBody?
     /// What stands open now.
@@ -161,13 +164,13 @@ struct CubeKit: @unchecked Sendable {
     private let shade: MTLTexture
     /// Three pictures may be on their way at once, each with its own part of this.
     private let ring: MTLBuffer
-    private static let slots = 3, slot = 48 * 1024
+    private static let slots = 3, slot = 128 * 1024
     private var turn = 0
     private var color, resolve, depth, page: MTLTexture?
     private var glow: [MTLTexture] = []
     /// How everything stood when the shadow and the glow were drawn last.
     private var stood: [SIMD4<Float>] = []
-    private var scene = Scene(), sunView = matrix_identity_float4x4
+    private var scene = Scene(), sunView = matrix_identity_float4x4, sunSide = (x: SIMD3<Float>(), y: SIMD3<Float>())
 
     init?(kit: CubeKit?, panel: BarBody? = nil) {
         guard let kit else { return nil }
@@ -238,6 +241,13 @@ struct CubeKit: @unchecked Sendable {
         let to = simd_normalize(SIMD3<Float>(2.4, 10.5, 6.3)), x = simd_normalize(simd_cross([0, 1, 0], to)), y = simd_cross(to, x), s: Float = 1 / 2.3, far: Float = 7
         scene.sun = SIMD4(to, scene.sun.w)
         sunView = float4x4(rows: [SIMD4(x * s, 0), SIMD4(y * s, 0), SIMD4(-to / far, 0.5), [0, 0, 0, 1]])
+        let along = simd_normalize(DaysBody.right - to * simd_dot(DaysBody.right, to))
+        sunSide = (along, simd_cross(to, along))
+    }
+    /// The shadow of a long row: its picture is turned along it and drawn out to its length.
+    private func sunView(over width: CGFloat) -> float4x4 {
+        let to = SIMD3(scene.sun.x, scene.sun.y, scene.sun.z), long = Float(width) / 2 / DaysBody.unit + 0.3
+        return float4x4(rows: [SIMD4(sunSide.x / long, 0), SIMD4(sunSide.y / 2.2, 0), SIMD4(-to / 10, 0.5), [0, 0, 0, 1]])
     }
 
     // MARK: One picture
@@ -265,8 +275,9 @@ struct CubeKit: @unchecked Sendable {
     }
     /// Beside a list the cube stands at the edge of the window, beside the greeting in the right half, and its part of the picture goes there with it.
     private func follow(_ stage: inout (x: Int, y: Int, w: Int, h: Int), _ camera: CubeCamera, _ scale: Double) {
-        let from = camera.point(of: .zero)
-        stage.x += Int((from.x - camera.size.width / 2) * scale)
+        let from = camera.point(of: .zero), middle = CubeCamera(size: camera.size).point(of: .zero)
+        stage.x += Int((from.x - middle.x) * scale)
+        stage.y += Int((from.y - middle.y) * scale)
         guard inside.shown != nil else { return }
         let to = camera.point(of: inside.place.p)
         stage.x += Int((to.x - from.x) * scale)
@@ -289,15 +300,23 @@ struct CubeKit: @unchecked Sendable {
 
     /// `drawable` is shown as soon as the picture is ready; `isResizing` ties it to the edge of the window that is being pulled.
     func draw(to target: MTLTexture, size: CGSize, drawable: CAMetalDrawable? = nil, isResizing: Bool = false, waits: Bool = false) {
-        let w = target.width, h = target.height, camera = CubeCamera(size: size, isMini: isMini, aside: isMini ? 0 : body.aside)
+        let w = target.width, h = target.height, camera = isMini ? CubeCamera(size: size, isMini: true) : body.camera(size), scale = Double(w) / max(1, size.width)
+        let row = days.shown.map { DaysFrame($0, size: size) }
         var stage = stage(w, h)
-        if !isMini { follow(&stage, camera, Double(w) / max(1, size.width)) }
+        if let row {
+            // Room above for whatever is lifted, and below for what hangs.
+            let top = Int((row.room.lowerBound - 40) * scale) & ~1
+            stage = (0, top, w, min(h - top, Int((row.room.upperBound - row.room.lowerBound + 72) * scale)) & ~1)
+        } else if !isMini { follow(&stage, camera, scale) }
         fit(w, h, stage)
-        scene.view = camera.view
-        scene.eye = SIMD4(camera.eye, 1)
+        scene.view = row == nil ? camera.view : DaysBody.view(size)
+        scene.eye = SIMD4(row == nil ? camera.eye : DaysBody.eye, 1)
         scene.toRoot = body.root.inverse
         scene.sunView = sunView
-        if let opening {
+        if row != nil {
+            scene.toInside = matrix_identity_float4x4
+            scene.sunView = sunView(over: size.width)
+        } else if let opening {
             scene.toInside = opening.root.inverse
             // The shadow is cast where the cube is.
             var m = matrix_identity_float4x4
@@ -308,7 +327,7 @@ struct CubeKit: @unchecked Sendable {
         scene.window = [Float(w), Float(h), isDark ? 0.36 : 0.27, isMini ? 0 : CubeCamera.right * body.aside / 2]
         scene.deep.w = 1 + 0.024 * (panel?.breath ?? body.breath)
         scene.paint.w = panel?.level ?? body.full
-        let things = things()
+        let things = row.map(row(_:)) ?? things()
         guard let b = queue.makeCommandBuffer(), let resolve, let color, let depth, let page, let first = glow.first else { return }
 
         turn = (turn + 1) % Self.slots
@@ -438,6 +457,10 @@ struct CubeKit: @unchecked Sendable {
 
     /// Everything the shadow and the glow depend on, without the breath.
     private func standing(lamps: Int) -> [SIMD4<Float>] {
+        if let f = days.shown {
+            return [[days.out, days.lit, Float(f.lit ?? -1), Float(f.turn)], [f.up, f.down, Float(f.days.count), Float(f.ahead ?? 0)]]
+                + zip(days.towers, f.days).map { t, d in SIMD4(t.grown + 10 * (d.came.last?.to ?? 0), t.lift * 10, t.heat, t.hush + 10 * (d.went.last?.to ?? 0)) }
+        }
         if let o = opening {
             let f = o.place
             var all = [SIMD4(f.p, f.size), f.q.vector, [o.out, Float(lamps), Float(o.stands.count), panel?.level ?? 0]]
@@ -452,6 +475,7 @@ struct CubeKit: @unchecked Sendable {
         all += CubePart.mouths.map { SIMD4(body[$0].glow, body[$0].sign, 0, 0) }
         all.append(SIMD4(body.pose.vector))
         all.append([body.spring, body.wait, body.full, Float(lamps) + body.aside])
+        all.append([body.beside, body.gone, 0, 0])
         return all
     }
 
@@ -460,7 +484,7 @@ struct CubeKit: @unchecked Sendable {
     private func things() -> (boxes: [Box], clear: [Box], lamps: [Lamp], near: [Near]) {
         var boxes: [Box] = [], clear: [Box] = [], lamps: [Lamp] = [], near: [Near] = []
         boxes.reserveCapacity(40)
-        let away = panel == nil ? inside.away : 1
+        let away = panel == nil ? max(inside.away, body.gone) : 1
         if away < 0.999 { pieces(&boxes, &clear, &lamps, &near) }
         if let opening {
             let own = (boxes.count, clear.count, near.count)
@@ -478,7 +502,7 @@ struct CubeKit: @unchecked Sendable {
 
     /// The cube of the Mac. While one piece opens, the others give way to it.
     private func pieces(_ boxes: inout [Box], _ clear: inout [Box], _ lamps: inout [Lamp], _ near: inout [Near]) {
-        let root = body.root, h: Float = 0.5, round: Float = 0.032, shell = SIMD3(scene.rim.x, scene.rim.y, scene.rim.z), whole = SIMD4<Float>(h, h, h, round), away = inside.away, small = 1 - away
+        let root = body.root, h: Float = 0.5, round: Float = 0.032, shell = SIMD3(scene.rim.x, scene.rim.y, scene.rim.z), whole = SIMD4<Float>(h, h, h, round), away = max(inside.away, body.gone), small = 1 - away
         var middle = SIMD3<Float>()
         func at(_ p: SIMD3<Float>) -> float4x4 {
             var m = matrix_identity_float4x4
@@ -554,6 +578,63 @@ struct CubeKit: @unchecked Sendable {
                 lamps.append(Lamp(place: at(l.at), size: [l.half.x * 2, l.half.y, l.half.z * 2, Light.even], at: [0, 0, 0, l.half.y], act: [s.act, 0, 0, 0]))
             }
         }
+    }
+
+    /// A month of the disk: towers of what came, each on the tile of its day, and what went as clear blocks under it.
+    private func row(_ f: DaysFrame) -> (boxes: [Box], clear: [Box], lamps: [Lamp], near: [Near]) {
+        var boxes: [Box] = [], clear: [Box] = [], lamps: [Lamp] = [], near: [Near] = []
+        guard let facts = days.shown else { return (boxes, clear, lamps, [Near()]) }
+        let u = DaysBody.unit, shell = SIMD3(scene.rim.x, scene.rim.y, scene.rim.z), pale = ink(isDark ? 0x2c3a63 : 0xb9c9ec), ice = ink(isDark ? 0x7fb4ea : 0xc9e4ff)
+        let inks = HistoryModel.inks(isDark).map(line), high = Float(f.scale) / u / DaysBody.tall, side = Float(f.pitch) * 0.70 / Float(2).squareRoot() / u, half = side / 2, round = min(0.012, half * 0.4)
+        let thick: Float = 0.026, wide = half * 1.32, out = days.out * days.out * (3 - 2 * days.out), last = facts.days.count + (facts.ahead ?? 0) - 1
+        func at(_ p: SIMD3<Float>) -> float4x4 {
+            var m = matrix_identity_float4x4
+            m.columns.3 = SIMD4(p, 1)
+            return m
+        }
+        func tile(_ p: SIMD3<Float>, _ size: Float) -> Box {
+            let half = max(0.001, wide * size)
+            return Box(place: at(p - [0, thick / 2, 0]), half: SIMD4(half, thick / 2, half, min(0.008, half * 0.4)), ink: SIMD4(shell, Stuff.shell))
+        }
+        for i in 0...max(0, last) {
+            let p = DaysBody.place(CGPoint(x: f.x(i), y: f.ground), in: f.size), from = (boxes.count, clear.count)
+            guard i < facts.days.count else {
+                // What is left until the disk is full, one empty place after another.
+                if i < last { boxes.append(tile(p, 0.42 * out)) } else {
+                    boxes.append(tile(p, out))
+                    let tall = 0.5 * high * days.towers.reduce(1) { min($0, max(0, $1.grown)) }
+                    if tall > 0.01 { boxes.append(Box(place: at(p + [0, tall / 2, 0]), half: [half, tall / 2, half, min(round, tall / 2.2)], ink: SIMD4(ink(isDark ? 0xe58a4c : 0xd9743a), Stuff.shell), more: [0, 0, 0, 0])) }
+                }
+                near.append(Near(at: SIMD4(p - [0, thick / 2, 0], 0), half: [half, thick / 2, half, 0]))
+                near.append(near[near.count - 1])
+                for k in from.0..<boxes.count { (boxes[k].cut.z, boxes[k].cut.w, boxes[k].frame.x) = (Float(near.count - 2), 2, 1) }
+                continue
+            }
+            let t = days.towers[i], day = facts.days[i], grown = max(0, t.grown) * high, foot = p + [0, t.lift, 0]
+            func own(_ b: DaysFacts.Block) -> SIMD3<Float> { simd_mix(inks[b.ink], pale, SIMD3(repeating: 0.85 * max(t.hush, facts.lit == nil || facts.lit == b.ink ? 0 : days.lit))) }
+            boxes.append(tile(p, out))
+            for b in day.came {
+                let low = b.from * grown, h = max(0.008, (b.to - b.from) * grown - 0.012)
+                guard grown > 0.01 else { break }
+                let isLit = facts.lit == b.ink
+                boxes.append(Box(place: at(foot + [0, low + h / 2, 0]), half: [half, h / 2, half, min(round, h / 2.2)], ink: SIMD4(own(b), Stuff.layer), more: [0, 0, 0, 0.30 * t.heat + (isLit ? 0.30 * days.lit : 0)]))
+            }
+            if t.lift > 0.002, !day.came.isEmpty { lamps.append(Lamp(place: at(p), size: [side * 0.86, t.lift, side * 0.86, Light.even], at: [0, 0, 0, t.lift], act: [1.15, 0, 0, 0])) }
+            for b in day.went {
+                let low = b.from * grown, h = max(0.008, (b.to - b.from) * grown - 0.012)
+                guard grown > 0.01 else { break }
+                let color = simd_mix(simd_mix(ice, inks[b.ink], SIMD3(repeating: 0.25)), pale, SIMD3(repeating: 0.7 * max(t.hush, facts.lit == nil || facts.lit == b.ink ? 0 : days.lit)))
+                clear.append(Box(place: at(p - [0, Float(DaysBody.sill) / u / DaysBody.tall + low + h / 2, 0]), half: [half, h / 2, half, min(round, h / 2.2)], ink: SIMD4(color, Stuff.ice)))
+            }
+            let tall = (day.came.last?.to ?? 0) * grown / 2
+            near.append(Near(at: SIMD4(p - [0, thick / 2, 0], 0), half: [half, thick / 2, half, 0]))
+            near.append(Near(at: SIMD4(foot + [0, tall, 0], 0), half: [half, max(0.001, tall), half, 0]))
+            // Only its own and those beside it can shade a tower.
+            let first = max(0, near.count - 4), count = Float(near.count - first + (i + 1 < facts.days.count ? 2 : 0))
+            for k in from.0..<boxes.count { (boxes[k].cut.z, boxes[k].cut.w, boxes[k].frame.x) = (Float(first), count, 1) }
+            for k in from.1..<clear.count { (clear[k].cut.z, clear[k].cut.w, clear[k].frame.x) = (Float(first), 0, 1) }
+        }
+        return (boxes, clear, lamps, near)
     }
 
     /// Faces that look into the cube are of polished blue. One bit for each.
